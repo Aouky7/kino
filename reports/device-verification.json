@@ -1,0 +1,85 @@
+{
+  "package": "com.koreplay.ownapp",
+  "build": "Kore-Own-stage1-arm64-20261203-105344.apk",
+  "apk_sha256": "a2768dbb3645f97cb2af6934088d458233ed0c00737a37eb3b8c5a0ef535207a",
+  "installation": {
+    "method": "same-signer in-place update via local ADB",
+    "adb_exit": 0,
+    "result": "Success",
+    "user_data_cleared": false
+  },
+  "startup": {
+    "status": "user-confirmed and agent-screen-observed",
+    "source": "用户：安装成功 并成功进入App；2026-12-03手机屏幕显示Kore Own播放画面、设置页和搜索页",
+    "agent_screen_verified": true
+  },
+  "functional_checks": {
+    "search": {
+      "status": "user-reported-pass",
+      "source": "用户：已搜索播放，似乎没问题，可以使用"
+    },
+    "playback": {
+      "status": "user-reported-pass; foreground video frame previously observed",
+      "source": "用户最新手测反馈：播放与切集通过",
+      "limits": "未明确报告每一种内核是否分别测试，不据此认定全部九种插件运行时都已执行"
+    },
+    "ui": {
+      "status": "observed",
+      "source": "先前手机screen s4-s6显示原界面；用户19:42截图显示播放设置及EXO/IJK选项",
+      "screenshot_sha256": "ff081100bfd68fa8b15d6657eded0c94c33192285dbaa742c5a754c30fd691c5"
+    },
+    "process_cold_start": {
+      "status": "user-reported-pass",
+      "source": "用户：冷启动：通过"
+    },
+    "episode_switching": {
+      "status": "user-reported-pass",
+      "source": "用户：播放与切集：（内核：）通过"
+    },
+    "resume_position": {
+      "status": "user-reported-pass",
+      "source": "用户：续播：通过"
+    },
+    "independent_subtitles": {
+      "status": "user-reported-pass",
+      "source": "用户：独立字幕：通过"
+    },
+    "settings_history_favourites_persistence": {
+      "status": "user-reported-pass",
+      "source": "用户：配置历史收藏：通过"
+    },
+    "fresh_data_first_launch": {
+      "status": "user-reported-pass",
+      "source": "用户：全新数据首启：通过",
+      "limits": "按用户报告记录，隔离设备或系统用户的具体方法未附"
+    },
+    "source_import": {
+      "status": "user-reported-pass",
+      "source": "验收问答：已在Kore Own中导入源配置，搜索与播放使用该配置正常完成；用户选择已导入并正常使用"
+    },
+    "plugin_reinstall": {
+      "status": "user-reported-pass",
+      "source": "验收问答：已导入配套插件，重开后EXO播放正常，配置收藏历史保留；用户选择已完成并通过",
+      "ui_names_observed": [
+        "EXO",
+        "IJK"
+      ],
+      "tested_plugin": "media3-arm64-v8a-own-1.0.5.koreplugin",
+      "playback_ui_choice": "EXO"
+    }
+  },
+  "pending": [],
+  "coverage_limits": [
+    "user-reported functional results; no complete per-step Android trace attached",
+    "all nine plugins cryptographically verified; all runtime functions not individually exercised",
+    "fresh-data test method and per-player coverage not individually detailed"
+  ],
+  "manual_acceptance": {
+    "requested_by_user": true,
+    "checklist": "MANUAL-ACCEPTANCE.md",
+    "results_received": true,
+    "results_pending": [],
+    "evidence_kind": "user report; separate visual confirmation of EXO/IJK labels"
+  },
+  "stage_complete": true
+}
