@@ -1,0 +1,106 @@
+{
+  "package": "com.koreplay.ownapp",
+  "certificate_sha256": "dc00781f56d0d448d54a156594604a5866a254cd06b0a31bcf7164c2c504579d",
+  "key_id": "372507f512204ddaa25f6587b609951f085e4b4e4bc4264306bdc5837e05a9b7",
+  "private_signing_material_in_apk": false,
+  "payloads": {
+    "core": {
+      "identity_edits": {
+        "classes.dex": {
+          "data-root:media-root": 2,
+          "data-root:path-prefix": 1
+        }
+      },
+      "plain_sha256": "7dc2b506c27b1ccf3d33c71c83b238bb3061939a8886974164f867c225badf9d",
+      "files": 1
+    },
+    "ijk": {
+      "identity_edits": {},
+      "files": 4,
+      "plain_sha256": "0687894789df5d0f20a1e9fdfa6edcb8cf15e288b04a4b8a4944a703d4d844d3",
+      "container_sha256": "93fa7edd56f40d5ce039da0b3b9fd68a6fba3f270e6369700af169d061f59776",
+      "output": "ijk-arm64-v8a-own-1.0.2.koreplugin"
+    },
+    "java": {
+      "identity_edits": {},
+      "files": 1,
+      "plain_sha256": "ba87b0e4bf369d7a6fbeee0f902fd9dac9d882e0fce767e741cc9cf82a77ebc9",
+      "container_sha256": "181610a332c5589c7a64470d278a59d71f0a51216a12dc7585ffe0db98d961f8",
+      "output": "java-arm64-v8a-own-1.0.1.koreplugin"
+    },
+    "media3": {
+      "identity_edits": {},
+      "files": 10,
+      "plain_sha256": "606349681cdca1a2dc050a57a47c4dc6d6353f977cbd2160e1064a759079b172",
+      "container_sha256": "6cabe55f08d998f99f7c7d8bb763e1dfd91998bedf0345eca3adac968dba1603",
+      "output": "media3-arm64-v8a-own-1.0.5.koreplugin"
+    },
+    "node": {
+      "identity_edits": {},
+      "files": 22,
+      "plain_sha256": "3a1ba5d0a6ea996a4055cc9fb1a7093f76ed66ad92e2707022573de18da01a54",
+      "container_sha256": "0b353a280c3bddb09ef3893b42e586e0ec68e5b84cb784aa123e6b0ca68936af",
+      "output": "node-arm64-v8a-own-1.0.1.koreplugin"
+    },
+    "nodeprojects": {
+      "identity_edits": {},
+      "files": 1,
+      "plain_sha256": "ff50bb756d1fad113719f8e99d79b638baa12e51d7d8b5ab2a5281632fd75434",
+      "container_sha256": "6fa8d8a890999dedd86589ebc659eafade7e7a00b01760a8f46207a0bb8786c4",
+      "output": "nodeprojects-arm64-v8a-own-1.0.1.koreplugin"
+    },
+    "python": {
+      "identity_edits": {},
+      "files": 28,
+      "plain_sha256": "ecef440b58d55f8b8313c978228b00887a28b21c68dd6b50e38c381d4fde26dd",
+      "container_sha256": "bf7ec350885d812b2221933e945c3c42b3af7a9086c3322d9f65648fefe86c6e",
+      "output": "python-arm64-v8a-own-1.0.2.koreplugin"
+    },
+    "quickjs": {
+      "identity_edits": {},
+      "files": 11,
+      "plain_sha256": "a40adec7be4467388d5f7c91bb08933731cbebf3fdf11bc021d69894abf54b44",
+      "container_sha256": "32c0af690aeab187c6cf847e89204fea6589525d48967f284d67943a7c593f2f",
+      "output": "quickjs-arm64-v8a-own-1.0.1.koreplugin"
+    },
+    "ui": {
+      "identity_edits": {
+        "classes.dex": {
+          "data-root:media-root": 2,
+          "data-root:path-prefix": 8,
+          "data-root:screenshot-root": 1,
+          "data-root:webdav-name": 3,
+          "package": 17
+        }
+      },
+      "files": 26,
+      "plain_sha256": "4f83cd3c9f1530c5d6b3bed66c4d7f34bdd31c55dbd67ae05b2a21f47bd06466",
+      "container_sha256": "eb1c7b4969c6cf299e88034ab1be19e2fb1ae7c7326e4ede236bc199624a6a32",
+      "output": "ui-arm64-v8a-own-1.0.11.koreplugin"
+    },
+    "zhuiju": {
+      "identity_edits": {
+        "classes.dex": {
+          "data-root:path-prefix": 2
+        }
+      },
+      "files": 1,
+      "plain_sha256": "412dbae8b4f7175e10375909d9d3c9121791b45926133096e401699891bafc41",
+      "container_sha256": "c1e9e3758b8b5dd589cb6f60eb2d56b3e42ebfe68f00124d2fa866ff840820c3",
+      "output": "zhuiju-arm64-v8a-own-1.0.6.koreplugin"
+    }
+  },
+  "tests": "static only; device tests pending",
+  "AndroidManifest.xml": {
+    "package:utf-16le": 7
+  },
+  "resources.arsc": {
+    "package:utf-16le": 1,
+    "label": 1
+  },
+  "ui_entry": "com.github.tvbox.osc.mobile.plugins.BuiltinMobileUiPlugin",
+  "apk": "Kore-Own-stage1-arm64-20261203-105344.apk",
+  "apk_sha256": "a2768dbb3645f97cb2af6934088d458233ed0c00737a37eb3b8c5a0ef535207a",
+  "apk_bytes": 82161245,
+  "host_file_count": 808
+}
