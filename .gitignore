@@ -1,0 +1,35 @@
+# Local build output and Python caches
+__pycache__/
+*.py[cod]
+*.log
+.venv/
+venv/
+build/
+out/
+
+# Credentials and signing material stay outside Git
+.env
+.env.*
+*.keystore
+*.jks
+*.p12
+*.pfx
+*.key
+*password*
+
+# Original samples, unpacked code and release binaries
+*.apk
+*.koreplugin
+*.rar
+*.zip
+*.bundle
+*.dex
+*.class
+*.so
+
+# Raw investigation snapshots; curated copies are under reports/
+/contract-analysis/*.json
+/native-recovery/*.json
+/native-recovery/seed-check/result.json
+
+.DS_Store
