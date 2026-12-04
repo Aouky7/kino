@@ -1,0 +1,12 @@
+{
+  "dex": "/tmp/rev-kore-mpv-channel/tracks/build/mpv/classes.dex",
+  "sha256": "2588df59b9662a748763f8997265aa5bff29459346ffd068fa8f17d6b8676bc7",
+  "bytes": 45600,
+  "hostStubsPackaged": false,
+  "tracksCandidate": true,
+  "sources": {
+    "src/com/koreplay/player/mpv/MpvPlayer.java": "9beae642484bef7278b2f5fabc0facdaaf135753fb326b935174d0567f3763a2",
+    "src/com/koreplay/player/mpv/MpvPlayerFactory.java": "20194036f0b290294c8d3088a19ef2f5bfe053b0c80167d75dda233c8f3f22f4",
+    "src/is/xyz/mpv/MPVLib.java": "8a759fbad6981d5069d40914d24a0fda355e057138de2971495fd583c6d6cd31"
+  }
+}

@@ -1,0 +1,527 @@
+--------- beginning of main
+12-04 16:26:09.857 21615 21615 I libc    : SetHeapTaggingLevel: tag level set to 0
+12-04 16:26:09.860 21615 21615 I koreplay.ownapp: Using CollectorTypeCC GC.
+12-04 16:26:09.865 21615 21615 E koreplay.ownapp: Not starting debugger since process cannot load the jdwp agent.
+12-04 16:26:09.891 21615 21615 D CompatibilityChangeReporter: Compat change id reported: 171979766; UID 10735; state: DISABLED
+12-04 16:26:09.891 21615 21615 D CompatibilityChangeReporter: Compat change id reported: 242716250; UID 10735; state: DISABLED
+--------- beginning of system
+12-04 16:26:09.899 21615 21615 W ActivityThread: Package uses different ABI(s) than its instrumentation: package[com.koreplay.ownapp]: arm64-v8a, null instrumentation[com.koreplay.mpvcheck]: null, null
+12-04 16:26:09.899 21615 21615 D ApplicationLoaders: Returning zygote-cached class loader: /system/framework/android.test.base.jar
+12-04 16:26:09.904 21615 21615 W koreplay.ownapp: ClassLoaderContext classpath size mismatch. expected=0, found=1 (PCL[]{PCL[/system/framework/android.test.base.jar*836642756]} | PCL[/data/app/~~84D6Cj1Iabsv-o7sp7Iazw==/com.koreplay.mpvcheck-ez1nC1ootz4hRWf56bI30A==/base.apk*2362076306]{PCL[/system/framework/android.test.base.jar*836642756]})
+12-04 16:26:09.914 21615 21615 W koreplay.ownapp: ClassLoaderContext classpath size mismatch. expected=0, found=1 (PCL[]{PCL[/system/framework/android.test.base.jar*836642756]} | PCL[/data/app/~~84D6Cj1Iabsv-o7sp7Iazw==/com.koreplay.mpvcheck-ez1nC1ootz4hRWf56bI30A==/base.apk*2362076306]{PCL[/system/framework/android.test.base.jar*836642756]})
+12-04 16:26:09.914 21615 21615 I koreplay.ownapp: Failed to add image file: Class loader contexts don't match: PCL[]{PCL[/system/framework/android.test.base.jar*836642756]}
+12-04 16:26:09.921 21615 21615 D nativeloader: Configuring clns-4 for other apk /data/app/~~84D6Cj1Iabsv-o7sp7Iazw==/com.koreplay.mpvcheck-ez1nC1ootz4hRWf56bI30A==/base.apk:/data/app/~~AhxfCbzDWhnmgOSwgoQyAA==/com.koreplay.ownapp-dTpYBynGpIBdLEk3NCNf-g==/base.apk. target_sdk_version=28, uses_libraries=, library_path=/data/app/~~84D6Cj1Iabsv-o7sp7Iazw==/com.koreplay.mpvcheck-ez1nC1ootz4hRWf56bI30A==/lib/arm64:/data/app/~~AhxfCbzDWhnmgOSwgoQyAA==/com.koreplay.ownapp-dTpYBynGpIBdLEk3NCNf-g==/lib/arm64:/data/app/~~84D6Cj1Iabsv-o7sp7Iazw==/com.koreplay.mpvcheck-ez1nC1ootz4hRWf56bI30A==/base.apk!/lib/arm64-v8a:/data/app/~~AhxfCbzDWhnmgOSwgoQyAA==/com.koreplay.ownapp-dTpYBynGpIBdLEk3NCNf-g==/base.apk!/lib/arm64-v8a, permitted_path=/data:/mnt/expand:/data/user/0/com.koreplay.ownapp
+12-04 16:26:09.921 21615 21615 D nativeloader: Extending system_exposed_libraries: libbinauralrenderer_wrapper.qti.so:libhoaeffects.qti.so:libQOC.qti.so:libupdateprof.qti.so:libthermalclient.qti.so:libQOC.qti.so:libdiag_system.qti.so:libqape.qti.so:libqesdk_ndk_platform.qti.so:liblistenjni.qti.so
+12-04 16:26:09.937 21615 21615 V GraphicsEnvironment: Currently set values for:
+12-04 16:26:09.937 21615 21615 V GraphicsEnvironment:   angle_gl_driver_selection_pkgs=[]
+12-04 16:26:09.937 21615 21615 V GraphicsEnvironment:   angle_gl_driver_selection_values=[]
+12-04 16:26:09.937 21615 21615 V GraphicsEnvironment: ANGLE GameManagerService for com.koreplay.ownapp: false
+12-04 16:26:09.937 21615 21615 V GraphicsEnvironment: com.koreplay.ownapp is not listed in per-application setting
+12-04 16:26:09.938 21615 21615 V GraphicsEnvironment: Updatable production driver is not supported on the device.
+12-04 16:26:09.941 21615 21615 W koreplay.ownapp: ClassLoaderContext classpath size mismatch. expected=0, found=1 (PCL[]{PCL[/system/framework/android.test.base.jar*836642756]} | PCL[/data/app/~~84D6Cj1Iabsv-o7sp7Iazw==/com.koreplay.mpvcheck-ez1nC1ootz4hRWf56bI30A==/base.apk*2362076306];PCL[/data/app/~~84D6Cj1Iabsv-o7sp7Iazw==/com.koreplay.mpvcheck-ez1nC1ootz4hRWf56bI30A==/base.apk*2362076306:/data/app/~~AhxfCbzDWhnmgOSwgoQyAA==/com.koreplay.ownapp-dTpYBynGpIBdLEk3NCNf-g==/base.apk*3124781711:/data/app/~~AhxfCbzDWhnmgOSwgoQyAA==/com.koreplay.ownapp-dTpYBynGpIBdLEk3NCNf-g==/base.apk!classes2.dex*687857386]{PCL[/system/framework/android.test.base.jar*836642756]})
+12-04 16:26:09.951 21615 21615 W koreplay.ownapp: ClassLoaderContext classpath size mismatch. expected=0, found=1 (PCL[]{PCL[/system/framework/android.test.base.jar*836642756]} | PCL[/data/app/~~84D6Cj1Iabsv-o7sp7Iazw==/com.koreplay.mpvcheck-ez1nC1ootz4hRWf56bI30A==/base.apk*2362076306];PCL[/data/app/~~84D6Cj1Iabsv-o7sp7Iazw==/com.koreplay.mpvcheck-ez1nC1ootz4hRWf56bI30A==/base.apk*2362076306:/data/app/~~AhxfCbzDWhnmgOSwgoQyAA==/com.koreplay.ownapp-dTpYBynGpIBdLEk3NCNf-g==/base.apk*3124781711:/data/app/~~AhxfCbzDWhnmgOSwgoQyAA==/com.koreplay.ownapp-dTpYBynGpIBdLEk3NCNf-g==/base.apk!classes2.dex*687857386]{PCL[/system/framework/android.test.base.jar*836642756]})
+12-04 16:26:09.951 21615 21615 I koreplay.ownapp: Failed to add image file: Class loader contexts don't match: PCL[]{PCL[/system/framework/android.test.base.jar*836642756]}
+12-04 16:26:09.961 21615 21615 I MultiDex: VM with version 2.1.0 has multidex support
+12-04 16:26:09.961 21615 21615 I MultiDex: Installing application
+12-04 16:26:09.961 21615 21615 I MultiDex: VM has multidex support, MultiDex support library is disabled.
+12-04 16:26:10.537 21615 21615 I CapabilityBootstrap: Validated 10 plugins in 507 ms, pair checks 68 ms
+12-04 16:26:10.543 21615 21644 I CapabilityBootstrap: cache hit java in 5 ms
+12-04 16:26:10.553 21615 21646 I CapabilityBootstrap: cache hit node in 15 ms
+12-04 16:26:10.564 21615 21644 I CapabilityBootstrap: cache hit quickjs in 21 ms
+12-04 16:26:10.565 21615 21646 I CapabilityBootstrap: cache hit media3 in 11 ms
+12-04 16:26:10.575 21615 21644 I CapabilityBootstrap: cache hit ijk in 11 ms
+12-04 16:26:10.576 21615 21646 I CapabilityBootstrap: cache hit mpv in 12 ms
+12-04 16:26:10.579 21615 21644 I CapabilityBootstrap: cache hit nodeprojects in 4 ms
+12-04 16:26:10.580 21615 21646 I CapabilityBootstrap: cache hit zhuiju in 3 ms
+12-04 16:26:10.590 21615 21645 I CapabilityBootstrap: cache hit python in 52 ms
+12-04 16:26:10.592 21615 21643 I CapabilityBootstrap: cache hit ui in 54 ms
+12-04 16:26:10.667 21615 21615 I CapabilityBootstrap: attached code+assets in 73 ms
+12-04 16:26:10.667 21615 21615 I CapabilityBootstrap: Loaded [node, media3, python, mpv, zhuiju, java, ui, host, quickjs, ijk, nodeprojects] in 705 ms (cache hits 11, rebuilt 0; integrity: hashed 27 MB, deferred 29, 124 ms)
+12-04 16:26:10.669 21615 21615 D AndroidAutoSize: designWidthInDp = 360, designHeightInDp = 640, screenWidth = 1080, screenHeight = 2319
+12-04 16:26:10.669 21615 21615 D AndroidAutoSize: initDensity = 3.0, initScaledDensity = 3.00003
+12-04 16:26:11.083 21615 21615 I WebViewFactory: Loading com.google.android.webview version 150.0.7871.181 (code 787118103)
+12-04 16:26:11.085 21615 21615 D ApplicationLoaders: Returning zygote-cached class loader: /system/framework/android.test.base.jar
+12-04 16:26:11.089 21615 21615 D nativeloader: Configuring clns-5 for other apk /data/app/~~I_ALLs3kZHtMhhe-lSq6SQ==/com.google.android.webview-uJLuI5ug8_-2oyMhQZ4tLQ==/base.apk. target_sdk_version=36, uses_libraries=, library_path=/data/app/~~I_ALLs3kZHtMhhe-lSq6SQ==/com.google.android.webview-uJLuI5ug8_-2oyMhQZ4tLQ==/lib/arm64:/data/app/~~I_ALLs3kZHtMhhe-lSq6SQ==/com.google.android.webview-uJLuI5ug8_-2oyMhQZ4tLQ==/base.apk!/lib/arm64-v8a, permitted_path=/data:/mnt/expand
+12-04 16:26:11.112 21615 21615 I cr_WVCFactoryProvider: version=150.0.7871.181 (787118103) minSdkVersion=29 multiprocess=true packageId=127 splits=<none>
+12-04 16:26:11.118 21615 21658 E chromium: [1204/162611.118005:ERROR:android_webview/browser/variations/variations_seed_loader.cc:39] Seed missing signature.
+12-04 16:26:11.125 21615 21615 I cr_LibraryLoader: Successfully loaded native library
+12-04 16:26:11.126 21615 21615 I cr_CachingUmaRecorder: Flushed 47 samples from 23 histograms, 0 samples were dropped.
+12-04 16:26:11.127 21615 21615 I cr_ChildProcLH: ScopedServiceBindingBatch.tryActivate: false
+12-04 16:26:11.128 21615 21615 I cr_CombinedPProvider: #registerProvider() provider:WV.wk@2880a18 isPolicyCacheEnabled:false policyProvidersSize:0
+12-04 16:26:11.128 21615 21615 I cr_PolicyProvider: #setManagerAndSource() 0
+12-04 16:26:11.130 21615 21615 I cr_DisplayManager: Is Display Topology available: false
+12-04 16:26:11.130 21615 21658 I cr_policy: registerReceiver succeeded after 2ms
+12-04 16:26:11.144 21615 21615 I cr_CombinedPProvider: #linkNativeInternal() 1
+12-04 16:26:11.144 21615 21615 D CompatibilityChangeReporter: Compat change id reported: 183155436; UID 10735; state: DISABLED
+12-04 16:26:11.145 21615 21615 I cr_AppResProvider: #getApplicationRestrictionsFromUserManager() Bundle[EMPTY_PARCEL]
+12-04 16:26:11.145 21615 21615 I cr_PolicyProvider: #notifySettingsAvailable() 0
+12-04 16:26:11.145 21615 21615 I cr_CombinedPProvider: #onSettingsAvailable() 0
+12-04 16:26:11.145 21615 21615 I cr_CombinedPProvider: #flushPolicies()
+12-04 16:26:11.198 21615 21615 W chromium: [WARNING:android_webview/browser/network_service/net_helpers.cc:137] HTTP Cache size is: 20971520
+12-04 16:26:11.235 21615 21615 D CompatibilityChangeReporter: Compat change id reported: 214741472; UID 10735; state: DISABLED
+12-04 16:26:11.236 21615 21615 I WebViewBoot: provider ready
+12-04 16:26:11.237 21615 21615 I CapabilityBootstrap: mounted 4/4 asset pack(s)
+12-04 16:26:11.278 21615 21615 I Koreplay-runtime: echo-default-config-----------load
+12-04 16:26:11.329 21615 21615 D TrafficStats: tagSocket(132) with statsTag=0xffffffff, statsUid=-1
+12-04 16:26:11.339 21615 21615 D EventBus: No subscribers registered for event class com.github.tvbox.osc.event.ServerEvent
+12-04 16:26:11.340 21615 21615 D EventBus: No subscribers registered for event class org.greenrobot.eventbus.NoSubscriberEvent
+12-04 16:26:11.346 21615 21615 I cr_AppResProvider: #getApplicationRestrictionsFromUserManager() Bundle[EMPTY_PARCEL]
+12-04 16:26:11.346 21615 21615 I cr_PolicyProvider: #notifySettingsAvailable() 0
+12-04 16:26:11.346 21615 21615 I cr_CombinedPProvider: #onSettingsAvailable() 0
+12-04 16:26:11.346 21615 21615 I cr_CombinedPProvider: #flushPolicies()
+12-04 16:26:11.347 21615 21615 I Choreographer: Skipped 79 frames!  The application may be doing too much work on its main thread.
+12-04 16:26:11.350 21615 21706 I CameraManagerGlobal: Connecting to camera service
+12-04 16:26:12.604 21615 21629 I koreplay.ownapp: Background concurrent copying GC freed 976701(39MB) AllocSpace objects, 1120(113MB) LOS objects, 30% free, 53MB(RS:44MB + LOS:9860KB)/77MB, paused 67us,54us total 296.820ms
+12-04 16:26:13.634 21615 21713 I CapabilityBootstrap: deferred check 29 native libs, 152 MB in 273 ms
+12-04 16:26:19.341 21615 21793 D ProfileInstaller: Installing profile for com.koreplay.ownapp
+12-04 16:26:19.347 21615 21708 V ActivityThread: updateVmProcessStateForGc sceneId =1 state=197376
+12-04 16:26:19.348 21615 21708 I koreplay.ownapp: Open vivo delay for GC JIT .
+12-04 16:26:19.430 21615 21615 D VivoConfigStore: init begin
+12-04 16:26:19.436 21615 21615 D VivoConfigStore: key:vivo.software.multilandscape isCached is true and value is true
+12-04 16:26:19.436 21615 21615 D VivoConfigStore: key:vivo.software.multiwindow.splitminimize isCached is false and normal value is false
+12-04 16:26:19.436 21615 21615 D VivoConfigStore: key:vivo.software.ml.freedrag isCached is true and value is true
+12-04 16:26:19.436 21615 21615 D VivoConfigStore: key:vivo.software.ml.unasso isCached is false and normal value is false
+12-04 16:26:19.437 21615 21615 D VivoConfigStore: key:vivo.software.ml.pad.virtual isCached is false and normal value is false
+12-04 16:26:19.437 21615 21615 D VivoConfigStore: key:vivo.software.virtualmultilands isCached is true and value is true
+12-04 16:26:19.437 21615 21615 D VivoConfigStore: key:vivo.software.hovermode isCached is false and normal value is false
+12-04 16:26:19.437 21615 21615 D VivoConfigStore: key:vivo.software.splithover isCached is false and normal value is false
+12-04 16:26:19.437 21615 21615 D VivoConfigStore: key:vivo.software.multiwindow.splitcompat isCached is false and normal value is false
+12-04 16:26:19.446 21615 21615 D VivoConfigStore: key:vivo.software.nightmode isCached is true and value is true
+12-04 16:26:19.453 21615 21615 D DragManager: DragManager construct in
+12-04 16:26:19.457 21615 21615 D VivoConfigStore: key:vivo.software.freeform isCached is true and value is true
+12-04 16:26:19.457 21615 21615 D VivoConfigStore: key:vivo.software.immersive isCached is true and value is true
+12-04 16:26:19.457 21615 21615 D VivoConfigStore: key:vivo.software.multiwindow isCached is true and value is true
+12-04 16:26:19.465 21615 21615 W AndroidAutoSize: com.github.tvbox.osc.mobile.MainActivity canceled the adaptation!
+12-04 16:26:19.487 21615 21615 W AndroidAutoSize: com.github.tvbox.osc.mobile.MainActivity canceled the adaptation!
+12-04 16:26:19.488 21615 21615 W WindowOnBackDispatcher: OnBackInvokedCallback is not enabled for the application.
+12-04 16:26:19.488 21615 21615 W WindowOnBackDispatcher: Set 'android:enableOnBackInvokedCallback="true"' in the application manifest.
+12-04 16:26:19.495 21615 21615 D CompatibilityChangeReporter: Compat change id reported: 237531167; UID 10735; state: DISABLED
+12-04 16:26:19.557 21615 21615 D CompatibilityChangeReporter: Compat change id reported: 193247900; UID 10735; state: DISABLED
+12-04 16:26:19.667 21615 21812 I DpmTcmClient: RegisterTcmMonitor from: $Proxy2
+12-04 16:26:19.669 21615 21812 D TrafficStats: tagSocket(166) with statsTag=0xffffffff, statsUid=-1
+12-04 16:26:19.669 21615 21812 D Linux   : [Posix_connect Debug]Process com.koreplay.ownapp :443 
+12-04 16:26:20.059 21615 21629 I koreplay.ownapp: Skip GC, current heap: 77MB(0B), current native: 17MB(0B)
+12-04 16:26:20.070 21615 21823 W System.err: SLF4J(W): No SLF4J providers were found.
+12-04 16:26:20.070 21615 21823 W System.err: SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+12-04 16:26:20.070 21615 21823 W System.err: SLF4J(W): See ******************************************** for further details.
+12-04 16:26:20.076 21615 21833 I AdrenoGLES-0: QUALCOMM build                   : db3d445dbc, Ia06b22fa1a
+12-04 16:26:20.076 21615 21833 I AdrenoGLES-0: Build Date                       : 10/04/21
+12-04 16:26:20.076 21615 21833 I AdrenoGLES-0: OpenGL ES Shader Compiler Version: EV************
+12-04 16:26:20.076 21615 21833 I AdrenoGLES-0: Local Branch                     : 
+12-04 16:26:20.076 21615 21833 I AdrenoGLES-0: Remote Branch                    : 
+12-04 16:26:20.076 21615 21833 I AdrenoGLES-0: Remote Branch                    : 
+12-04 16:26:20.076 21615 21833 I AdrenoGLES-0: Reconstruct Branch               : 
+12-04 16:26:20.076 21615 21833 I AdrenoGLES-0: Build Config                     : S P 10.0.7 AArch64
+12-04 16:26:20.076 21615 21833 I AdrenoGLES-0: Driver Path                      : /vendor/lib64/egl/libGLESv2_adreno.so
+12-04 16:26:20.097 21615 21826 D TrafficStats: tagSocket(196) with statsTag=0xffffffff, statsUid=-1
+12-04 16:26:20.097 21615 21826 D Linux   : [Posix_connect Debug]Process com.koreplay.ownapp :443 
+12-04 16:26:20.101 21615 21833 I AdrenoGLES-0: PFP: 0x016dd093, ME: 0x00000000
+12-04 16:26:20.149 21615 21823 D TrafficStats: tagSocket(200) with statsTag=0xffffffff, statsUid=-1
+12-04 16:26:20.149 21615 21823 D Linux   : [Posix_connect Debug]Process com.koreplay.ownapp :443 
+12-04 16:26:20.241 21615 21615 W libc    : Access denied finding property "vendor.display.enable_optimal_refresh_rate"
+12-04 16:26:20.273 21615 21794 E OpenGLRenderer: Unable to match the desired swap behavior.
+12-04 16:26:20.397 21615 21615 I Choreographer: Skipped 102 frames!  The application may be doing too much work on its main thread.
+12-04 16:26:20.464 21615 21831 D CompatibilityChangeReporter: Compat change id reported: 247079863; UID 10735; state: DISABLED
+12-04 16:26:20.468 21615 21831 D CompatibilityChangeReporter: Compat change id reported: 263076149; UID 10735; state: DISABLED
+12-04 16:26:20.532 21615 21814 D CompatibilityChangeReporter: Compat change id reported: 289878283; UID 10735; state: DISABLED
+12-04 16:26:20.540 21615 21831 I Koreplay-runtime: echo-load-config_live
+12-04 16:26:20.545 21615 21831 I Koreplay-runtime: echo-loadLiveApi
+12-04 16:26:20.545 21615 21831 I Koreplay-runtime: echo-liveurl******************************
+12-04 16:26:20.547 21615 21827 D TrafficStats: tagSocket(209) with statsTag=0xffffffff, statsUid=-1
+12-04 16:26:20.547 21615 21827 D Linux   : [Posix_connect Debug]Process com.koreplay.ownapp :443 
+12-04 16:26:20.548 21615 21824 D TrafficStats: tagSocket(208) with statsTag=0xffffffff, statsUid=-1
+12-04 16:26:20.549 21615 21824 D Linux   : [Posix_connect Debug]Process com.koreplay.ownapp :443 
+12-04 16:26:20.561 21615 21831 I Koreplay-runtime: echo-api-config-----------load
+12-04 16:26:20.704 21615 21615 D CompatibilityChangeReporter: Compat change id reported: 210923482; UID 10735; state: DISABLED
+12-04 16:26:20.704 21615 21615 D CompatibilityChangeReporter: Compat change id reported: 37756858; UID 10735; state: ENABLED
+12-04 16:26:20.721 21615 21839 I OpenGLRenderer: Davey! duration=1178ms; Flags=0, FrameTimelineVsyncId=76421618, IntendedVsync=100839345764186, Vsync=100840198552934, InputEventId=0, HandleInputStart=100840203155645, AnimationStart=100840203157572, PerformTraversalsStart=100840447844447, DrawStart=100840493918249, FrameDeadline=100839357430853, FrameInterval=100840202889135, FrameStartTime=8360674, SyncQueued=100840506741895, SyncStart=100840506808458, IssueDrawCommandsStart=100840507090801, SwapBuffers=100840520764656, FrameCompleted=100840524545489, DequeueBufferDuration=12709, QueueBufferDuration=224583, GpuCompleted=100840524545489, SwapBuffersCompleted=100840521680645, DisplayPresentTime=0, CommandSubmissionCompleted=100840520764656, 
+12-04 16:26:20.760 21615 21629 I koreplay.ownapp: Skip GC, current heap: 101MB(0B), current native: 71MB(0B)
+12-04 16:26:20.834 21615 21615 V ImeFocusController: onWindowFocus: DecorView@5aaaa1f[MainActivity] softInputMode=STATE_UNSPECIFIED|ADJUST_RESIZE|IS_FORWARD_NAVIGATION
+12-04 16:26:20.864 21615 21615 W pool-4-thread-1: type=1400 audit(0.0:33942213): avc:  granted  { execute } for  path="/data/user/0/com.koreplay.ownapp/cache/jar/oat/arm64/2060e2de432396fb0244d0f0f4f56702.odex" dev="dm-44" ino=9358812 scontext=u:r:untrusted_app_27:s0:c223,c258,c512,c768 tcontext=u:object_r:app_data_file:s0:c223,c258,c512,c768 tclass=file app=com.koreplay.ownapp
+12-04 16:26:20.874 21615 21875 W koreplay.ownapp: ClassLoaderContext classpath size mismatch. expected=11, found=14 (PCL[];PCL[/data/app/~~8tr74pkAn7WUSw0duw1e3Q==/com.koreplay.ownapp-bHRMsTOKH-rJRf6XsWdcHw==/base.apk*3124781711:/data/app/~~8tr74pkAn7WUSw0duw1e3Q==/com.koreplay.ownapp-bHRMsTOKH-rJRf6XsWdcHw==/base.apk!classes2.dex*167129417:/data/user/0/com.koreplay.ownapp/no_backup/capabilities/plugin-v2/cache/core/classes.dex*3942575379:/data/user/0/com.koreplay.ownapp/no_backup/capabilities/plugin-v2/cache/ui-arm64-v8a/code.zip*4081615741:/data/user/0/com.koreplay.ownapp/no_backup/capabilities/plugin-v2/cache/java-arm64-v8a/code.zip*983526003:/data/user/0/com.koreplay.ownapp/no_backup/capabilities/plugin-v2/cache/python-arm64-v8a/code.zip*490867399:/data/user/0/com.koreplay.ownapp/no_backup/capabilities/plugin-v2/cache/node-arm64-v8a/code.zip*3431131320:/data/user/0/com.koreplay.ownapp/no_backup/capabilities/plugin-v2/cache/quickjs-arm64-v8a/code.zip*768801134:/data/user/0/com.koreplay.ownapp/no_backup/capabilities/plugin-v2/cache/mpv-arm64-v8a/code.zip*925383821:/data/user/0/com.koreplay.ownapp/no_backup/capabilities/plugin-v2/cache/nodeprojects-arm64-v8a/code.zip*3761118440:/data/user/0/com.koreplay.ownapp/no_backup/capabilities/plugin-v2/cache/zhuiju-arm64-v8a/code.zip*79087605]{PCL[/system/framework/android.test.base.jar*836642756]} | PCL[];PCL[/data/app/~~84D6Cj1Iabsv-o7sp7Iazw==/com.koreplay.mpvcheck-ez1nC1ootz4hRWf56bI30A==/base.apk*2362076306:/data/app/~~AhxfCbzDWhnmgOSwgoQyAA==/com.koreplay.ownapp-dTpYBynGpIBdLEk3NCNf-g==/base.apk*3124781711:/data/app/~~AhxfCbzDWhnmgOSwgoQyAA==/com.koreplay.ownapp-dTpYBynGpIBdLEk3NCNf-g==/base.apk!classes2.dex*687857386:/data/user/0/com.koreplay.ownapp/no_backup/capabilities/plugin-v2/cache/core/classes.dex*3942575379:/data/user/0/com.koreplay.ownapp/no_backup/capabilities/plugin-v2/cache/ui-arm64-v8a/code.zip*2539972787:/data/user/0/com.koreplay.ownapp/no_backup/capabilities/plugin-v2/cache/java-arm64-v8a/code.zip*983526003:/data/user/0/com.koreplay.ownapp/no_backup/capabilities/plugin-v2/cache/python-arm64-v8a/code.zip*490867399:/data/user/0/com.koreplay.ownapp/no_backup/capabilities/plugin-v2/cache/node-arm64-v8a/code.zip*3431131320:/data/user/0/com.koreplay.ownapp/no_backup/capabilities/plugin-v2/cache/quickjs-arm64-v8a/code.zip*768801134:/data/user/0/com.koreplay.ownapp/no_backup/capabilities/plugin-v2/cache/media3-arm64-v8a/code.zip*1104875130:/data/user/0/com.koreplay.ownapp/no_backup/capabilities/plugin-v2/cache/ijk-arm64-v8a/code.zip*1200926675:/data/user/0/com.koreplay.ownapp/no_backup/capabilities/plugin-v2/cache/mpv-arm64-v8a/code.zip*350637003:/data/user/0/com.koreplay.ownapp/no_backup/capabilities/plugin-v2/cache/nodeprojects-arm64-v8a/code.zip*3761118440:/data/user/0/com.koreplay.ownapp/no_backup/capabilities/plugin-v2/cache/zhuiju-arm64-v8a/code.zip*79087605]{PCL[/system/framework/android.test.base.jar*836642756]})
+12-04 16:26:20.930 21615 21629 I koreplay.ownapp: Skip GC, current heap: 135MB(0B), current native: 72MB(0B)
+12-04 16:26:20.950 21615 21615 I Koreplay-runtime: echo-exo-default-load-control
+12-04 16:26:20.969 21615 21615 I ExoPlayerImpl: Init f83e92b [AndroidXMedia3/1.11.1] [PD2055, V2055A, vivo, 34]
+12-04 16:26:20.976 21615 21615 I DefaultRenderersFactory: Loaded FfmpegVideoRenderer.
+12-04 16:26:20.983 21615 21615 I DefaultRenderersFactory: Loaded FfmpegAudioRenderer.
+12-04 16:26:20.992 21615 21615 I Koreplay-runtime: echo-exo-cues-listener-ready
+12-04 16:26:20.994 21615 21615 I Tvbox-runtime: echo-setDataSource:/data/user/0/com.koreplay.ownapp/cache/kore-mpv-p0-f6863173.mp4
+12-04 16:26:20.996 21615 21615 W koreplay.ownapp: type=1400 audit(0.0:33942216): avc:  granted  { execute } for  path="/data/user/0/com.koreplay.ownapp/no_backup/capabilities/plugin-v2/lib/libffmpegJNI.so" dev="dm-44" ino=9357527 scontext=u:r:untrusted_app_27:s0:c223,c258,c512,c768 tcontext=u:object_r:app_data_file:s0:c223,c258,c512,c768 tclass=file app=com.koreplay.ownapp
+12-04 16:26:21.004 21615 21615 I FfmpegSelfCheck: FFmpeg自检 可用，版本 Lavc63.3.100，truehd✓，ac3✓，eac3✓，dts✓，aac✓，mp3✓，flac✓，opus✓，vorbis✓
+12-04 16:26:21.024 21615 21615 E koreplay.ownapp: Cannot find perfservice
+12-04 16:26:21.020 21615 21615 W koreplay.ownapp: type=1400 audit(0.0:33942217): avc:  denied  { read } for  name="u:object_r:vendor_display_prop:s0" dev="tmpfs" ino=13013 scontext=u:r:untrusted_app_27:s0:c223,c258,c512,c768 tcontext=u:object_r:vendor_display_prop:s0 tclass=file permissive=0 app=com.koreplay.ownapp
+12-04 16:26:21.026 21615 21615 W libc    : Access denied finding property "vendor.display.enable_optimal_refresh_rate"
+12-04 16:26:21.069 21615 21875 D nativeloader: Configuring clns-6 for other apk . target_sdk_version=28, uses_libraries=ALL, library_path=/data/user/0/com.koreplay.ownapp/cache/jar, permitted_path=/data:/mnt/expand
+12-04 16:26:21.069 21615 21875 D nativeloader: Extending system_exposed_libraries: libbinauralrenderer_wrapper.qti.so:libhoaeffects.qti.so:libQOC.qti.so:libupdateprof.qti.so:libthermalclient.qti.so:libQOC.qti.so:libdiag_system.qti.so:libqape.qti.so:libqesdk_ndk_platform.qti.so:liblistenjni.qti.so
+12-04 16:26:21.077 21615 21886 W VideoCapabilities: Unsupported mime image/vnd.android.heic
+12-04 16:26:21.077 21615 21886 W VideoCapabilities: Unrecognized profile/level 0/3 for video/mpeg2
+12-04 16:26:21.077 21615 21886 W VideoCapabilities: Unrecognized profile/level 0/3 for video/mpeg2
+12-04 16:26:21.078 21615 21886 W AudioCapabilities: Unsupported mime audio/x-ms-wma
+12-04 16:26:21.078 21615 21886 W AudioCapabilities: Unsupported mime audio/x-ms-wma
+12-04 16:26:21.079 21615 21886 W AudioCapabilities: Unsupported mime audio/mpeg-L1
+12-04 16:26:21.079 21615 21886 W AudioCapabilities: Unsupported mime audio/mpeg-L2
+12-04 16:26:21.079 21615 21886 W AudioCapabilities: Unsupported mime audio/mpeg-L1
+12-04 16:26:21.079 21615 21886 W AudioCapabilities: Unsupported mime audio/mpeg-L2
+12-04 16:26:21.079 21615 21886 W AudioCapabilities: Unsupported mime audio/ra
+12-04 16:26:21.079 21615 21886 W AudioCapabilities: Unsupported mime audio/ra
+12-04 16:26:21.079 21615 21886 W AudioCapabilities: Unsupported mime audio/alac
+12-04 16:26:21.079 21615 21886 W AudioCapabilities: Unsupported mime audio/alac
+12-04 16:26:21.079 21615 21886 W AudioCapabilities: Unsupported mime audio/ape
+12-04 16:26:21.079 21615 21886 W AudioCapabilities: Unsupported mime audio/x-ape
+12-04 16:26:21.079 21615 21886 W AudioCapabilities: Unsupported mime audio/ape
+12-04 16:26:21.079 21615 21886 W AudioCapabilities: Unsupported mime audio/x-ape
+12-04 16:26:21.079 21615 21886 W AudioCapabilities: Unsupported mime audio/adpcm
+12-04 16:26:21.079 21615 21886 W AudioCapabilities: Unsupported mime audio/x-ms-adpcm
+12-04 16:26:21.079 21615 21886 W AudioCapabilities: Unsupported mime audio/pcm
+12-04 16:26:21.079 21615 21886 W AudioCapabilities: Unsupported mime audio/pcm
+12-04 16:26:21.079 21615 21886 W AudioCapabilities: Unsupported mime audio/dsd
+12-04 16:26:21.079 21615 21886 W AudioCapabilities: Unsupported mime audio/dsd
+12-04 16:26:21.080 21615 21886 W VideoCapabilities: Unsupported mime video/rv
+12-04 16:26:21.081 21615 21886 W VideoCapabilities: Unsupported mime video/rv
+12-04 16:26:21.081 21615 21886 W VideoCapabilities: Unsupported mime video/x-ms-wmv
+12-04 16:26:21.081 21615 21886 W VideoCapabilities: Unsupported mime video/x-ms-wmv2
+12-04 16:26:21.081 21615 21886 W VideoCapabilities: Unsupported mime video/x-ms-wmv
+12-04 16:26:21.081 21615 21886 W VideoCapabilities: Unsupported mime video/x-ms-wmv2
+12-04 16:26:21.081 21615 21886 W VideoCapabilities: Unsupported mime video/divx3
+12-04 16:26:21.081 21615 21886 W VideoCapabilities: Unsupported mime video/divx3
+12-04 16:26:21.081 21615 21886 W VideoCapabilities: Unsupported mime video/flv1
+12-04 16:26:21.081 21615 21886 W VideoCapabilities: Unsupported mime video/x-flv
+12-04 16:26:21.081 21615 21886 W VideoCapabilities: Unsupported mime video/flv1
+12-04 16:26:21.081 21615 21886 W VideoCapabilities: Unsupported mime video/x-flv
+12-04 16:26:21.081 21615 21886 W VideoCapabilities: Unsupported mime video/mjpeg
+12-04 16:26:21.081 21615 21886 W VideoCapabilities: Unsupported mime video/x-motion-jpeg
+12-04 16:26:21.081 21615 21886 W VideoCapabilities: Unsupported mime video/mjpeg
+12-04 16:26:21.081 21615 21886 W VideoCapabilities: Unsupported mime video/x-motion-jpeg
+12-04 16:26:21.089 21615 21894 I ffmpeg_jni: FFmpeg GLES Surface output enabled: vendor=Qualcomm renderer=Adreno (TM) 650 version=OpenGL ES 3.2 V@0502.0 (GIT@db3d445dbc, Ia06b22fa1a, 1633355031) (Date:10/04/21).
+12-04 16:26:21.089 21615 21894 I ffmpeg_jni: FFmpeg zero-upload direct-buffer sampling is available.
+12-04 16:26:21.094 21615 21886 W AidlConversionCppNdk: aidl2legacy_AudioChannelLayout_audio_channel_mask_t: no legacy output audio_channel_mask_t found for AudioChannelLayout{layoutMask: 16}
+12-04 16:26:21.097 21615 21886 D VivoSpatializer: checkGoogleApiEnabled, mGoogleApiEnabled: false, originalArdVersion: 30, deniedPkg: false, clientPkg: com.koreplay.ownapp
+12-04 16:26:21.098 21615 21886 D VivoSpatializer: registerAudioFeatureCallback succeeded for tag: NOTIFY_V_SPAT_STATE_CHANGED
+12-04 16:26:21.101 21615 21886 W SpeakerLayoutUtil: Built-in speaker's getSpeakerLayoutChannelMask not usable, defaulting to stereo.
+12-04 16:26:21.107 21615 21886 D VivoSpatializer: checkGoogleApiEnabled, mGoogleApiEnabled: false, originalArdVersion: 30, deniedPkg: false, clientPkg: com.koreplay.ownapp
+12-04 16:26:21.108 21615 21886 D VivoSpatializer: registerAudioFeatureCallback succeeded for tag: NOTIFY_V_SPAT_STATE_CHANGED
+12-04 16:26:21.113 21615 21886 I DMCodecAdapterFactory: Creating an asynchronous MediaCodec adapter for track type video
+12-04 16:26:21.346 21615 21812 D TrafficStats: tagSocket(206) with statsTag=0xffffffff, statsUid=-1
+12-04 16:26:21.347 21615 21812 D Linux   : [Posix_connect Debug]Process com.koreplay.ownapp :443 
+12-04 16:26:21.400 21615 21886 W AString : ctor got NULL, using empty string instead
+12-04 16:26:21.401 21615 21875 D SpiderLog: 自定義爬蟲代碼載入成功！
+12-04 16:26:21.405 21615 21886 W ACodec  : 0x776810ece0 ACodec Constructor.
+12-04 16:26:21.405 21615 21875 I JarLoader: load success key=main, file=/data/user/0/com.koreplay.ownapp/cache/jar/2060e2de432396fb0244d0f0f4f56702.jar
+12-04 16:26:21.410 21615 21900 I OMXClient: IOmx service obtained
+12-04 16:26:21.416 21615 21615 I Koreplay-runtime: Koreplay-debug/sort [|Douban] 开始 method=homeContent sourceKey=Douban
+12-04 16:26:21.416 21615 21615 I Koreplay-runtime: Koreplay-debug/sort [🌕️┆片单┆精选|Douban] 开始 type=3 api=csp_PianDan
+12-04 16:26:21.421 21615 21904 D SpiderLog: 自定義爬蟲代碼載入成功！
+12-04 16:26:21.421 21615 21904 I JarLoader: getSpider success key=mainDouban
+12-04 16:26:21.441 21615 21629 I koreplay.ownapp: Skip GC, current heap: 159MB(0B), current native: 74MB(0B)
+12-04 16:26:21.444 21615 21898 D SpiderLog: [VodNotice] local configuration loaded: cache
+12-04 16:26:21.451 21615 21889 D TrafficStats: tagSocket(269) with statsTag=0xffffffff, statsUid=-1
+12-04 16:26:21.451 21615 21889 D Linux   : [Posix_connect Debug]Process com.koreplay.ownapp :5266 
+12-04 16:26:21.459 21615 21904 D TrafficStats: tagSocket(253) with statsTag=0xffffffff, statsUid=-1
+12-04 16:26:21.459 21615 21904 D Linux   : [Posix_connect Debug]Process com.koreplay.ownapp :443 
+12-04 16:26:21.470 21615 21889 D TrafficStats: tagSocket(276) with statsTag=0xffffffff, statsUid=-1
+12-04 16:26:21.470 21615 21889 D Linux   : [Posix_connect Debug]Process com.koreplay.ownapp :5266 
+12-04 16:26:21.479 21615 21628 I koreplay.ownapp: Compiler allocated 5520KB to compile java.util.Map com.github.tvbox.osc.mobile.ui.home.rfw.RfwHomeData.build(com.github.tvbox.osc.mobile.data.HomeUiState, java.lang.String, double, double, com.github.tvbox.osc.mobile.ui.home.rfw.RfwImmersive, com.github.tvbox.osc.mobile.ui.home.rfw.RfwSchemeColors, java.util.Map, com.github.tvbox.osc.mobile.ui.home.rfw.RfwTmdbFlags, boolean, com.github.tvbox.osc.mobile.ui.home.rfw.RfwSkins$Resolved, boolean)
+12-04 16:26:21.518 21615 21896 I MediaCodec: MediaCodec will operate in async mode
+12-04 16:26:21.520 21615 21886 W libc    : Access denied finding property "vendor.display.enable_optimal_refresh_rate"
+12-04 16:26:21.521 21615 21886 D MediaCodec: get client pid:21615
+12-04 16:26:21.521 21615 21886 D MediaCodec: client name com.koreplay.ownapp
+12-04 16:26:21.525 21615 21896 D MediaCodec: flushMediametrics
+12-04 16:26:21.525 21615 21896 D SurfaceUtils: connecting to surface 0x766808bb20, reason connectToSurface
+12-04 16:26:21.525 21615 21896 I MediaCodec: [OMX.qcom.video.decoder.avc] setting surface generation to 22133761
+12-04 16:26:21.525 21615 21896 D SurfaceUtils: disconnecting from surface 0x766808bb20, reason connectToSurface(reconnect)
+12-04 16:26:21.525 21615 21896 D SurfaceUtils: connecting to surface 0x766808bb20, reason connectToSurface(reconnect)
+12-04 16:26:21.527 21615 21900 I ExtendedACodec: setupVideoDecoder()
+12-04 16:26:21.528 21615 21900 I ExtendedACodec: Decoder will be in frame by frame mode
+12-04 16:26:21.528 21615 21900 W ExtendedACodec: Failed to set frame packing format on component
+12-04 16:26:21.532 21615 21886 D MediaCodec: keep callback message for reclaim
+12-04 16:26:21.544 21615 21900 W ACodec  : init superresolution usage: 0x20000000(OMX),w:640,h:360,in_str:640,in_sH:384->s_w:640,s_h:360
+12-04 16:26:21.544 21615 21900 D SurfaceUtils: set up nativeWindow 0x766808bb20 for 640x360, color 0x7fa30c06, rotation 0, usage 0x20402900
+12-04 16:26:21.549 21615 21896 I VivoVideoDumpInfo: property persist.sys.log.ctrl-->no
+12-04 16:26:21.549 21615 21896 I VivoVideoDumpInfo: logger is not running,videoDump is disable.
+12-04 16:26:21.549 21615 21886 I DMCodecAdapterFactory: Creating an asynchronous MediaCodec adapter for track type audio
+12-04 16:26:21.550 21615 21886 W AString : ctor got NULL, using empty string instead
+12-04 16:26:21.553 21615 21886 I CCodecBufferChannel: mIsVivoLogEnable = 0
+12-04 16:26:21.554 21615 21921 D CCodec  : allocate(c2.android.aac.decoder)
+12-04 16:26:21.556 21615 21921 I Codec2Client: Available Codec2 services: "default" "software" "vivocodec"
+12-04 16:26:21.559 21615 21921 I CCodec  : setting up 'default' as default (vendor) store
+12-04 16:26:21.567 21615 21889 D TrafficStats: tagSocket(216) with statsTag=0xffffffff, statsUid=-1
+12-04 16:26:21.568 21615 21889 D Linux   : [Posix_connect Debug]Process com.koreplay.ownapp :5266 
+12-04 16:26:21.591 21615 21615 I Koreplay-decoder: video=OMX.qcom.video.decoder.avc
+12-04 16:26:21.592 21615 21905 D TrafficStats: tagSocket(207) with statsTag=0xffffffff, statsUid=-1
+12-04 16:26:21.592 21615 21615 I Koreplay-decoder: videoFormat=id=1, mimeType=video/avc, container=video/mp4, bitrate=1090745, codecs=avc1.42C01E, res=640x360, color=NA/NA/NA/8/8, fps=24.0, language=und
+12-04 16:26:21.592 21615 21905 D Linux   : [Posix_connect Debug]Process com.koreplay.ownapp :443 
+12-04 16:26:21.615 21615 21921 I CCodec  : Created component [c2.android.aac.decoder]
+12-04 16:26:21.615 21615 21921 D CCodecConfig: read media type: audio/mp4a-latm
+12-04 16:26:21.617 21615 21921 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.max-count.values
+12-04 16:26:21.618 21615 21921 D ReflectedParamUpdater: extent() != 1 for single value type: output.subscribed-indices.values
+12-04 16:26:21.618 21615 21921 D ReflectedParamUpdater: extent() != 1 for single value type: input.buffers.allocator-ids.values
+12-04 16:26:21.618 21615 21921 D ReflectedParamUpdater: extent() != 1 for single value type: output.buffers.allocator-ids.values
+12-04 16:26:21.618 21615 21921 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.allocator-ids.values
+12-04 16:26:21.618 21615 21921 D ReflectedParamUpdater: extent() != 1 for single value type: output.buffers.pool-ids.values
+12-04 16:26:21.618 21615 21921 D ReflectedParamUpdater: extent() != 1 for single value type: algo.buffers.pool-ids.values
+12-04 16:26:21.620 21615 21921 I CCodecConfig: query failed after returning 20 values (BAD_INDEX)
+12-04 16:26:21.621 21615 21921 I MediaCodec: MediaCodec will operate in async mode
+12-04 16:26:21.621 21615 21886 D MediaCodec: get client pid:21615
+12-04 16:26:21.621 21615 21886 D MediaCodec: client name com.koreplay.ownapp
+12-04 16:26:21.621 21615 21921 D MediaCodec: flushMediametrics
+12-04 16:26:21.622 21615 21921 D CCodec  : [c2.android.aac.decoder] buffers are bound to CCodec for this session
+12-04 16:26:21.622 21615 21921 D CCodecConfig: config failed => CORRUPTED
+12-04 16:26:21.622 21615 21921 W Codec2Client: query -- param skipped: index = 1107298332.
+12-04 16:26:21.622 21615 21921 D CCodec  : client requested max input size 265, which is smaller than what component recommended (8192); overriding with component recommendation.
+12-04 16:26:21.622 21615 21921 W CCodec  : This behavior is subject to change. It is recommended that app developers double check whether the requested max input size is in reasonable range.
+12-04 16:26:21.622 21615 21921 D CCodec  : encoding statistics level = 0
+12-04 16:26:21.622 21615 21921 D CCodec  : setup formats input: AMessage(what = 0x00000000) = {
+12-04 16:26:21.622 21615 21921 D CCodec  :   int32_t aac-drc-album-mode = 0
+12-04 16:26:21.622 21615 21921 D CCodec  :   int32_t aac-drc-boost-level = 127
+12-04 16:26:21.622 21615 21921 D CCodec  :   int32_t aac-drc-cut-level = 127
+12-04 16:26:21.622 21615 21921 D CCodec  :   int32_t aac-drc-effect-type = 3
+12-04 16:26:21.622 21615 21921 D CCodec  :   int32_t aac-encoded-target-level = -1
+12-04 16:26:21.622 21615 21921 D CCodec  :   int32_t aac-max-output-channel_count = 8
+12-04 16:26:21.622 21615 21921 D CCodec  :   int32_t aac-target-ref-level = 64
+12-04 16:26:21.622 21615 21921 D CCodec  :   int32_t bitrate = 64000
+12-04 16:26:21.622 21615 21921 D CCodec  :   int32_t channel-count = 1
+12-04 16:26:21.622 21615 21921 D CCodec  :   int32_t channel-mask = 0
+12-04 16:26:21.622 21615 21921 D CCodec  :   int32_t level = 0
+12-04 16:26:21.622 21615 21921 D CCodec  :   int32_t max-input-size = 8192
+12-04 16:26:21.622 21615 21921 D CCodec  :   int32_t max-output-channel-count = 8
+12-04 16:26:21.622 21615 21921 D CCodec  :   string mime = "audio/mp4a-latm"
+12-04 16:26:21.622 21615 21921 D CCodec  :   int32_t profile = 2
+12-04 16:26:21.622 21615 21921 D CCodec  :   int32_t sample-rate = 48000
+12-04 16:26:21.622 21615 21921 D CCodec  : }
+12-04 16:26:21.622 21615 21921 D CCodec  : setup formats output: AMessage(what = 0x00000000) = {
+12-04 16:26:21.622 21615 21921 D CCodec  :   int32_t aac-drc-album-mode = 0
+12-04 16:26:21.622 21615 21921 D CCodec  :   int32_t aac-drc-boost-level = 127
+12-04 16:26:21.622 21615 21921 D CCodec  :   int32_t aac-drc-cut-level = 127
+12-04 16:26:21.622 21615 21921 D CCodec  :   int32_t aac-drc-effect-type = 3
+12-04 16:26:21.622 21615 21921 D CCodec  :   int32_t aac-drc-output-loudness = -1
+12-04 16:26:21.622 21615 21921 D CCodec  :   int32_t aac-encoded-target-level = -1
+12-04 16:26:21.622 21615 21921 D CCodec  :   int32_t aac-max-output-channel_count = 8
+12-04 16:26:21.622 21615 21921 D CCodec  :   int32_t aac-target-ref-level = 64
+12-04 16:26:21.622 21615 21921 D CCodec  :   int32_t channel-count = 1
+12-04 16:26:21.622 21615 21921 D CCodec  :   int32_t channel-mask = 0
+12-04 16:26:21.622 21615 21921 D CCodec  :   int32_t max-output-channel-count = 8
+12-04 16:26:21.622 21615 21921 D CCodec  :   string mime = "audio/raw"
+12-04 16:26:21.622 21615 21921 D CCodec  :   int32_t sample-rate = 48000
+12-04 16:26:21.622 21615 21921 D CCodec  :   int32_t android._config-pcm-encoding = 2
+12-04 16:26:21.622 21615 21921 D CCodec  : }
+12-04 16:26:21.622 21615 21921 I CCodecConfig: query failed after returning 20 values (BAD_INDEX)
+12-04 16:26:21.623 21615 21886 D MediaCodec: keep callback message for reclaim
+12-04 16:26:21.623 21615 21921 D CCodec  : comp->start() begin
+12-04 16:26:21.632 21615 21921 D CCodec  : comp->start() end
+12-04 16:26:21.632 21615 21921 W Codec2Client: query -- param skipped: index = 1342179345.
+12-04 16:26:21.632 21615 21921 W Codec2Client: query -- param skipped: index = 2415921170.
+12-04 16:26:21.632 21615 21921 W Codec2Client: query -- param skipped: index = 1610614798.
+12-04 16:26:21.632 21615 21921 I CCodecBufferChannel: mIsVivoLogEnable = 0
+12-04 16:26:21.632 21615 21921 D C2Store : Using ION
+12-04 16:26:21.642 21615 21921 D CCodecBufferChannel: [c2.android.aac.decoder#112] start: updating output delay 2
+12-04 16:26:21.647 21615 21886 W SpeakerLayoutUtil: Built-in speaker's getSpeakerLayoutChannelMask not usable, defaulting to stereo.
+12-04 16:26:21.656 21615 21921 D CCodecBuffers: [c2.android.aac.decoder#112:Output[N]] popFromStashAndRegister: at 1000000000000us, output format changed to AMessage(what = 0x00000000) = {
+12-04 16:26:21.656 21615 21921 D CCodecBuffers:   int32_t aac-drc-album-mode = 0
+12-04 16:26:21.656 21615 21921 D CCodecBuffers:   int32_t aac-drc-boost-level = 127
+12-04 16:26:21.656 21615 21921 D CCodecBuffers:   int32_t aac-drc-cut-level = 127
+12-04 16:26:21.656 21615 21921 D CCodecBuffers:   int32_t aac-drc-effect-type = 3
+12-04 16:26:21.656 21615 21921 D CCodecBuffers:   int32_t aac-drc-output-loudness = -1
+12-04 16:26:21.656 21615 21921 D CCodecBuffers:   int32_t aac-encoded-target-level = -1
+12-04 16:26:21.656 21615 21921 D CCodecBuffers:   int32_t aac-max-output-channel_count = 8
+12-04 16:26:21.656 21615 21921 D CCodecBuffers:   int32_t aac-target-ref-level = 64
+12-04 16:26:21.656 21615 21921 D CCodecBuffers:   int32_t channel-count = 1
+12-04 16:26:21.656 21615 21921 D CCodecBuffers:   int32_t channel-mask = 4
+12-04 16:26:21.656 21615 21921 D CCodecBuffers:   int32_t max-output-channel-count = 8
+12-04 16:26:21.656 21615 21921 D CCodecBuffers:   string mime = "audio/raw"
+12-04 16:26:21.656 21615 21921 D CCodecBuffers:   int32_t sample-rate = 48000
+12-04 16:26:21.656 21615 21921 D CCodecBuffers:   int32_t android._config-pcm-encoding = 2
+12-04 16:26:21.656 21615 21921 D CCodecBuffers: }
+12-04 16:26:21.656 21615 21921 D MediaCodec: get mPcmBytesMs = 96.000000
+12-04 16:26:21.658 21615 21900 W ACodec  : init superresolution usage: 0x20000000(OMX),w:640,h:368,in_str:640,in_sH:384->s_w:640,s_h:368
+12-04 16:26:21.658 21615 21900 D SurfaceUtils: set up nativeWindow 0x766808bb20 for 640x368, color 0x7fa30c06, rotation 0, usage 0x20402900
+12-04 16:26:21.660 21615 21886 V VivoAudioPolicyProxyNative: VivoAudioPolicyProxy getInstanceInter: binding to vivoaudiopolicy service success!
+12-04 16:26:21.660 21615 21886 D AudioTrack: set(): Building AudioTrack with attributes: usage=1 content=0 flags=0xa00 tags=[]
+12-04 16:26:21.661 21615 21886 W AudioSystem: setParameters: PlaybackCaptureProtectSupport=com.koreplay.ownapp
+12-04 16:26:21.661 21615 21886 D AudioTrack: get APPSharePck NULL
+12-04 16:26:21.663 21615 21615 I Koreplay-decoder: audio=c2.android.aac.decoder
+12-04 16:26:21.695 21615 21900 I ACodec  : dbg_sr ACodec crop active[0 0 640 360]
+12-04 16:26:21.699 21615 21886 D AudioTrack: start(portId:1033, sessionId:4993): prior state:STATE_STOPPED
+12-04 16:26:21.737 21615 21839 W AidlConversionCppNdk: aidl2legacy_AudioChannelLayout_audio_channel_mask_t: no legacy output audio_channel_mask_t found for AudioChannelLayout{layoutMask: 16}
+12-04 16:26:21.755 21615 21886 W SpeakerLayoutUtil: Built-in speaker's getSpeakerLayoutChannelMask not usable, defaulting to stereo.
+12-04 16:26:21.770 21615 21889 D TrafficStats: tagSocket(216) with statsTag=0xffffffff, statsUid=-1
+12-04 16:26:21.771 21615 21889 D Linux   : [Posix_connect Debug]Process com.koreplay.ownapp :5266 
+12-04 16:26:21.822 21615 21812 D TrafficStats: tagSocket(249) with statsTag=0xffffffff, statsUid=-1
+12-04 16:26:21.822 21615 21812 D Linux   : [Posix_connect Debug]Process com.koreplay.ownapp :443 
+12-04 16:26:21.824 21615 21889 D SpiderLog: [VodNotice] Go init finished healthy=true skipped=false
+12-04 16:26:21.826 21615 21889 D TrafficStats: tagSocket(283) with statsTag=0xffffffff, statsUid=-1
+12-04 16:26:21.826 21615 21889 D Linux   : [Posix_connect Debug]Process com.koreplay.ownapp :443 
+12-04 16:26:21.834 21615 21886 D AudioTrack: getTimestamp_l(1033): device stall time corrected using current time 100841639645488
+12-04 16:26:21.869 21615 21827 D TmdbMatcher: #1 சீன் (电影) - 分数: 77.1
+12-04 16:26:21.869 21615 21827 D TmdbMatcher: #2 சீன் நம்பர் 62 (电影) - 分数: 45.0
+12-04 16:26:22.218 21615 21615 I ExoPlayerImpl: Release f83e92b [AndroidXMedia3/1.11.1] [PD2055, V2055A, vivo, 34] [media3.common, media3.exoplayer, media3.decoder, media3.decoder.ffmpeg, media3.datasource, media3.extractor]
+12-04 16:26:22.235 21615 21886 D MediaCodec: keep callback message for reclaim
+12-04 16:26:22.235 21615 21886 D AudioTrack: pause(1033): prior state:STATE_ACTIVE
+12-04 16:26:22.251 21615 21921 D CCodecBuffers: [c2.android.aac.decoder#112:1D-Output.Impl[N]] Client returned a buffer it does not own according to our record: 0
+12-04 16:26:22.251 21615 21921 D CCodecBuffers: [c2.android.aac.decoder#112:1D-Output.Impl[N]] Client returned a buffer it does not own according to our record: 1
+12-04 16:26:22.251 21615 21921 D CCodecBuffers: [c2.android.aac.decoder#112:1D-Output.Impl[N]] Client returned a buffer it does not own according to our record: 2
+12-04 16:26:22.252 21615 21886 D MediaCodec: keep callback message for reclaim
+12-04 16:26:22.252 21615 21921 I CCodecConfig: query failed after returning 20 values (BAD_INDEX)
+12-04 16:26:22.252 21615 21921 W Codec2Client: query -- param skipped: index = 1342179345.
+12-04 16:26:22.252 21615 21921 W Codec2Client: query -- param skipped: index = 2415921170.
+12-04 16:26:22.252 21615 21921 W Codec2Client: query -- param skipped: index = 1610614798.
+12-04 16:26:22.252 21615 21921 D CCodecBufferChannel: [c2.android.aac.decoder#112] start: updating output delay 2
+12-04 16:26:22.255 21615 21896 I MediaCodec: ++kWhatRelease   mState :6
+12-04 16:26:22.262 21615 21896 W libc    : Access denied finding property "vendor.display.enable_optimal_refresh_rate"
+12-04 16:26:22.262 21615 21896 D SurfaceUtils: connecting to surface 0x7668099ef0, reason connectToSurface
+12-04 16:26:22.262 21615 21896 I MediaCodec: [OMX.qcom.video.decoder.avc] setting surface generation to 22133762
+12-04 16:26:22.262 21615 21896 D SurfaceUtils: disconnecting from surface 0x7668099ef0, reason connectToSurface(reconnect)
+12-04 16:26:22.262 21615 21896 D SurfaceUtils: connecting to surface 0x7668099ef0, reason connectToSurface(reconnect)
+12-04 16:26:22.262 21615 21900 W ACodec  : init superresolution usage: 0x20000000(OMX),w:640,h:368,in_str:640,in_sH:384->s_w:640,s_h:368
+12-04 16:26:22.262 21615 21900 D SurfaceUtils: set up nativeWindow 0x7668099ef0 for 640x368, color 0x7fa30c06, rotation 0, usage 0x20402900
+12-04 16:26:22.262 21615 21896 D SurfaceUtils: disconnecting from surface 0x766808bb20, reason disconnectFromSurface
+12-04 16:26:22.262 21615 21896 E Surface : freeAllBuffers: 7 buffers were freed while being dequeued!
+12-04 16:26:22.263 21615 21921 I MediaCodec: ++kWhatRelease   mState :6
+12-04 16:26:22.264 21615 21886 D VivoSpatializer: unregisterAudioFeatureCallback succeeded for tag: NOTIFY_V_SPAT_STATE_CHANGED
+12-04 16:26:22.264 21615 21921 I hw-BpHwBinder: onLastStrongRef automatically unlinking death recipients
+12-04 16:26:22.265 21615 21886 D VivoSpatializer: unregisterAudioFeatureCallback succeeded for tag: NOTIFY_V_SPAT_STATE_CHANGED
+12-04 16:26:22.266 21615 21921 D MediaCodec: flushMediametrics
+12-04 16:26:22.266 21615 21921 D MediaCodec: flushMediametrics
+12-04 16:26:22.266 21615 21921 W MediaCodec: no metrics handle found
+12-04 16:26:22.271 21615 21960 D AudioTrack: flush(1033): prior state:STATE_PAUSED
+12-04 16:26:22.271 21615 21960 D AudioTrack: stop(portId:1033, sessionId:4993): prior state:STATE_FLUSHED
+12-04 16:26:22.272 21615 21896 D SurfaceUtils: disconnecting from surface 0x7668099ef0, reason disconnectFromSurface
+12-04 16:26:22.273 21615 21896 D MediaCodec: flushMediametrics
+12-04 16:26:22.274 21615 21896 D MediaCodec: flushMediametrics
+12-04 16:26:22.274 21615 21896 W MediaCodec: no metrics handle found
+12-04 16:26:22.274 21615 21896 I ACodec  : 0x776810ece0 ACodec destructor.
+12-04 16:26:22.274 21615 21960 D AudioTrack: stop(portId:1033, sessionId:4993): prior state:STATE_FLUSHED
+12-04 16:26:22.274 21615 21960 D AudioTrack: requestExitAndWait start
+12-04 16:26:22.274 21615 21960 D AudioTrack: requestExitAndWait end
+12-04 16:26:22.288 21615 21615 W libc    : Access denied finding property "vendor.display.enable_optimal_refresh_rate"
+12-04 16:26:22.320 21615 21877 I KoreMPV : native_libraries_loaded
+12-04 16:26:22.330 21615 21877 I KoreMPV : session_created id=1
+12-04 16:26:22.348 21615 21708 V ActivityThread: updateVmProcessStateForGc sceneId =1 state=196608
+12-04 16:26:22.348 21615 21708 I koreplay.ownapp: GC delay 4th
+12-04 16:26:22.348 21615 21708 I koreplay.ownapp: Delay GC closed, start once background GC to reduce memory consumption
+12-04 16:26:22.348 21615 21708 I koreplay.ownapp: Close vivo delay for GC JIT .
+12-04 16:26:22.350 21615 21978 V mpv     : event: start-file
+12-04 16:26:22.396 21615 21978 V mpv     : [ffmpeg/video:error] h264_mediacodec: Both surface and native_window are NULL
+12-04 16:26:22.396 21615 21963 W AString : ctor got NULL, using empty string instead
+12-04 16:26:22.398 21615 21963 W ACodec  : 0x7768310cd0 ACodec Constructor.
+12-04 16:26:22.400 21615 21984 I OMXClient: IOmx service obtained
+12-04 16:26:22.423 21615 21963 D MediaCodec: get client pid:21615
+12-04 16:26:22.423 21615 21963 D MediaCodec: client name com.koreplay.ownapp
+12-04 16:26:22.428 21615 21983 D MediaCodec: flushMediametrics
+12-04 16:26:22.428 21615 21984 I ExtendedACodec: setupVideoDecoder()
+12-04 16:26:22.431 21615 21984 I ExtendedACodec: Decoder will be in frame by frame mode
+12-04 16:26:22.431 21615 21984 W ExtendedACodec: Failed to set frame packing format on component
+12-04 16:26:22.456 21615 21983 I VivoVideoDumpInfo: property persist.sys.log.ctrl-->no
+12-04 16:26:22.456 21615 21983 I VivoVideoDumpInfo: logger is not running,videoDump is disable.
+12-04 16:26:22.457 21615 21978 V mpv     : event: audio-reconfig
+12-04 16:26:22.465 21615 21978 V mpv     : event: audio-reconfig
+12-04 16:26:22.465 21615 21978 V mpv     : event: file-loaded
+12-04 16:26:22.503 21615 21888 D TrafficStats: tagSocket(208) with statsTag=0xffffffff, statsUid=-1
+12-04 16:26:22.503 21615 21888 D Linux   : [Posix_connect Debug]Process com.koreplay.ownapp :443 
+12-04 16:26:22.517 21615 21963 D AudioTrack: set(): Building AudioTrack with attributes: usage=1 content=0 flags=0xa00 tags=[]
+12-04 16:26:22.517 21615 21963 W AudioSystem: setParameters: PlaybackCaptureProtectSupport=com.koreplay.ownapp
+12-04 16:26:22.517 21615 21963 D AudioTrack: get APPSharePck NULL
+12-04 16:26:22.536 21615 21978 V mpv     : event: audio-reconfig
+12-04 16:26:22.536 21615 21978 V mpv     : event: video-reconfig
+12-04 16:26:22.538 21615 21978 V mpv     : event: video-reconfig
+12-04 16:26:22.695 21615 21904 D TrafficStats: tagSocket(210) with statsTag=0xffffffff, statsUid=-1
+12-04 16:26:22.695 21615 21904 D Linux   : [Posix_connect Debug]Process com.koreplay.ownapp :443 
+12-04 16:26:22.767 21615 21827 D TmdbMatcher: #1 枕边秘密 (电影) - 分数: 73.3
+12-04 16:26:22.767 21615 21827 D TmdbMatcher: #2 枕边的秘密 (剧集) - 分数: 42.0
+12-04 16:26:22.776 21615 21831 D TmdbMatcher: #1 魔鬼时刻 (剧集) - 分数: 79.6
+12-04 16:26:22.776 21615 21831 D TmdbMatcher: #2 猛鬼时刻：恶魔地下铁 (电影) - 分数: 23.7
+12-04 16:26:22.776 21615 21831 D TmdbMatcher: #3 再造战士2：反攻时刻 (电影) - 分数: 20.2
+12-04 16:26:22.872 21615 21629 W koreplay.ownapp: Cleared Reference was only reachable from finalizer (only reported once)
+12-04 16:26:22.892 21615 21629 I koreplay.ownapp: Background concurrent copying GC freed 1356896(50MB) AllocSpace objects, 519(74MB) LOS objects, 26% free, 66MB(RS:55MB + LOS:11MB)/90MB, paused 138us,30us total 543.576ms
+12-04 16:26:23.213 21615 21877 V mpv     : mpv_get_property(track-list/0/title) format 1 was unavailable
+12-04 16:26:23.213 21615 21877 V mpv     : mpv_get_property(track-list/0/lang) format 1 was unavailable
+12-04 16:26:23.213 21615 21877 V mpv     : mpv_get_property(track-list/1/title) format 1 was unavailable
+12-04 16:26:23.213 21615 21877 V mpv     : mpv_get_property(track-list/1/lang) format 1 was unavailable
+12-04 16:26:23.214 21615 21877 E mpv     : mpv_get_property(video-codec-name) format 1 returned error property not found
+12-04 16:26:23.214 21615 21877 I KoreMPV : prepared id=1 durationMs=24000
+12-04 16:26:23.215 21615 21877 V mpv     : mpv_get_property(track-list/0/title) format 1 was unavailable
+12-04 16:26:23.215 21615 21877 V mpv     : mpv_get_property(track-list/0/lang) format 1 was unavailable
+12-04 16:26:23.215 21615 21877 V mpv     : mpv_get_property(track-list/1/title) format 1 was unavailable
+12-04 16:26:23.215 21615 21877 V mpv     : mpv_get_property(track-list/1/lang) format 1 was unavailable
+12-04 16:26:23.218 21615 21978 V mpv     : event: playback-restart
+12-04 16:26:23.219 21615 21993 D AudioTrack: start(portId:1034, sessionId:5001): prior state:STATE_STOPPED
+12-04 16:26:23.228 21615 21877 I KoreMPV : playback_restart id=1
+12-04 16:26:23.251 21615 21839 W AidlConversionCppNdk: aidl2legacy_AudioChannelLayout_audio_channel_mask_t: no legacy output audio_channel_mask_t found for AudioChannelLayout{layoutMask: 16}
+12-04 16:26:23.251 21615 21877 V mpv     : mpv_get_property(track-list/0/title) format 1 was unavailable
+12-04 16:26:23.251 21615 21877 V mpv     : mpv_get_property(track-list/0/lang) format 1 was unavailable
+12-04 16:26:23.252 21615 21877 V mpv     : mpv_get_property(track-list/1/title) format 1 was unavailable
+12-04 16:26:23.252 21615 21877 V mpv     : mpv_get_property(track-list/1/lang) format 1 was unavailable
+12-04 16:26:23.790 21615 21649 I UiAutomation: Initialized for user 0 on display 0
+12-04 16:26:23.910 21615 21904 I Koreplay-runtime: Koreplay-debug/sort [🌕️┆片单┆精选|Douban] 原始返回 homeContent [1/6] {"class":[{"type_id":"poster_follow","type_name":"我的追更","style":{"type":"rect","ratio":0.68}},{"type_id":"tmdb_trend","type_name":"TMDB趋势"},{"type_id":"trakt_trend","type_name":"Trakt热榜"},{"type_id":"rt_trend","type_name":"烂番茄"},{"type_id":"calendar","type_name":"追更日历"},{"type_id":"genre","type_name":"全局片库"},{"type_id":"tmdb_movie","type_name":"电影片库"},{"type_id":"tmdb_movie_year","type_name":"年度高分"},{"type_id":"rank_list_movie","type_name":"电影榜单"},{"type_id":"tv","type_name":"剧集片库"},{"type_id":"tv_hot","type_name":"剧集热播"},{"type_id":"rank_list_tv","type_name":"剧集榜单"},{"type_id":"show_hot","type_name":"综艺频道"},{"type_id":"anime","type_name":"动漫全境"},{"type_id":"anime_cn","type_name":"国产动漫"},{"type_id":"documentary","type_name":"纪录频道"},{"type_id":"platform","type_name":"平台片库"},{"type_id":"top10","type_name":"流媒Top10"},{"type_id":"poster_setting","type_name":"智能海报墙"}],"list":[{"vod_id":"msearch:丢失的圣诞礼物 2026","vod_name":"丢失的圣诞礼物","vod_pic":"http://127.0.0.1:9978/proxy?do=tmdb_image&path=%2Ff3NfaHrYoLlPpMMIoI5DkPdtkhY.jpg&v=3b53354e9cdd22019fa61cc66d4af998","vod_remarks":"2026 · 家庭/喜剧 · 6.1","vod_year":"2026","vod_content":"圣诞老人的标志性红色礼物袋遭一名心怀怨恨的精灵盗走，圣诞节岌岌可危。为了追回礼物袋，圣诞老人找来一名身处淘气名单上的窃贼，后者集结一群身怀绝技的罪犯，在精灵和驯鹿的帮助下，策划一场意想不到的劫案。","style":{"type":"rect","ratio":0.68}},{"vod_id":"msearch:复仇者联盟5 2026","vod_name":"复仇者联盟5","vod_pic":"http://127.0.0.1:9978/proxy?do=tmdb_image&path=%2F8vLatLOSrVS5nyljHw6lBWA5aBu.jpg&v=3b53354e9cdd22019fa61cc66d4af998","vod_remarks":"2026 · 科幻/动作","vod_year":"2026","vod_content":"来自三个截然不同宇宙的传奇英雄们，将被推向一场生死对决，并最终直面一股前所未见、足以撼动万物存亡的终极威胁。","style":{"type":"rect","ratio":0.68}},{"vod_id":"msearch:傲慢与偏见 2026","vod_name":"傲慢与偏见","vod_pic":"http://127.0.0.1:9978/proxy?do=tmdb_image&path=%2Fse3FW6VUExkmwEYInBdC3Cf880B.jpg&v=3b53354e9cdd22019fa61cc66d4af998","vod_remarks":"2026 · 剧情 · 5.3","vod_year":"2026","vod_content":"改编自简·奥斯汀的同名小说。富有的宾利先生来到庄园，贝内特家的五姐妹必须在爱情与世俗期待中抉择。简与宾利渐生好感，伊丽莎白则和傲慢的达西先生冲突不断。接连的变故，让伊丽莎白重新认清心意，读懂爱情。","style":{"type":"rect","ratio":0.68}},{"vod_id":"msearch:沙丘3 2026","vod_name":"沙丘3","vod_pic":"http://127.0.0.1:9978/proxy?do=tmdb_image&path=%2FKDlLzHTTE7vjplaXT5SfRZahwZ.jpg&v=3b53354e9cdd22019fa61cc66d4af998","vod_remarks":"2026 · 科幻/冒险","vod_year":"2026","vod_content":"保罗·厄崔迪夺取帝国统治权近二十年后，成为冷酷的皇帝。面对旧盟友回归、新威胁浮现与暗中背叛，保罗深陷一场阴谋，并必须直面权力的代价与所爱之人的命运。","style":{"type":"rect","ratio":0.68}},{"vod_id":"msearch:疯了！我的女友是女性主义者 2026","vod_name":"疯了！我的女友是女性主义者","vod_pic":"http://127.0.0.1:9978/proxy?do=tmdb_image&path=%2F2CBs9ogKsYLArlDqdUqveVM0DVL.jpg&v=3b53354e9cdd22019fa61cc66d4af998","vod_remarks":"2026 · 爱情/喜剧 · 6.5","vod_year":"2026","vod_content":"改编自韩国畅销小说，讲述一名男子深爱的前女友成了毫不妥协的女性主义者，两人就爱情与权利议题爆发正面冲突。","style":{"type":"rect","ratio":0.68}},{"vod_id":"msearch:重返心动圣诞 2026","vod_name":"重返心动圣诞","vod_pic":"http://127.0.0.1:9978/proxy?do=tmdb_image&path=%2FtUlyr4AKewH4TCW9afjeYgJXpZl.jpg&v=3b53354e9cdd22019fa61cc66d4af998"
+12-04 16:26:23.910 21615 21904 I Koreplay-runtime: Koreplay-debug/sort [🌕️┆片单┆精选|Douban] 原始返回 homeContent [2/6] 白。","style":{"type":"rect","ratio":0.68}},{"vod_id":"msearch:画廊主 2026","vod_name":"画廊主","vod_pic":"http://127.0.0.1:9978/proxy?do=tmdb_image&path=%2FgxoL76u7JPmwbcz55zoLzN257x7.jpg&v=3b53354e9cdd22019fa61cc66d4af998","vod_remarks":"2026 · 喜剧/剧情 · 5.8","vod_year":"2026","vod_content":"波琳娜经营着一家陷入困境的迈阿密画廊。为了挽救事业，她竟将一具意外死亡的尸体伪装成艺术品展出，没想到作品迅速走红，也引来了网红与警方的关注。一场荒诞的骗局就此失控。","style":{"type":"rect","ratio":0.68}},{"vod_id":"msearch:蜘蛛侠：崭新之日 2026","vod_name":"蜘蛛侠：崭新之日","vod_pic":"http://127.0.0.1:9978/proxy?do=tmdb_image&path=%2F9zFVOpQ0QSg0pOHQdFtNj7NDamp.jpg&v=3b53354e9cdd22019fa61cc66d4af998","vod_remarks":"2026 · 科幻/动作 · 8.4","vod_year":"2026","vod_content":"《蜘蛛侠：英雄无归》事件四年后，世界已经忘记了彼得·帕克的存在。他独自生活在纽约，将全部精力投入打击犯罪，成为一名全职蜘蛛侠。然而，看着昔日好友各自开启新的生活，长期的孤独与日益沉重的责任让彼得承受着巨大的压力，他的身体也开始发生难以控制的异常变化。与此同时，一名行踪难以察觉的强大敌人正悄然威胁着纽约及他所珍视的人。面对身体的异变与不断逼近的危机，彼得不得不独自迎接新的挑战……","style":{"type":"rect","ratio":0.68}},{"vod_id":"msearch:暴力之夜2 2026","vod_name":"暴力之夜2","vod_pic":"http://127.0.0.1:9978/proxy?do=tmdb_image&path=%2FsjcfwR731f5dqeeIqOt60xO1Ukz.jpg&v=3b53354e9cdd22019fa61cc66d4af998","vod_remarks":"2026 · 动作/喜剧 · 6.6","vod_year":"2026","vod_content":"圣诞老人再次出手，对抗侵扰银铃购物中心商户的残暴黑帮头目。然而，当他逐渐失去魔力，必须重新找回圣诞的真正意义，并与克劳斯夫人联手，守护深陷危机的购物中心。","style":{"type":"rect","ratio":0.68}},{"vod_id":"msearch:鲸口脱险 2026","vod_name":"鲸口脱险","vod_pic":"http://127.0.0.1:9978/proxy?do=tmdb_image&path=%2FyWHIxYJII7fRpbgZZVEUk7uxDZs.jpg&v=3b53354e9cdd22019fa61cc66d4af998","vod_remarks":"2026 · 惊悚 · 7.1","vod_year":"2026","vod_content":"一场突如其来的意外，让他被巨鲸吞入腹中。受困于漆黑鲸腹之中，他仅剩 一小时氧气。在与时间赛跑、与恐惧正面交锋的同时，父亲留给他的技能，或许正是他逃出生天的唯一希望。","style":{"type":"rect","ratio":0.68}},{"vod_id":"msearch:奥德赛 2026","vod_name":"奥德赛","vod_pic":"http://127.0.0.1:9978/proxy?do=tmdb_image&path=%2FAj0Uykxj0vhwVsyrRJka0aM3SP1.jpg&v=3b53354e9cdd22019fa61cc66d4af998","vod_remarks":"2026 · 冒险/动作 · 8.0","vod_year":"2026","vod_content":"特洛伊战争结束后，伊萨卡国王奥德修斯踏上归途，却因触怒神明而漂泊十年。与此同时，他的妻子珀涅罗珀与儿子忒勒玛科斯在家乡被一群狂妄的求婚者围困，苦苦支撑着一个摇摇欲坠的王国......","style":{"type":"rect","ratio":0.68}},{"vod_id":"msearch:火焰女皇 2026","vod_name":"火焰女皇","vod_pic":"http://127.0.0.1:9978/proxy?do=tmdb_image&path=%2FfGfQ4icGbx0cKijv3R5N2YrZsfP.jpg&v=3b53354e9cdd22019fa61cc66d4af998","vod_remarks":"2026 · 剧情 · 7.0","vod_year":"2026","vod_content":"提帕亚王室血脉夺走她的父亲与王国。如今阿南蒂公主誓言复仇，不惜一切代价夺回王位。","style":{"type":"rect","ratio":0.68}},{"vod_id":"msearch:三位一体：核灭边缘 2026","vod_name":"三位一体：核灭边缘","vod_pic":"http://127.0.0.1:9978/proxy?do=tmdb_image&path=%2FRpTtrk34ilDtu5kYKlcJACfl0k.jpg&v=3b53354e9cdd22019fa61cc66d4af998","vod_remarks":"2026 · 剧情/犯罪 · 5.9","vod_year":"2026","vod_content":"一位英勇的女海军军官与外表魅力十足的国防部长产生了感�
+12-04 16:26:23.910 21615 21904 I Koreplay-runtime: Koreplay-debug/sort [🌕️┆片单┆精选|Douban] 原始返回 homeContent [3/6] arch:சீன் 2026","vod_name":"சீன்","vod_pic":"http://127.0.0.1:9978/proxy?do=tmdb_image&path=%2Fkfc4w3OX8QsFm8f9MPUdmGheNl3.jpg&v=3b53354e9cdd22019fa61cc66d4af998","vod_remarks":"2026 · 喜剧/爱情 · 8.1","vod_year":"2026","vod_content":"","style":{"type":"rect","ratio":0.68}},{"vod_id":"msearch:饥饿游戏：收获日出 2026","vod_name":"饥饿游戏：收获日出","vod_pic":"http://127.0.0.1:9978/proxy?do=tmdb_image&path=%2Fr47dh8cGfgJ7yCq07oBY7bS1sKs.jpg&v=3b53354e9cdd22019fa61cc66d4af998","vod_remarks":"2026 · 科幻/动作 · 7.7","vod_year":"2026","vod_content":"改编自苏珊·柯林斯的同名小说。故事发生在《饥饿游戏》事件发生前24年，讲述第50届饥饿游戏（第二次四分区叛乱纪念赛）抽签日当天，年轻的黑密斯·阿伯纳西被选中参赛的故事。","style":{"type":"rect","ratio":0.68}},{"vod_id":"msearch:魔鬼时刻 2022","vod_name":"魔鬼时刻","vod_pic":"http://127.0.0.1:9978/proxy?do=tmdb_image&path=%2FuitIoKHvNcWubrRzwsYqDvlxWT8.jpg&v=3b53354e9cdd22019fa61cc66d4af998","vod_remarks":"2022 · 悬疑/犯罪 · 7.2","vod_year":"2022","vod_content":"露西每天都会在凌晨3点33分准时醒来。长期以来，她的生活充斥着各种不合常理的事。但一切的答案就隐藏在某个地方，直到一系列残酷谋杀案将其揭晓。","style":{"type":"rect","ratio":0.68}},{"vod_id":"msearch:一切如你所见 2026","vod_name":"一切如你所见","vod_pic":"http://127.0.0.1:9978/proxy?do=tmdb_image&path=%2FrqYy3OvpmJL7ENAld0QCZJmhmPY.jpg&v=3b53354e9cdd22019fa61cc66d4af998","vod_remarks":"2026 · 纪录片 · 8.4","vod_year":"2026","vod_content":"在被判入狱前的34天，臭名昭著的硅谷创始人伊丽莎白·霍姆斯邀请了一支持怀疑态度的摄制组记录她的一举一动。起初这是一部关于神秘罪犯的私密肖像，却演变成一场持续3年、坠入深渊的迷幻之旅。","style":{"type":"rect","ratio":0.68}},{"vod_id":"msearch:枕边秘密 2026","vod_name":"枕边秘密","vod_pic":"http://127.0.0.1:9978/proxy?do=tmdb_image&path=%2FkL7T5fMXrZtly3FZRcHw3lsXK1m.jpg&v=3b53354e9cdd22019fa61cc66d4af998","vod_remarks":"2026 · 惊悚/剧情 · 6.5","vod_year":"2026","vod_content":"前性工作者芭尔妮为女儿构筑了平静的生活环境，但有施暴倾向的前任再度现身，恐怕将摧毁她奋力守护的一切。","style":{"type":"rect","ratio":0.68}},{"vod_id":"msearch:村委会 2020","vod_name":"村委会","vod_pic":"http://127.0.0.1:9978/proxy?do=tmdb_image&path=%2FpfBNkWd2N0FtA6OImK2W58ntTTo.jpg&v=3b53354e9cdd22019fa61cc66d4af998","vod_remarks":"2020 · 喜剧/剧情 · 8.2","vod_year":"2020","vod_content":"工程院毕业生阿比舍克因找不到更好的工作，前往印度北方邦偏远村庄普莱拉，担任五人长老会办公室秘书。在陌生的乡村环境中，他逐渐适应当地生活，与村民建立起各种联系。","style":{"type":"rect","ratio":0.68}}],"filters":{"tmdb_trend":[{"key":"mediaType","name":"范围","value":[{"n":"全部","v":"all"},{"n":"电影","v":"movie"},{"n":"剧集","v":"tv"}]},{"key":"imdb_sort","name":"榜单","value":[{"n":"今日趋势","v":"trending_day"},{"n":"本周趋势","v":"trending_week"},{"n":"流行热度","v":"popular"},{"n":"高分作品","v":"top_rated"},{"n":"华语剧热度","v":"china_tv"},{"n":"华语电影热度","v":"china_movie"}]}],"trakt_trend":[{"key":"traktType","name":"类型","value":[{"n":"全部","v":"all"},{"n":"剧集","v":"shows"},{"n":"电影","v":"movies"}]},{"key":"trakt_sort","name":"榜单","value":[{"n":"实时热播","v":"trending"},{"n":"最受欢迎","v":"popular"},{"n":"最受期待","v":"anticipated"}]}],"rt_trend":[{"key":"rt_sort","name":"榜单","value":[{"n":"流媒体热映","v":"rt_movies_home"},{"n":"院线热映","v":"rt_movies_theater"},{"n":"最佳流媒体","v":"rt_movies_best"},{"n":"热门剧集","v":"rt_tv_popular"},{"n":"最新上线"
+12-04 16:26:23.910 21615 21904 I Koreplay-runtime: Koreplay-debug/sort [🌕️┆片单┆精选|Douban] 原始返回 homeContent [4/6] omorrow"},{"n":"未来一周","v":"week"}]},{"key":"type","name":"类型","value":[{"n":"全部剧集","v":"all"},{"n":"动漫","v":"anime"},{"n":"综艺","v":"variety"},{"n":"纪录片","v":"documentary"}]},{"key":"area","name":"******","value":[{"n":"全部","v":""},{"n":"中国大陆","v":"中国大陆"},{"n":"日本","v":"日本"},{"n":"韩国","v":"韩国"},{"n":"美国","v":"美国"},{"n":"英国","v":"英国"}]}],"genre":[{"key":"sort_by","name":"影视类型","value":[{"n":"全部","v":"all"},{"n":"电影","v":"movie"},{"n":"剧集","v":"tv"}]},{"key":"genre","name":"题材","value":[{"n":"全部","v":"all"},{"n":"科幻","v":"scifi"},{"n":"悬疑","v":"mystery"},{"n":"恐怖","v":"horror"},{"n":"犯罪","v":"crime"},{"n":"动作","v":"action"},{"n":"喜剧","v":"comedy"},{"n":"爱情","v":"romance"},{"n":"剧情","v":"drama"},{"n":"奇幻","v":"fantasy"},{"n":"动画","v":"animation"},{"n":"纪录片","v":"documentary"}]},{"key":"region","name":"******","value":[{"n":"全球","v":""},{"n":"中国大陆","v":"cn"},{"n":"香港","v":"hk"},{"n":"台湾","v":"tw"},{"n":"港澳台","v":"hktw"},{"n":"日本","v":"jp"},{"n":"韩国","v":"kr"},{"n":"日韩","v":"jpkr"},{"n":"泰国","v":"th"},{"n":"亚太","v":"apac"},{"n":"美国","v":"us"},{"n":"英国","v":"gb"},{"n":"欧洲","v":"europe"},{"n":"西语拉美","v":"latin"}]},{"key":"order_rule","name":"排序","value":[{"n":"热门趋势","v":"popularity"},{"n":"评分最高","v":"rating"},{"n":"最新上线","v":"time"}]}],"tmdb_movie":[{"key":"sort","name":"排序","value":[{"n":"近期热度","v":"T"},{"n":"首映时间","v":"R"},{"n":"高分优先","v":"S"}]},{"key":"类型","name":"类型","value":[{"n":"全部","v":""},{"n":"剧情","v":"剧情"},{"n":"喜剧","v":"喜剧"},{"n":"爱情","v":"爱情"},{"n":"动作","v":"动作"},{"n":"科幻","v":"科幻"},{"n":"动画","v":"动画"},{"n":"悬疑","v":"悬疑"},{"n":"犯罪","v":"犯罪"},{"n":"恐怖","v":"恐怖"},{"n":"奇幻","v":"奇幻"},{"n":"纪录片","v":"纪录片"},{"n":"冒险","v":"冒险"},{"n":"历史","v":"历史"},{"n":"战争","v":"战争"}]},{"key":"******","name":"******","value":[{"n":"全部","v":""},{"n":"中国大陆","v":"中国大陆"},{"n":"香港","v":"香港"},{"n":"台湾","v":"台湾"},{"n":"日本","v":"日本"},{"n":"韩国","v":"韩国"},{"n":"美国","v":"美国"},{"n":"英国","v":"英国"},{"n":"泰国","v":"泰国"},{"n":"法国","v":"法国"},{"n":"德国","v":"德国"}]},{"key":"年代","name":"年代","value":[{"n":"全部","v":""},{"n":"2026","v":"2026"},{"n":"2025","v":"2025"},{"n":"2024","v":"2024"},{"n":"2023","v":"2023"},{"n":"2022","v":"2022"},{"n":"2021","v":"2021"},{"n":"2020","v":"2020"},{"n":"2019","v":"2019"},{"n":"2018","v":"2018"},{"n":"2017","v":"2017"},{"n":"2016","v":"2016"},{"n":"2015","v":"2015"},{"n":"2014","v":"2014"},{"n":"2013","v":"2013"},{"n":"2012","v":"2012"},{"n":"2011","v":"2011"},{"n":"2010","v":"2010"},{"n":"2009","v":"2009"},{"n":"2008","v":"2008"},{"n":"2007","v":"2007"},{"n":"2006","v":"2006"},{"n":"2005","v":"2005"},{"n":"2004","v":"2004"},{"n":"2003","v":"2003"},{"n":"2002","v":"2002"},{"n":"2001","v":"2001"},{"n":"2000","v":"2000"},{"n":"1999","v":"1999"},{"n":"1998","v":"1998"},{"n":"1997","v":"1997"},{"n":"1996","v":"1996"},{"n":"1995","v":"1995"},{"n":"1994","v":"1994"},{"n":"1993","v":"1993"}]}],"tmdb_movie_year":[{"key":"yearly_sort","name":"年份","value":[{"n":"今年","v":"2026"},{"n":"2025","v":"2025"},{"n":"2024","v":"2024"},{"n":"2023","v":"2023"},{"n":"2022","v":"2022"},{"n":
+12-04 16:26:23.910 21615 21904 I Koreplay-runtime: Koreplay-debug/sort [🌕️┆片单┆精选|Douban] 原始返回 homeContent [5/6] "2021","v":"2021"},{"n":"2020","v":"2020"},{"n":"2019","v":"2019"}]}],"rank_list_movie":[{"key":"榜单","name":"榜单","value":[{"n":"实时热门","v":"popular"},{"n":"正在热映","v":"now_playing"},{"n":"即将上映","v":"upcoming"},{"n":"高分电影","v":"top_rated"},{"n":"本周趋势","v":"trending"}]}],"tv":[{"key":"sort","name":"排序","value":[{"n":"近期热度","v":"T"},{"n":"首播时间","v":"R"},{"n":"高分优先","v":"S"}]},{"key":"类型","name":"类型","value":[{"n":"不限","v":""},{"n":"剧情","v":"剧情"},{"n":"喜剧","v":"喜剧"},{"n":"爱情","v":"爱情"},{"n":"悬疑","v":"悬疑"},{"n":"动画","v":"动画"},{"n":"真人秀","v":"综艺"},{"n":"纪录片","v":"纪录片"},{"n":"科幻","v":"科幻"},{"n":"犯罪","v":"犯罪"},{"n":"动作冒险","v":"动作"},{"n":"儿童","v":"儿童"}]},{"key":"******","name":"******","value":[{"n":"全部","v":""},{"n":"中国大陆","v":"中国大陆"},{"n":"香港","v":"香港"},{"n":"台湾","v":"台湾"},{"n":"日本","v":"日本"},{"n":"韩国","v":"韩国"},{"n":"美国","v":"美国"},{"n":"英国","v":"英国"},{"n":"泰国","v":"泰国"},{"n":"法国","v":"法国"},{"n":"德国","v":"德国"}]},{"key":"年代","name":"年代","value":[{"n":"全部","v":""},{"n":"2026","v":"2026"},{"n":"2025","v":"2025"},{"n":"2024","v":"2024"},{"n":"2023","v":"2023"},{"n":"2022","v":"2022"},{"n":"2021","v":"2021"},{"n":"2020","v":"2020"},{"n":"2019","v":"2019"}]}],"tv_hot":[{"key":"type","name":"榜单","value":[{"n":"热门剧集","v":"popular"},{"n":"今日播出","v":"airing_today"},{"n":"正在更新","v":"on_the_air"},{"n":"高分剧集","v":"top_rated"}]}],"rank_list_tv":[{"key":"榜单","name":"榜单","value":[{"n":"热门剧集","v":"popular"},{"n":"今日播出","v":"airing_today"},{"n":"正在更新","v":"on_the_air"},{"n":"高分剧集","v":"top_rated"},{"n":"本周趋势","v":"trending"}]}],"show_hot":[{"key":"sort_by","name":"******","value":[{"n":"中国大陆","v":"中国大陆"},{"n":"韩国","v":"韩国"},{"n":"日本","v":"日本"},{"n":"台湾","v":"台湾"},{"n":"香港","v":"香港"},{"n":"欧美","v":"欧美"},{"n":"全部","v":""}]},{"key":"list_type","name":"榜单","value":[{"n":"近期热播","v":"hot"},{"n":"今日更新","v":"today"},{"n":"明日预告","v":"tomorrow"},{"n":"五年热榜","v":"trend"},{"n":"高分优先","v":"top"}]}],"anime":[{"key":"tmdb_sort","name":"排序","value":[{"n":"实时流行","v":"trending"},{"n":"最新首播","v":"new"},{"n":"高分作品","v":"top"}]},{"key":"******","name":"******","value":[{"n":"日本","v":"日本"},{"n":"中国大陆","v":"中国大陆"},{"n":"韩国","v":"韩国"},{"n":"美国","v":"美国"},{"n":"全部","v":""}]}],"anime_cn":[{"key":"sort","name":"排序","value":[{"n":"近期热度","v":"T"},{"n":"首播时间","v":"R"},{"n":"高分优先","v":"S"}]},{"key":"年代","name":"年代","value":[{"n":"全部","v":""},{"n":"2026","v":"2026"},{"n":"2025","v":"2025"},{"n":"2024","v":"2024"},{"n":"2023","v":"2023"},{"n":"2022","v":"2022"},{"n":"2021","v":"2021"},{"n":"2020","v":"2020"},{"n":"2019","v":"2019"}]}],"documentary":[{"key":"media","name":"内容","value":[{"n":"电影纪录片","v":"movie"},{"n":"剧集纪录片","v":"tv"}]},{"key":"******","name":"******","value":[{"n":"全部","v":""},{"n":"中国大陆","v":"中国大陆"},{"n":"日本","v":"日本"},{"n":"韩国","v":"韩国"},{"n":"美国","v":"美国"},{"n":"英国","v":"英国"}]},{"key":"sort","name":"排序","value":[{"n":"近期热度","v":"T"},{"n":"首映时间","v":"R"},{"n":"高分优先","v":"S"}]},{"key":"年代","name":"年代","value":[{"n":"全部年代","v":""},{"n":"2026","v":"2026"},{"n":"2025","v":"2025"},{"n":"2024","v":"2024"},{"n":"2023","v"
+12-04 16:26:23.910 21615 21904 I Koreplay-runtime: Koreplay-debug/sort [🌕️┆片单┆精选|Douban] 原始返回 homeContent [6/6] :"2023"},{"n":"2022","v":"2022"},{"n":"2021","v":"2021"},{"n":"2020","v":"2020"},{"n":"2019","v":"2019"}]}],"platform":[{"key":"sort_by","name":"内容","value":[{"n":"剧集","v":"tv_drama"},{"n":"综艺","v":"tv_variety"},{"n":"动漫","v":"tv_anime"},{"n":"电影","v":"movie"}]},{"key":"platform","name":"平台","value":[{"n":"全部平台","v":""},{"n":"Netflix","v":"8"},{"n":"Disney+","v":"337"},{"n":"Apple TV+","v":"350"},{"n":"Prime Video","v":"9"},{"n":"HBO Max","v":"384"},{"n":"Hulu","v":"15"},{"n":"腾讯视频","v":"2007"},{"n":"爱奇艺","v":"1330"},{"n":"优酷","v":"1419"},{"n":"芒果TV","v":"1631"},{"n":"Bilibili","v":"1605"}]},{"key":"sort","name":"排序","value":[{"n":"热度最高","v":"popularity.desc"},{"n":"最新首播","v":"first_air_date.desc"},{"n":"评分最高","v":"vote_average.desc"}]}],"top10":[{"key":"sort_by","name":"******","value":[{"n":"美国","v":"united-states"},{"n":"全球","v":"world"},{"n":"韩国","v":"south-korea"},{"n":"日本","v":"japan"},{"n":"台湾","v":"taiwan"},{"n":"香港","v":"hong-kong"},{"n":"英国","v":"united-kingdom"}]},{"key":"media","name":"内容","value":[{"n":"剧集","v":"tv"},{"n":"电影","v":"movie"}]},{"key":"platform","name":"平台","value":[{"n":"Netflix","v":"8"},{"n":"Disney+","v":"337"},{"n":"Apple TV+","v":"350"},{"n":"Prime Video","v":"9"},{"n":"HBO Max","v":"384"},{"n":"Hulu","v":"15"}]}],"poster_follow":[{"key":"range","name":"排期","value":[{"n":"全部","v":"all"},{"n":"今日更新","v":"today"},{"n":"明日更新","v":"tomorrow"},{"n":"未来7天","v":"7"},{"n":"未来30天","v":"30"},{"n":"待官宣","v":"pending"},{"n":"已完结","v":"ended"}]}]},"parse":0,"jx":0}
+12-04 16:26:23.920 21615 21903 I Koreplay-runtime: Koreplay-debug/sort [🌕️┆片单┆精选|Douban] 解析结果 [1/2] classes=19 list=20 home=0 | class{id=poster_follow,name=我的追更,style={"type":"rect","ratio":0.68},flag=null} | class{id=tmdb_trend,name=TMDB趋势,style=,flag=null} | class{id=trakt_trend,name=Trakt热榜,style=,flag=null} | class{id=rt_trend,name=烂番茄,style=,flag=null} | class{id=calendar,name=追更日历,style=,flag=null} | class{id=genre,name=全局片库,style=,flag=null} | class{id=tmdb_movie,name=电影片库,style=,flag=null} | class{id=tmdb_movie_year,name=年度高分,style=,flag=null} | class{id=rank_list_movie,name=电影榜单,style=,flag=null} | class{id=tv,name=剧集片库,style=,flag=null} | class{id=tv_hot,name=剧集热播,style=,flag=null} | class{id=rank_list_tv,name=剧集榜单,style=,flag=null} | class{id=show_hot,name=************,style=,flag=null} | class{id=anime,name=动漫全境,style=,flag=null} | class{id=anime_cn,name=国产动漫,style=,flag=null} | class{id=documentary,name=************,style=,flag=null} | class{id=platform,name=平台片库,style=,flag=null} | class{id=top10,name=流媒Top10,style=,flag=null} | class{id=poster_setting,name=智能海报墙,style=,flag=null} | vod{id=msearch:丢失的圣诞礼物 2026,name=丢失的圣诞礼物,remarks=2026 · 家庭/喜剧 · 6.1,state=null,tag=null,yearText=,year=2026,style={"type":"rect","ratio":0.68}} | vod{id=msearch:复仇者联盟5 2026,name=复仇者联盟5,remarks=2026 · 科幻/动作,state=null,tag=null,yearText=,year=2026,style={"type":"rect","ratio":0.68}} | vod{id=msearch:傲慢与偏见 2026,name=傲慢与偏见,remarks=2026 · 剧情 · 5.3,state=null,tag=null,yearText=,year=2026,style={"type":"rect","ratio":0.68}} | vod{id=msearch:沙丘3 2026,name=沙丘3,remarks=2026 · 科幻/冒险,state=null,tag=null,yearText=,year=2026,style={"type":"rect","ratio":0.68}} | vod{id=msearch:疯了！我的女友是女性主义者 2026,name=疯了！我的女友是女性主义者,remarks=2026 · 爱情/喜剧 · 6.5,state=null,tag=null,yearText=,year=2026,style={"type":"rect","ratio":0.68}} | vod{id=msearch:重返心动圣诞 2026,name=重返心动圣诞,remarks=2026 · 爱情/喜剧 · 7.1,state=null,tag=null,yearText=,year=2026,style={"type":"rect","ratio":0.68}} | vod{id=msearch:画廊主 2026,name=画廊主,remarks=2026 · 喜剧/剧情 · 5.8,state=null,tag=null,yearText=,year=2026,style={"type":"rect","ratio":0.68}} | vod{id=msearch:蜘蛛侠：崭新之日 2026,name=蜘蛛侠：崭新之日,remarks=2026 · 科幻/动作 · 8.4,state=null,tag=null,yearText=,year=2026,style={"type":"rect","ratio":0.68}} | vod{id=msearch:暴力之夜2 2026,name=暴力之夜2,remarks=2026 · 动作/喜剧 · 6.6,state=null,tag=null,yearText=,year=2026,style={"type":"rect","ratio":0.68}} | vod{id=msearch:鲸口脱险 2026,name=鲸口脱险,remarks=2026 · 惊悚 · 7.1,state=null,tag=null,yearText=,year=2026,style={"type":"rect","ratio":0.68}} | vod{id=msearch:奥德赛 2026,name=奥德赛,remarks=2026 · 冒险/动作 · 8.0,state=null,tag=null,yearText=,year=2026,style={"type":"rect","ratio":0.68}} | vod{id=msearch:火焰女皇 2026,name=火焰女皇,remarks=2026 · 剧情 · 7.0,state=null,tag=null,yearText=,year=2026,style={"type":"rect","ratio":0.68}} | vod{id=msearch:三位一体：核灭边缘 2026,name=三位一体：核灭边缘,remarks=2026 · 剧情/犯罪 · 5.9,state=null,tag=null,yearText=,year=2026,style={"type":"rect","ratio":0.68}} | vod{id=msearch:泥面人 2026,name=泥面人,remarks=2026 · 恐怖/惊悚 · 7.5,state=null,tag=null,yearText=,year=2026,style={"type":"rect","ratio":0.68}} | vod{id=msearch:சீ
+12-04 16:26:23.920 21615 21903 I Koreplay-runtime: Koreplay-debug/sort [🌕️┆片单┆精选|Douban] 解析结果 [2/2] ன் 2026,name=சீன்,remarks=2026 · 喜剧/爱情 · 8.1,state=null,tag=null,yearText=,year=2026,style={"type":"rect","ratio":0.68}} | vod{id=msearch:饥饿游戏：收获日出 2026,name=饥饿游戏：收获日出,remarks=2026 · 科幻/动作 · 7.7,state=null,tag=null,yearText=,year=2026,style={"type":"rect","ratio":0.68}} | vod{id=msearch:魔鬼时刻 2022,name=魔鬼时刻,remarks=2022 · 悬疑/犯罪 · 7.2,state=null,tag=null,yearText=,year=2022,style={"type":"rect","ratio":0.68}} | vod{id=msearch:一切如你所见 2026,name=一切如你所见,remarks=2026 · 纪录片 · 8.4,state=null,tag=null,yearText=,year=2026,style={"type":"rect","ratio":0.68}} | vod{id=msearch:枕边秘密 2026,name=枕边秘密,remarks=2026 · 惊悚/剧情 · 6.5,state=null,tag=null,yearText=,year=2026,style={"type":"rect","ratio":0.68}} | vod{id=msearch:村委会 2020,name=村委会,remarks=2020 · 喜剧/剧情 · 8.2,state=null,tag=null,yearText=,year=2020,style={"type":"rect","ratio":0.68}} elapsedMs=2504
+12-04 16:26:23.929 21615 21903 I Koreplay-runtime: Koreplay-debug/parse [🌕️┆片单┆精选|Douban] JSON解析结果 videos=20 msg=null | vod{id=msearch:丢失的圣诞礼物 2026,name=丢失的圣诞礼物,remarks=2026 · 家庭/喜剧 · 6.1,state=null,tag=null,yearText=,year=2026,style={"type":"rect","ratio":0.68}} | vod{id=msearch:复仇者联盟5 2026,name=复仇者联盟5,remarks=2026 · 科幻/动作,state=null,tag=null,yearText=,year=2026,style={"type":"rect","ratio":0.68}} | vod{id=msearch:傲慢与偏见 2026,name=傲慢与偏见,remarks=2026 · 剧情 · 5.3,state=null,tag=null,yearText=,year=2026,style={"type":"rect","ratio":0.68}} | vod{id=msearch:沙丘3 2026,name=沙丘3,remarks=2026 · 科幻/冒险,state=null,tag=null,yearText=,year=2026,style={"type":"rect","ratio":0.68}} | vod{id=msearch:疯了！我的女友是女性主义者 2026,name=疯了！我的女友是女性主义者,remarks=2026 · 爱情/喜剧 · 6.5,state=null,tag=null,yearText=,year=2026,style={"type":"rect","ratio":0.68}} | vod{id=msearch:重返心动圣诞 2026,name=重返心动圣诞,remarks=2026 · 爱情/喜剧 · 7.1,state=null,tag=null,yearText=,year=2026,style={"type":"rect","ratio":0.68}} | vod{id=msearch:画廊主 2026,name=画廊主,remarks=2026 · 喜剧/剧情 · 5.8,state=null,tag=null,yearText=,year=2026,style={"type":"rect","ratio":0.68}} | vod{id=msearch:蜘蛛侠：崭新之日 2026,name=蜘蛛侠：崭新之日,remarks=2026 · 科幻/动作 · 8.4,state=null,tag=null,yearText=,year=2026,style={"type":"rect","ratio":0.68}} | vod{id=msearch:暴力之夜2 2026,name=暴力之夜2,remarks=2026 · 动作/喜剧 · 6.6,state=null,tag=null,yearText=,year=2026,style={"type":"rect","ratio":0.68}} | vod{id=msearch:鲸口脱险 2026,name=鲸口脱险,remarks=2026 · 惊悚 · 7.1,state=null,tag=null,yearText=,year=2026,style={"type":"rect","ratio":0.68}} | vod{id=msearch:奥德赛 2026,name=奥德赛,remarks=2026 · 冒险/动作 · 8.0,state=null,tag=null,yearText=,year=2026,style={"type":"rect","ratio":0.68}} | vod{id=msearch:火焰女皇 2026,name=火焰女皇,remarks=2026 · 剧情 · 7.0,state=null,tag=null,yearText=,year=2026,style={"type":"rect","ratio":0.68}} | vod{id=msearch:三位一体：核灭边缘 2026,name=三位一体：核灭边缘,remarks=2026 · 剧情/犯罪 · 5.9,state=null,tag=null,yearText=,year=2026,style={"type":"rect","ratio":0.68}} | vod{id=msearch:泥面人 2026,name=泥面人,remarks=2026 · 恐怖/惊悚 · 7.5,state=null,tag=null,yearText=,year=2026,style={"type":"rect","ratio":0.68}} | vod{id=msearch:சீன் 2026,name=சீன்,remarks=2026 · 喜剧/爱情 · 8.1,state=null,tag=null,yearText=,year=2026,style={"type":"rect","ratio":0.68}} | vod{id=msearch:饥饿游戏：收获日出 2026,name=饥饿游戏：收获日出,remarks=2026 · 科幻/动作 · 7.7,state=null,tag=null,yearText=,year=2026,style={"type":"rect","ratio":0.68}} | vod{id=msearch:魔鬼时刻 2022,name=魔鬼时刻,remarks=2022 · 悬疑/犯罪 · 7.2,state=null,tag=null,yearText=,year=2022,style={"type":"rect","ratio":0.68}} | vod{id=msearch:一切如你所见 2026,name=一切如你所见,remarks=2026 · 纪录片 · 8.4,state=null,tag=null,yearText=,year=2026,style={"type":"rect","ratio":0.68}} | vod{id=msearch:枕边秘密 2026,name=枕边秘密,remarks=2026 · 惊悚/剧情 · 6.5,state=null,tag=null,yearText=,year=2026,style={"type":"rect","ratio":0.68}} | vod{id=msearch:村委会 2020,name=村委会,remarks=2020 · 喜剧/剧情 · 8.2,state=null,tag=null,yearText=,year=2020,style={"type":"rect","ratio":0.68}}
+12-04 16:26:23.937 21615 21812 I Koreplay-runtime: Koreplay-debug/list [🌕️┆片单┆精选|Douban] 开始 method=categoryContent id=poster_follow page=1 filters={}
+12-04 16:26:23.948 21615 22013 I JarLoader: getSpider cached key=mainDouban
+12-04 16:26:23.956 21615 21649 D VCode/native: track_event send
+12-04 16:26:23.963 21615 22012 I Koreplay-runtime: Koreplay-debug/list [🌕️┆片单┆精选|Douban] 原始返回 categoryContent {"list":[{"vod_id":"poster_follow_manage","vod_name":"管理我的追更","vod_pic":"************************************************************************************** 2 部","action":"poster_follow_manage","style":{"type":"rect","ratio":0.68}},{"vod_id":"msearch:秘密森林 2017","vod_name":"秘密森林","vod_pic":"************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************** 2026","vod_name":"翠鸟谋杀案","vod_pic":"*****************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************
+12-04 16:26:23.966 21615 22012 I Koreplay-runtime: Koreplay-debug/parse [🌕️┆片单┆精选|Douban] JSON解析结果 videos=3 msg=null | vod{id=poster_follow_manage,name=管理我的追更,remarks=已订阅 2 部,state=null,tag=null,yearText=,year=0,style={"type":"rect","ratio":0.68}} | vod{id=msearch:秘密森林 2017,name=秘密森林,remarks=已完结,state=null,tag=null,yearText=,year=2017,style={"type":"rect","ratio":0.68}} | vod{id=msearch:翠鸟谋杀案 2026,name=翠鸟谋杀案,remarks=已完结,state=null,tag=null,yearText=,year=2026,style={"type":"rect","ratio":0.68}}
+12-04 16:26:23.966 21615 22012 I Koreplay-runtime: Koreplay-debug/list [🌕️┆片单┆精选|Douban] 解析完成 elapsedMs=30
+12-04 16:26:24.069 21615 21827 I Koreplay-runtime: Koreplay-debug/list [🌕️┆片单┆精选|Douban] 开始 method=categoryContent id=tmdb_trend page=1 filters={}
+12-04 16:26:24.072 21615 22015 I JarLoader: getSpider cached key=mainDouban
+12-04 16:26:24.081 21615 22012 I Koreplay-runtime: Koreplay-debug/list [🌕️┆片单┆精选|Douban] 原始返回 categoryContent [1/3] {"list":[{"vod_id":"msearch:丢失的圣诞礼物 2026","vod_name":"丢失的圣诞礼物","vod_pic":"http://127.0.0.1:9978/proxy?do=tmdb_image&path=%2Ff3NfaHrYoLlPpMMIoI5DkPdtkhY.jpg&v=3b53354e9cdd22019fa61cc66d4af998","vod_remarks":"2026 · 家庭/喜剧 · 6.1","vod_year":"2026","vod_content":"圣诞老人的标志性红色礼物袋遭一名心怀怨恨的精灵盗走，圣诞节岌岌可危。为了追回礼物袋，圣诞老人找来一名身处淘气名单上的窃贼，后者集结一群身怀绝技的罪犯，在精灵和驯鹿的帮助下，策划一场意想不到的劫案。","style":{"type":"rect","ratio":0.68}},{"vod_id":"msearch:复仇者联盟5 2026","vod_name":"复仇者联盟5","vod_pic":"http://127.0.0.1:9978/proxy?do=tmdb_image&path=%2F8vLatLOSrVS5nyljHw6lBWA5aBu.jpg&v=3b53354e9cdd22019fa61cc66d4af998","vod_remarks":"2026 · 科幻/动作","vod_year":"2026","vod_content":"来自三个截然不同宇宙的传奇英雄们，将被推向一场生死对决，并最终直面一股前所未见、足以撼动万物存亡的终极威胁。","style":{"type":"rect","ratio":0.68}},{"vod_id":"msearch:傲慢与偏见 2026","vod_name":"傲慢与偏见","vod_pic":"http://127.0.0.1:9978/proxy?do=tmdb_image&path=%2Fse3FW6VUExkmwEYInBdC3Cf880B.jpg&v=3b53354e9cdd22019fa61cc66d4af998","vod_remarks":"2026 · 剧情 · 5.3","vod_year":"2026","vod_content":"改编自简·奥斯汀的同名小说。富有的宾利先生来到庄园，贝内特家的五姐妹必须在爱情与世俗期待中抉择。简与宾利渐生好感，伊丽莎白则和傲慢的达西先生冲突不断。接连的变故，让伊丽莎白重新认清心意，读懂爱情。","style":{"type":"rect","ratio":0.68}},{"vod_id":"msearch:沙丘3 2026","vod_name":"沙丘3","vod_pic":"http://127.0.0.1:9978/proxy?do=tmdb_image&path=%2FKDlLzHTTE7vjplaXT5SfRZahwZ.jpg&v=3b53354e9cdd22019fa61cc66d4af998","vod_remarks":"2026 · 科幻/冒险","vod_year":"2026","vod_content":"保罗·厄崔迪夺取帝国统治权近二十年后，成为冷酷的皇帝。面对旧盟友回归、新威胁浮现与暗中背叛，保罗深陷一场阴谋，并必须直面权力的代价与所爱之人的命运。","style":{"type":"rect","ratio":0.68}},{"vod_id":"msearch:疯了！我的女友是女性主义者 2026","vod_name":"疯了！我的女友是女性主义者","vod_pic":"http://127.0.0.1:9978/proxy?do=tmdb_image&path=%2F2CBs9ogKsYLArlDqdUqveVM0DVL.jpg&v=3b53354e9cdd22019fa61cc66d4af998","vod_remarks":"2026 · 爱情/喜剧 · 6.5","vod_year":"2026","vod_content":"改编自韩国畅销小说，讲述一名男子深爱的前女友成了毫不妥协的女性主义者，两人就爱情与权利议题爆发正面冲突。","style":{"type":"rect","ratio":0.68}},{"vod_id":"msearch:重返心动圣诞 2026","vod_name":"重返心动圣诞","vod_pic":"http://127.0.0.1:9978/proxy?do=tmdb_image&path=%2FtUlyr4AKewH4TCW9afjeYgJXpZl.jpg&v=3b53354e9cdd22019fa61cc66d4af998","vod_remarks":"2026 · 爱情/喜剧 · 7.1","vod_year":"2026","vod_content":"梅被困在圣诞节时间循环中，不断重复与家人的假期。为了找到自己真正想要的未来，她必须鼓起勇气向暗恋多年的对象表白。","style":{"type":"rect","ratio":0.68}},{"vod_id":"msearch:画廊主 2026","vod_name":"画廊主","vod_pic":"http://127.0.0.1:9978/proxy?do=tmdb_image&path=%2FgxoL76u7JPmwbcz55zoLzN257x7.jpg&v=3b53354e9cdd22019fa61cc66d4af998","vod_remarks":"2026 · 喜剧/剧情 · 5.8","vod_year":"2026","vod_content":"波琳娜经营着一家陷入困境的迈阿密画廊。为了挽救事业，她竟将一具意外死亡的尸体伪装成艺术品展出，没想到作品迅速走红，也引来了网红与警方的关注。一场荒诞的骗局就此失控。","style":{"type":"rect","ratio":0.68}},{"vod_id":"msearch:蜘蛛侠：崭新之日 2026","vod_name":"蜘蛛侠：崭新之日","vod_pic":"http://127.0.0.1:9978/proxy?do=tmdb_image&path=%2F9zFVOpQ0QSg0pOHQdFtNj7ND
+12-04 16:26:24.081 21615 22012 I Koreplay-runtime: Koreplay-debug/list [🌕️┆片单┆精选|Douban] 原始返回 categoryContent [2/3] "ratio":0.68}},{"vod_id":"msearch:暴力之夜2 2026","vod_name":"暴力之夜2","vod_pic":"http://127.0.0.1:9978/proxy?do=tmdb_image&path=%2FsjcfwR731f5dqeeIqOt60xO1Ukz.jpg&v=3b53354e9cdd22019fa61cc66d4af998","vod_remarks":"2026 · 动作/喜剧 · 6.6","vod_year":"2026","vod_content":"圣诞老人再次出手，对抗侵扰银铃购物中心商户的残暴黑帮头目。然而，当他逐渐失去魔力，必须重新找回圣诞的真正意义，并与克劳斯夫人联手，守护深陷危机的购物中心。","style":{"type":"rect","ratio":0.68}},{"vod_id":"msearch:鲸口脱险 2026","vod_name":"鲸口脱险","vod_pic":"http://127.0.0.1:9978/proxy?do=tmdb_image&path=%2FyWHIxYJII7fRpbgZZVEUk7uxDZs.jpg&v=3b53354e9cdd22019fa61cc66d4af998","vod_remarks":"2026 · 惊悚 · 7.1","vod_year":"2026","vod_content":"一场突如其来的意外，让他被巨鲸吞入腹中。受困于漆黑鲸腹之中，他仅剩 一小时氧气。在与时间赛跑、与恐惧正面交锋的同时，父亲留给他的技能，或许正是他逃出生天的唯一希望。","style":{"type":"rect","ratio":0.68}},{"vod_id":"msearch:奥德赛 2026","vod_name":"奥德赛","vod_pic":"http://127.0.0.1:9978/proxy?do=tmdb_image&path=%2FAj0Uykxj0vhwVsyrRJka0aM3SP1.jpg&v=3b53354e9cdd22019fa61cc66d4af998","vod_remarks":"2026 · 冒险/动作 · 8.0","vod_year":"2026","vod_content":"特洛伊战争结束后，伊萨卡国王奥德修斯踏上归途，却因触怒神明而漂泊十年。与此同时，他的妻子珀涅罗珀与儿子忒勒玛科斯在家乡被一群狂妄的求婚者围困，苦苦支撑着一个摇摇欲坠的王国......","style":{"type":"rect","ratio":0.68}},{"vod_id":"msearch:火焰女皇 2026","vod_name":"火焰女皇","vod_pic":"http://127.0.0.1:9978/proxy?do=tmdb_image&path=%2FfGfQ4icGbx0cKijv3R5N2YrZsfP.jpg&v=3b53354e9cdd22019fa61cc66d4af998","vod_remarks":"2026 · 剧情 · 7.0","vod_year":"2026","vod_content":"提帕亚王室血脉夺走她的父亲与王国。如今阿南蒂公主誓言复仇，不惜一切代价夺回王位。","style":{"type":"rect","ratio":0.68}},{"vod_id":"msearch:三位一体：核灭边缘 2026","vod_name":"三位一体：核灭边缘","vod_pic":"http://127.0.0.1:9978/proxy?do=tmdb_image&path=%2FRpTtrk34ilDtu5kYKlcJACfl0k.jpg&v=3b53354e9cdd22019fa61cc66d4af998","vod_remarks":"2026 · 剧情/犯罪 · 5.9","vod_year":"2026","vod_content":"一位英勇的女海军军官与外表魅力十足的国防部长产生了感情，却渐渐发现他可能是一场危险阴谋的核心人物。","style":{"type":"rect","ratio":0.68}},{"vod_id":"msearch:泥面人 2026","vod_name":"泥面人","vod_pic":"http://127.0.0.1:9978/proxy?do=tmdb_image&path=%2F8AKvV4bJsfUBUZ7cgW41iv3EYaG.jpg&v=3b53354e9cdd22019fa61cc66d4af998","vod_remarks":"2026 · 恐怖/惊悚 · 7.5","vod_year":"2026","vod_content":"好莱坞新星马特·哈根遭犯罪头目毁容后，为恢复容貌接受先进治疗，却意外陷入疯狂，走上复仇之路。","style":{"type":"rect","ratio":0.68}},{"vod_id":"msearch:சீன் 2026","vod_name":"சீன்","vod_pic":"http://127.0.0.1:9978/proxy?do=tmdb_image&path=%2Fkfc4w3OX8QsFm8f9MPUdmGheNl3.jpg&v=3b53354e9cdd22019fa61cc66d4af998","vod_remarks":"2026 · 喜剧/爱情 · 8.1","vod_year":"2026","vod_content":"","style":{"type":"rect","ratio":0.68}},{"vod_id":"msearch:饥饿游戏：收获日出 2026","vod_name":"饥饿游戏：收获日出","vod_pic":"http://127.0.0.1:9978/proxy?do=tmdb_image&path=%2Fr47dh8cGfgJ7yCq07oBY7bS1sKs.jpg&v=3b53354e9cdd22019fa61cc66d4af998","vod_remarks":"2026 · 科幻/动作 · 7.7","vod_year":"2026","vod_content":"改编自苏珊·柯林斯的同名小说。故事发生在《饥饿游戏》事件发生前24年，讲述第50届饥饿游戏（第二次四分区叛乱纪念赛）抽签日当天，年轻的黑密斯·阿伯纳西被选中参赛的故事。","style":{"type":"rect","ratio":0.68}},{"vod_id":"msearch:魔鬼时刻 2022","
+12-04 16:26:24.081 21615 22012 I Koreplay-runtime: Koreplay-debug/list [🌕️┆片单┆精选|Douban] 原始返回 categoryContent [3/3] 022","vod_content":"露西每天都会在凌晨3点33分准时醒来。长期以来，她的生活充斥着各种不合常理的事。但一切的答案就隐藏在某个地方，直到一系列残酷谋杀案将其揭晓。","style":{"type":"rect","ratio":0.68}},{"vod_id":"msearch:一切如你所见 2026","vod_name":"一切如你所见","vod_pic":"***************************************************************************************************************************************** · 纪录片 · 8.4","vod_year":"2026","vod_content":"在被判入狱前的34天，臭名昭著的硅谷创始人伊丽莎白·霍姆斯邀请了一支持怀疑态度的摄制组记录她的一举一动。起初这是一部关于神秘罪犯的私密肖像，却演变成一场持续3年、坠入深渊的迷幻之旅。","style":{"type":"rect","ratio":0.68}},{"vod_id":"msearch:枕边秘密 2026","vod_name":"枕边秘密","vod_pic":"***************************************************************************************************************************************** · 惊悚/剧情 · 6.5","vod_year":"2026","vod_content":"前性工作者芭尔妮为女儿构筑了平静的生活环境，但有施暴倾向的前任再度现身，恐怕将摧毁她奋力守护的一切。","style":{"type":"rect","ratio":0.68}},{"vod_id":"msearch:村委会 2020","vod_name":"村委会","vod_pic":"***************************************************************************************************************************************** · 喜剧/剧情 · 8.2","vod_year":"2020","vod_content":"工程院毕业生阿比舍克因找不到更好的工作，前往印度北方邦偏远村庄普莱拉，担任五人长老会办公室秘书。在陌生的乡村环境中，他逐渐适应当地生活，与村民建立起各种联系。","style":{"type":"rect","ratio":0.68}}],"parse":0,"jx":0,"page":1,"pagecount":500,"limit":20,"total":10000}
+12-04 16:26:24.086 21615 22012 I Koreplay-runtime: Koreplay-debug/parse [🌕️┆片单┆精选|Douban] JSON解析结果 videos=20 msg=null | vod{id=msearch:丢失的圣诞礼物 2026,name=丢失的圣诞礼物,remarks=2026 · 家庭/喜剧 · 6.1,state=null,tag=null,yearText=,year=2026,style={"type":"rect","ratio":0.68}} | vod{id=msearch:复仇者联盟5 2026,name=复仇者联盟5,remarks=2026 · 科幻/动作,state=null,tag=null,yearText=,year=2026,style={"type":"rect","ratio":0.68}} | vod{id=msearch:傲慢与偏见 2026,name=傲慢与偏见,remarks=2026 · 剧情 · 5.3,state=null,tag=null,yearText=,year=2026,style={"type":"rect","ratio":0.68}} | vod{id=msearch:沙丘3 2026,name=沙丘3,remarks=2026 · 科幻/冒险,state=null,tag=null,yearText=,year=2026,style={"type":"rect","ratio":0.68}} | vod{id=msearch:疯了！我的女友是女性主义者 2026,name=疯了！我的女友是女性主义者,remarks=2026 · 爱情/喜剧 · 6.5,state=null,tag=null,yearText=,year=2026,style={"type":"rect","ratio":0.68}} | vod{id=msearch:重返心动圣诞 2026,name=重返心动圣诞,remarks=2026 · 爱情/喜剧 · 7.1,state=null,tag=null,yearText=,year=2026,style={"type":"rect","ratio":0.68}} | vod{id=msearch:画廊主 2026,name=画廊主,remarks=2026 · 喜剧/剧情 · 5.8,state=null,tag=null,yearText=,year=2026,style={"type":"rect","ratio":0.68}} | vod{id=msearch:蜘蛛侠：崭新之日 2026,name=蜘蛛侠：崭新之日,remarks=2026 · 科幻/动作 · 8.4,state=null,tag=null,yearText=,year=2026,style={"type":"rect","ratio":0.68}} | vod{id=msearch:暴力之夜2 2026,name=暴力之夜2,remarks=2026 · 动作/喜剧 · 6.6,state=null,tag=null,yearText=,year=2026,style={"type":"rect","ratio":0.68}} | vod{id=msearch:鲸口脱险 2026,name=鲸口脱险,remarks=2026 · 惊悚 · 7.1,state=null,tag=null,yearText=,year=2026,style={"type":"rect","ratio":0.68}} | vod{id=msearch:奥德赛 2026,name=奥德赛,remarks=2026 · 冒险/动作 · 8.0,state=null,tag=null,yearText=,year=2026,style={"type":"rect","ratio":0.68}} | vod{id=msearch:火焰女皇 2026,name=火焰女皇,remarks=2026 · 剧情 · 7.0,state=null,tag=null,yearText=,year=2026,style={"type":"rect","ratio":0.68}} | vod{id=msearch:三位一体：核灭边缘 2026,name=三位一体：核灭边缘,remarks=2026 · 剧情/犯罪 · 5.9,state=null,tag=null,yearText=,year=2026,style={"type":"rect","ratio":0.68}} | vod{id=msearch:泥面人 2026,name=泥面人,remarks=2026 · 恐怖/惊悚 · 7.5,state=null,tag=null,yearText=,year=2026,style={"type":"rect","ratio":0.68}} | vod{id=msearch:சீன் 2026,name=சீன்,remarks=2026 · 喜剧/爱情 · 8.1,state=null,tag=null,yearText=,year=2026,style={"type":"rect","ratio":0.68}} | vod{id=msearch:饥饿游戏：收获日出 2026,name=饥饿游戏：收获日出,remarks=2026 · 科幻/动作 · 7.7,state=null,tag=null,yearText=,year=2026,style={"type":"rect","ratio":0.68}} | vod{id=msearch:魔鬼时刻 2022,name=魔鬼时刻,remarks=2022 · 悬疑/犯罪 · 7.2,state=null,tag=null,yearText=,year=2022,style={"type":"rect","ratio":0.68}} | vod{id=msearch:一切如你所见 2026,name=一切如你所见,remarks=2026 · 纪录片 · 8.4,state=null,tag=null,yearText=,year=2026,style={"type":"rect","ratio":0.68}} | vod{id=msearch:枕边秘密 2026,name=枕边秘密,remarks=2026 · 惊悚/剧情 · 6.5,state=null,tag=null,yearText=,year=2026,style={"type":"rect","ratio":0.68}} | vod{id=msearch:村委会 2020,name=村委会,remarks=2020 · 喜剧/剧情 · 8.2,state=null,tag=null,yearText=,year=2020,style={"type":"rect","ratio":0.68}}
+12-04 16:26:24.087 21615 22012 I Koreplay-runtime: Koreplay-debug/list [🌕️┆片单┆精选|Douban] 解析完成 elapsedMs=18
+12-04 16:26:24.088 21615 21831 I Koreplay-runtime: Koreplay-debug/list [🌕️┆片单┆精选|Douban] 开始 method=categoryContent id=trakt_trend page=1 filters={}
+12-04 16:26:24.089 21615 22016 I JarLoader: getSpider cached key=mainDouban
+12-04 16:26:24.091 21615 22016 D TrafficStats: tagSocket(273) with statsTag=0xffffffff, statsUid=-1
+12-04 16:26:24.091 21615 22016 D Linux   : [Posix_connect Debug]Process com.koreplay.ownapp :443 
+12-04 16:26:24.184 21615 21649 W BpBinder: Large outgoing transaction of 991028 bytes, interface descriptor , code 1
+12-04 16:26:24.201 21615 21963 D AudioTrack: pause(1034): prior state:STATE_ACTIVE
+12-04 16:26:25.094 21615 21963 D AudioTrack: start(portId:1034, sessionId:5001): prior state:STATE_PAUSED
+12-04 16:26:25.128 21615 21963 D AudioTrack: getTimestamp_l(1034): device stall time corrected using current time 100844933961946
+12-04 16:26:25.130 21615 21839 W AidlConversionCppNdk: aidl2legacy_AudioChannelLayout_audio_channel_mask_t: no legacy output audio_channel_mask_t found for AudioChannelLayout{layoutMask: 16}
+12-04 16:26:25.463 21615 21963 D AudioTrack: pause(1034): prior state:STATE_ACTIVE
+12-04 16:26:25.490 21615 21963 D AudioTrack: flush(1034): prior state:STATE_PAUSED
+12-04 16:26:25.492 21615 21978 V mpv     : event: seek
+12-04 16:26:25.697 21615 21888 D TrafficStats: tagSocket(251) with statsTag=0xffffffff, statsUid=-1
+12-04 16:26:25.698 21615 21888 D Linux   : [Posix_connect Debug]Process com.koreplay.ownapp :80 
+12-04 16:26:26.182 21615 21993 D AudioTrack: start(portId:1034, sessionId:5001): prior state:STATE_FLUSHED
+12-04 16:26:26.182 21615 21978 V mpv     : event: playback-restart
+12-04 16:26:26.212 21615 21887 W AidlConversionCppNdk: aidl2legacy_AudioChannelLayout_audio_channel_mask_t: no legacy output audio_channel_mask_t found for AudioChannelLayout{layoutMask: 16}
+12-04 16:26:26.216 21615 21877 V mpv     : mpv_get_property(track-list/0/title) format 1 was unavailable
+12-04 16:26:26.216 21615 21877 V mpv     : mpv_get_property(track-list/0/lang) format 1 was unavailable
+12-04 16:26:26.217 21615 21877 V mpv     : mpv_get_property(track-list/1/title) format 1 was unavailable
+12-04 16:26:26.217 21615 21877 V mpv     : mpv_get_property(track-list/1/lang) format 1 was unavailable
+12-04 16:26:26.448 21615 21615 W pool-4-thread-1: type=1400 audit(0.0:33942295): avc:  denied  { read } for  name="tcp" dev="proc" ino=4026532286 scontext=u:r:untrusted_app_27:s0:c223,c258,c512,c768 tcontext=u:object_r:proc_net_tcp_udp:s0 tclass=file permissive=0 app=com.koreplay.ownapp
+12-04 16:26:26.620 21615 21629 I koreplay.ownapp: Background concurrent copying GC freed 563318(17MB) AllocSpace objects, 53(6940KB) LOS objects, 26% free, 67MB(RS:56MB + LOS:10MB)/91MB, paused 363us,63us total 102.503ms
+12-04 16:26:26.635 21615 21924 D BufferPoolAccessor2.0: bufferpool2 0x77180a8c18 : 0(0 size) total buffers - 0(0 size) used buffers - 60/65 (recycle/alloc) - 5/60 (fetch/transfer)
+12-04 16:26:26.636 21615 21924 D BufferPoolAccessor2.0: evictor expired: 1, evicted: 1
+12-04 16:26:26.670 21615 21615 E Surface : freeAllBuffers: 1 buffers were freed while being dequeued!
+12-04 16:26:26.679 21615 21982 E BufferQueueProducer: [SurfaceView[com.koreplay.ownapp/com.github.tvbox.osc.mobile.MainActivity]#2(BLAST Consumer)2](id:546f00000003,api:0,p:-1,c:21615) query: BufferQueue has been abandoned
+12-04 16:26:26.679 21615 21982 E BufferQueueProducer: [SurfaceView[com.koreplay.ownapp/com.github.tvbox.osc.mobile.MainActivity]#2(BLAST Consumer)2](id:546f00000003,api:0,p:-1,c:21615) query: BufferQueue has been abandoned
+12-04 16:26:26.679 21615 21978 V mpv     : [vo/gpu/android:error] Failed to get height and width.
+12-04 16:26:26.679 21615 21982 E Surface : getSlotFromBufferLocked: unknown buffer: 0x76781043f0
+12-04 16:26:26.680 21615 21982 E Surface : freeAllBuffers: 1 buffers were freed while being dequeued!
+12-04 16:26:26.680 21615 21982 E libEGL  : call to OpenGL ES API with no current context (logged once per thread)
+12-04 16:26:26.684 21615 21877 I KoreMPV : shutdown_requested id=1 accepted=0
+12-04 16:26:26.707 21615 21963 D AudioTrack: pause(1034): prior state:STATE_ACTIVE
+12-04 16:26:26.731 21615 21963 D AudioTrack: flush(1034): prior state:STATE_PAUSED
+12-04 16:26:26.732 21615 21978 V mpv     : event: audio-reconfig
+12-04 16:26:26.732 21615 21983 I MediaCodec: ++kWhatRelease   mState :6
+12-04 16:26:26.751 21615 21983 I MediaCodec: ++kWhatRelease   mState :2
+12-04 16:26:26.752 21615 21978 V mpv     : event: video-reconfig
+12-04 16:26:26.753 21615 21978 V mpv     : event: end-file
+12-04 16:26:26.755 21615 21978 V mpv     : event: shutdown
+12-04 16:26:26.758 21615 21983 D MediaCodec: flushMediametrics
+12-04 16:26:26.758 21615 21983 D MediaCodec: flushMediametrics
+12-04 16:26:26.758 21615 21983 W MediaCodec: no metrics handle found
+12-04 16:26:26.758 21615 21983 I ACodec  : 0x7768310cd0 ACodec destructor.
+12-04 16:26:26.766 21615 21978 D AudioTrack: stop(portId:1034, sessionId:5001): prior state:STATE_FLUSHED
+12-04 16:26:26.766 21615 21978 D AudioTrack: flush(1034): prior state:STATE_FLUSHED
+12-04 16:26:26.767 21615 21978 D AudioTrack: stop(portId:1034, sessionId:5001): prior state:STATE_FLUSHED
+12-04 16:26:26.767 21615 21978 D AudioTrack: stop(portId:1034, sessionId:5001): prior state:STATE_FLUSHED
+12-04 16:26:26.767 21615 21978 D AudioTrack: requestExitAndWait start
+12-04 16:26:26.767 21615 21978 D AudioTrack: requestExitAndWait end
+12-04 16:26:26.782 21615 21877 I KoreMPV : shutdown_complete id=1

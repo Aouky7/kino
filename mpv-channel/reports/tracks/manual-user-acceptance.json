@@ -1,0 +1,51 @@
+{
+  "source": "user-supplied attachment: 测试.md",
+  "device": {
+    "model": "vivo V2055A",
+    "android": 14,
+    "soc": "Qualcomm"
+  },
+  "application": {
+    "package": "com.koreplay.ownapp",
+    "reportedVersionName": "1.6.0",
+    "reportedVersionCode": 10009,
+    "matchesCandidateManifest": true,
+    "candidateApkSha256IncludedInReport": false
+  },
+  "playback": {
+    "userReported": "播放无问题，可正常播放，mpv也有音轨等信息",
+    "videoSize": "1920x804",
+    "speed": "1x",
+    "audioTrackLabels": ["Audio 1"],
+    "selectedAudioTrack": "Audio 1",
+    "videoTrackLabels": ["Video 1"],
+    "selectedVideoTrack": "Video 1",
+    "subtitleDisplay": "无",
+    "trackReadySummary": "1 audio, 1 video"
+  },
+  "acceptance": {
+    "status": "partial manual pass",
+    "confirmed": [
+      "MPV playback on the reported local MKV",
+      "Basic audio/video track labels and selected state are visible"
+    ],
+    "notEstablished": [
+      "Selection changes among multiple audio or video tracks",
+      "Subtitle track enumeration and selection",
+      "EXO -> MPV -> IJK -> MPV switching",
+      "pause/resume/seek/EOF controls on this report",
+      "repeated release/recreate",
+      "user configuration/history/favorites retention after update"
+    ]
+  },
+  "evidenceLimitations": [
+    "The report does not include the installed APK SHA-256; the reported app version matches the candidate manifest but does not identify the exact APK bytes.",
+    "The MPV section's decoder and event-log lines repeat the EXO section's timestamps and text; do not attribute those codec/decoder details to MPV."
+  ],
+  "codeScope": {
+    "MPV track display": "Adapter reads MPV track-list, returns audio/video title, language and selected state through the existing TrackInfo UI contract; fallback labels are Audio <id> and Video <id>.",
+    "subtitleTracks": "Not wired into Kore's track UI.",
+    "decoderAndCodecDetails": "Not added to the MPV track display in this change."
+  },
+  "p0UsedAsCoexistenceProof": false
+}

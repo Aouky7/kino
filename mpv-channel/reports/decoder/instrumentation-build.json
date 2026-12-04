@@ -1,0 +1,16 @@
+{
+  "apk": "/tmp/rev-kore-mpv-channel/decoder/build/instrumentation/Kore-MPV-check.apk",
+  "sha256": "e8fd0066fc9bdf0a335d4cbb2adea67d57fe1172db71fd838443f757493c7b95",
+  "bytes": 3506653,
+  "sourceSha256": "87e3c01f88a747f4d07e075160aa6bc1eb9bc9ba677fa460fd2df0457045f450",
+  "targetPackage": "com.koreplay.ownapp",
+  "sameSignerSha256": "dc00781f56d0d448d54a156594604a5866a254cd06b0a31bcf7164c2c504579d",
+  "targetDebuggableChanged": false,
+  "fixtureSha256": "f6863173c19ebc6dba5c427f611056455b24720d26e1aa10840f02d6ebda062e",
+  "decoderCandidate": true,
+  "nativeAliases": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/mpv-channel/reports/decoder/native-aliases.json",
+  "sameSignerVerified": true,
+  "signatureSchemesVerified": [
+    "v2"
+  ]
+}

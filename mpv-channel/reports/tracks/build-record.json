@@ -1,0 +1,69 @@
+{
+  "package": "com.koreplay.ownapp",
+  "baselineSha256": "a2768dbb3645f97cb2af6934088d458233ed0c00737a37eb3b8c5a0ef535207a",
+  "packageBaseSha256": "7b58cf083986e0fd0af15c5b05f485df650709504e84f76389f3f8d7d1a16b7f",
+  "packageBase": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/mpv-channel/out/Kore-Own-MPV-arm64-20261203-162015.apk",
+  "signerSha256": "dc00781f56d0d448d54a156594604a5866a254cd06b0a31bcf7164c2c504579d",
+  "payloads": {
+    "core": {
+      "plainSha256": "29dc96f6a1949816a6e625c8dd58e7fe930e9ffd10a9290afc5711c4c53b403e",
+      "files": 1,
+      "addedDeclarations": []
+    },
+    "ui": {
+      "plainSha256": "5d8124914b362a91da661e836ddcf46717875268327770429a513e92ec2e5f30",
+      "files": 26,
+      "addedDeclarations": [
+        "C|Lcom/github/tvbox/osc/mobile/ui/player/PlayerSession$MpvTracksChanged;|4113|Ljava/lang/Object;|Ljava/lang/Runnable;",
+        "F|Lcom/github/tvbox/osc/mobile/ui/player/PlayerSession$MpvTracksChanged;->player:Lxyz/doikki/videoplayer/player/AbstractPlayer;|18",
+        "F|Lcom/github/tvbox/osc/mobile/ui/player/PlayerSession$MpvTracksChanged;->revision:Landroidx/compose/runtime/MutableIntState;|18",
+        "F|Lcom/github/tvbox/osc/mobile/ui/player/PlayerSession$MpvTracksChanged;->session:Lcom/github/tvbox/osc/mobile/ui/player/PlayerSession;|18",
+        "F|Lcom/github/tvbox/osc/mobile/ui/player/PlayerSession;->mpvTracksRevision$delegate:Landroidx/compose/runtime/MutableIntState;|18",
+        "M|Lcom/github/tvbox/osc/mobile/ui/player/PlayerSession$MpvTracksChanged;-><init>(Lcom/github/tvbox/osc/mobile/ui/player/PlayerSession;Lxyz/doikki/videoplayer/player/AbstractPlayer;Landroidx/compose/runtime/MutableIntState;)V|65537",
+        "M|Lcom/github/tvbox/osc/mobile/ui/player/PlayerSession$MpvTracksChanged;->run()V|17",
+        "M|Lcom/github/tvbox/osc/mobile/ui/player/PlayerSession;->bindMpvTracks()V|2",
+        "M|Lcom/github/tvbox/osc/mobile/ui/player/PlayerSession;->clearMpvTracks()V|2"
+      ],
+      "containerSha256": "2b1a440db11c0726a48ff43a2ea814dfbdb426693e404576cf780ffda65bf647",
+      "version": "1.0.13"
+    },
+    "mpv": {
+      "plainSha256": "baa71792eca53b8fa8a543507b8bfba94ff9d3d6b73353925cfd94d34738ef1c",
+      "containerSha256": "e681a7b05e4034794e7117e9517264fd8213b7f2247a77c0b8b26cb8179567d1",
+      "files": 5,
+      "version": "1.0.1",
+      "trackImports": [
+        "C|Lcom/koreplay/player/mpv/MpvPlayer;|17|Lxyz/doikki/videoplayer/player/AbstractPlayer;|",
+        "M|Lcom/koreplay/player/mpv/MpvPlayer;->getTrackInfo()Lcom/github/tvbox/osc/player/TrackInfo;|1",
+        "M|Lcom/koreplay/player/mpv/MpvPlayer;->selectTrack(II)V|1",
+        "M|Lcom/koreplay/player/mpv/MpvPlayer;->setOnTracksChangedListener(Ljava/lang/Runnable;)V|1"
+      ],
+      "exports": 477,
+      "importsHost": 71,
+      "factoryImports": [
+        "C|Lcom/koreplay/player/mpv/MpvPlayerFactory;|17|Lxyz/doikki/videoplayer/player/PlayerFactory;|",
+        "M|Lcom/koreplay/player/mpv/MpvPlayerFactory;->create()Lcom/koreplay/player/mpv/MpvPlayerFactory;|9"
+      ]
+    }
+  },
+  "hostDex": {
+    "beforeSha256": "cdc518b13fee2d95899bfb0989b018cdb025f7c454c956a93ab687f3c87f3ca3",
+    "sha256": "cdc518b13fee2d95899bfb0989b018cdb025f7c454c956a93ab687f3c87f3ca3",
+    "existingDeclarationsPreserved": true,
+    "scope": "CapabilityBootstrap.rejectOptionalPlayer adds mpv beside ijk"
+  },
+  "seedMigrationDex": {
+    "beforeSha256": "90c14ad32972afde0b220e6a9d6765ca92818d25cdfdafa61c229eeac475bb3b",
+    "sha256": "787b34706742bf944b18aba1b15e2a91d8067bca517aa27bdbab14060ba61bb9",
+    "existingDeclarationsPreserved": true,
+    "scope": "NativeIdentity.seedBundled/brokenTrial known baseline migration"
+  },
+  "apk": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/mpv-channel/out/tracks-candidate/Kore-Own-MPV-arm64-20261204-033350.apk",
+  "apkSha256": "68ba331655c6df9481a143a10ece4674ece7e8687460a649bbe032e7e47b665a",
+  "bytes": 103526075,
+  "hostFileCount": 809,
+  "tracksCandidate": true,
+  "deviceTestsExecuted": false,
+  "coreAndUiExistingDeclarationsPreserved": true,
+  "privateSigningMaterialInArtifacts": false
+}

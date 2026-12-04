@@ -2,6 +2,17 @@
 
 固定 Koreplay 1.6.0 / 10009 的自有签名改造工程，保存可审阅的构建脚本、兼容实现、定向测试与验收记录。第一阶段已验收；完整业务源码工程、MPV接入与新品牌界面尚未实现。
 
+## 当前开发基线（2026-12-04，MPV 解码候选 v8）
+
+后续开发一律以本基线为起点，不再回到第一阶段固定包。
+
+- APK：`Kore-Own-MPV-arm64-20261204-151948.apk`，SHA-256 `8de5f5173426f5d7fee7ca82c3bcd0d540219d89583b0661f7f7bd1dd9ece405`。
+- 三通道播放：IJK / EXO(media3) / MPV；MPV 承载 `自动 / mediacodec 硬件 / FFmpeg 软件` 三档独立持久化解码偏好。
+- 播放器“更多设置”的“播放与解码”入口条件为 `engine >= 2`，EXO 与 MPV 显示、IJK 不显示。
+- 插件播种改为内容寻址：启动时按长度 + SHA-256 比对 `assets` 与已解压插件，不一致就覆盖，覆盖安装本体即自动更新插件。
+- UI 插件 1.0.18，MPV 插件 1.0.3，`ownBuild.feature = mpv-decoder-seed-v3`。
+- 细节与重建入口见 [MPV 通道基线](mpv-channel/docs/decoder-baseline.md)。
+
 ## 仓库导航
 
 - [最终验收](docs/acceptance.md)：区分用户手测与本机静态验证。

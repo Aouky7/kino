@@ -1,0 +1,142 @@
+$ javac --release 8 -cp /root/android-sdk/platforms/android-37.0/android.jar -d /tmp/rev-kore-mpv-channel/adapter-worker/stub-classes /tmp/rev-kore-mpv-channel/adapter-worker/stubs/com/github/tvbox/osc/player/TrackInfo.java /tmp/rev-kore-mpv-channel/adapter-worker/stubs/com/github/tvbox/osc/player/TrackInfoBean.java /tmp/rev-kore-mpv-channel/adapter-worker/stubs/xyz/doikki/videoplayer/player/AbstractPlayer.java /tmp/rev-kore-mpv-channel/adapter-worker/stubs/xyz/doikki/videoplayer/player/PlayerFactory.java
+warning: [options] source value 8 is obsolete and will be removed in a future release
+warning: [options] target value 8 is obsolete and will be removed in a future release
+warning: [options] To suppress warnings about obsolete options, use -Xlint:-options.
+3 warnings
+[exit code: 0]
+$ javac --release 8 -Xlint:all -cp /root/android-sdk/platforms/android-37.0/android.jar:/tmp/rev-kore-mpv-channel/adapter-worker/doikki-stubs.jar -d /tmp/rev-kore-mpv-channel/adapter-worker/android-classes /root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/mpv-channel/src/com/koreplay/player/mpv/MpvPlayer.java /root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/mpv-channel/src/com/koreplay/player/mpv/MpvPlayerFactory.java /root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/mpv-channel/src/is/xyz/mpv/MPVLib.java
+warning: [options] source value 8 is obsolete and will be removed in a future release
+warning: [options] target value 8 is obsolete and will be removed in a future release
+warning: [options] To suppress warnings about obsolete options, use -Xlint:-options.
+3 warnings
+[exit code: 0]
+$ /root/android-sdk/build-tools/37.0.0/d8 --min-api 24 --lib /root/android-sdk/platforms/android-37.0/android.jar --classpath /tmp/rev-kore-mpv-channel/adapter-worker/doikki-stubs.jar --output /tmp/rev-kore-mpv-channel/adapter-worker/dex /tmp/rev-kore-mpv-channel/adapter-worker/mpv-adapter.jar
+[exit code: 0]
+$ javap -classpath /tmp/rev-kore-mpv-channel/adapter-worker/android-classes -s is.xyz.mpv.MPVLib
+Compiled from "MPVLib.java"
+public final class is.xyz.mpv.MPVLib {
+  public static void setListener(is.xyz.mpv.MPVLib$Listener);
+    descriptor: (Lis/xyz/mpv/MPVLib$Listener;)V
+
+  public static synchronized void loadLibraries();
+    descriptor: ()V
+
+  public static native void create(android.content.Context);
+    descriptor: (Landroid/content/Context;)V
+
+  public static native void init();
+    descriptor: ()V
+
+  public static native int destroy();
+    descriptor: ()I
+
+  public static native void attachSurface(android.view.Surface);
+    descriptor: (Landroid/view/Surface;)V
+
+  public static native void replaceSurface(android.view.Surface);
+    descriptor: (Landroid/view/Surface;)V
+
+  public static native void detachSurface();
+    descriptor: ()V
+
+  public static native void attachOsdSurface(android.view.Surface);
+    descriptor: (Landroid/view/Surface;)V
+
+  public static native void replaceOsdSurface(android.view.Surface);
+    descriptor: (Landroid/view/Surface;)V
+
+  public static native void detachOsdSurface();
+    descriptor: ()V
+
+  public static native int enqueueCommand(long, java.lang.String[]);
+    descriptor: (J[Ljava/lang/String;)I
+
+  public static native int enqueueCommandLongResult(long, java.lang.String, java.lang.String[]);
+    descriptor: (JLjava/lang/String;[Ljava/lang/String;)I
+
+  public static native int observeProperty(java.lang.String, int);
+    descriptor: (Ljava/lang/String;I)I
+
+  public static native int setOptionString(java.lang.String, java.lang.String);
+    descriptor: (Ljava/lang/String;Ljava/lang/String;)I
+
+  public static native java.lang.Boolean getPropertyBoolean(java.lang.String);
+    descriptor: (Ljava/lang/String;)Ljava/lang/Boolean;
+
+  public static native byte[] getPropertyByteArray(java.lang.String);
+    descriptor: (Ljava/lang/String;)[B
+
+  public static native java.lang.Double getPropertyDouble(java.lang.String);
+    descriptor: (Ljava/lang/String;)Ljava/lang/Double;
+
+  public static native java.lang.Integer getPropertyInt(java.lang.String);
+    descriptor: (Ljava/lang/String;)Ljava/lang/Integer;
+
+  public static native java.lang.String getPropertyString(java.lang.String);
+    descriptor: (Ljava/lang/String;)Ljava/lang/String;
+
+  public static void event(int);
+    descriptor: (I)V
+
+  public static void eventEndFile(int, int, java.lang.String);
+    descriptor: (IILjava/lang/String;)V
+
+  public static void eventCommandReply(long, int, long);
+    descriptor: (JIJ)V
+
+  public static void eventCommandReply(long, int);
+    descriptor: (JI)V
+
+  public static void eventProperty(java.lang.String);
+    descriptor: (Ljava/lang/String;)V
+
+  public static void eventProperty(java.lang.String, boolean);
+    descriptor: (Ljava/lang/String;Z)V
+
+  public static void eventProperty(java.lang.String, long);
+    descriptor: (Ljava/lang/String;J)V
+
+  public static void eventProperty(java.lang.String, double);
+    descriptor: (Ljava/lang/String;D)V
+
+  public static void eventProperty(java.lang.String, java.lang.String);
+    descriptor: (Ljava/lang/String;Ljava/lang/String;)V
+
+  public static void logMessage(java.lang.String, int, java.lang.String);
+    descriptor: (Ljava/lang/String;ILjava/lang/String;)V
+
+  public static is.xyz.mpv.MPVLib$Stream openStream(java.lang.String);
+    descriptor: (Ljava/lang/String;)Lis/xyz/mpv/MPVLib$Stream;
+
+  static {};
+    descriptor: ()V
+}
+[exit code: 0]
+$ javap -classpath /tmp/rev-kore-mpv-channel/adapter-worker/android-classes -s com.koreplay.player.mpv.MpvPlayerFactory
+Compiled from "MpvPlayerFactory.java"
+public final class com.koreplay.player.mpv.MpvPlayerFactory extends xyz.doikki.videoplayer.player.PlayerFactory {
+  public com.koreplay.player.mpv.MpvPlayerFactory();
+    descriptor: ()V
+
+  public static com.koreplay.player.mpv.MpvPlayerFactory create();
+    descriptor: ()Lcom/koreplay/player/mpv/MpvPlayerFactory;
+
+  public com.koreplay.player.mpv.MpvPlayer createPlayer(android.content.Context);
+    descriptor: (Landroid/content/Context;)Lcom/koreplay/player/mpv/MpvPlayer;
+
+  public xyz.doikki.videoplayer.player.AbstractPlayer createPlayer(android.content.Context);
+    descriptor: (Landroid/content/Context;)Lxyz/doikki/videoplayer/player/AbstractPlayer;
+}
+[exit code: 0]
+$ javac --release 8 -Xlint:all -d /tmp/rev-kore-mpv-channel/adapter-worker/host-classes /tmp/rev-kore-mpv-channel/adapter-worker/host-test/android/content/Context.java /tmp/rev-kore-mpv-channel/adapter-worker/host-test/android/content/res/AssetFileDescriptor.java /tmp/rev-kore-mpv-channel/adapter-worker/host-test/android/os/Handler.java /tmp/rev-kore-mpv-channel/adapter-worker/host-test/android/os/HandlerThread.java /tmp/rev-kore-mpv-channel/adapter-worker/host-test/android/os/Looper.java /tmp/rev-kore-mpv-channel/adapter-worker/host-test/android/util/Log.java /tmp/rev-kore-mpv-channel/adapter-worker/host-test/android/view/Surface.java /tmp/rev-kore-mpv-channel/adapter-worker/host-test/android/view/SurfaceHolder.java /tmp/rev-kore-mpv-channel/adapter-worker/host-test/com/github/tvbox/osc/player/TrackInfo.java /tmp/rev-kore-mpv-channel/adapter-worker/host-test/com/github/tvbox/osc/player/TrackInfoBean.java /tmp/rev-kore-mpv-channel/adapter-worker/host-test/com/koreplay/player/mpv/AdapterCheck.java /tmp/rev-kore-mpv-channel/adapter-worker/host-test/com/koreplay/player/mpv/TracksCheck.java /tmp/rev-kore-mpv-channel/adapter-worker/host-test/is/xyz/mpv/MPVLib.java /tmp/rev-kore-mpv-channel/adapter-worker/host-test/xyz/doikki/videoplayer/player/AbstractPlayer.java /tmp/rev-kore-mpv-channel/adapter-worker/host-test/xyz/doikki/videoplayer/player/PlayerFactory.java /root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/mpv-channel/src/com/koreplay/player/mpv/MpvPlayer.java /root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/mpv-channel/src/com/koreplay/player/mpv/MpvPlayerFactory.java
+warning: [options] source value 8 is obsolete and will be removed in a future release
+warning: [options] target value 8 is obsolete and will be removed in a future release
+warning: [options] To suppress warnings about obsolete options, use -Xlint:-options.
+3 warnings
+[exit code: 0]
+$ java -ea -cp /tmp/rev-kore-mpv-channel/adapter-worker/host-classes com.koreplay.player.mpv.AdapterCheck
+ADAPTER_CHECK_PASS checks=151 creates=32 destroys=32 barriers=32
+[exit code: 0]
+$ java -ea -cp /tmp/rev-kore-mpv-channel/adapter-worker/host-classes com.koreplay.player.mpv.TracksCheck
+TRACKS_CHECK_PASS checks=58 creates=3 destroys=3 barriers=3
+[exit code: 0]

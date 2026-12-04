@@ -1,0 +1,43 @@
+{
+  "recordedAt": "2026-12-04T09:42:01+08:00",
+  "package": "com.koreplay.ownapp",
+  "apkSha256": "7b58cf083986e0fd0af15c5b05f485df650709504e84f76389f3f8d7d1a16b7f",
+  "userReports": [
+    {
+      "source": "direct user report",
+      "quote": "我试过只装mpv引擎，播放似乎没问题",
+      "result": "preliminary MPV-only playback observation"
+    },
+    {
+      "source": "direct user report",
+      "recordedAt": "2026-12-04T09:42:01+08:00",
+      "quote": "单mpv播放暂停快进退暂未见问题，其他两个引擎插件原版文件无法安装，自改版的插件要不要备份",
+      "passedByUserObservation": ["MPV-only playback", "pause", "seek forward", "seek backward"],
+      "notEstablished": ["playback speed", "normal EOF", "EXO/MPV/IJK coexistence", "EXO -> MPV -> IJK -> MPV switching", "repeated release/create"]
+    },
+    {
+      "source": "direct user report with screenshot",
+      "date": "2026-12-04",
+      "quote": "播放中切换引擎播放无问题，mpv内核和exo发现差在没有解析出音轨视轨等信息？但是播放无问题，mpv可能还不完善没有解码等能力选择，播放时会有点卡顿",
+      "passedByUserObservation": ["switching engines during playback continues playing"],
+      "observedIssues": ["MPV audio/video track counts show zero", "no MPV decoding-mode selector", "some playback stutter"],
+      "screenshotSha256": "d98dcaec097ea4434b7f8ce949a00f8823404e3aa8cdbdcae3d8aa05879ebe29",
+      "notEstablished": ["exact EXO -> MPV -> IJK -> MPV order", "measured stutter cause", "hardware decoder initialization", "normal EOF", "repeated release/create stress test"]
+    }
+  ],
+  "automatedIntegration": {
+    "passed": false,
+    "status": "paused for user-led testing",
+    "firstProcessExit": "System single-cleaner FORCE STOP at 2026-12-04 00:26:45; not evidence of a native MPV crash",
+    "reproducedHarnessIssue": "MainActivity onResume observed while startActivitySync did not return",
+    "harnessFix": "Use resumed-Activity callback with bounded wait; test APK built and installed, not yet rerun",
+    "hostOrPluginChangedThisRound": false
+  },
+  "acceptance": "partial: user reports MPV playback, pause, seeking and in-playback engine switching work; exact three-engine order and lifecycle stress remain unspecified; track integration, decoder-mode UI and stutter investigation remain open",
+  "implementationLimits": {
+    "trackEnumerationAndSelection": "not integrated into host PlayerSession; zero UI count is not proof of absent media tracks",
+    "decoderMode": "fixed hwdec=no in MPV adapter, no MPV decoder-mode selector",
+    "stutterCause": "unknown; software decoding is a candidate, not a measured conclusion"
+  },
+  "p0UsedAsCoexistenceProof": false
+}

@@ -1,0 +1,229 @@
+{
+  "task": "task-10",
+  "status": "static-complete",
+  "baselineApkSha256": "a2768dbb3645f97cb2af6934088d458233ed0c00737a37eb3b8c5a0ef535207a",
+  "implementation": "mpv-channel/host/patch_host.py",
+  "implementationSha256": "15899a9681f06a5522fc8796cbda6a599fb3ebd6b9c826c11b9a03b3b27af096",
+  "engineIds": {
+    "ijk": 1,
+    "media3": 2,
+    "mpv": 3
+  },
+  "factory": "com.koreplay.player.mpv.MpvPlayerFactory.create():MpvPlayerFactory",
+  "playerContract": "PlayerFactory.createPlayer(Context):AbstractPlayer",
+  "function": "patch_trees(core_tree, ui_tree, dry_run=False, host_tree=None)",
+  "trees": {
+    "core": "/tmp/rev-kore-mpv-channel/routing-worker/core-classes",
+    "ui": "/tmp/rev-kore-mpv-channel/routing-worker/ui-classes",
+    "host": "/tmp/rev-kore-mpv-channel/routing-worker/host-full"
+  },
+  "outputs": {
+    "core": "/tmp/rev-kore-mpv-channel/routing-worker/assembled/core/classes.dex",
+    "ui": "/tmp/rev-kore-mpv-channel/routing-worker/assembled/ui/classes.dex",
+    "host": "/tmp/rev-kore-mpv-channel/routing-worker/assembled/host/classes.dex"
+  },
+  "dexVerification": {
+    "core": {
+      "inputSha256": "96be45655dad752af9ed95128585b32ed62fe5142cdc66e7b18def9febad9518",
+      "outputSha256": "205cf61cef6953ba8b9087176c55d8f5150a7762b6caab63df0aad2d66864d73",
+      "outputBytes": 804424,
+      "classes": 483,
+      "classAndMemberAbiEqual": true,
+      "checksumAndSignatureValid": true,
+      "stringOrdering": {
+        "strings": 9082,
+        "violations": 0,
+        "examples": []
+      }
+    },
+    "ui": {
+      "inputSha256": "efa7d9984462fa311aaa848df80ca912751e3664f63980eede77026b8b4f3e33",
+      "outputSha256": "3f1912e8669268f4e0b407a3c27eb4bdc5c897aae9e3cc48a788111f224758aa",
+      "outputBytes": 8730028,
+      "classes": 8301,
+      "classAndMemberAbiEqual": true,
+      "checksumAndSignatureValid": true,
+      "stringOrdering": {
+        "strings": 48025,
+        "violations": 0,
+        "examples": []
+      }
+    },
+    "host": {
+      "inputSha256": "e04882819c50b017f35ca5b2fa316a3832091223d9b4db75711b07166096c5af",
+      "outputSha256": "cdc518b13fee2d95899bfb0989b018cdb025f7c454c956a93ab687f3c87f3ca3",
+      "outputBytes": 9287344,
+      "classes": 10727,
+      "classAndMemberAbiEqual": true,
+      "checksumAndSignatureValid": true,
+      "stringOrdering": {
+        "strings": 63372,
+        "violations": 0,
+        "examples": []
+      }
+    }
+  },
+  "patches": {
+    "changes": [
+      {
+        "component": "core",
+        "path": "com/github/tvbox/osc/util/PlayerHelper.smali",
+        "beforeSha256": "66446cfe0eed87967d08c8d398c9d842ebc59a4a9ce8a29f15d06da19cf25f3b",
+        "afterSha256": "4bb250f5d81cd8b41331315b106a774f43d2b1d634b9b69345375ae7cc2cf4cf",
+        "edits": [
+          "engine_name_3",
+          "default_factory_3",
+          "explicit_factory_3"
+        ]
+      },
+      {
+        "component": "core",
+        "path": "com/github/tvbox/osc/bean/LivePlayerManager.smali",
+        "beforeSha256": "893e93a698882aaabae7b52dc164b7a7d80b9282f5a4cda0a1712a1cb98ed033",
+        "afterSha256": "924a588a8a563b9b9036bbe11ef73f098b494de4f8960c44f551e126aa219924",
+        "edits": [
+          "live_index_3_to_engine_3",
+          "live_engine_3_to_index_3",
+          "live_cycle_1_2_3"
+        ]
+      },
+      {
+        "component": "ui",
+        "path": "com/github/tvbox/osc/mobile/ui/player/PlayerSession.smali",
+        "beforeSha256": "6b5e6bce4c2120645d780071eb8bcd19c70aebaed833cf913381c1061740aa46",
+        "afterSha256": "1fe265abcbf84acd1518a0f24b388768a35e2d217a36b8f01f3edd5867a03450",
+        "edits": [
+          "play_capability_3",
+          "missing_plugin_label_3",
+          "engine_label_3_report",
+          "engine_label_3_stats"
+        ]
+      },
+      {
+        "component": "ui",
+        "path": "com/github/tvbox/osc/mobile/ui/player/ModernPlayerSettingsKt.smali",
+        "beforeSha256": "d25771a4407da890e8c202abcb57656cf10accf91a6b3c6330dad26fdfd6f054",
+        "afterSha256": "a192f2cf8112f6092f6c773452280068fe4c2cd761c507820d367aaf4371d548",
+        "edits": [
+          "engine_label_3_modern"
+        ]
+      },
+      {
+        "component": "ui",
+        "path": "com/github/tvbox/osc/mobile/ui/player/PlayerSettingsSheetKt.smali",
+        "beforeSha256": "4a9a8d7733ddfe5a966963d944f471baf543b6b7ac551fd0da1a488ad2c58bab",
+        "afterSha256": "7413d070cab180d3809aba39a2d18aff9ce6b28cd0c818276c7cb277dbdc9783",
+        "edits": [
+          "engine_label_3_classic",
+          "classic_choices_3"
+        ]
+      },
+      {
+        "component": "ui",
+        "path": "com/github/tvbox/osc/mobile/ui/settings/PlaybackSettingScreenKt.smali",
+        "beforeSha256": "8ca3b35a917334489701561bfc8fb02216e6f9e1a756ae20f3e9607214c65d1b",
+        "afterSha256": "d5f358b3e03ab18e42e67b824b08cb4ac03760df3a199bf9ad7130ebc8654a23",
+        "edits": [
+          "engine_label_3_pref",
+          "default_choices_3",
+          "exo_settings_only_engine_2"
+        ]
+      },
+      {
+        "component": "ui",
+        "path": "com/github/tvbox/osc/mobile/ui/player/PlayerSheetsKt.smali",
+        "beforeSha256": "c66b84e7f473acaa5d2edd6fa5bd9098cadc6dc6dad16c2786b52dde7b4a9cdd",
+        "afterSha256": "6968dd2b6b4b83122e6f62d7d6729f0c46cec6a4fd45cfe1f0914d38b8679aa1",
+        "edits": [
+          "modern_choices_filter_3"
+        ]
+      },
+      {
+        "component": "ui",
+        "path": "com/github/tvbox/osc/mobile/ui/live/LivePlayerKt.smali",
+        "beforeSha256": "550b698ada1067e5e90fe16e760b99ede8a926fd77dbf0fb871deeb67ff4e0bc",
+        "afterSha256": "39cabec0c32d6bea6807c10a6a0d1502de759ac80bc5678d7cf97f88ad0c9feb",
+        "edits": [
+          "live_choices_index_3"
+        ]
+      },
+      {
+        "component": "host",
+        "path": "com/github/tvbox/osc/mobile/bootstrap/CapabilityBootstrap.smali",
+        "beforeSha256": "a11ae70491b776e30974e58ffadee597cb523a7bc7601abeaedf9b00c48ee443",
+        "afterSha256": "dfa0826d4db4c9223ed21fba85e1b2b8ce8dae899dcfa4bb0240ec480ac7f5dc",
+        "edits": [
+          "optional_player_mpv",
+          "optional_player_diagnostic_id",
+          "optional_player_log"
+        ]
+      }
+    ],
+    "checks": {
+      "anchorEdits": 21,
+      "changedFiles": 9,
+      "dryRunReadOnly": true,
+      "lateDriftFailsBeforeAnyWrite": true,
+      "repeatApplicationFailsBeforeWrite": true,
+      "sourceDexesUnmodified": true,
+      "exoSettingsOnlyEngine2": true,
+      "composeSkippedBeforeGroupStart": true
+    }
+  },
+  "cli": "python3 mpv-channel/host/patch_host.py --core-smali CORE_TREE --ui-smali UI_TREE --host-smali FULL_HOST_TREE [--check] [--report PATH]",
+  "forcedEngineArgument": {
+    "nonNegative": "force passed engine without persisting",
+    "negative": "JSON pl, then existing Hawk fallback",
+    "testSequence": [
+      2,
+      3,
+      1,
+      3
+    ]
+  },
+  "optionalFailure": {
+    "pluginIds": [
+      "ijk",
+      "mpv"
+    ],
+    "exceptionTypes": [
+      "java.io.IOException",
+      "java.lang.SecurityException",
+      "java.lang.LinkageError"
+    ],
+    "failureDiagnosticsRetained": true,
+    "integrityChecksUnchanged": true
+  },
+  "loader": {
+    "sharedNativeDirectory": true,
+    "nativeLibraryPathElementsAppendedToHost": true,
+    "recommendedLoadOrder": [
+      "mpv_cxx_rt",
+      "mpvffm",
+      "mpv",
+      "mpvjni"
+    ]
+  },
+  "seedMigration": {
+    "baselineMarker": ".own-baseline-v2",
+    "baselineExpectedCount": 9,
+    "versionAwareUpgrade": false,
+    "leadOwnsHostClasses2Patch": true,
+    "newMarker": ".own-mpv-channel-v1",
+    "newExpectedCount": 10,
+    "replaceOnlyKnownBaselineUi": true
+  },
+  "evidence": [
+    "ev_ad477d2aa2b57372b71d55c15bbb3cf463481d394a2f391bb91f8dc24ec2af3f",
+    "ev_7ecd538f5283aaa74c93ecda34bb6d99b5498c0d1a406bf0d92bee6c7dbcd4a1",
+    "ev_bf845278293485bc45bde76b6db2ee66fa8be3cb9d2aa0926d743b47c4fb25d6",
+    "ev_36980e1edc1cd1c7fc3c2ee9854ee7365efbaa89fecfa779056f68345a2930d9",
+    "ev_ed36df496ada8462e50cda14faa8040da25ae7bab655b7c5dc3d95722f0f0444"
+  ],
+  "limitations": [
+    "Static validation does not establish device playback or mixed native-library switching.",
+    "Lead owns metadata, package resealing, UI version and seed migration.",
+    "Short-drama fixed EXO route unchanged.",
+    "Per-file atomic replacement is not multi-file rollback on filesystem failure."
+  ]
+}

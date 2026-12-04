@@ -1,0 +1,74 @@
+{
+  "baselineUiDexSha256": "71fa5c9afdeb8861f773637cc9b4e7342e9b53fc7d90b6e430318596799959d4",
+  "dryRun": false,
+  "imports": [
+    "Lcom/koreplay/player/mpv/MpvPlayer;->getVideoDecodeMode(Landroid/content/Context;)I",
+    "Lcom/koreplay/player/mpv/MpvPlayer;->setVideoDecodeMode(Landroid/content/Context;I)V",
+    "Lcom/koreplay/player/mpv/MpvPlayer;->getDecoderInfo()Ljava/lang/String;"
+  ],
+  "files": [
+    {
+      "path": "com/github/tvbox/osc/mobile/ui/settings/PlaybackSettingScreenKt.smali",
+      "beforeSha256": "6f080324bf73155374252df9f04141dfcb19315b86a14b87325fe24cd8cd1121",
+      "afterSha256": "b9080fb62c6b7f4d45f5bcadfe878d65db6d9c1f30d721b1332c20953ae5cece",
+      "edits": [
+        "mpv_settings_engine_3_and_capability"
+      ]
+    },
+    {
+      "path": "com/github/tvbox/osc/mobile/ui/player/PlayerSession.smali",
+      "beforeSha256": "2a905e6094cd1758da66caf636083144dd02c3feb688285bd26009d2c789e0c4",
+      "afterSha256": "9f776d0c03e894e7927275668d0e6111afc34d2c62145f7425859e02eefc85b7",
+      "edits": [
+        "player_info_cached_decoder",
+        "diagnostic_report_cached_decoder",
+        "gated_instance_cache_getter"
+      ]
+    },
+    {
+      "path": "com/github/tvbox/osc/mobile/ui/player/PlayerSettingsSheetKt.smali",
+      "beforeSha256": "7467b2a55dac7d19ac0c1968e662d7041d29f5ff37c508f77503072313a2fa42",
+      "afterSha256": "e62fa0412b3bd34b95198ff159e9d88c56003dc589b9389c5004785bf29c9757",
+      "edits": [
+        "always_visible_playback_decode_row"
+      ]
+    },
+    {
+      "path": "com/github/tvbox/osc/mobile/ui/player/PlayerSheetsKt.smali",
+      "beforeSha256": "e91d20ef099c6f81a3f56ccfb3041d372076f34ef818a28dd8207d2a1ef567b8",
+      "afterSha256": "5e6e6bee1b1fb3626ab4ab6deb6315bfbfbab681f50b177f5fdda1cb8d1f037f",
+      "edits": [
+        "engine_sheet_exo_branch_preserved",
+        "mpv_choices_in_shared_engine_sheet"
+      ]
+    },
+    {
+      "path": "com/github/tvbox/osc/mobile/ui/settings/MpvDecoderSettings.smali",
+      "beforeSha256": null,
+      "afterSha256": "022e0f62823609b0660b4acadece9f83986ac11fe1370ff1066986907904b1f3",
+      "edits": [
+        "new_compose_decoder_helper"
+      ]
+    },
+    {
+      "path": "com/github/tvbox/osc/mobile/ui/settings/MpvDecoderSettings$OnSelected.smali",
+      "beforeSha256": null,
+      "afterSha256": "78659926bf7d1a060a56a6381867c0e6b8ee133f78957ab0228eaa287599b7a7",
+      "edits": [
+        "new_compose_decoder_helper"
+      ]
+    }
+  ],
+  "preferences": {
+    "file": "kore_mpv_decoder",
+    "key": "video_mode",
+    "default": 0,
+    "values": [
+      0,
+      1,
+      2
+    ],
+    "access": "MpvPlayer.get/setVideoDecodeMode"
+  },
+  "semantics": "next-start; cached-instance-status; no-native-read-from-compose"
+}

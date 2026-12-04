@@ -1,0 +1,377 @@
+{
+  "analysis": "read-only static, no Android execution",
+  "apkHashes": {
+    "/tmp/rev-kore-mpv-updated-tv-591.apk": "c6a0f1fe16701d6ea9a7ebe60ded1b9457d5d336d4061f5c8ec4eccd4ff00d1c",
+    "/tmp/rev-kore-mpv-updated-runtime-mpv-114.apk": "93451ea4b91fc22a7d0e1f9d767f7748b17c0df4b645d8702d140586f8e1c17b"
+  },
+  "libraries": [
+    {
+      "name": "libmpv.so",
+      "oldSha256": "18b830e83563a648104791033026549820a540c9be869760b0ef097aa5dfc71f",
+      "newSha256": "ce100787a2ac8eb95adefc4e00cc8f0b1d1bc3e05ca8b4c893b6f789a185cac4",
+      "oldBytes": 18196144,
+      "newBytes": 18323960,
+      "needed": [
+        "libm.so",
+        "libz.so",
+        "libdl.so",
+        "libffmpeg.so",
+        "libc++_shared.so",
+        "libvulkan.so",
+        "libandroid.so",
+        "libEGL.so",
+        "libGLESv2.so",
+        "libOpenSLES.so",
+        "libc.so"
+      ],
+      "addedJNIExports": [],
+      "removedJNIExports": [],
+      "addedMpvExports": [
+        "mpv_set_audio_pcm_callback"
+      ]
+    },
+    {
+      "name": "libplayer.so",
+      "oldSha256": "a5483debe6d8629c11b863a9b5c5a9388882c6b76fbda08bd3109f5e383f82d8",
+      "newSha256": "0fcaca5bf16db4f1f25679afaad691785572b39443d09c05b6924423634db392",
+      "oldBytes": 56648,
+      "newBytes": 60232,
+      "needed": [
+        "libffmpeg.so",
+        "libmpv.so",
+        "liblog.so",
+        "libdl.so",
+        "libc.so",
+        "libm.so",
+        "libc++_shared.so"
+      ],
+      "addedJNIExports": [
+        "Java_is_xyz_mpv_MPVLib_readAudioPcm",
+        "Java_is_xyz_mpv_MPVLib_setAudioPcmCapture",
+        "Java_is_xyz_mpv_MPVLib_supportsAudioPcm"
+      ],
+      "removedJNIExports": [],
+      "addedMpvExports": []
+    },
+    {
+      "name": "libffmpeg.so",
+      "oldSha256": "5ef13f12c573e2a6ac9a851c9ceee46763ef297a771988f83e89ecdbfa2d63c5",
+      "newSha256": "9ea0c94db7d9cdbe6be1efa1082ccefba33fb053fc091f03296018ad1e7a33d5",
+      "oldBytes": 24708632,
+      "newBytes": 24762552,
+      "needed": [
+        "libm.so",
+        "libz.so",
+        "libc++_shared.so",
+        "libc.so",
+        "libdl.so",
+        "libandroid.so",
+        "libmediandk.so"
+      ],
+      "addedJNIExports": [],
+      "removedJNIExports": [],
+      "addedMpvExports": []
+    },
+    {
+      "name": "libc++_shared.so",
+      "oldSha256": "b5d97c38a728afe28d341cda3369f512d35eaf9c680c1b0563cd6a63e395230f",
+      "newSha256": "b5d97c38a728afe28d341cda3369f512d35eaf9c680c1b0563cd6a63e395230f",
+      "oldBytes": 1423696,
+      "newBytes": 1423696,
+      "needed": [
+        "libc.so",
+        "libm.so",
+        "libdl.so"
+      ],
+      "addedJNIExports": [],
+      "removedJNIExports": [],
+      "addedMpvExports": []
+    }
+  ],
+  "exactDexPropertyStrings": {
+    "classes.dex": {
+      "current-vo": true,
+      "decoder-frame-drop-count": false,
+      "frame-drop-count": false,
+      "hwdec": true,
+      "hwdec-current": false,
+      "video-codec": false,
+      "video-codec-name": false,
+      "video-dec-params": false,
+      "vo-drop-frame-count": false
+    },
+    "classes2.dex": {
+      "current-vo": false,
+      "decoder-frame-drop-count": false,
+      "frame-drop-count": false,
+      "hwdec": false,
+      "hwdec-current": false,
+      "video-codec": false,
+      "video-codec-name": false,
+      "video-dec-params": false,
+      "vo-drop-frame-count": false
+    },
+    "classes3.dex": {
+      "current-vo": false,
+      "decoder-frame-drop-count": false,
+      "frame-drop-count": false,
+      "hwdec": false,
+      "hwdec-current": false,
+      "video-codec": false,
+      "video-codec-name": false,
+      "video-dec-params": false,
+      "vo-drop-frame-count": false
+    }
+  },
+  "runtimeManifest": {
+    "module": "mpv",
+    "packageName": "com.fongmi.runtime.mpv",
+    "versionCode": 114,
+    "versionName": "1.1.4",
+    "compatibilityId": "mpv-jni-ffmpeg-shared-v1",
+    "abi": "arm64-v8a",
+    "sha256": "0fcaca5bf16db4f1f25679afaad691785572b39443d09c05b6924423634db392",
+    "size": 60232,
+    "library": "lib/arm64-v8a/libplayer.so",
+    "hostLibraries": {
+      "libc++_shared.so": "b5d97c38a728afe28d341cda3369f512d35eaf9c680c1b0563cd6a63e395230f"
+    },
+    "files": [
+      {
+        "path": "lib/arm64-v8a/libmpv.so",
+        "size": 18323960,
+        "sha256": "ce100787a2ac8eb95adefc4e00cc8f0b1d1bc3e05ca8b4c893b6f789a185cac4"
+      },
+      {
+        "path": "lib/arm64-v8a/libplayer.so",
+        "size": 60232,
+        "sha256": "0fcaca5bf16db4f1f25679afaad691785572b39443d09c05b6924423634db392"
+      }
+    ]
+  },
+  "callbackCaches": {
+    "old": {
+      "address": "0xa58c",
+      "size": 1312,
+      "callbacks": [
+        {
+          "pc": "0xa798",
+          "name": "eventProperty",
+          "descriptor": "(Ljava/lang/String;)V"
+        },
+        {
+          "pc": "0xa7d4",
+          "name": "eventProperty",
+          "descriptor": "(Ljava/lang/String;Z)V"
+        },
+        {
+          "pc": "0xa810",
+          "name": "eventProperty",
+          "descriptor": "(Ljava/lang/String;J)V"
+        },
+        {
+          "pc": "0xa84c",
+          "name": "eventProperty",
+          "descriptor": "(Ljava/lang/String;D)V"
+        },
+        {
+          "pc": "0xa888",
+          "name": "eventProperty",
+          "descriptor": "(Ljava/lang/String;Ljava/lang/String;)V"
+        },
+        {
+          "pc": "0xa8c4",
+          "name": "event",
+          "descriptor": "(I)V"
+        },
+        {
+          "pc": "0xa900",
+          "name": "eventCommandReply",
+          "descriptor": "(JIJ)V"
+        },
+        {
+          "pc": "0xa93c",
+          "name": "eventEndFile",
+          "descriptor": "(IILjava/lang/String;)V"
+        },
+        {
+          "pc": "0xa978",
+          "name": "logMessage",
+          "descriptor": "(Ljava/lang/String;ILjava/lang/String;)V"
+        }
+      ]
+    },
+    "new": {
+      "address": "0xab3c",
+      "size": 1312,
+      "callbacks": [
+        {
+          "pc": "0xad48",
+          "name": "eventProperty",
+          "descriptor": "(Ljava/lang/String;)V"
+        },
+        {
+          "pc": "0xad84",
+          "name": "eventProperty",
+          "descriptor": "(Ljava/lang/String;Z)V"
+        },
+        {
+          "pc": "0xadc0",
+          "name": "eventProperty",
+          "descriptor": "(Ljava/lang/String;J)V"
+        },
+        {
+          "pc": "0xadfc",
+          "name": "eventProperty",
+          "descriptor": "(Ljava/lang/String;D)V"
+        },
+        {
+          "pc": "0xae38",
+          "name": "eventProperty",
+          "descriptor": "(Ljava/lang/String;Ljava/lang/String;)V"
+        },
+        {
+          "pc": "0xae74",
+          "name": "event",
+          "descriptor": "(I)V"
+        },
+        {
+          "pc": "0xaeb0",
+          "name": "eventCommandReply",
+          "descriptor": "(JIJ)V"
+        },
+        {
+          "pc": "0xaeec",
+          "name": "eventEndFile",
+          "descriptor": "(IILjava/lang/String;)V"
+        },
+        {
+          "pc": "0xaf28",
+          "name": "logMessage",
+          "descriptor": "(Ljava/lang/String;ILjava/lang/String;)V"
+        }
+      ]
+    }
+  },
+  "sameNineCallbacks": true,
+  "decoderLabelsZhCN": {
+    "0x7f130106": "解码",
+    "0x7f130107": "自动",
+    "0x7f130108": "由播放器自动选择解码器",
+    "0x7f130109": "软件",
+    "0x7f13010a": "使用 FFmpeg 软件解码",
+    "0x7f13010b": "硬件",
+    "0x7f13010c": "仅使用硬件 MediaCodec 解码",
+    "0x7f13010d": "软解",
+    "0x7f13010e": "仅使用软件 MediaCodec 解码",
+    "0x7f13010f": "当前播放引擎没有可切换的解码模式。",
+    "0x7f130110": "解码设置",
+    "0x7f130111": "音频",
+    "0x7f130112": "视频"
+  },
+  "decoderLayout": {
+    "id": "0x7f0d0063",
+    "name": "@com.fongmi.android.tv:layout/dialog_decoder_mode",
+    "files": [
+      "res/Ez.xml"
+    ]
+  },
+  "currentKoreNativeDescriptorMatch": {
+    "create": {
+      "kore": "(Landroid/content/Context;)V",
+      "newTV": "(Landroid/content/Context;)V",
+      "match": true
+    },
+    "init": {
+      "kore": "()V",
+      "newTV": "()V",
+      "match": true
+    },
+    "destroy": {
+      "kore": "()I",
+      "newTV": "()I",
+      "match": true
+    },
+    "attachSurface": {
+      "kore": "(Landroid/view/Surface;)V",
+      "newTV": "(Landroid/view/Surface;)V",
+      "match": true
+    },
+    "replaceSurface": {
+      "kore": "(Landroid/view/Surface;)V",
+      "newTV": "(Landroid/view/Surface;)V",
+      "match": true
+    },
+    "detachSurface": {
+      "kore": "()V",
+      "newTV": "()V",
+      "match": true
+    },
+    "attachOsdSurface": {
+      "kore": "(Landroid/view/Surface;)V",
+      "newTV": "(Landroid/view/Surface;)V",
+      "match": true
+    },
+    "replaceOsdSurface": {
+      "kore": "(Landroid/view/Surface;)V",
+      "newTV": "(Landroid/view/Surface;)V",
+      "match": true
+    },
+    "detachOsdSurface": {
+      "kore": "()V",
+      "newTV": "()V",
+      "match": true
+    },
+    "enqueueCommand": {
+      "kore": "(J[Ljava/lang/String;)I",
+      "newTV": "(J[Ljava/lang/String;)I",
+      "match": true
+    },
+    "enqueueCommandLongResult": {
+      "kore": "(JLjava/lang/String;[Ljava/lang/String;)I",
+      "newTV": "(JLjava/lang/String;[Ljava/lang/String;)I",
+      "match": true
+    },
+    "observeProperty": {
+      "kore": "(Ljava/lang/String;I)I",
+      "newTV": "(Ljava/lang/String;I)I",
+      "match": true
+    },
+    "setOptionString": {
+      "kore": "(Ljava/lang/String;Ljava/lang/String;)I",
+      "newTV": "(Ljava/lang/String;Ljava/lang/String;)I",
+      "match": true
+    },
+    "getPropertyBoolean": {
+      "kore": "(Ljava/lang/String;)Ljava/lang/Boolean;",
+      "newTV": "(Ljava/lang/String;)Ljava/lang/Boolean;",
+      "match": true
+    },
+    "getPropertyByteArray": {
+      "kore": "(Ljava/lang/String;)[B",
+      "newTV": "(Ljava/lang/String;)[B",
+      "match": true
+    },
+    "getPropertyDouble": {
+      "kore": "(Ljava/lang/String;)Ljava/lang/Double;",
+      "newTV": "(Ljava/lang/String;)Ljava/lang/Double;",
+      "match": true
+    },
+    "getPropertyInt": {
+      "kore": "(Ljava/lang/String;)Ljava/lang/Integer;",
+      "newTV": "(Ljava/lang/String;)Ljava/lang/Integer;",
+      "match": true
+    },
+    "getPropertyString": {
+      "kore": "(Ljava/lang/String;)Ljava/lang/String;",
+      "newTV": "(Ljava/lang/String;)Ljava/lang/String;",
+      "match": true
+    }
+  },
+  "all18NativeDescriptorsMatch": true,
+  "newTVExtraNativeDeclarations": {
+    "readAudioPcm": "(Ljava/nio/ByteBuffer;[J)I",
+    "setAudioPcmCapture": "(Z)I",
+    "supportsAudioPcm": "()Z"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "apk": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/mpv-channel/out/decoder-candidate/Kore-Own-MPV-arm64-20261204-151500.apk",
+  "apkSha256": "80e51bb49de152dfd1a008b5acec0ac62335f3cc4238cfe984af9e0a173b7a38",
+  "uiVersion": "1.0.18",
+  "uiContainerSha256": "e219959b2f37379af0dbe0dc496ddcf5ae3e0d28adad42ef4dc225499ea672ab",
+  "containerSize": 5095315
+}

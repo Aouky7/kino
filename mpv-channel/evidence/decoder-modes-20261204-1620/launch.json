@@ -1,0 +1,65 @@
+{
+  "runId": "decoder-modes-20261204-1620",
+  "startedUnix": 1796372769.4651487,
+  "targetUid": 10735,
+  "decoderModes": true,
+  "command": [
+    "adb",
+    "shell",
+    "am",
+    "instrument",
+    "-w",
+    "-r",
+    "-e",
+    "run_id",
+    "decoder-modes-20261204-1620",
+    "-e",
+    "rounds",
+    "1",
+    "-e",
+    "cycles",
+    "0",
+    "-e",
+    "controls",
+    "true",
+    "-e",
+    "decoder_modes",
+    "true",
+    "com.koreplay.mpvcheck/.PlayerInstrumentation"
+  ],
+  "instrumentationAdbExit": 0,
+  "timedOut": false,
+  "logcatExit": -15,
+  "endedUnix": 1796372786.9277458,
+  "passed": false,
+  "assertions": 19,
+  "events": 37,
+  "lastEvents": [
+    {
+      "event": "preference_restored",
+      "runId": "decoder-modes-20261204-1620",
+      "elapsedMs": 101015662,
+      "pid": 21615,
+      "name": "videoDecodeMode",
+      "value": 0
+    },
+    {
+      "event": "preference_restored",
+      "runId": "decoder-modes-20261204-1620",
+      "elapsedMs": 101015718,
+      "pid": 21615,
+      "name": "defaultEngine",
+      "value": 3,
+      "wasChanged": false
+    },
+    {
+      "event": "summary",
+      "runId": "decoder-modes-20261204-1620",
+      "elapsedMs": 101015729,
+      "pid": 21615,
+      "allPassed": false,
+      "assertions": 19,
+      "error": "java.lang.AssertionError: mpv_speed_progress"
+    }
+  ]
+}

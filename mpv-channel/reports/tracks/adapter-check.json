@@ -1,0 +1,25 @@
+{
+  "androidJavac": "--release 8 -Xlint:all",
+  "androidJar": "/root/android-sdk/platforms/android-37.0/android.jar",
+  "stubJar": "/tmp/rev-kore-mpv-channel/adapter-worker/doikki-stubs.jar",
+  "pluginJar": "/tmp/rev-kore-mpv-channel/adapter-worker/mpv-adapter.jar",
+  "dex": "/tmp/rev-kore-mpv-channel/adapter-worker/dex/classes.dex",
+  "nativeDeclarations": 18,
+  "factoryBridgeVerified": true,
+  "noHostStubsInPluginJar": true,
+  "constantValues": {
+    "rendering": 3,
+    "bufferingStart": 701,
+    "bufferingEnd": 702,
+    "rotation": 10001
+  },
+  "hostSelfCheck": "ADAPTER_CHECK_PASS checks=151 creates=32 destroys=32 barriers=32",
+  "tracksSelfCheck": "TRACKS_CHECK_PASS checks=58 creates=3 destroys=3 barriers=3",
+  "candidate": "tracks",
+  "runtimeLimit": "Deterministic JNI double, not Android/native playback",
+  "sources": {
+    "src/com/koreplay/player/mpv/MpvPlayer.java": "9beae642484bef7278b2f5fabc0facdaaf135753fb326b935174d0567f3763a2",
+    "src/com/koreplay/player/mpv/MpvPlayerFactory.java": "20194036f0b290294c8d3088a19ef2f5bfe053b0c80167d75dda233c8f3f22f4",
+    "src/is/xyz/mpv/MPVLib.java": "8a759fbad6981d5069d40914d24a0fda355e057138de2971495fd583c6d6cd31"
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "issue": "MainActivity resume observer timed out before playback tests",
+  "redEvidence": {
+    "runId": "device-tracks-sequence-20261204-1201",
+    "launchRequestedElapsedMs": 85411445,
+    "failureElapsedMs": 85442366,
+    "elapsedMs": 30921,
+    "previousResumeWaitMs": 12000,
+    "playerCreated": false,
+    "candidateApkSha256": "68ba331655c6df9481a143a10ece4674ece7e8687460a649bbe032e7e47b665a"
+  },
+  "rankedHypotheses": [
+    {
+      "rank": 1,
+      "claim": "Main-thread startup dispatch consumed a substantial part of the observed interval before the 12-second resume wait began.",
+      "evidence": "The code performs startActivity through runOnMainSync before beginning until(); the two event timestamps differ by 30.921 seconds.",
+      "status": "supported, not isolated"
+    },
+    {
+      "rank": 2,
+      "claim": "Instrumentation.callActivityOnResume alone did not observe the target activity lifecycle on this runtime.",
+      "evidence": "The source had a single observer and no resume event reached the test; target-UID logcat does not independently prove whether Activity resumed.",
+      "status": "plausible, not isolated"
+    },
+    {
+      "rank": 3,
+      "claim": "A system foreground-start or task-resume delay prevented the launch from reaching MainActivity.",
+      "evidence": "The retained logcat was filtered to the target UID and omits ActivityTaskManager records.",
+      "status": "unresolved"
+    }
+  ],
+  "harnessChange": {
+    "addedApplicationActivityLifecycleCallbacks": true,
+    "retainedInstrumentationResumeObserver": true,
+    "recordsStartDispatchBeginAndReturn": true,
+    "resumeWaitMs": 60000,
+    "unregistersObserverOnFinish": true
+  },
+  "localBuild": {
+    "instrumentationApkSha256": "a75715858023f5860cba87f6bc7b8303911c4102217c2ba2753829fa3d19d583",
+    "instrumentationSourceSha256": "35143a39b6f707e2773d7468fedd53eddcacee5217ab715a3d7e4ddc257ce59c",
+    "sameSignerSha256": "dc00781f56d0d448d54a156594604a5866a254cd06b0a31bcf7164c2c504579d",
+    "javacD8AndApkSignatureBuild": "passed"
+  },
+  "deviceRerun": "not run in this round; user is performing manual acceptance",
+  "acceptance": "test harness compiled locally; no playback, track, coexistence or lifecycle result is claimed"
+}

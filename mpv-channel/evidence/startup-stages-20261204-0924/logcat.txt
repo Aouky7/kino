@@ -1,0 +1,75 @@
+--------- beginning of main
+12-04 09:24:03.751  2015  2015 I libc    : SetHeapTaggingLevel: tag level set to 0
+12-04 09:24:03.763  2015  2015 I koreplay.ownapp: Using CollectorTypeCC GC.
+12-04 09:24:03.767  2015  2015 E koreplay.ownapp: Not starting debugger since process cannot load the jdwp agent.
+12-04 09:24:03.798  2015  2015 D CompatibilityChangeReporter: Compat change id reported: 171979766; UID 10735; state: DISABLED
+12-04 09:24:03.799  2015  2015 D CompatibilityChangeReporter: Compat change id reported: 242716250; UID 10735; state: DISABLED
+--------- beginning of system
+12-04 09:24:03.815  2015  2015 W ActivityThread: Package uses different ABI(s) than its instrumentation: package[com.koreplay.ownapp]: arm64-v8a, null instrumentation[com.koreplay.mpvcheck]: null, null
+12-04 09:24:03.817  2015  2015 D ApplicationLoaders: Returning zygote-cached class loader: /system/framework/android.test.base.jar
+12-04 09:24:03.829  2015  2015 W koreplay.ownapp: ClassLoaderContext classpath size mismatch. expected=0, found=1 (PCL[]{PCL[/system/framework/android.test.base.jar*836642756]} | PCL[/data/app/~~-PIrolUKjGYy5me8De3A3A==/com.koreplay.mpvcheck-qRwpuSvx_vL2LImrziSD8g==/base.apk*1250591763]{PCL[/system/framework/android.test.base.jar*836642756]})
+12-04 09:24:03.855  2015  2015 E koreplay.ownapp: Unable to resolve path '/data/app/~~KurNFN32-c8eK_y1G15U2g==/com.koreplay.mpvcheck-T8AENfegMLxWe8deWSAWAg==/base.apk': No such file or directory
+12-04 09:24:03.855  2015  2015 W koreplay.ownapp: ClassLoaderContext classpath element mismatch. expected=/data/app/~~KurNFN32-c8eK_y1G15U2g==/com.koreplay.mpvcheck-T8AENfegMLxWe8deWSAWAg==/base.apk, found=/data/app/~~-PIrolUKjGYy5me8De3A3A==/com.koreplay.mpvcheck-qRwpuSvx_vL2LImrziSD8g==/base.apk (PCL[/data/app/~~KurNFN32-c8eK_y1G15U2g==/com.koreplay.mpvcheck-T8AENfegMLxWe8deWSAWAg==/base.apk*904450085]{PCL[/system/framework/android.test.base.jar*836642756]} | PCL[/data/app/~~-PIrolUKjGYy5me8De3A3A==/com.koreplay.mpvcheck-qRwpuSvx_vL2LImrziSD8g==/base.apk*1250591763]{PCL[/system/framework/android.test.base.jar*836642756]})
+12-04 09:24:03.855  2015  2015 I koreplay.ownapp: Failed to add image file: Class loader contexts don't match: PCL[/data/app/~~KurNFN32-c8eK_y1G15U2g==/com.koreplay.mpvcheck-T8AENfegMLxWe8deWSAWAg==/base.apk*904450085]{PCL[/system/framework/android.test.base.jar*836642756]}
+12-04 09:24:03.859  2015  2015 D nativeloader: Configuring clns-4 for other apk /data/app/~~-PIrolUKjGYy5me8De3A3A==/com.koreplay.mpvcheck-qRwpuSvx_vL2LImrziSD8g==/base.apk:/data/app/~~8tr74pkAn7WUSw0duw1e3Q==/com.koreplay.ownapp-bHRMsTOKH-rJRf6XsWdcHw==/base.apk. target_sdk_version=28, uses_libraries=, library_path=/data/app/~~-PIrolUKjGYy5me8De3A3A==/com.koreplay.mpvcheck-qRwpuSvx_vL2LImrziSD8g==/lib/arm64:/data/app/~~8tr74pkAn7WUSw0duw1e3Q==/com.koreplay.ownapp-bHRMsTOKH-rJRf6XsWdcHw==/lib/arm64:/data/app/~~-PIrolUKjGYy5me8De3A3A==/com.koreplay.mpvcheck-qRwpuSvx_vL2LImrziSD8g==/base.apk!/lib/arm64-v8a:/data/app/~~8tr74pkAn7WUSw0duw1e3Q==/com.koreplay.ownapp-bHRMsTOKH-rJRf6XsWdcHw==/base.apk!/lib/arm64-v8a, permitted_path=/data:/mnt/expand:/data/user/0/com.koreplay.ownapp
+12-04 09:24:03.859  2015  2015 D nativeloader: Extending system_exposed_libraries: libbinauralrenderer_wrapper.qti.so:libhoaeffects.qti.so:libQOC.qti.so:libupdateprof.qti.so:libthermalclient.qti.so:libQOC.qti.so:libdiag_system.qti.so:libqape.qti.so:libqesdk_ndk_platform.qti.so:liblistenjni.qti.so
+12-04 09:24:03.892  2015  2015 V GraphicsEnvironment: Currently set values for:
+12-04 09:24:03.892  2015  2015 V GraphicsEnvironment:   angle_gl_driver_selection_pkgs=[]
+12-04 09:24:03.892  2015  2015 V GraphicsEnvironment:   angle_gl_driver_selection_values=[]
+12-04 09:24:03.892  2015  2015 V GraphicsEnvironment: ANGLE GameManagerService for com.koreplay.ownapp: false
+12-04 09:24:03.892  2015  2015 V GraphicsEnvironment: com.koreplay.ownapp is not listed in per-application setting
+12-04 09:24:03.892  2015  2015 V GraphicsEnvironment: Updatable production driver is not supported on the device.
+12-04 09:24:03.897  2015  2015 W koreplay.ownapp: ClassLoaderContext classpath size mismatch. expected=0, found=1 (PCL[]{PCL[/system/framework/android.test.base.jar*836642756]} | PCL[/data/app/~~-PIrolUKjGYy5me8De3A3A==/com.koreplay.mpvcheck-qRwpuSvx_vL2LImrziSD8g==/base.apk*1250591763];PCL[/data/app/~~-PIrolUKjGYy5me8De3A3A==/com.koreplay.mpvcheck-qRwpuSvx_vL2LImrziSD8g==/base.apk*1250591763:/data/app/~~8tr74pkAn7WUSw0duw1e3Q==/com.koreplay.ownapp-bHRMsTOKH-rJRf6XsWdcHw==/base.apk*3124781711:/data/app/~~8tr74pkAn7WUSw0duw1e3Q==/com.koreplay.ownapp-bHRMsTOKH-rJRf6XsWdcHw==/base.apk!classes2.dex*167129417]{PCL[/system/framework/android.test.base.jar*836642756]})
+12-04 09:24:03.903  2015  2015 E koreplay.ownapp: Unable to resolve path '/data/app/~~KurNFN32-c8eK_y1G15U2g==/com.koreplay.mpvcheck-T8AENfegMLxWe8deWSAWAg==/base.apk': No such file or directory
+12-04 09:24:03.903  2015  2015 W koreplay.ownapp: ClassLoaderContext classpath element mismatch. expected=/data/app/~~KurNFN32-c8eK_y1G15U2g==/com.koreplay.mpvcheck-T8AENfegMLxWe8deWSAWAg==/base.apk, found=/data/app/~~-PIrolUKjGYy5me8De3A3A==/com.koreplay.mpvcheck-qRwpuSvx_vL2LImrziSD8g==/base.apk (PCL[/data/app/~~KurNFN32-c8eK_y1G15U2g==/com.koreplay.mpvcheck-T8AENfegMLxWe8deWSAWAg==/base.apk*904450085]{PCL[/system/framework/android.test.base.jar*836642756]} | PCL[/data/app/~~-PIrolUKjGYy5me8De3A3A==/com.koreplay.mpvcheck-qRwpuSvx_vL2LImrziSD8g==/base.apk*1250591763];PCL[/data/app/~~-PIrolUKjGYy5me8De3A3A==/com.koreplay.mpvcheck-qRwpuSvx_vL2LImrziSD8g==/base.apk*1250591763:/data/app/~~8tr74pkAn7WUSw0duw1e3Q==/com.koreplay.ownapp-bHRMsTOKH-rJRf6XsWdcHw==/base.apk*3124781711:/data/app/~~8tr74pkAn7WUSw0duw1e3Q==/com.koreplay.ownapp-bHRMsTOKH-rJRf6XsWdcHw==/base.apk!classes2.dex*167129417]{PCL[/system/framework/android.test.base.jar*836642756]})
+12-04 09:24:03.903  2015  2015 I koreplay.ownapp: Failed to add image file: Class loader contexts don't match: PCL[/data/app/~~KurNFN32-c8eK_y1G15U2g==/com.koreplay.mpvcheck-T8AENfegMLxWe8deWSAWAg==/base.apk*904450085]{PCL[/system/framework/android.test.base.jar*836642756]}
+12-04 09:24:03.917  2015  2015 I MultiDex: VM with version 2.1.0 has multidex support
+12-04 09:24:03.917  2015  2015 I MultiDex: Installing application
+12-04 09:24:03.917  2015  2015 I MultiDex: VM has multidex support, MultiDex support library is disabled.
+12-04 09:24:04.415  2015  2015 I CapabilityBootstrap: Validated 8 plugins in 496 ms, pair checks 1 ms
+12-04 09:24:04.421  2015  2075 I CapabilityBootstrap: cache hit java in 3 ms
+12-04 09:24:04.435  2015  2075 I CapabilityBootstrap: cache hit quickjs in 14 ms
+12-04 09:24:04.449  2015  2075 I CapabilityBootstrap: cache hit mpv in 14 ms
+12-04 09:24:04.449  2015  2091 I CapabilityBootstrap: cache hit node in 33 ms
+12-04 09:24:04.454  2015  2075 I CapabilityBootstrap: cache hit nodeprojects in 6 ms
+12-04 09:24:04.461  2015  2091 I CapabilityBootstrap: cache hit zhuiju in 12 ms
+12-04 09:24:04.462  2015  2074 I CapabilityBootstrap: cache hit ui in 45 ms
+12-04 09:24:04.469  2015  2080 I CapabilityBootstrap: cache hit python in 53 ms
+12-04 09:24:04.533  2015  2015 I CapabilityBootstrap: attached code+assets in 64 ms
+12-04 09:24:04.534  2015  2015 I CapabilityBootstrap: Loaded [node, python, mpv, zhuiju, java, ui, host, quickjs, nodeprojects] in 616 ms (cache hits 9, rebuilt 0; integrity: hashed 24 MB, deferred 17, 109 ms)
+12-04 09:24:04.552  2015  2015 D AndroidAutoSize: designWidthInDp = 360, designHeightInDp = 640, screenWidth = 1080, screenHeight = 2319
+12-04 09:24:04.552  2015  2015 D AndroidAutoSize: initDensity = 3.0, initScaledDensity = 3.00003
+12-04 09:24:05.025  2015  2015 I WebViewFactory: Loading com.google.android.webview version 150.0.7871.181 (code 787118103)
+12-04 09:24:05.027  2015  2015 D ApplicationLoaders: Returning zygote-cached class loader: /system/framework/android.test.base.jar
+12-04 09:24:05.037  2015  2015 D nativeloader: Configuring clns-5 for other apk /data/app/~~I_ALLs3kZHtMhhe-lSq6SQ==/com.google.android.webview-uJLuI5ug8_-2oyMhQZ4tLQ==/base.apk. target_sdk_version=36, uses_libraries=, library_path=/data/app/~~I_ALLs3kZHtMhhe-lSq6SQ==/com.google.android.webview-uJLuI5ug8_-2oyMhQZ4tLQ==/lib/arm64:/data/app/~~I_ALLs3kZHtMhhe-lSq6SQ==/com.google.android.webview-uJLuI5ug8_-2oyMhQZ4tLQ==/base.apk!/lib/arm64-v8a, permitted_path=/data:/mnt/expand
+12-04 09:24:05.084  2015  2015 I cr_WVCFactoryProvider: version=150.0.7871.181 (787118103) minSdkVersion=29 multiprocess=true packageId=127 splits=<none>
+12-04 09:24:05.112  2015  2109 E chromium: [1204/092405.110649:ERROR:android_webview/browser/variations/variations_seed_loader.cc:39] Seed missing signature.
+12-04 09:24:05.126  2015  2015 I cr_LibraryLoader: Successfully loaded native library
+12-04 09:24:05.133  2015  2015 I cr_CachingUmaRecorder: Flushed 47 samples from 23 histograms, 0 samples were dropped.
+12-04 09:24:05.142  2015  2015 I cr_ChildProcLH: ScopedServiceBindingBatch.tryActivate: false
+12-04 09:24:05.144  2015  2015 I cr_CombinedPProvider: #registerProvider() provider:WV.wk@b1d1532 isPolicyCacheEnabled:false policyProvidersSize:0
+12-04 09:24:05.147  2015  2015 I cr_PolicyProvider: #setManagerAndSource() 0
+12-04 09:24:05.152  2015  2106 I cr_policy: registerReceiver succeeded after 3ms
+12-04 09:24:05.153  2015  2015 I cr_DisplayManager: Is Display Topology available: false
+12-04 09:24:05.204  2015  2015 I cr_CombinedPProvider: #linkNativeInternal() 1
+12-04 09:24:05.205  2015  2015 D CompatibilityChangeReporter: Compat change id reported: 183155436; UID 10735; state: DISABLED
+12-04 09:24:05.206  2015  2015 I cr_AppResProvider: #getApplicationRestrictionsFromUserManager() Bundle[EMPTY_PARCEL]
+12-04 09:24:05.206  2015  2015 I cr_PolicyProvider: #notifySettingsAvailable() 0
+12-04 09:24:05.206  2015  2015 I cr_CombinedPProvider: #onSettingsAvailable() 0
+12-04 09:24:05.206  2015  2015 I cr_CombinedPProvider: #flushPolicies()
+12-04 09:24:05.307  2015  2015 W chromium: [WARNING:android_webview/browser/network_service/net_helpers.cc:137] HTTP Cache size is: 20971520
+12-04 09:24:05.321  2015  2015 D CompatibilityChangeReporter: Compat change id reported: 214741472; UID 10735; state: DISABLED
+12-04 09:24:05.322  2015  2015 I WebViewBoot: provider ready
+12-04 09:24:05.332  2015  2015 I CapabilityBootstrap: mounted 4/4 asset pack(s)
+12-04 09:24:05.417  2015  2015 I Koreplay-runtime: echo-default-config-----------load
+12-04 09:24:05.496  2015  2015 D TrafficStats: tagSocket(131) with statsTag=0xffffffff, statsUid=-1
+12-04 09:24:05.507  2015  2015 D EventBus: No subscribers registered for event class com.github.tvbox.osc.event.ServerEvent
+12-04 09:24:05.507  2015  2015 D EventBus: No subscribers registered for event class org.greenrobot.eventbus.NoSubscriberEvent
+12-04 09:24:05.537  2015  2015 I cr_AppResProvider: #getApplicationRestrictionsFromUserManager() Bundle[EMPTY_PARCEL]
+12-04 09:24:05.537  2015  2015 I cr_PolicyProvider: #notifySettingsAvailable() 0
+12-04 09:24:05.537  2015  2015 I cr_CombinedPProvider: #onSettingsAvailable() 0
+12-04 09:24:05.537  2015  2015 I cr_CombinedPProvider: #flushPolicies()
+12-04 09:24:05.539  2015  2015 I Choreographer: Skipped 116 frames!  The application may be doing too much work on its main thread.
+12-04 09:24:05.541  2015  2221 I CameraManagerGlobal: Connecting to camera service
+12-04 09:24:06.764  2015  2046 I koreplay.ownapp: Background concurrent copying GC freed 858205(28MB) AllocSpace objects, 1069(107MB) LOS objects, 33% free, 48MB(RS:39MB + LOS:9468KB)/72MB, paused 56us,18us total 295.252ms
+12-04 09:24:07.790  2015  2227 I CapabilityBootstrap: deferred check 17 native libs, 115 MB in 243 ms

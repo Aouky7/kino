@@ -1,0 +1,45 @@
+{
+  "recordedAt": "2026-12-04T12:06:53+08:00",
+  "runId": "device-tracks-sequence-20261204-1201",
+  "device": "V2055A / PD2055",
+  "package": "com.koreplay.ownapp",
+  "candidateApk": "Kore-Own-MPV-arm64-20261204-033350.apk",
+  "candidateApkSha256": "68ba331655c6df9481a143a10ece4674ece7e8687460a649bbe032e7e47b665a",
+  "install": {
+    "operation": "adb install -r",
+    "result": "Success",
+    "sameSignerSha256": "dc00781f56d0d448d54a156594604a5866a254cd06b0a31bcf7164c2c504579d",
+    "uninstalled": false,
+    "appDataCleared": false
+  },
+  "startup": {
+    "validatedPluginContainers": 10,
+    "loadedCapabilities": ["node", "media3", "python", "mpv", "zhuiju", "java", "ui", "host", "quickjs", "ijk", "nodeprojects"],
+    "cacheHits": 0,
+    "rebuiltEntries": 11,
+    "candidateApkHashObservedInTargetProcess": true
+  },
+  "integration": {
+    "passed": false,
+    "status": "stopped at activity-resume observation gate",
+    "passedAssertions": ["fixed_fixture_sha256"],
+    "failure": "Timed out waiting for the Kore MainActivity resume callback; no player instance was created by the test",
+    "fatalExceptionObservedInCapturedTargetUidLog": false,
+    "processExit": "USER REQUESTED / FORCE STOP after instrumentation finished",
+    "notReached": [
+      "EXO -> MPV -> IJK -> MPV sequence",
+      "MPV pause/resume/seek/speed/EOF controls",
+      "native track enumeration and selection",
+      "missing-file recovery",
+      "two release/recreate cycles"
+    ]
+  },
+  "userData": {
+    "uninstallOrClear": false,
+    "configurationContentsInspected": false,
+    "note": "Same-signer in-place update was used; no app-data clearing command was issued. The run rebuilt plugin cache entries during startup."
+  },
+  "acceptance": "partial: candidate APK installed and its ten plugin containers validated/loaded; playback and three-engine coexistence remain unverified by this run",
+  "p0UsedAsCoexistenceProof": false,
+  "evidenceDirectory": "mpv-channel/evidence/device-tracks-sequence-20261204-1201"
+}

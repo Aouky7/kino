@@ -1,0 +1,80 @@
+{
+  "createdAt": "2026-12-04T09:47:28.990326+08:00",
+  "backup": "/sdcard/Download/DSH-Go/kore-own-mpv/backup-20261204-0942/Kore-Own-MPV-arm64-matched-backup-20261204.zip",
+  "backupSha256": "619635dcc6e6d06edd8f16b9163e64869b7a44d42e8f7f49dfcea690ed1c6c0a",
+  "backupBytes": 190843226,
+  "hostSha256": "7b58cf083986e0fd0af15c5b05f485df650709504e84f76389f3f8d7d1a16b7f",
+  "signerSha256": "dc00781f56d0d448d54a156594604a5866a254cd06b0a31bcf7164c2c504579d",
+  "plugins": [
+    {
+      "pluginId": "ijk",
+      "file": "ijk-arm64-v8a-own-1.0.2.koreplugin",
+      "version": "1.0.2",
+      "sha256": "93fa7edd56f40d5ce039da0b3b9fd68a6fba3f270e6369700af169d061f59776"
+    },
+    {
+      "pluginId": "java",
+      "file": "java-arm64-v8a-own-1.0.1.koreplugin",
+      "version": "1.0.1",
+      "sha256": "181610a332c5589c7a64470d278a59d71f0a51216a12dc7585ffe0db98d961f8"
+    },
+    {
+      "pluginId": "media3",
+      "file": "media3-arm64-v8a-own-1.0.5.koreplugin",
+      "version": "1.0.5",
+      "sha256": "6cabe55f08d998f99f7c7d8bb763e1dfd91998bedf0345eca3adac968dba1603"
+    },
+    {
+      "pluginId": "mpv",
+      "file": "mpv-arm64-v8a-own-1.0.0.koreplugin",
+      "version": "1.0.0",
+      "sha256": "9112e38da511c1b78d4616c0bf8ad1058134ea22ae5164b242fdaa89a78a5a8a"
+    },
+    {
+      "pluginId": "node",
+      "file": "node-arm64-v8a-own-1.0.1.koreplugin",
+      "version": "1.0.1",
+      "sha256": "0b353a280c3bddb09ef3893b42e586e0ec68e5b84cb784aa123e6b0ca68936af"
+    },
+    {
+      "pluginId": "nodeprojects",
+      "file": "nodeprojects-arm64-v8a-own-1.0.1.koreplugin",
+      "version": "1.0.1",
+      "sha256": "6fa8d8a890999dedd86589ebc659eafade7e7a00b01760a8f46207a0bb8786c4"
+    },
+    {
+      "pluginId": "python",
+      "file": "python-arm64-v8a-own-1.0.2.koreplugin",
+      "version": "1.0.2",
+      "sha256": "bf7ec350885d812b2221933e945c3c42b3af7a9086c3322d9f65648fefe86c6e"
+    },
+    {
+      "pluginId": "quickjs",
+      "file": "quickjs-arm64-v8a-own-1.0.1.koreplugin",
+      "version": "1.0.1",
+      "sha256": "32c0af690aeab187c6cf847e89204fea6589525d48967f284d67943a7c593f2f"
+    },
+    {
+      "pluginId": "ui",
+      "file": "ui-arm64-v8a-own-1.0.12.koreplugin",
+      "version": "1.0.12",
+      "sha256": "d040b5ccb9b66fc54604e8b89132c72b9fa221916934548d2cf449c8ab5a72f4"
+    },
+    {
+      "pluginId": "zhuiju",
+      "file": "zhuiju-arm64-v8a-own-1.0.6.koreplugin",
+      "version": "1.0.6",
+      "sha256": "c1e9e3758b8b5dd589cb6f60eb2d56b3e42ebfe68f00124d2fa866ff840820c3"
+    }
+  ],
+  "zipMemberCount": 18,
+  "allMemberHashesVerified": true,
+  "allPluginSignaturesVerified": true,
+  "allPluginsMatchEmbeddedHostCopies": true,
+  "privateSigningMaterialIncluded": false,
+  "userDataIncluded": false,
+  "exports": [
+    "/sdcard/Download/DSH-Go/kore-own-mpv/backup-20261204-0942/ijk-arm64-v8a-own-1.0.2.koreplugin",
+    "/sdcard/Download/DSH-Go/kore-own-mpv/backup-20261204-0942/media3-arm64-v8a-own-1.0.5.koreplugin"
+  ]
+}

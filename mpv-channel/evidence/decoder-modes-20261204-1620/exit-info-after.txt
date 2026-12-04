@@ -1,0 +1,68 @@
+ACTIVITY MANAGER PROCESS EXIT INFO (dumpsys activity exit-info)
+Last Timestamp of Persistence Into Persistent Storage: 2026-12-04 16:03:01.077
+  package: com.koreplay.ownapp
+    Historical Process Exit for uid=10735
+        ApplicationExitInfo #0:
+          timestamp=2026-12-04 16:26:26.796 pid=21663 realUid=99235 packageUid=10735 definingUid=10173 user=0
+          process=com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0 reason=13 (OTHER KILLS BY SYSTEM) subreason=17 (ISOLATED NOT NEEDED) status=0
+          importance=300 pss=0.00 rss=0.00 description=isolated not needed state=empty trace=null
+        ApplicationExitInfo #1:
+          timestamp=2026-12-04 16:26:26.792 pid=21615 realUid=10735 packageUid=10735 definingUid=10735 user=0
+          process=com.koreplay.ownapp reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0
+          importance=100 pss=165MB rss=228MB description=stop com.koreplay.ownapp due to finished inst state=72 bytes trace=null
+        ApplicationExitInfo #2:
+          timestamp=2026-12-04 16:25:58.720 pid=20830 realUid=99234 packageUid=10735 definingUid=10173 user=0
+          process=com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0 reason=10 (USER REQUESTED) subreason=22 (REMOVE TASK) status=0
+          importance=400 pss=0.00 rss=0.00 description=remove-task callingPid:4537 state=empty trace=null
+        ApplicationExitInfo #3:
+          timestamp=2026-12-04 16:25:58.713 pid=11856 realUid=10735 packageUid=10735 definingUid=10735 user=0
+          process=com.koreplay.ownapp reason=10 (USER REQUESTED) subreason=22 (REMOVE TASK) status=0
+          importance=400 pss=270MB rss=407MB description=remove-task callingPid:4537 state=72 bytes trace=null
+        ApplicationExitInfo #4:
+          timestamp=2026-12-04 12:57:49.284 pid=27315 realUid=99215 packageUid=10735 definingUid=10173 user=0
+          process=com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0 reason=13 (OTHER KILLS BY SYSTEM) subreason=17 (ISOLATED NOT NEEDED) status=0
+          importance=400 pss=5.3MB rss=51MB description=isolated not needed state=empty trace=null
+        ApplicationExitInfo #5:
+          timestamp=2026-12-04 12:57:49.281 pid=20710 realUid=10735 packageUid=10735 definingUid=10735 user=0
+          process=com.koreplay.ownapp reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0
+          importance=400 pss=141MB rss=143MB description=stop com.koreplay.ownapp due to single-cleaner state=72 bytes trace=null
+        ApplicationExitInfo #6:
+          timestamp=2026-12-04 12:11:37.139 pid=20582 realUid=99213 packageUid=10735 definingUid=10173 user=0
+          process=com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0 reason=10 (USER REQUESTED) subreason=22 (REMOVE TASK) status=0
+          importance=400 pss=5.1MB rss=66MB description=remove-task callingPid:4537 state=empty trace=null
+        ApplicationExitInfo #7:
+          timestamp=2026-12-04 12:11:37.137 pid=12273 realUid=10735 packageUid=10735 definingUid=10735 user=0
+          process=com.koreplay.ownapp reason=10 (USER REQUESTED) subreason=22 (REMOVE TASK) status=0
+          importance=400 pss=200MB rss=185MB description=remove-task callingPid:4537 state=72 bytes trace=null
+        ApplicationExitInfo #8:
+          timestamp=2026-12-04 12:06:53.462 pid=20193 realUid=99212 packageUid=10735 definingUid=10173 user=0
+          process=com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0 reason=13 (OTHER KILLS BY SYSTEM) subreason=17 (ISOLATED NOT NEEDED) status=0
+          importance=300 pss=8.4MB rss=60MB description=isolated not needed state=empty trace=null
+        ApplicationExitInfo #9:
+          timestamp=2026-12-04 12:06:53.460 pid=20132 realUid=10735 packageUid=10735 definingUid=10735 user=0
+          process=com.koreplay.ownapp reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0
+          importance=100 pss=121MB rss=128MB description=stop com.koreplay.ownapp due to finished inst state=72 bytes trace=null
+        ApplicationExitInfo #10:
+          timestamp=2026-12-04 09:58:14.625 pid=13142 realUid=99191 packageUid=10735 definingUid=10173 user=0
+          process=com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0 reason=10 (USER REQUESTED) subreason=22 (REMOVE TASK) status=0
+          importance=400 pss=0.00 rss=0.00 description=remove-task callingPid:4537 state=empty trace=null
+        ApplicationExitInfo #11:
+          timestamp=2026-12-04 09:58:14.620 pid=5562 realUid=10735 packageUid=10735 definingUid=10735 user=0
+          process=com.koreplay.ownapp reason=10 (USER REQUESTED) subreason=22 (REMOVE TASK) status=0
+          importance=400 pss=253MB rss=387MB description=remove-task callingPid:4537 state=72 bytes trace=null
+        ApplicationExitInfo #12:
+          timestamp=2026-12-04 09:55:32.547 pid=5342 realUid=99190 packageUid=10735 definingUid=10173 user=0
+          process=com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0 reason=10 (USER REQUESTED) subreason=22 (REMOVE TASK) status=0
+          importance=400 pss=5.0MB rss=54MB description=remove-task callingPid:4537 state=empty trace=null
+        ApplicationExitInfo #13:
+          timestamp=2026-12-04 09:55:32.544 pid=1248 realUid=10735 packageUid=10735 definingUid=10735 user=0
+          process=com.koreplay.ownapp reason=10 (USER REQUESTED) subreason=22 (REMOVE TASK) status=0
+          importance=400 pss=382MB rss=477MB description=remove-task callingPid:4537 state=72 bytes trace=null
+        ApplicationExitInfo #14:
+          timestamp=2026-12-04 09:51:34.471 pid=31208 realUid=10735 packageUid=10735 definingUid=10735 user=0
+          process=com.koreplay.ownapp reason=2 (SIGNALED) subreason=0 (UNKNOWN) status=9
+          importance=100 pss=0.00 rss=0.00 description=null state=72 bytes trace=null
+        ApplicationExitInfo #15:
+          timestamp=2026-12-04 09:51:34.464 pid=3409 realUid=99189 packageUid=10735 definingUid=10173 user=0
+          process=com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0 reason=13 (OTHER KILLS BY SYSTEM) subreason=17 (ISOLATED NOT NEEDED) status=0
+          importance=300 pss=0.00 rss=0.00 description=isolated not needed state=empty trace=null

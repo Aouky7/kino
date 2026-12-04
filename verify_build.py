@@ -22,6 +22,7 @@ ARCHIVE = Path('/root/archive/kore-own-stage1')
 OUT = Path('/sdcard/Download/DSH-Go/kore-own-stage1/out')
 MANIFEST = 'assets/koreplay/protection.json'
 SIGNATURE = 'assets/koreplay/protection.sig'
+EXPECTED_PLUGIN_COUNT = 9
 
 
 def sha(data):
@@ -122,7 +123,7 @@ def main():
                                 NEW_PACKAGE + '|plugin-v2|core|core-payload|' + key_id)
         member_check(plain, core['files'])
         paths = [n for n in actual if n.startswith('assets/kore-own/plugins/') and n.endswith('.koreplugin')]
-        assert len(paths) == 9
+        assert len(paths) == EXPECTED_PLUGIN_COUNT
         ids, plugins = set(), []
         for name in sorted(paths):
             container = apk.read(name)

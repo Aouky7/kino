@@ -1,0 +1,6 @@
+$ python3 mpv-channel/tests/host_tracks_check.py --expect-red
+RED_REPRODUCED actual host tracks(Audio) returned 0 for MPV boundary with 2 known audio tracks
+[exit code: 0]
+$ python3 mpv-channel/tests/host_tracks_check.py
+HOST_TRACKS_CHECK_PASS checks=24; actual-smali boundary execution; native/Android rendering not exercised
+[exit code: 0]

@@ -1,0 +1,104 @@
+{
+  "apk": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/mpv-channel/out/decoder-candidate/Kore-Own-MPV-arm64-20261204-140533.apk",
+  "apk_sha256": "29d24bc505bd9bca4484b2bc9289efb923e8c5764732c801b539293d100be529",
+  "apk_bytes": 103616187,
+  "package": "com.koreplay.ownapp",
+  "label": "Kore Own",
+  "signer_sha256": "dc00781f56d0d448d54a156594604a5866a254cd06b0a31bcf7164c2c504579d",
+  "apk_v2_v3_valid": true,
+  "host_manifest_signature": true,
+  "host_protected_files": 809,
+  "core_gcm_and_files": true,
+  "ui_entry": "com.github.tvbox.osc.mobile.plugins.BuiltinMobileUiPlugin",
+  "plugins": [
+    {
+      "id": "ijk",
+      "container_sha256": "93fa7edd56f40d5ce039da0b3b9fd68a6fba3f270e6369700af169d061f59776",
+      "files": 4,
+      "rsa_signature": true,
+      "gcm_tag": true,
+      "member_hashes": true
+    },
+    {
+      "id": "java",
+      "container_sha256": "181610a332c5589c7a64470d278a59d71f0a51216a12dc7585ffe0db98d961f8",
+      "files": 1,
+      "rsa_signature": true,
+      "gcm_tag": true,
+      "member_hashes": true
+    },
+    {
+      "id": "media3",
+      "container_sha256": "6cabe55f08d998f99f7c7d8bb763e1dfd91998bedf0345eca3adac968dba1603",
+      "files": 10,
+      "rsa_signature": true,
+      "gcm_tag": true,
+      "member_hashes": true
+    },
+    {
+      "id": "mpv",
+      "container_sha256": "f0c862899e21a96899b1671b8c89b8553ca2d0b5ab4f10303d5ca91d72137dd8",
+      "files": 5,
+      "rsa_signature": true,
+      "gcm_tag": true,
+      "member_hashes": true
+    },
+    {
+      "id": "node",
+      "container_sha256": "0b353a280c3bddb09ef3893b42e586e0ec68e5b84cb784aa123e6b0ca68936af",
+      "files": 22,
+      "rsa_signature": true,
+      "gcm_tag": true,
+      "member_hashes": true
+    },
+    {
+      "id": "nodeprojects",
+      "container_sha256": "6fa8d8a890999dedd86589ebc659eafade7e7a00b01760a8f46207a0bb8786c4",
+      "files": 1,
+      "rsa_signature": true,
+      "gcm_tag": true,
+      "member_hashes": true
+    },
+    {
+      "id": "python",
+      "container_sha256": "bf7ec350885d812b2221933e945c3c42b3af7a9086c3322d9f65648fefe86c6e",
+      "files": 28,
+      "rsa_signature": true,
+      "gcm_tag": true,
+      "member_hashes": true
+    },
+    {
+      "id": "quickjs",
+      "container_sha256": "32c0af690aeab187c6cf847e89204fea6589525d48967f284d67943a7c593f2f",
+      "files": 11,
+      "rsa_signature": true,
+      "gcm_tag": true,
+      "member_hashes": true
+    },
+    {
+      "id": "ui",
+      "container_sha256": "022865ad108087cf35a725ec52a0c5cb7ee329a6e00a30d88eac23193fb5a3f7",
+      "files": 26,
+      "rsa_signature": true,
+      "gcm_tag": true,
+      "member_hashes": true
+    },
+    {
+      "id": "zhuiju",
+      "container_sha256": "c1e9e3758b8b5dd589cb6f60eb2d56b3e42ebfe68f00124d2fa866ff840820c3",
+      "files": 1,
+      "rsa_signature": true,
+      "gcm_tag": true,
+      "member_hashes": true
+    }
+  ],
+  "negative_checks": {
+    "modified_manifest_rejected": true,
+    "modified_gcm_tag_rejected": true,
+    "incorrect_aad_rejected": true
+  },
+  "dex": 13,
+  "payload_members": 110,
+  "dex_string_ids_strictly_sorted": true,
+  "device_tests": "not executed by this static suite; see device-verification.json"
+}
