@@ -1,0 +1,57 @@
+{
+  "apk": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/mpv-channel/out/open-plugins/host/Kore-Own-Open-arm64-20261205-104121-835914.apk",
+  "apkSha256": "952ff71f078303b138923d4d40539ab6f4a5e070cc08f4866248b6f7c8f63e8b",
+  "baselineDexSha256": "e40fe5fe81d280e368f28a3e79f63848b11dbdc4f5deb2ff16c38e42e4fe3fa7",
+  "entry": "PluginManagerScreen → Compose content → $r8$lambda$0xoomyUPxj9aOPGcJt-EbnMkk5c",
+  "overviewEntry": "OverviewCard reads root-ui/player state and draws its Surface",
+  "helperCheck": {
+    "helper": "patch_catalog.restore_tail_marker",
+    "insertedInstruction": "const/4 v7, 0x0",
+    "instructionDelta": 1,
+    "allOtherMethodInstructionsIdentical": true
+  },
+  "baseline": {
+    "dex": "/tmp/rev-kore-plugin-crash-catalog/entry-check-e54p7k4n/base-host2.dex",
+    "dexSha256": "e40fe5fe81d280e368f28a3e79f63848b11dbdc4f5deb2ff16c38e42e4fe3fa7",
+    "composeLambda": "$r8$lambda$0xoomyUPxj9aOPGcJt-EbnMkk5c",
+    "groupCallRegister": "v7",
+    "groupCallType": "Integer",
+    "paddingObjectRegister": "v7",
+    "paddingObjectType": "Conflicted",
+    "paddingCall": "Landroidx/compose/foundation/layout/PaddingKt;->padding-VpY3zN4$default(Landroidx/compose/ui/Modifier;FFILjava/lang/Object;)Landroidx/compose/ui/Modifier;",
+    "paddingPreviousInstruction": "const/4 v4, 0x0",
+    "invokeCount": 54,
+    "conflictedInvokeArguments": [
+      {
+        "target": "Landroidx/compose/foundation/layout/PaddingKt;->padding-VpY3zN4$default(Landroidx/compose/ui/Modifier;FFILjava/lang/Object;)Landroidx/compose/ui/Modifier;",
+        "registers": [
+          "v7"
+        ]
+      }
+    ]
+  },
+  "runtimeScope": "Shipped DEX and baksmali register-type analysis only; Android/device execution was not performed.",
+  "status": "PASS",
+  "fixedDex": "/tmp/rev-kore-plugin-crash-catalog/entry-check-e54p7k4n/hotfix1-host2.dex",
+  "fixedDexSha256": "9ced40ed4d169d33b825b9daa61301313bf984cb269af8b2771ec494a4146812",
+  "fixed": {
+    "dex": "/tmp/rev-kore-plugin-crash-catalog/entry-check-e54p7k4n/hotfix1-host2.dex",
+    "dexSha256": "9ced40ed4d169d33b825b9daa61301313bf984cb269af8b2771ec494a4146812",
+    "composeLambda": "$r8$lambda$0xoomyUPxj9aOPGcJt-EbnMkk5c",
+    "groupCallRegister": "v7",
+    "groupCallType": "Integer",
+    "paddingObjectRegister": "v7",
+    "paddingObjectType": "Null",
+    "paddingCall": "Landroidx/compose/foundation/layout/PaddingKt;->padding-VpY3zN4$default(Landroidx/compose/ui/Modifier;FFILjava/lang/Object;)Landroidx/compose/ui/Modifier;",
+    "paddingPreviousInstruction": "const/4 v7, 0x0",
+    "invokeCount": 54,
+    "conflictedInvokeArguments": []
+  },
+  "newConflictedInvokeArguments": [],
+  "redToGreen": {
+    "baselinePaddingArg": "Conflicted",
+    "fixedPaddingArg": "Null"
+  },
+  "fixedApk": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/mpv-channel/out/open-plugins/host/Kore-Own-Open-Hotfix1-arm64-20261205-112409-851274.apk",
+  "fixedApkSha256": "de54c7b1c7eadfd8575e8cce1d99ae0969974e1a7574127b02e5981acc6706c7"
+}

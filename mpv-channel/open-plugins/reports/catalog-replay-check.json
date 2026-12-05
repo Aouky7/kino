@@ -1,0 +1,20 @@
+{
+  "baselineApkSha256": "3da37746040b8f96224b737cd4867affde06c36a7655b48f2ffd5919c205cec8",
+  "source": "/tmp/rev-kore-open-plugins/smali/host2",
+  "output": "/tmp/rev-kore-open-catalog/overlay",
+  "files": {
+    "com/github/tvbox/osc/mobile/plugins/manager/PluginManagerScreenKt.smali": {
+      "before": "ccb9d50e46e112e396a67c7cbdd288b159df02f93647bd473bb9bd62462d4541",
+      "after": "f2c7428d5ab3fa4e01cdc923c35dc47a40b138b8d8ab8d293f0bf7de4ac85e2e"
+    },
+    "com/github/tvbox/osc/mobile/plugins/manager/PluginManagerViewModelKt.smali": {
+      "before": "21ce7fa2a67d081bb959eb651c36454311883e8e96bde0d8ddf40e56a1fc9374",
+      "after": "06259a303852a0fc507d1f683cd295c7cda8dcf79676071055e72619442bc0c5"
+    },
+    "com/github/tvbox/osc/mobile/plugins/manager/PluginManagerViewModel.smali": {
+      "before": "0a9d1bf72311909007bace5b064aa394df15961433aeb00471dfaeb367cf0ea5",
+      "after": "d16057a065a82c32793e78d87a8e6d12ce3a786183dbec8f45aec80c03ec8469"
+    }
+  },
+  "publicAbiPreserved": true
+}

@@ -1,0 +1,50 @@
+{
+  "status": "PASS",
+  "processOccupancyChecked": true,
+  "archivedSigningKeysUntouched": true,
+  "preparedDexArchiveVerified": "mpv-channel/out/open-plugins/rebuild-inputs.zip",
+  "removed": [
+    {
+      "path": "/tmp/rev-kore-open-plugins",
+      "beforeKiB": 358591
+    },
+    {
+      "path": "/tmp/rev-kore-open-loader",
+      "beforeKiB": 178807
+    },
+    {
+      "path": "/tmp/rev-kore-open-players",
+      "beforeKiB": 6889
+    },
+    {
+      "path": "/tmp/rev-kore-open-catalog",
+      "beforeKiB": 141369
+    },
+    {
+      "path": "/tmp/rev-kore-audio",
+      "beforeKiB": 370558
+    },
+    {
+      "path": "/tmp/rev-kore-subtitles",
+      "beforeKiB": 386
+    },
+    {
+      "path": "/tmp/rev-kore-mpv-channel",
+      "beforeKiB": 1055
+    },
+    {
+      "path": "/tmp/kore-host1-smali",
+      "beforeKiB": 11460
+    },
+    {
+      "path": "/tmp/kore-host2-smali",
+      "beforeKiB": 73321
+    },
+    {
+      "path": "/tmp/mpv-verify-ui",
+      "beforeKiB": 104731
+    }
+  ],
+  "reclaimedKiB": 1247167,
+  "scope": "Only generated Kore build and decompilation directories; other tasks and user storage unchanged"
+}
