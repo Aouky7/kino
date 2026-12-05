@@ -27,9 +27,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--tracks-candidate', action='store_true', help='Build isolated audio/video tracks candidate')
     parser.add_argument('--decoder-candidate', action='store_true', help='Build isolated decoder candidate')
+    parser.add_argument('--subtitle-candidate', action='store_true', help='Build isolated subtitle candidate')
     args = parser.parse_args()
-    assert not (args.tracks_candidate and args.decoder_candidate)
-    if args.tracks_candidate:
+    assert sum([args.tracks_candidate, args.decoder_candidate, args.subtitle_candidate]) <= 1
+    if args.subtitle_candidate:
+        build = Path('/tmp/rev-kore-subtitles/build/mpv')
+        report_path = PROJECT/'reports/subtitles/plugin-build.json'
+    elif args.tracks_candidate:
         build = Path('/tmp/rev-kore-mpv-channel/tracks/build/mpv')
         report_path = PROJECT/'reports/tracks/plugin-build.json'
     elif args.decoder_candidate:
@@ -45,7 +49,8 @@ def main():
             old.unlink()
     stub_java = sorted((PROJECT/'compile-stubs').rglob('*.java'))
     sources = sorted((PROJECT/'src').rglob('*.java'))
-    assert stub_java and len(sources) == 3
+    assert stub_java and len(sources) == 4
+    assert (PROJECT/'src/com/koreplay/player/mpv/SubtitleSource.java') in sources
     assert (PROJECT/'compile-stubs/xyz/doikki/videoplayer/player/AbstractPlayer.java') in stub_java
     assert (PROJECT/'compile-stubs/xyz/doikki/videoplayer/player/PlayerFactory.java') in stub_java
     run(['javac','--release','8','-encoding','UTF-8','-cp',ANDROID,'-d',stubs,*stub_java])
@@ -64,7 +69,7 @@ def main():
     data = (build/'classes.dex').read_bytes()
     report = {'dex':str(build/'classes.dex'),'sha256':hashlib.sha256(data).hexdigest(),
               'bytes':len(data),'hostStubsPackaged':False,'tracksCandidate':args.tracks_candidate,
-               'decoderCandidate':args.decoder_candidate,
+               'decoderCandidate':args.decoder_candidate,'subtitleCandidate':args.subtitle_candidate,
               'sources':{str(p.relative_to(PROJECT)):hashlib.sha256(p.read_bytes()).hexdigest() for p in sources}}
     report_path.parent.mkdir(parents=True,exist_ok=True)
     report_path.write_text(json.dumps(report,indent=2)+'\n')
