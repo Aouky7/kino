@@ -1,0 +1,63 @@
+{
+  "checks": "PLAYERS_CHECKS=46",
+  "bridgeFiles": [
+    {
+      "path": "/tmp/rev-kore-open-players/build/host2-bridge/com/koreplay/plugins/open/OpenPlayers$1.smali",
+      "bytes": 2337,
+      "sha256": "29879a7ed4b4e2fd09f0b87fafa3f7769b222f6b9ccc6f4ca30efad62ed5f2a1"
+    },
+    {
+      "path": "/tmp/rev-kore-open-players/build/host2-bridge/com/koreplay/plugins/open/OpenPlayers$Registration.smali",
+      "bytes": 14108,
+      "sha256": "ab2b0771cdffaa5b6d19f7d1daa74b13aae99aaac7292eaf9653b12fb897b48e"
+    },
+    {
+      "path": "/tmp/rev-kore-open-players/build/host2-bridge/com/koreplay/plugins/open/OpenPlayers.smali",
+      "bytes": 45651,
+      "sha256": "5b1a696018c7b626c317db82dcb641da823f1becf81605d98b5181a9414f8b40"
+    }
+  ],
+  "patchFiles": [
+    {
+      "path": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/mpv-channel/open-plugins/patch_players.py",
+      "sha256": "825591da10415a212d289d90aaf065e7700f50dc78f60ef3e215bc628f879da7"
+    },
+    {
+      "path": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/mpv-channel/open-plugins/player-src/com/koreplay/plugins/open/OpenPlayers.java",
+      "sha256": "3dc9838f41f3601154d9c5d6a4ca4364f7e9635c411e7286c392a40b7fcffc6a"
+    },
+    {
+      "path": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/mpv-channel/open-plugins/tests/players_check.py",
+      "sha256": "1d453699b3627ca45159ec931e418bec5b7e631b2dce5db2c2884cd77533004f"
+    }
+  ],
+  "dex": {
+    "bridge": {
+      "path": "/tmp/rev-kore-open-players/build/bridge/classes.dex",
+      "sha256": "577886386d7dc19ce46610024625748261a31614fc3aaa1437f3d220ae3507a7",
+      "bytes": 12340,
+      "checksum": true,
+      "sha1": true
+    },
+    "patchedCore": {
+      "path": "/tmp/rev-kore-open-players/build/patched/core.dex",
+      "sha256": "7fed2f986935931275727aa432bbb20bf575b882e5bb814995cc23055d6611a9",
+      "bytes": 6228,
+      "checksum": true,
+      "sha1": true
+    },
+    "patchedUi": {
+      "path": "/tmp/rev-kore-open-players/build/patched/ui.dex",
+      "sha256": "9c6884e4c30250189e082b32cd805cfdbe4f3f57655ea377ca660b609e656bc0",
+      "bytes": 423536,
+      "checksum": true,
+      "sha1": true
+    }
+  },
+  "scope": "point-of-demand/default/classic/modern choices; live dedicated index menu unchanged",
+  "bridgeOnlyProductionClasses": [
+    "com/koreplay/plugins/open/OpenPlayers$1.class",
+    "com/koreplay/plugins/open/OpenPlayers$Registration.class",
+    "com/koreplay/plugins/open/OpenPlayers.class"
+  ]
+}
