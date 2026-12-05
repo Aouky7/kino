@@ -1,0 +1,54 @@
+{
+  "status": "PASS",
+  "baseApkSha256": "de54c7b1c7eadfd8575e8cce1d99ae0969974e1a7574127b02e5981acc6706c7",
+  "apk": "Kore-Own-Open-Hotfix2-arm64-20261205-120535-529249.apk",
+  "apkSha256": "9828a8c5a9bdbde42c76e844aeb1ac3cd9c5186ed65ecf192fe8cbc5136f89e5",
+  "bytes": 15547128,
+  "package": "com.koreplay.ownapp",
+  "signerSha256": "dc00781f56d0d448d54a156594604a5866a254cd06b0a31bcf7164c2c504579d",
+  "apkSignaturesVerified": [
+    2,
+    3
+  ],
+  "host2": {
+    "changedMethod": [
+      "Lcom/koreplay/plugins/open/OpenPlayers;",
+      "installed",
+      "()Ljava/util/List;"
+    ],
+    "addedCodeUnits": 8,
+    "allOtherMethodInstructionsUnchanged": true,
+    "declarationsAndReferencesUnchanged": true,
+    "sha256": "9acf693b318dce9a5f499a38c3d969b02351fa7ff1db306d297d6484bc9ddbbc",
+    "bytes": 6964204
+  },
+  "changedArchiveMembers": [
+    "assets/koreplay/protection.json",
+    "assets/koreplay/protection.sig",
+    "classes2.dex"
+  ],
+  "bundledPlugins": 0,
+  "startupSeeding": false,
+  "pluginSystemUnchanged": true,
+  "corePayloadUnchanged": true,
+  "binaryAndroidManifestUnchanged": true,
+  "pluginUpdatesRequiredForHotfix": false,
+  "deviceCandidateTestExecuted": false,
+  "entryRegression": {
+    "status": "PASS",
+    "fixedDexSha256": "9acf693b318dce9a5f499a38c3d969b02351fa7ff1db306d297d6484bc9ddbbc",
+    "regression": "Device-stack-matching null Context branch in actual assembled DEX",
+    "nullBranchReturnsEmpty": true,
+    "nullBranchReleasesMonitor": true,
+    "nullBranchNoCacheWrites": true,
+    "contextReadyStillReachesOriginalScan": true,
+    "conflictedInvokeArguments": [],
+    "compiledMethodResolvedInstructionsMatch": true,
+    "sourceRedGreenReport": "players-context-red.json / players-context-green.json",
+    "newJvmChecks": 53,
+    "legacyJvmChecks": 46,
+    "deviceFailureObserved": true,
+    "deviceCandidateTestExecuted": false,
+    "scope": "Actual repaired DEX instruction/type analysis and production-source JVM regression; no candidate device launch."
+  }
+}

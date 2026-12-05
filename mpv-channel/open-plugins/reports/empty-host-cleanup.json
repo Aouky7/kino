@@ -1,0 +1,19 @@
+{
+  "status": "PASS",
+  "removed": [
+    {
+      "path": "/tmp/rev-kore-empty-host",
+      "beforeKiB": 119895
+    },
+    {
+      "path": "/tmp/rev-kore-open-players-context-baseline",
+      "beforeKiB": 542
+    }
+  ],
+  "totalDirectoryKiB": 120437,
+  "processCommandCwdFdChecked": true,
+  "signingArchiveUntouched": true,
+  "otherTaskAndUserDataUntouched": true,
+  "rebuildArchive": "mpv-channel/out/open-plugins/rebuild-inputs-hotfix2.zip",
+  "rebuildSha256": "3d115f7a5b699731aa7472d139cfe530e3ae8b7cfc5f44b9032aecd41a00ac40"
+}

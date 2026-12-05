@@ -1,0 +1,30 @@
+{
+  "capturedBy": "mcp__phone__android_shell",
+  "backend": "adb",
+  "uid": 2000,
+  "commandExitCode": 0,
+  "package": "com.koreplay.ownapp",
+  "timestamps": [
+    "12-05 19:41:24.497",
+    "12-05 19:41:26.631",
+    "12-05 19:41:28.691",
+    "12-05 19:41:32.496",
+    "12-05 19:41:44.678",
+    "12-05 19:41:46.813",
+    "12-05 19:42:43.989"
+  ],
+  "exception": "java.lang.NullPointerException",
+  "message": "Context.getNoBackupFilesDir() invoked on null",
+  "chain": [
+    "OpenPlayers.stamp:123",
+    "OpenPlayers.installed:135",
+    "OpenPlayers.registrations:169",
+    "OpenPlayers.hasInstalledPlayer:196",
+    "PluginManagerScreenKt.OverviewCard:231"
+  ],
+  "sourceOutputTruncated": true,
+  "latestStackTailMayBePartial": true,
+  "earlierStackCompleteObserved": true,
+  "deviceLaunchOrMutationPerformed": false,
+  "logFile": "mpv-channel/open-plugins/reports/empty-host-device-crash.txt"
+}
