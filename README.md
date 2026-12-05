@@ -1,10 +1,24 @@
 # Kore Own
 
-固定 Koreplay 1.6.0 / 10009 的自有签名改造工程，保存可审阅的构建脚本、兼容实现、定向测试与验收记录。第一阶段已验收；完整业务源码工程、MPV接入与新品牌界面尚未实现。
+固定 Koreplay 1.6.0 / 10009 的自有签名改造工程，保存可审阅的构建脚本、兼容实现、定向测试与验收记录。第一阶段已验收；后续 MPV、音轨、字幕及开放插件构建见当前基线，完整业务源码工程与新品牌界面尚未恢复/实现。
 
-## 当前开发基线（2026-12-04，MPV 解码候选 v8）
+## 最新版本：Hotfix2（2026-12-05）
 
-后续开发一律以本基线为起点，不再回到第一阶段固定包。
+用户已确认：移除全部插件、只保留本体后可以成功进入，并指定此版本为最新基线。完整身份和验收范围见 [最新版本记录](<LATEST.json>)、[实机验收](<mpv-channel/open-plugins/reports/empty-host-acceptance.json>)。
+
+- 本体：`Kore-Own-Open-Hotfix2-arm64-20261205-120535-529249.apk`，15,547,128 字节；SHA-256 `9828a8c5a9bdbde42c76e844aeb1ac3cd9c5186ed65ecf192fe8cbc5136f89e5`。
+- 包名 `com.koreplay.ownapp`、版本 `1.6.0` / `10009`、原自有证书保持，覆盖安装保留数据。APK、插件二进制及重建 ZIP 按仓库约定保存在本机交付/归档目录。
+- 保留 MPV 音轨、字幕与动态播放器注册；四类插件按元数据发现和展示，新独立播放器从编号 100 起注册。
+- 本体零内嵌插件，启动不播种、不补装、不覆盖插件；十个配套插件独立交付，UI 1.0.22、MPV 1.0.7。
+- 修正插件页默认参数类型冲突，以及无 UI 插件启动时播放器检测读取空 Context 的 NPE。Hotfix1 和首次开放版仅作历史复现输入。
+- 新上下文场景 53 项、原播放器 46 项和分离封包 6 项检查通过；正式 DEX、APK v2/v3、保护清单及交付摘要验证通过。仅本体启动由用户实机确认，媒体播放、音轨/字幕及完整插件组合的最新包端到端回归仍另行记录。
+- [协议与实现](<mpv-channel/open-plugins/README.md>)、[安装说明](<mpv-channel/open-plugins/INSTALL.md>)、[Hotfix2 修正](<mpv-channel/open-plugins/HOTFIX2.md>)、[重建方式](<mpv-channel/open-plugins/BUILD.md>)、[验包记录](<mpv-channel/open-plugins/reports/empty-host-verification.json>)。
+
+本体交付目录为 `/sdcard/Download/DSH-Go/kore/`，独立插件为 `/sdcard/Download/DSH-Go/kore插件/`。无 UI 时进入宿主插件管理/导入页，正常首页由 UI 插件提供。后续开发以 Hotfix2 为基线；v11 APK 保留作定向重放输入。以下为历史记录。
+
+## 历史开发基线（2026-12-04，MPV 解码候选 v8）
+
+以下描述 v8 当时的播种和打包行为；当前版本采用上节的独立插件机制。
 
 - APK：`Kore-Own-MPV-arm64-20261204-151948.apk`，SHA-256 `8de5f5173426f5d7fee7ca82c3bcd0d540219d89583b0661f7f7bd1dd9ece405`。
 - 三通道播放：IJK / EXO(media3) / MPV；MPV 承载 `自动 / mediacodec 硬件 / FFmpeg 软件` 三档独立持久化解码偏好。
@@ -12,6 +26,7 @@
 - 插件播种改为内容寻址：启动时按长度 + SHA-256 比对 `assets` 与已解压插件，不一致就覆盖，覆盖安装本体即自动更新插件。
 - UI 插件 1.0.18，MPV 插件 1.0.3，`ownBuild.feature = mpv-decoder-seed-v3`。
 - 细节与重建入口见 [MPV 通道基线](mpv-channel/docs/decoder-baseline.md)。
+- 内核已具备但壳未释放的能力见 [MPV 能力清单](mpv-channel/docs/capability-inventory.md)（v8，含复跑方式）。
 
 ## 仓库导航
 
