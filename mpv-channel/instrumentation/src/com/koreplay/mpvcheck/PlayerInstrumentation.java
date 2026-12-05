@@ -785,7 +785,7 @@ public final class PlayerInstrumentation extends Instrumentation {
                         int engine = order[index];
                         String label = "switch_" + round + "_" + index;
                         open(engine, fixture);
-                        ready(3, label);
+                        ready(engine, label);
                         if (round == 1 && (index == 1 || index == 3)) nativeMappings(label);
                         if (round == 1 && index == 1) {
                             screenshot();
