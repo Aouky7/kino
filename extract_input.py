@@ -7,7 +7,7 @@ import json
 from pathlib import Path
 import zipfile
 
-SOURCE = Path('/root/.dsh/attachments/v1/files/e8/e8114277bd8ea5c96d4ec3c3192c7348fc31606030f2c9846936db181ddbbe50/KORE-1201.rar')
+SOURCE = Path('/root/archive/kore-own-stage1/originals/KORE-1201.rar')
 ROOT = Path('/tmp/rev-kore-stage1')
 EXPECTED = 'e8114277bd8ea5c96d4ec3c3192c7348fc31606030f2c9846936db181ddbbe50'
 HOST_SHA = 'd4dcb8a080a7affb338371beff90df01ebeaf9860a02225c69b9c28b0aa8b795'

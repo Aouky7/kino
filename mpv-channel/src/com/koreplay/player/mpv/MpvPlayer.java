@@ -52,6 +52,9 @@ public final class MpvPlayer extends AbstractPlayer {
     private volatile TrackSnapshot tracks = TrackSnapshot.EMPTY;
     private volatile TracksListener tracksListener;
     private volatile DecoderSnapshot decoder = DecoderSnapshot.EMPTY;
+    private final AtomicLong mediaVersion = new AtomicLong();
+    private volatile SubtitleStatus subtitleStatus = SubtitleStatus.EMPTY;
+    private volatile AudioSnapshot audio = AudioSnapshot.EMPTY;
     private static final String DECODER_PREFS = "kore_mpv_decoder";
     private static final String VIDEO_MODE = "video_mode";
 
@@ -82,6 +85,13 @@ public final class MpvPlayer extends AbstractPlayer {
     private boolean looping;
     private float volume = 100f;
     private long pendingSeek = -1;
+    private String subtitlePath = "";
+    private long subtitleDelay;
+    private boolean subtitleEnabled = true;
+    private SubtitleStyle subtitleStyle;
+    private String subtitleFont = "";
+    private long audioDelay, audioDelayRevision;
+    private String audioError = "";
 
     public MpvPlayer(Context context) {
         Context app = context.getApplicationContext();
@@ -112,18 +122,179 @@ public final class MpvPlayer extends AbstractPlayer {
             bean.language = track.language;
             bean.selected = track.selected;
             if (track.kind == 1) result.addAudio(bean);
-            else result.addVideo(bean);
+            else if (track.kind == 2) result.addVideo(bean);
+            else result.addSubtitle(bean);
         }
         return result;
     }
 
     public void selectTrack(int kind, int mpvId) {
         TrackSnapshot expected = tracks;
-        if ((kind != 1 && kind != 2) || !expected.contains(kind, mpvId)) return;
+        if ((kind < 1 || kind > 3) || !(kind == 3 && mpvId == -1) && !expected.contains(kind, mpvId)) return;
         WORK.post(() -> {
             Session owner = expected.session;
             if (owner != null && active == owner && owner.valid()) owner.selectTrack(kind, mpvId);
         });
+    }
+
+    /** Milliseconds: positive delays sound, negative makes sound lead video. Audio-only failures are nonfatal. */
+    public void setAudioDelay(long milliseconds) {
+        long epoch = lifecycle.get(), media = mediaVersion.get();
+        WORK.post(() -> {
+            if (released || lifecycle.get() != epoch || mediaVersion.get() != media) return;
+            try {
+                if (milliseconds < -10000 || milliseconds > 10000) {
+                    audioError = "Audio delay must be within -10000..10000 ms";
+                    publishAudioRequest();
+                    return;
+                }
+                AudioSnapshot actual = currentAudio();
+                if (audioDelay == milliseconds && audioError.isEmpty()
+                        && actual.delay != null && actual.delay == milliseconds && !actual.pending) return;
+                audioDelay = milliseconds;
+                audioDelayRevision++;
+                audioError = "";
+                if (ownsSession()) active.applyAudioDelaySoon();
+                publishAudioRequest();
+            } catch (RuntimeException | LinkageError error) {
+                audioError = "Audio delay operation failed";
+                publishAudioRequest();
+            }
+        });
+    }
+
+    /** Confirmed MPV readback only; getAudioInfo distinguishes unknown from confirmed zero. */
+    public long getAudioDelay() { Long value = currentAudio().delay; return value == null ? 0 : value; }
+    public String getAudioInfo() { return currentAudio().info(); }
+    public String getAudioError() { return currentAudio().error; }
+
+    private AudioSnapshot currentAudio() {
+        AudioSnapshot value = audio;
+        return released || value.epoch != lifecycle.get() || value.media != mediaVersion.get()
+                || value.session != null && (value.session.stopping || !value.session.request.valid())
+                ? AudioSnapshot.EMPTY : value;
+    }
+
+    private void publishAudioRequest() {
+        if (ownsSession()) active.publishAudio();
+        else audio = new AudioSnapshot(null, lifecycle.get(), mediaVersion.get(), audioDelay,
+                null, true, new LinkedHashMap<>(), null, audioError);
+    }
+
+    private void resetAudio() {
+        audioDelay = audioDelayRevision = 0;
+        audioError = "";
+        audio = AudioSnapshot.EMPTY;
+    }
+
+    /** -1 means no confirmed primary/secondary track. These getters never enter JNI. */
+    public int getSubtitleId() { return currentSubtitles().primary; }
+    public int getSecondarySubtitleId() { return currentSubtitles().secondary; }
+    public String getSubtitleError() { return currentSubtitles().error; }
+
+    public void selectSecondarySubtitle(int mpvId) {
+        TrackSnapshot expected = tracks;
+        if (mpvId != -1 && !expected.contains(3, mpvId)) return;
+        subtitlePost(() -> {
+            Session owner = expected.session;
+            if (owner != null && active == owner && owner.valid()) owner.selectSubtitle(true, mpvId);
+        });
+    }
+
+    /** Empty/null removes this adapter's external subtitle, not embedded tracks. */
+    public void setSubtitlePath(String path) {
+        final String value = path == null ? "" : path.trim();
+        subtitlePost(() -> {
+            if (subtitlePath.equals(value)) return;
+            subtitlePath = value;
+            if (ownsSession()) active.changeSubtitlePath();
+        });
+    }
+
+    /** Visibility preserves both chosen IDs; selectTrack(3, -1) disables only the primary. */
+    public void setSubtitleEnabled(boolean enabled) {
+        subtitlePost(() -> {
+            subtitleEnabled = enabled;
+            if (ownsSession()) active.applySubtitleVisibility();
+        });
+    }
+
+    /** Positive milliseconds make subtitles appear later. Reset on each data source. */
+    public void setSubtitleDelay(long milliseconds) {
+        subtitlePost(() -> {
+            if (milliseconds < -86400000 || milliseconds > 86400000) {
+                subtitleError("Subtitle delay must be within 24 hours"); return;
+            }
+            subtitleDelay = milliseconds;
+            if (ownsSession()) active.subtitleSet("sub-delay", Double.toString(milliseconds / 1000.0));
+        });
+    }
+
+    /** Explicit user override; size is Android sp, border is physical px, bottom margin is percent. */
+    public void setSubtitleStyle(float size, int argbColor, float strokeWidth, float bottomMargin) {
+        subtitlePost(() -> {
+            if (!finite(size) || !finite(strokeWidth) || !finite(bottomMargin)
+                    || size < 1 || size > 200 || strokeWidth < 0 || strokeWidth > 20
+                    || bottomMargin < 0 || bottomMargin > 100) {
+                subtitleError("Invalid subtitle style"); return;
+            }
+            subtitleStyle = new SubtitleStyle(size, argbColor, strokeWidth, bottomMargin);
+            if (ownsSession()) active.applySubtitleStyle();
+        });
+    }
+
+    /** Restore authored ASS styling. Hosts should call this for their default style preset. */
+    public void clearSubtitleStyle() {
+        subtitlePost(() -> {
+            subtitleStyle = null;
+            subtitleFont = "";
+            if (ownsSession()) active.applySubtitleStyle();
+        });
+    }
+
+    /** Font family installed in libass's font provider; a filesystem path is not a family. */
+    public void setSubtitleFont(String family) {
+        subtitlePost(() -> {
+            String value = family == null ? "" : family.trim();
+            if (value.length() > 128 || !value.matches("[^\\p{Cntrl}/\\\\]*")) {
+                subtitleError("Subtitle font must be an installed font family"); return;
+            }
+            subtitleFont = value;
+            if (ownsSession()) active.applySubtitleStyle();
+        });
+    }
+
+    private static boolean finite(float value) { return !Float.isNaN(value) && !Float.isInfinite(value); }
+
+    private void subtitlePost(Runnable action) {
+        long epoch = lifecycle.get(), media = mediaVersion.get();
+        WORK.post(() -> {
+            if (released || lifecycle.get() != epoch || mediaVersion.get() != media) return;
+            try { action.run(); }
+            catch (RuntimeException | LinkageError error) { subtitleError("Subtitle operation failed"); }
+        });
+    }
+
+    private SubtitleStatus currentSubtitles() {
+        SubtitleStatus value = subtitleStatus;
+        return released || value.epoch != lifecycle.get() || value.media != mediaVersion.get()
+                || value.session != null && (value.session.stopping || !value.session.request.valid())
+                ? SubtitleStatus.EMPTY : value;
+    }
+
+    private void subtitleError(String message) {
+        SubtitleStatus old = currentSubtitles();
+        if (old.error.equals(message)) return;
+        subtitleStatus = new SubtitleStatus(ownsSession() ? active : null, lifecycle.get(), mediaVersion.get(),
+                old.primary, old.secondary, message);
+        if (ownsSession()) notifyTracksChanged(tracks);
+    }
+
+    private void resetSubtitles() {
+        subtitlePath = "";
+        subtitleDelay = 0;
+        subtitleEnabled = true;
+        subtitleStatus = SubtitleStatus.EMPTY;
     }
 
     public void setOnTracksChangedListener(Runnable listener) {
@@ -131,8 +302,11 @@ public final class MpvPlayer extends AbstractPlayer {
     }
 
     @Override public void setDataSource(String path, Map<String, String> headers) {
+        mediaVersion.incrementAndGet();
         Map<String, String> copy = headers == null ? null : new LinkedHashMap<>(headers);
         post(() -> {
+            resetSubtitles();
+            resetAudio();
             source = path;
             sourceError = null;
             try { headerFields = encodeHeaders(copy); }
@@ -141,7 +315,10 @@ public final class MpvPlayer extends AbstractPlayer {
     }
 
     @Override public void setDataSource(AssetFileDescriptor descriptor) {
+        mediaVersion.incrementAndGet();
         post(() -> {
+            resetSubtitles();
+            resetAudio();
             source = null;
             sourceError = "AssetFileDescriptor requires a separate bounded stream adapter";
         });
@@ -149,12 +326,12 @@ public final class MpvPlayer extends AbstractPlayer {
 
     @Override public void prepareAsync() {
         if (released) return;
-        long epoch = lifecycle.get();
+        long epoch = lifecycle.get(), media = mediaVersion.get();
         Object token = new Object();
         callbackToken = token;
         clearPlaybackCache();
         post(() -> {
-            if (callbackToken != token) return;
+            if (callbackToken != token || mediaVersion.get() != media) return;
             if (sourceError != null || source == null || source.trim().isEmpty() || source.indexOf('\0') >= 0) {
                 if (pending != null && pending.player == this) pending = null;
                 if (active != null && active.request.player == this) active.stop();
@@ -162,6 +339,7 @@ public final class MpvPlayer extends AbstractPlayer {
                 return;
             }
             Request request = new Request(this, epoch, token, source, headerFields, getStartPosition());
+            publishAudioRequest();
             if (active != null && active.shutdownFailed) {
                 error(epoch, token, "Previous native shutdown has not completed");
                 return;
@@ -250,6 +428,8 @@ public final class MpvPlayer extends AbstractPlayer {
         WORK.post(() -> {
             if (pending != null && pending.player == this) pending = null;
             if (active != null && active.request.player == this) active.stop();
+            resetSubtitles();
+            resetAudio();
             source = null;
             sourceError = null;
             headerFields = "";
@@ -265,6 +445,8 @@ public final class MpvPlayer extends AbstractPlayer {
         playing = seekable = false;
         tracks = TrackSnapshot.EMPTY;
         decoder = DecoderSnapshot.EMPTY;
+        subtitleStatus = SubtitleStatus.EMPTY;
+        audio = AudioSnapshot.EMPTY;
     }
 
     private boolean ownsSession() {
@@ -357,6 +539,70 @@ public final class MpvPlayer extends AbstractPlayer {
         }
     }
 
+    private static final class SubtitleStatus {
+        static final SubtitleStatus EMPTY = new SubtitleStatus(null, -1, -1, -1, -1, "");
+        final Session session;
+        final long epoch, media;
+        final int primary, secondary;
+        final String error;
+        SubtitleStatus(Session session, long epoch, long media, int primary, int secondary, String error) {
+            this.session = session; this.epoch = epoch; this.media = media;
+            this.primary = primary; this.secondary = secondary; this.error = error;
+        }
+    }
+
+    private static final class SubtitleStyle {
+        final float size, border, margin;
+        final int color;
+        SubtitleStyle(float size, int color, float border, float margin) {
+            this.size = size; this.color = color; this.border = border; this.margin = margin;
+        }
+    }
+
+    private static final class AudioSnapshot {
+        static final AudioSnapshot EMPTY = new AudioSnapshot(null, -1, -1, 0, null, false,
+                new LinkedHashMap<>(), null, "");
+        final Session session;
+        final long epoch, media, requestedDelay;
+        final Long delay;
+        final boolean pending;
+        final Map<String, String> values;
+        final Boolean pitchCorrection;
+        final String error;
+        AudioSnapshot(Session session, long epoch, long media, long requestedDelay, Long delay,
+                      boolean pending, Map<String, String> values, Boolean pitchCorrection, String error) {
+            this.session = session; this.epoch = epoch; this.media = media; this.requestedDelay = requestedDelay;
+            this.delay = delay; this.pending = pending;
+            this.values = java.util.Collections.unmodifiableMap(new LinkedHashMap<>(values));
+            this.pitchCorrection = pitchCorrection; this.error = error;
+        }
+        String value(String name) { String result = values.get(name); return result == null || result.isEmpty() ? "未知" : result; }
+        String channels(String prefix) {
+            return value(prefix + "/channels") + "（" + value(prefix + "/channel-count") + " 声道）";
+        }
+        String info() {
+            String codec = values.get("audio-codec-name");
+            if (codec == null || codec.isEmpty()) codec = value("audio-codec");
+            StringBuilder text = new StringBuilder("源音频：编码：").append(codec)
+                    .append("；采样率：").append(value("audio-params/samplerate")).append(" Hz")
+                    .append("；声道：").append(channels("audio-params"))
+                    .append("；格式：").append(value("audio-params/format"))
+                    .append("\nMPV输出参数：后端：").append(value("current-ao"))
+                    .append("；采样率：").append(value("audio-out-params/samplerate")).append(" Hz")
+                    .append("；声道：").append(channels("audio-out-params"))
+                    .append("；格式：").append(value("audio-out-params/format"))
+                    .append("\n音频延迟：").append(delay == null ? "未知" : delay + " ms");
+            if (pending || delay == null || delay != requestedDelay) {
+                text.append("（请求：").append(requestedDelay).append(" ms");
+                if (pending) text.append("，待确认");
+                text.append("）");
+            }
+            text.append("；音调校正（MPV）：").append(pitchCorrection == null ? "未知" : pitchCorrection ? "开启" : "关闭");
+            if (!error.isEmpty()) text.append("\n音频设置/查询：").append(error);
+            return text.toString();
+        }
+    }
+
     private static final class DecoderSnapshot {
         static final DecoderSnapshot EMPTY = new DecoderSnapshot(null, 0, "", "", "");
         final Session session;
@@ -394,6 +640,10 @@ public final class MpvPlayer extends AbstractPlayer {
     private void publishTracks(TrackSnapshot snapshot) {
         if (tracks.same(snapshot)) return;
         tracks = snapshot;
+        notifyTracksChanged(snapshot);
+    }
+
+    private void notifyTracksChanged(TrackSnapshot snapshot) {
         TracksListener expected = tracksListener;
         if (expected == null) return;
         MAIN.post(() -> {
@@ -407,18 +657,19 @@ public final class MpvPlayer extends AbstractPlayer {
 
     private static final class Request {
         final MpvPlayer player;
-        final long epoch;
+        final long epoch, media;
         final Object token;
         final String source, headers;
         final long startMs;
         final int decoderMode;
         Request(MpvPlayer player, long epoch, Object token, String source, String headers, long startMs) {
-            this.player = player; this.epoch = epoch; this.token = token;
+            this.player = player; this.epoch = epoch; this.token = token; this.media = player.mediaVersion.get();
             this.source = source; this.headers = headers; this.startMs = startMs;
             this.decoderMode = getVideoDecodeMode(player.context);
         }
         boolean valid() {
-            return !player.released && player.lifecycle.get() == epoch && player.callbackToken == token;
+            return !player.released && player.lifecycle.get() == epoch && player.mediaVersion.get() == media
+                    && player.callbackToken == token;
         }
     }
 
@@ -448,8 +699,39 @@ public final class MpvPlayer extends AbstractPlayer {
         private static final int MAX_TRACKS = 128;
         private final Set<Long> trackCommands = new HashSet<>();
         private boolean tracksRefreshQueued;
+        private final Map<String, String> audioValues = new LinkedHashMap<>();
+        private Long confirmedAudioDelay;
+        private Boolean pitchCorrection;
+        private String audioQueryError = "";
+        private long audioCommandId, sentAudioRevision, sentAudioDelay, appliedAudioRevision = -1;
+        private boolean audioAwaitingReply, audioDelayFailed, audioRefreshQueued, audioApplyQueued;
+        // Names confirmed on the shipped v9 runtime (reports/audio/audio-properties-v9.json); audio-delay and
+        // audio-pitch-correction are queried separately. Source and output format stay distinct (floatp vs float).
+        private static final String[] AUDIO_PROPERTIES = {
+                "audio-codec-name", "audio-codec",
+                "audio-params/format", "audio-params/samplerate", "audio-params/channels", "audio-params/channel-count",
+                "audio-out-params/format", "audio-out-params/samplerate", "audio-out-params/channels", "audio-out-params/channel-count",
+                "current-ao"};
+        private final Map<Long, SubtitleReply> subtitleCommands = new LinkedHashMap<>();
+        private final Map<String, String> subtitleSettings = new LinkedHashMap<>();
+        private final List<ExternalSubtitle> externalSubtitles = new ArrayList<>();
+        private ExternalSubtitle externalSubtitle;
+        private int primaryTarget = Integer.MIN_VALUE, secondaryTarget = -1;
+        private long primaryRevision, secondaryRevision;
+        private boolean secondaryVisibility = true;
+        private interface SubtitleReply { void complete(int error); }
 
-        Session(Request request) { this.request = request; publishDecoder(); }
+        private static final class ExternalSubtitle {
+            final SubtitleSource source;
+            final long selectionRevision;
+            boolean imported, submitted, replied, rejected, owned, retired, removing, selected;
+            int trackId = -1;
+            ExternalSubtitle(String path, long revision) {
+                source = new SubtitleSource(path); selectionRevision = revision;
+            }
+        }
+
+        Session(Request request) { this.request = request; publishDecoder(); publishAudio(); }
         boolean valid() { return active == this && !stopping && !failed && request.valid(); }
 
         void publishDecoder() {
@@ -475,6 +757,100 @@ public final class MpvPlayer extends AbstractPlayer {
             }
         }
 
+        void publishAudio() {
+            MpvPlayer player = request.player;
+            boolean waiting = audioAwaitingReply || appliedAudioRevision != player.audioDelayRevision
+                    || !audioDelayFailed && (confirmedAudioDelay == null || confirmedAudioDelay != player.audioDelay);
+            String message = player.audioError;
+            if (!audioQueryError.isEmpty()) message = message.isEmpty() ? audioQueryError : message + "; " + audioQueryError;
+            player.audio = new AudioSnapshot(this, request.epoch, request.media, player.audioDelay,
+                    confirmedAudioDelay, waiting, audioValues, pitchCorrection, message);
+        }
+
+        /** Coalesces bursts of +-50 ms taps into one native write; the last revision wins. */
+        void applyAudioDelaySoon() {
+            if (!valid() || !loaded || audioApplyQueued) return;
+            audioApplyQueued = true;
+            WORK.post(() -> { audioApplyQueued = false; applyAudioDelay(); });
+        }
+
+        void applyAudioDelay() {
+            if (!valid() || !loaded || audioAwaitingReply || appliedAudioRevision == request.player.audioDelayRevision) return;
+            sentAudioRevision = request.player.audioDelayRevision;
+            sentAudioDelay = request.player.audioDelay;
+            audioCommandId = -(++commandId);
+            audioDelayFailed = false;
+            appliedAudioRevision = sentAudioRevision;
+            // The "set audio-delay" command is rejected (-4) on the shipped v9 runtime, while the option channel is
+            // the path confirmed on device (reports/audio/audio-properties-v9.json: -0.25 -> -0.250000, 0 resets).
+            int result;
+            try {
+                result = MPVLib.setOptionString("audio-delay", Double.toString(sentAudioDelay / 1000.0));
+            } catch (RuntimeException | LinkageError error) { result = -1; }
+            if (sentAudioRevision == request.player.audioDelayRevision) {
+                audioDelayFailed = result < 0;
+                request.player.audioError = result < 0 ? "Audio delay rejected (" + result + ")" : "";
+            }
+            publishAudio();
+            refreshAudio();
+            applyAudioDelay();
+        }
+
+        boolean audioReply(long id, int error) {
+            if (!audioAwaitingReply || id != audioCommandId) return false;
+            audioAwaitingReply = false;
+            appliedAudioRevision = sentAudioRevision;
+            if (sentAudioRevision == request.player.audioDelayRevision) {
+                audioDelayFailed = error < 0;
+                request.player.audioError = error < 0 ? "Audio delay rejected (" + error + ")" : "";
+            }
+            refreshAudio();
+            applyAudioDelay();
+            return true;
+        }
+
+        void refreshAudioSoon() {
+            if (!loaded || audioRefreshQueued) return;
+            audioRefreshQueued = true;
+            WORK.post(() -> { audioRefreshQueued = false; if (valid()) refreshAudio(); });
+        }
+
+        void refreshAudio() {
+            if (!valid() || !loaded) return;
+            audioQueryError = "";
+            audioValues.clear();
+            for (String name : AUDIO_PROPERTIES) {
+                try {
+                    if (name.endsWith("/samplerate") || name.endsWith("/channel-count")) {
+                        Integer value = MPVLib.getPropertyInt(name);
+                        if (value != null && value > 0) audioValues.put(name, value.toString());
+                    } else {
+                        String value = cleanDecoderValue(MPVLib.getPropertyString(name));
+                        if (!value.isEmpty()) audioValues.put(name, value);
+                    }
+                } catch (RuntimeException | LinkageError error) { audioQueryError = "Audio property query failed: " + name; }
+            }
+            confirmedAudioDelay = null;
+            pitchCorrection = null;
+            try {
+                Double value = MPVLib.getPropertyDouble("audio-delay");
+                if (value != null && !Double.isNaN(value) && !Double.isInfinite(value)
+                        && Math.abs(value) < Long.MAX_VALUE / 1000.0) confirmedAudioDelay = Math.round(value * 1000.0);
+            } catch (RuntimeException | LinkageError error) { audioQueryError = "Audio property query failed: audio-delay"; }
+            try { pitchCorrection = MPVLib.getPropertyBoolean("audio-pitch-correction"); }
+            catch (RuntimeException | LinkageError error) { audioQueryError = "Audio property query failed: audio-pitch-correction"; }
+            publishAudio();
+        }
+
+        void observeAudio() {
+            for (String name : AUDIO_PROPERTIES) {
+                try { observe(name, 1); }
+                catch (RuntimeException | LinkageError error) { Log.w(TAG, "audio_observe_failed property=" + name); }
+            }
+            try { observe("audio-delay", 5); observe("audio-pitch-correction", 3); }
+            catch (RuntimeException | LinkageError error) { Log.w(TAG, "audio_observe_failed"); }
+        }
+
         void start() {
             try {
                 MPVLib.loadLibraries();
@@ -489,6 +865,8 @@ public final class MpvPlayer extends AbstractPlayer {
                 option("hwdec", request.decoderMode == 0 ? "auto" : request.decoderMode == 1 ? "mediacodec" : "no");
                 option("hwdec-software-fallback", request.decoderMode == 1 ? "no" : "yes");
                 option("pause", "yes");
+                // Default rendering respects ASS styling; optional subtitle failures are nonfatal.
+                subtitleOption("sub-ass-override", "no");
                 option("volume", Float.toString(request.player.volume));
                 option("speed", Float.toString(request.player.speed));
                 option("loop-file", request.player.looping ? "inf" : "no");
@@ -501,8 +879,10 @@ public final class MpvPlayer extends AbstractPlayer {
                 }
                 for (String property : new String[]{"pause", "paused-for-cache", "seekable"}) observe(property, 3);
                 for (String property : new String[]{"width", "height", "video-params/rotate"}) observe(property, 4);
-                for (String property : new String[]{"track-list/count", "aid", "vid"}) observe(property, 4);
+                for (String property : new String[]{"track-list/count", "aid", "vid", "sid", "secondary-sid"}) observe(property, 4);
                 observe("track-list", 0);
+                observe("osd-height", 4);
+                observeAudio();
                 for (String property : new String[]{"hwdec-current", "video-codec-name", "current-vo"}) observe(property, 1);
                 command("loadfile", request.source, "replace");
             } catch (RuntimeException | LinkageError error) {
@@ -539,6 +919,7 @@ public final class MpvPlayer extends AbstractPlayer {
         void stop() {
             if (active != this || stopping) return;
             stopping = true;
+            for (ExternalSubtitle external : externalSubtitles) external.source.cancelled = true;
             request.player.playing = false;
             if (initialized && attached != null) {
                 try { MPVLib.detachSurface(); }
@@ -583,6 +964,12 @@ public final class MpvPlayer extends AbstractPlayer {
             stopping = true;
             boolean hadNative = created;
             created = initialized = false;
+            for (ExternalSubtitle external : externalSubtitles) {
+                external.source.cancelled = true;
+                external.source.delete();
+            }
+            externalSubtitles.clear();
+            subtitleCommands.clear();
             MPVLib.setListener(null);
             active = null;
             Log.i(TAG, (hadNative ? "shutdown_complete id=" : "session_not_created id=") + id);
@@ -615,8 +1002,16 @@ public final class MpvPlayer extends AbstractPlayer {
                 if (event == 8) {
                     loaded = true;
                     refreshTracks();
+                    subtitleAction(() -> {
+                        applySubtitleVisibility();
+                        subtitleSet("sub-delay", Double.toString(request.player.subtitleDelay / 1000.0));
+                        applySubtitleStyle();
+                        changeSubtitlePath();
+                    });
                     sampleMetadata();
                     refreshDecoder();
+                    refreshAudio();
+                    applyAudioDelay();
                     if (request.player.pendingSeek < 0 && request.startMs > 0) request.player.pendingSeek = request.startMs;
                     applySeek();
                     request.player.markStartPositionApplied();
@@ -626,8 +1021,11 @@ public final class MpvPlayer extends AbstractPlayer {
                 } else if (event == 17) {
                     refreshTracksSoon();
                     sampleMetadata();
+                } else if (event == 18 && loaded) {
+                    refreshAudioSoon();
                 } else if (event == 21 && loaded) {
                     refreshTracksSoon();
+                    refreshAudioSoon();
                     setBuffering(false);
                     if (!rendering && request.player.playWhenReady) {
                         rendering = true;
@@ -662,12 +1060,14 @@ public final class MpvPlayer extends AbstractPlayer {
                 Integer count = MPVLib.getPropertyInt("track-list/count");
                 int limit = count == null ? 0 : Math.max(0, Math.min(MAX_TRACKS, count));
                 Integer audio = MPVLib.getPropertyInt("aid"), video = MPVLib.getPropertyInt("vid");
+                int primary = subtitleId("sid"), secondary = subtitleId("secondary-sid");
+                for (ExternalSubtitle item : externalSubtitles) item.trackId = -1;
                 List<Track> entries = new ArrayList<>();
                 Set<String> seen = new HashSet<>();
                 for (int i = 0; i < limit; i++) {
                     String root = "track-list/" + i + "/";
                     String type = MPVLib.getPropertyString(root + "type");
-                    int kind = "audio".equals(type) ? 1 : "video".equals(type) ? 2 : 0;
+                    int kind = "audio".equals(type) ? 1 : "video".equals(type) ? 2 : "sub".equals(type) ? 3 : 0;
                     if (kind == 0) continue;
                     Integer mpvId = MPVLib.getPropertyInt(root + "id");
                     if (mpvId == null || mpvId <= 0
@@ -675,14 +1075,31 @@ public final class MpvPlayer extends AbstractPlayer {
                             || Boolean.TRUE.equals(MPVLib.getPropertyBoolean(root + "image"))
                             || !seen.add(kind + ":" + mpvId)) continue;
                     String title = displayText(MPVLib.getPropertyString(root + "title"),
-                            (kind == 1 ? "Audio " : "Video ") + mpvId);
+                            (kind == 1 ? "Audio " : kind == 2 ? "Video " : "Subtitle ") + mpvId);
+                    if (kind == 3) {
+                        boolean external = Boolean.TRUE.equals(MPVLib.getPropertyBoolean(root + "external"));
+                        title = displayText((external ? "[External] " : "[Internal] ") + title, "Subtitle " + mpvId);
+                        if (external) {
+                            String filename = MPVLib.getPropertyString(root + "external-filename");
+                            for (ExternalSubtitle item : externalSubtitles) {
+                                if (item.source.path != null && item.source.path.equals(filename)) item.trackId = mpvId;
+                            }
+                        }
+                    }
                     String language = displayText(MPVLib.getPropertyString(root + "lang"), "und");
-                    Integer chosen = kind == 1 ? audio : video;
+                    Integer chosen = kind == 1 ? audio : kind == 2 ? video : Integer.valueOf(primary);
                     boolean selected = chosen != null ? chosen.equals(mpvId)
                             : Boolean.TRUE.equals(MPVLib.getPropertyBoolean(root + "selected"));
                     entries.add(new Track(kind, mpvId, title, language, selected));
                 }
-                request.player.publishTracks(new TrackSnapshot(this, entries.toArray(new Track[0])));
+                MpvPlayer player = request.player;
+                SubtitleStatus old = player.currentSubtitles();
+                player.subtitleStatus = new SubtitleStatus(this, request.epoch, request.media, primary, secondary, old.error);
+                TrackSnapshot snapshot = new TrackSnapshot(this, entries.toArray(new Track[0]));
+                boolean same = player.tracks.same(snapshot);
+                player.publishTracks(snapshot);
+                if (same && (primary != old.primary || secondary != old.secondary)) player.notifyTracksChanged(player.tracks);
+                reconcileExternalSubtitles();
                 return true;
             } catch (RuntimeException | LinkageError error) {
                 Log.w(TAG, "tracks_query_failed id=" + id, error);
@@ -700,6 +1117,7 @@ public final class MpvPlayer extends AbstractPlayer {
         }
 
         void selectTrack(int kind, int mpvId) {
+            if (kind == 3) { selectSubtitle(false, mpvId); return; }
             if (!valid() || !loaded || !refreshTracks()
                     || !request.player.tracks.contains(kind, mpvId)) return;
             if (trackCommands.size() >= 32) {
@@ -721,6 +1139,250 @@ public final class MpvPlayer extends AbstractPlayer {
             }
         }
 
+        int subtitleId(String property) {
+            try {
+                Integer value = MPVLib.getPropertyInt(property);
+                return value != null && value > 0 ? value : -1;
+            } catch (RuntimeException | LinkageError error) { return -1; }
+        }
+
+        void subtitleOption(String name, String value) {
+            try {
+                if (MPVLib.setOptionString(name, value) < 0) request.player.subtitleError("Unsupported subtitle option: " + name);
+            } catch (RuntimeException | LinkageError error) { request.player.subtitleError("Subtitle option failed: " + name); }
+        }
+
+        void subtitleAction(Runnable action) {
+            try { action.run(); }
+            catch (RuntimeException | LinkageError error) { request.player.subtitleError("Subtitle operation failed"); }
+        }
+
+        void subtitleCommand(SubtitleReply reply, String... values) {
+            if (!valid() || !initialized || !loaded) return;
+            if (subtitleCommands.size() >= 64) { reply.complete(-1); return; }
+            long requestId = -(++commandId);
+            subtitleCommands.put(requestId, reply);
+            int result;
+            try { result = MPVLib.enqueueCommand(requestId, values); }
+            catch (RuntimeException | LinkageError error) { result = -1; }
+            if (result < 0) {
+                subtitleCommands.remove(requestId);
+                reply.complete(result);
+            }
+        }
+
+        void subtitleSet(String name, String value) {
+            if (!valid() || !loaded) return;
+            boolean selection = "sid".equals(name) || "secondary-sid".equals(name);
+            if (value.equals(subtitleSettings.get(name)) && (!selection ||
+                    ("no".equals(value) ? -1 : Integer.parseInt(value)) == subtitleId(name))) return;
+            subtitleSettings.put(name, value);
+            subtitleCommand(error -> {
+                if (error < 0 && value.equals(subtitleSettings.get(name))) {
+                    subtitleSettings.remove(name);
+                    if ("sid".equals(name)) primaryTarget = subtitleId(name);
+                    if ("secondary-sid".equals(name)) secondaryTarget = subtitleId(name);
+                    request.player.subtitleError("Subtitle option failed: " + name + " (" + error + ")");
+                }
+            }, "set", name, value);
+        }
+
+        void subtitleBorder(String value) {
+            if (!valid() || !loaded || value.equals(subtitleSettings.get("sub-border-size"))) return;
+            subtitleSettings.put("sub-border-size", value);
+            subtitleCommand(error -> {
+                // This alias is retried only after the actual runtime rejects the established name.
+                if (error < 0 && value.equals(subtitleSettings.get("sub-border-size"))) subtitleSet("sub-outline-size", value);
+            }, "set", "sub-border-size", value);
+        }
+
+        void applySubtitleVisibility() {
+            if (!loaded) return;
+            subtitleSet("sub-visibility", request.player.subtitleEnabled ? "yes" : "no");
+            String visible = request.player.subtitleEnabled ? "yes" : "no";
+            if (secondaryVisibility) {
+                if (!visible.equals(subtitleSettings.get("secondary-sub-visibility"))) {
+                    subtitleSettings.put("secondary-sub-visibility", visible);
+                    subtitleCommand(error -> {
+                        if (error < 0 && visible.equals(subtitleSettings.get("secondary-sub-visibility"))) {
+                            // Compatibility for older runtimes: preserve intent while hiding the second track.
+                            secondaryVisibility = false;
+                            applySubtitleVisibility();
+                        }
+                    }, "set", "secondary-sub-visibility", visible);
+                }
+            } else {
+                subtitleSet("secondary-sid", request.player.subtitleEnabled && secondaryTarget > 0
+                        ? Integer.toString(secondaryTarget) : "no");
+            }
+        }
+
+        private final Map<String, String> subtitleDefaults = new LinkedHashMap<>();
+        private boolean styleApplied;
+
+        void applySubtitleStyle() {
+            if (!valid() || !loaded) return;
+            MpvPlayer player = request.player;
+            SubtitleStyle style = player.subtitleStyle;
+            boolean override = style != null || !player.subtitleFont.isEmpty();
+            subtitleSet("sub-ass-override", override ? "force" : "no");
+            if (!override) {
+                if (styleApplied) {
+                    for (Map.Entry<String, String> item : subtitleDefaults.entrySet()) subtitleSet(item.getKey(), item.getValue());
+                }
+                styleApplied = false;
+                return;
+            }
+            if (subtitleDefaults.isEmpty()) {
+                for (String key : new String[]{"sub-font-size", "sub-border-size", "sub-outline-size", "sub-color", "sub-pos", "sub-font"}) {
+                    try {
+                        String value = MPVLib.getPropertyString(key);
+                        if (value != null) subtitleDefaults.put(key, value);
+                    } catch (RuntimeException | LinkageError error) { /* Optional property; leave its native default alone. */ }
+                }
+            }
+            styleApplied = true;
+            if (style != null) {
+                android.util.DisplayMetrics metrics = player.context.getResources().getDisplayMetrics();
+                Integer osd = MPVLib.getPropertyInt("osd-height");
+                // shortcut: before a VO reports its height, use the display; osd-height reapplies after layout.
+                float viewport = osd != null && osd > 0 ? osd : Math.max(1, metrics.heightPixels);
+                float scale = 720f / viewport;
+                subtitleSet("sub-font-size", Float.toString(style.size * metrics.scaledDensity * scale));
+                subtitleBorder(Float.toString(style.border * scale));
+                subtitleSet("sub-color", String.format(java.util.Locale.ROOT, "#%08X", style.color));
+                subtitleSet("sub-pos", Float.toString(100f - style.margin));
+            }
+            if (!player.subtitleFont.isEmpty()) subtitleSet("sub-font", player.subtitleFont);
+            else if (subtitleDefaults.containsKey("sub-font")) subtitleSet("sub-font", subtitleDefaults.get("sub-font"));
+        }
+
+        void selectSubtitle(boolean secondary, int mpvId) {
+            if (!valid() || !loaded || !refreshTracks()
+                    || mpvId != -1 && !request.player.tracks.contains(3, mpvId)) return;
+            long revision = secondary ? ++secondaryRevision : ++primaryRevision;
+            if (primaryTarget == Integer.MIN_VALUE) primaryTarget = request.player.getSubtitleId();
+            String target = secondary ? "secondary-sid" : "sid";
+            String other = secondary ? "sid" : "secondary-sid";
+            int otherId = secondary ? primaryTarget : secondaryTarget;
+            if (secondary) secondaryTarget = mpvId; else primaryTarget = mpvId;
+            Runnable choose = () -> {
+                if (revision != (secondary ? secondaryRevision : primaryRevision)) return;
+                subtitleSet(target, mpvId > 0 && (!secondary || secondaryVisibility || request.player.subtitleEnabled)
+                        ? Integer.toString(mpvId) : "no");
+            };
+            if (mpvId > 0 && (mpvId == otherId || mpvId == subtitleId(other))) {
+                if (secondary) { primaryTarget = -1; primaryRevision++; }
+                else { secondaryTarget = -1; secondaryRevision++; }
+                subtitleSettings.put(other, "no");
+                // Wait for native readback before moving the same track between primary and secondary.
+                subtitleCommand(error -> {
+                    if (revision != (secondary ? secondaryRevision : primaryRevision)) return;
+                    if (error < 0 || subtitleId(other) == mpvId) {
+                        subtitleSettings.remove(other);
+                        primaryTarget = subtitleId("sid"); secondaryTarget = subtitleId("secondary-sid");
+                        request.player.subtitleError("Subtitle track move failed");
+                    } else choose.run();
+                }, "set", other, "no");
+            } else choose.run();
+        }
+
+        void changeSubtitlePath() {
+            if (!valid() || !loaded) return;
+            String path = request.player.subtitlePath;
+            if (externalSubtitle == null && path.isEmpty()
+                    || externalSubtitle != null && path.equals(externalSubtitle.source.input)) return;
+            if (externalSubtitle != null) {
+                externalSubtitle.retired = true;
+                externalSubtitle.source.cancelled = true;
+                externalSubtitle = null;
+                reconcileExternalSubtitles();
+            }
+            request.player.subtitleError("");
+            if (path.isEmpty()) return;
+            if (externalSubtitles.size() >= 16) { request.player.subtitleError("Subtitle import is busy"); return; }
+            ExternalSubtitle item = new ExternalSubtitle(path, primaryRevision);
+            externalSubtitle = item;
+            externalSubtitles.add(item);
+            item.source.resolve(request.player.context, WORK, source -> subtitleAction(() -> {
+                item.imported = true;
+                if (!valid() || item.retired || source.cancelled) {
+                    source.delete(); externalSubtitles.remove(item); return;
+                }
+                if (source.error != null) {
+                    request.player.subtitleError(source.error); return;
+                }
+                refreshTracks();
+                reconcileExternalSubtitles();
+            }));
+            WORK.postDelayed(() -> subtitleAction(() -> {
+                if (!valid() || item.retired || item.selected || item.source.error != null) return;
+                if (!item.imported || item.submitted && !item.replied || item.trackId < 0) {
+                    item.retired = true; item.source.cancelled = true;
+                    if (item == externalSubtitle) request.player.subtitleError("External subtitle load timed out");
+                    reconcileExternalSubtitles();
+                }
+            }), 15000);
+        }
+
+        void reconcileExternalSubtitles() {
+            if (!valid()) return;
+            for (ExternalSubtitle item : new ArrayList<>(externalSubtitles)) {
+                if (item.retired) {
+                    if (!item.imported) continue;
+                    if (!item.submitted || item.rejected && item.trackId < 0) {
+                        item.source.delete(); externalSubtitles.remove(item);
+                    } else if (item.replied && item.trackId > 0 && item.owned && !item.removing) {
+                        item.removing = true;
+                        subtitleCommand(error -> {
+                            if (error < 0) request.player.subtitleError("External subtitle removal failed (" + error + ")");
+                            else {
+                                item.source.delete(); externalSubtitles.remove(item);
+                                refreshTracksSoon();
+                            }
+                        }, "sub-remove", Integer.toString(item.trackId));
+                    } else if (!item.owned) {
+                        item.source.delete(); externalSubtitles.remove(item);
+                    }
+                } else if (item == externalSubtitle && item.replied && item.trackId > 0 && !item.selected) {
+                    item.selected = true;
+                    if (item.selectionRevision == primaryRevision) {
+                        selectSubtitle(false, item.trackId);
+                    } else if (primaryTarget != Integer.MIN_VALUE) {
+                        // sub-add auto may auto-select; restore a newer explicit user choice.
+                        subtitleSettings.remove("sid");
+                        subtitleSet("sid", primaryTarget > 0 ? Integer.toString(primaryTarget) : "no");
+                    }
+                }
+            }
+            ExternalSubtitle next = externalSubtitle;
+            if (next == null || next.retired || !next.imported || next.source.error != null || next.submitted || next.replied) return;
+            for (ExternalSubtitle other : externalSubtitles) if (other != next && other.submitted) return;
+            if (next.trackId > 0) {
+                next.replied = true;
+                reconcileExternalSubtitles();
+                return;
+            }
+            Integer count = MPVLib.getPropertyInt("track-list/count");
+            if (count != null && count >= MAX_TRACKS) {
+                next.retired = true;
+                next.source.delete(); externalSubtitles.remove(next);
+                request.player.subtitleError("Subtitle track limit reached (128)");
+                return;
+            }
+            next.submitted = true;
+            next.owned = true;
+            subtitleCommand(error -> {
+                next.replied = true;
+                if (error < 0) {
+                    if (!next.retired) request.player.subtitleError("External subtitle load failed (" + error + ")");
+                    next.retired = true;
+                    next.rejected = true;
+                }
+                refreshTracks();
+            }, "sub-add", next.source.path, "auto");
+        }
+
         void sampleMetadata() {
             property("duration", MPVLib.getPropertyDouble("duration"));
             Boolean canSeek = MPVLib.getPropertyBoolean("seekable");
@@ -734,9 +1396,22 @@ public final class MpvPlayer extends AbstractPlayer {
             callback(() -> { if (valid()) property(name, value); });
         }
         void property(String name, Object value) {
+            if ("audio-delay".equals(name) || "audio-pitch-correction".equals(name)) {
+                refreshAudioSoon();
+                return;
+            }
+            for (String property : AUDIO_PROPERTIES) {
+                if (property.equals(name)) { refreshAudioSoon(); return; }
+            }
+            if ("aid".equals(name) || "speed".equals(name)) refreshAudioSoon();
             if ("track-list".equals(name) || "track-list/count".equals(name)
-                    || "aid".equals(name) || "vid".equals(name)) {
+                    || "aid".equals(name) || "vid".equals(name) || "sid".equals(name) || "secondary-sid".equals(name)) {
                 refreshTracksSoon();
+                return;
+            }
+            if ("osd-height".equals(name)) {
+                try { applySubtitleStyle(); }
+                catch (RuntimeException | LinkageError error) { request.player.subtitleError("Subtitle layout update failed"); }
                 return;
             }
             MpvPlayer player = request.player;
@@ -801,6 +1476,9 @@ public final class MpvPlayer extends AbstractPlayer {
             callback(() -> {
                 if (!valid()) return;
                 if (requestId < 0) {
+                    if (audioReply(requestId, error)) return;
+                    SubtitleReply subtitle = subtitleCommands.remove(requestId);
+                    if (subtitle != null) { subtitleAction(() -> subtitle.complete(error)); refreshTracksSoon(); return; }
                     trackCommands.remove(requestId);
                     if (error < 0) Log.w(TAG, "track_selection_reply id=" + id + " request=" + requestId + " code=" + error);
                     refreshTracksSoon();
