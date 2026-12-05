@@ -1,0 +1,17 @@
+{
+  "apk": "/tmp/rev-kore-subtitles/build/instrumentation/Kore-MPV-check.apk",
+  "sha256": "5e02d9789b8063f1664a4b05efbbf9e9904a9ce829aca61ea2d18b5e22a1324e",
+  "bytes": 6996711,
+  "sourceSha256": "1e9997d522167980332991d3023ab9dbc1d4695567d3222bb4092c4168ec1683",
+  "targetPackage": "com.koreplay.ownapp",
+  "sameSignerSha256": "dc00781f56d0d448d54a156594604a5866a254cd06b0a31bcf7164c2c504579d",
+  "targetDebuggableChanged": false,
+  "fixtureSha256": "f6863173c19ebc6dba5c427f611056455b24720d26e1aa10840f02d6ebda062e",
+  "decoderCandidate": false,
+  "subtitleCandidate": true,
+  "nativeAliases": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/mpv-channel/reports/decoder/native-aliases.json",
+  "sameSignerVerified": true,
+  "signatureSchemesVerified": [
+    "v2"
+  ]
+}

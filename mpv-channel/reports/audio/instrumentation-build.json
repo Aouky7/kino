@@ -1,0 +1,18 @@
+{
+  "apk": "/tmp/rev-kore-audio/build/instrumentation/Kore-MPV-check.apk",
+  "sha256": "85ea56f5e189aaa666508e48585407902b1d48ea412ae0a48df5b614d4086ef7",
+  "bytes": 3518941,
+  "sourceSha256": "446c8d28494926fdb9a6d063cfb2b5e8a53fcc2fab3f7a2fb2c377c2164f9cc0",
+  "targetPackage": "com.koreplay.ownapp",
+  "sameSignerSha256": "dc00781f56d0d448d54a156594604a5866a254cd06b0a31bcf7164c2c504579d",
+  "targetDebuggableChanged": false,
+  "fixtureSha256": "f6863173c19ebc6dba5c427f611056455b24720d26e1aa10840f02d6ebda062e",
+  "decoderCandidate": false,
+  "subtitleCandidate": false,
+  "audioCandidate": true,
+  "nativeAliases": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/mpv-channel/reports/decoder/native-aliases.json",
+  "sameSignerVerified": true,
+  "signatureSchemesVerified": [
+    "v2"
+  ]
+}

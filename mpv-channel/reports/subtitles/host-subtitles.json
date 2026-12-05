@@ -1,0 +1,48 @@
+{
+  "marker": "kore-own-v9-mpv-subtitles",
+  "files": {
+    "ui/com/github/tvbox/osc/mobile/ui/player/PlayerSession.smali": {
+      "before": "6a6726b3595cff1633a70c55e2784b080e21112e1466098ea6318739c19c6f60",
+      "after": "7a6a577d1c4287d3933e52cc49a442b617740d6c8934fe4993ca1560c4a2bf39"
+    },
+    "ui/com/github/tvbox/osc/mobile/ui/player/PlayerSheetsKt.smali": {
+      "before": "a61511ee9d8a3d5b23c47f2c5b23c78ee19f86454006313943ba739717769ae3",
+      "after": "bac5d3c14325aa82dd71e7ac7bde24adfe6ed27c7b1b0fcd731ab5dba7efcd1c"
+    },
+    "host2/com/github/tvbox/osc/mobile/security/NativeIdentity.smali": {
+      "before": "9f296e8789d891d4709ffb8a2cc8ffa215c64ba0fdaf2ab7b0b3def06b6ff02d",
+      "after": "3459964f5e8d419948e30e0d63c8835d40d0340d9d649da355808f6ae2a41df9"
+    }
+  },
+  "helpers": [
+    "com/android/tools/r8/annotations/LambdaMethod.smali",
+    "com/github/tvbox/osc/mobile/ui/player/MpvSubtitleHost$0.smali",
+    "com/github/tvbox/osc/mobile/ui/player/MpvSubtitleHost$1.smali",
+    "com/github/tvbox/osc/mobile/ui/player/MpvSubtitleHost$2.smali",
+    "com/github/tvbox/osc/mobile/ui/player/MpvSubtitleHost$3.smali",
+    "com/github/tvbox/osc/mobile/ui/player/MpvSubtitleHost$Binding.smali",
+    "com/github/tvbox/osc/mobile/ui/player/MpvSubtitleHost$DocumentPicker.smali",
+    "com/github/tvbox/osc/mobile/ui/player/MpvSubtitleHost.smali",
+    "com/github/tvbox/osc/mobile/ui/player/MpvSubtitleRow.smali"
+  ],
+  "outputs": {
+    "ui": {
+      "path": "/tmp/rev-kore-subtitles/build/ui/classes.dex",
+      "sha256": "015fb5650968fd7be352d0a8e4ccb7550bd6b7dd799d243733efad5fe1af5c51",
+      "bytes": 8743468
+    },
+    "host2": {
+      "path": "/tmp/rev-kore-subtitles/build/host2/classes.dex",
+      "sha256": "50c3962e74698844d8510f2e9030866146241075f6a6324f4495aa022b8a1274",
+      "bytes": 6949700
+    },
+    "core": {
+      "path": "/tmp/rev-kore-subtitles/build/core/classes.dex",
+      "sha256": "205cf61cef6953ba8b9087176c55d8f5150a7762b6caab63df0aad2d66864d73",
+      "unchanged": true
+    }
+  },
+  "sources": {
+    "subtitle-host-src/com/github/tvbox/osc/mobile/ui/player/MpvSubtitleHost.java": "471cd594e2bb164285ca95268c8777528f0fcaccf2be276b403714e826cac3f0"
+  }
+}

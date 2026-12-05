@@ -1,0 +1,15 @@
+{
+  "dex": "/tmp/rev-kore-subtitles/build/mpv/classes.dex",
+  "sha256": "ce3b4c280d7bb5660a08fa685ad19b318fd3f9056b0726b9df7a014df7e449af",
+  "bytes": 84048,
+  "hostStubsPackaged": false,
+  "tracksCandidate": false,
+  "decoderCandidate": false,
+  "subtitleCandidate": true,
+  "sources": {
+    "src/com/koreplay/player/mpv/MpvPlayer.java": "846f93375ccfd8b3a99b1a5def848276610edcc2a3fa89999d9c9da0dfcef953",
+    "src/com/koreplay/player/mpv/MpvPlayerFactory.java": "20194036f0b290294c8d3088a19ef2f5bfe053b0c80167d75dda233c8f3f22f4",
+    "src/com/koreplay/player/mpv/SubtitleSource.java": "2fd0932d2d9b893cf6e2bc174a7d861ec259660510bbccd1a18d38be78bfb905",
+    "src/is/xyz/mpv/MPVLib.java": "8a759fbad6981d5069d40914d24a0fda355e057138de2971495fd583c6d6cd31"
+  }
+}

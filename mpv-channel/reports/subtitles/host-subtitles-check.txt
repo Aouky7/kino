@@ -1,0 +1,18 @@
+Host subtitle regression result recorded from completed tool job bash-e671018306a84393.
+Command: python3 mpv-channel/tests/host_subtitles_check.py
+Exit code: 0
+
+HostLifecycleTest PASS: default ASS, dedup, overlays, style, delay, tracks, stale picker, episode, non-MPV
+
+test_declarations_retained_and_other_methods_identical ... ok
+test_idempotence_and_partial_patch_fail_closed ... ok
+test_non_mpv_paths_preserved ... ok
+test_p0_hooks_precede_destructive_parameter_reuse ... ok
+test_real_bridge_lifecycle ... ok
+test_real_panel_entry_and_system_picker ... ok
+
+Ran 6 tests in 7.120s
+OK
+
+Scope: structural smali regression and JVM execution of the compiled production Java bridge against fake host ABI.
+Not a device-rendering or Android Fragment/picker runtime result; lead owns device validation.
