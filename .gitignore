@@ -33,6 +33,7 @@ out/
 /native-recovery/seed-check/result.json
 
 # Raw local evidence; keep curated summaries and reproducible checks in Git
+/mpv-channel/evidence/
 /mpv-channel/open-plugins/reports/*craft*evidence.json
 /mpv-channel/open-plugins/reports/empty-host-device-crash.txt
 /mpv-channel/reports/plugin-list-evidence-*.json
