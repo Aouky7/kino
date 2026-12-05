@@ -1,4 +1,8 @@
-# Kore 自有签名基线：第一阶段
+# Kore 自有签名基线
+
+当前最新版本为 **Hotfix2**（2026-12-05）。用户已确认移除全部插件仅留本体后成功进入，并要求作为最新基线更新仓库；身份及验收见 [README](<README.md>)、[验收记录](<docs/acceptance.md>)、[最新版本记录](<LATEST.json>)。MPV 音轨/字幕、开放独立插件和两项入口闪退修复已纳入当前构建，完整源码工程恢复与新品牌界面仍不属于完成声明。
+
+以下保留第一阶段的原目标与验收作为历史。
 
 状态：第一阶段验收通过。静态验证与用户手测分别记录；全功能覆盖、完整源码恢复及新播放器接入不在本阶段完成声明内。
 
@@ -8,7 +12,7 @@
 
 ## 原始样本
 
-- RAR：/root/.dsh/attachments/v1/files/e8/e8114277bd8ea5c96d4ec3c3192c7348fc31606030f2c9846936db181ddbbe50/KORE-1201.rar
+- RAR：/root/archive/kore-own-stage1/originals/KORE-1201.rar
 - RAR SHA-256：e8114277bd8ea5c96d4ec3c3192c7348fc31606030f2c9846936db181ddbbe50
 - 宿主 SHA-256：d4dcb8a080a7affb338371beff90df01ebeaf9860a02225c69b9c28b0aa8b795
 - 原分析：/sdcard/Download/DSH-Go/kore-vs-ys-20261203-1256/out/
