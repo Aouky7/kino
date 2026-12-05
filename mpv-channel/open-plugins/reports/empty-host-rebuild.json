@@ -1,0 +1,50 @@
+{
+  "status": "PASS",
+  "archive": "mpv-channel/out/open-plugins/rebuild-inputs-hotfix2.zip",
+  "sha256": "3d115f7a5b699731aa7472d139cfe530e3ae8b7cfc5f44b9032aecd41a00ac40",
+  "bytes": 10833332,
+  "preparedDex": {
+    "build/host/classes.dex": {
+      "bytes": 9285408,
+      "sha256": "0108c099252d322f5fc647c92b0bad1e3d9f840dbe3d3fb4754804b730c50d8d"
+    },
+    "build/host2/classes.dex": {
+      "bytes": 6964204,
+      "sha256": "9acf693b318dce9a5f499a38c3d969b02351fa7ff1db306d297d6484bc9ddbbc"
+    },
+    "build/core/classes.dex": {
+      "bytes": 804224,
+      "sha256": "c33ce020779b18c1e95860dc74c84bf5c8c2f72cb208663247365086f0083fef"
+    },
+    "build/ui/classes.dex": {
+      "bytes": 8752204,
+      "sha256": "23432797d0b42b16b7484ae88d10acb74b47b4e89632e46aeeef0df77a6b050b"
+    }
+  },
+  "onlyHost2ChangedFromHotfix1": true,
+  "noSigningKeysIncluded": true,
+  "sourceSnapshotHashes": {
+    "sources/BUILD.md": "866b840e2ddcd09324612a633c8dc15961872b44a0c5e737cb9acd5d7d2d84b6",
+    "sources/HOTFIX1.md": "ea6d35f524e6122cfd9f6ee7cfa16a3722161b11e0d1a56239a9c9697f123fbf",
+    "sources/INSTALL.md": "2bbd3985bf02af33b5a20bbced34b8cc9a3bcbcf1c7ea6b093602ef90adbef64",
+    "sources/README.md": "c495d8ae857401e03a2612cac3e3dd19a2e3a509d408eee44f6a92bd28a10017",
+    "sources/assemble.py": "32c4b6bb70f872a144b19707044982c2ef602310e9e6024e53bb8f4729c377bd",
+    "sources/catalog-src/com/koreplay/plugins/open/OpenPluginCatalog.java": "79e23fad945e7f36a91655f7691f33b0610d5e107de31f2d866671cfefcceea0",
+    "sources/catalog_hotfix.py": "c0dc8380201d54d692200ce1f16a01a8408ea1581e226ab603d4c0e75dd917d9",
+    "sources/loader-src/com/koreplay/plugins/open/OpenPluginLoader.java": "acb619fed66d6c4545e90ac9cceeae8c733e87ef38573bf873775e268812302b",
+    "sources/package_split.py": "1340f08a1713ec416d4c5870d8747fd9d9c87f4e32535cd4fef1d153e2cbac10",
+    "sources/patch_catalog.py": "56d59c6ff1a5a380b3f84d1b0fa26fa3c21ac6a216ab112f7fcd3120fa7c7b65",
+    "sources/patch_loader.py": "73a329570c5e013b073049bc9687f21031227aafcb3fa004912b995bc6eb333b",
+    "sources/patch_no_seed.py": "32e37757600fccf14a3510c4e932da905d3b6b1c06e56513561a3952385abbf5",
+    "sources/patch_players.py": "825591da10415a212d289d90aaf065e7700f50dc78f60ef3e215bc628f879da7",
+    "sources/player-src/com/koreplay/plugins/open/OpenPlayers.java": "3fb6025504197d65fe63f1f96d939954c96d46c095a134681919c9809ebfcdac",
+    "sources/tests/catalog_check.py": "bc368be42dc820f57c2a03c9bc57d881dd32d0d771ef2071dcb139db7c9a130c",
+    "sources/tests/catalog_entry_check.py": "0c977a73f631fa3c9693c9c00038cbb57f1abb38f3f63379c637d888b4e1ec11",
+    "sources/tests/loader_check.py": "2b02deba2323461b4fe2c96a2f451e390fd13bf03624704f93c1f653aa7259df",
+    "sources/tests/package_check.py": "edd7e9328e07631ff0340e87ff9ff5e73c832e3e18978b3b8d931fdefa76d9a8",
+    "sources/tests/players_check.py": "1d453699b3627ca45159ec931e418bec5b7e631b2dce5db2c2884cd77533004f",
+    "sources/empty_host_hotfix.py": "1d8bef52bd688e550418421ecf1890bc6cab6f4ab59b823b7e7ede563d1a53ff",
+    "sources/tests/players_context_check.py": "23b8beb0dc659ecd80ad64ac521cc132e3d541ec20129f963939bbba3006537c",
+    "sources/HOTFIX2.md": "c2c58bbce42ccd524b3cf344bdac174a1db458491116db464b6dc642b71da3a2"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "status": "PASS",
+  "class": "com.koreplay.plugins.open.OpenPlayers",
+  "method": "installed()Ljava/util/List;",
+  "beforeMethodSmaliSha256": "b9174d0d2e5aff0c5b3f0f183ff6dbb84e505a2d46c88618d3a0a4e92c8ad666",
+  "fixedMethodSmaliSha256": "2ff0bfdb5847922ac92aa99a354563da5ed7409737f7054dd161ec9c68ced494",
+  "candidateFromCurrentProductionSource": true,
+  "allOtherClassTextUnchanged": true,
+  "productionSourceSha256": "3fb6025504197d65fe63f1f96d939954c96d46c095a134681919c9809ebfcdac"
+}

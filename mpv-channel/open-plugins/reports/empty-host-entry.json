@@ -1,0 +1,17 @@
+{
+  "status": "PASS",
+  "fixedDexSha256": "9acf693b318dce9a5f499a38c3d969b02351fa7ff1db306d297d6484bc9ddbbc",
+  "regression": "Device-stack-matching null Context branch in actual assembled DEX",
+  "nullBranchReturnsEmpty": true,
+  "nullBranchReleasesMonitor": true,
+  "nullBranchNoCacheWrites": true,
+  "contextReadyStillReachesOriginalScan": true,
+  "conflictedInvokeArguments": [],
+  "compiledMethodResolvedInstructionsMatch": true,
+  "sourceRedGreenReport": "players-context-red.json / players-context-green.json",
+  "newJvmChecks": 53,
+  "legacyJvmChecks": 46,
+  "deviceFailureObserved": true,
+  "deviceCandidateTestExecuted": false,
+  "scope": "Actual repaired DEX instruction/type analysis and production-source JVM regression; no candidate device launch."
+}

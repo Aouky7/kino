@@ -1,0 +1,13 @@
+{
+  "package": "com.koreplay.ownapp",
+  "installedApkSha256": "de54c7b1c7eadfd8575e8cce1d99ae0969974e1a7574127b02e5981acc6706c7",
+  "matchesHotfix1": true,
+  "versionCode": 10009,
+  "versionName": "1.6.0",
+  "lastUpdateTimeDeviceLocal": "2026-12-05 19:40:43",
+  "backend": "adb",
+  "uid": 2000,
+  "commandExitCode": 0,
+  "readOnly": true,
+  "note": "Installed APK hash obtained with sha256sum on the pm path result; package metadata read with dumpsys. No launch, install, data change or plugin change performed."
+}
