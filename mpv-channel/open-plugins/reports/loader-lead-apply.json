@@ -1,0 +1,35 @@
+{
+  "dryRun": false,
+  "files": [
+    {
+      "path": "/tmp/rev-kore-open-plugins/smali/host/com/github/tvbox/osc/mobile/bootstrap/CapabilityBootstrap.smali",
+      "beforeSha256": "629d246f2f10b89acaa653ac0a0b015e0a4d2121e2147733b03569bd00bad30f",
+      "afterSha256": "a53ce40b4e13b93e9828bd865f220f4744cff54861d9cdb9f7f29238d5d53bcb",
+      "declarationsPreserved": true
+    },
+    {
+      "path": "/tmp/rev-kore-open-plugins/smali/host2/com/github/tvbox/osc/mobile/plugins/manager/PluginCompatibility.smali",
+      "beforeSha256": "c0a4163922b4c570326a04ae79c5aa37a6d95c409ec6413b631ae92823b31c59",
+      "afterSha256": "677b407a5a51c36488382f86359eb41cb809484b6fba82992e118587706c7d1d",
+      "declarationsPreserved": true
+    }
+  ],
+  "bridgeClasses": [
+    "com/koreplay/plugins/open/OpenPluginLoader.smali"
+  ],
+  "mainDexNewBridgeReferences": 2,
+  "preserved": [
+    "Installer.validate",
+    "signature",
+    "ABI",
+    "keyId",
+    "GCM",
+    "files",
+    "schema",
+    "hostApi range",
+    "host imports",
+    "plugin imports",
+    "resources",
+    "pair symbols"
+  ]
+}

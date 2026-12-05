@@ -1,0 +1,113 @@
+{
+  "status": "PASS",
+  "apk": "Kore-Own-Open-arm64-20261205-104121-835914.apk",
+  "apkSha256": "952ff71f078303b138923d4d40539ab6f4a5e070cc08f4866248b6f7c8f63e8b",
+  "package": "com.koreplay.ownapp",
+  "signerSha256": "dc00781f56d0d448d54a156594604a5866a254cd06b0a31bcf7164c2c504579d",
+  "independentPluginsVerified": 10,
+  "bundledPlugins": 0,
+  "startupSeeding": false,
+  "separateDirectoriesVerified": true,
+  "applicationSignaturesGcmAndMembersVerified": true,
+  "nineNonUiPayloadCiphertextsUnchanged": true,
+  "nativeLibraryNamesChecked": 29,
+  "nativeNameContentConflicts": 0,
+  "tests": {
+    "loaderDexContractAssertions": 30,
+    "playersJvmAssertions": 46,
+    "catalogJvmAssertions": 23,
+    "detachedPackagingTests": 6,
+    "subtitlePackagingTests": 10,
+    "audioPackagingTests": 4
+  },
+  "officialApksignerVerified": [
+    2,
+    3
+  ],
+  "deviceTestsExecuted": false,
+  "craftEvidence": {
+    "package": "ev_c63ee7911b8bd55b53493b38131a70997fdc225f5bff97fd3269f1cc558c7905",
+    "players": "ev_4a69aa96f29f8fdbc4aa59a29456ac2141a90bcbf1c471fb80ed79f18eaabebc",
+    "seedNoOp": "ev_f2d8c23d450eaed43bfb251a831923f7fe264dea4be066b4f075275576e258dc"
+  },
+  "toolLimitation": "Craft v2 aggregate reports incomplete required fields while its signature and digest are valid; official Android apksigner verifies v2 and v3. No APK change made.",
+  "files": [
+    {
+      "kind": "host",
+      "file": "Kore-Own-Open-arm64-20261205-104121-835914.apk",
+      "bytes": 15547128,
+      "sha256": "952ff71f078303b138923d4d40539ab6f4a5e070cc08f4866248b6f7c8f63e8b",
+      "localAndDeliveryIdentical": true
+    },
+    {
+      "kind": "plugin",
+      "file": "ijk-arm64-v8a-own-1.0.3.koreplugin",
+      "bytes": 6252684,
+      "sha256": "12c73b8a07db4d67287d2a7be97bed8c17f2b0a10bb01baee4eec9fbe2b68f9e",
+      "localAndDeliveryIdentical": true
+    },
+    {
+      "kind": "plugin",
+      "file": "java-arm64-v8a-own-1.0.2.koreplugin",
+      "bytes": 15703,
+      "sha256": "3f4c11a2b212238826d42147c7ffe7228944a79761b0e1a748d82d57940528d8",
+      "localAndDeliveryIdentical": true
+    },
+    {
+      "kind": "plugin",
+      "file": "media3-arm64-v8a-own-1.0.6.koreplugin",
+      "bytes": 13832409,
+      "sha256": "2fa0506378207b8d27d27140b4c0dbe33e3190aede6e6be89de27caf4ad7d6ff",
+      "localAndDeliveryIdentical": true
+    },
+    {
+      "kind": "plugin",
+      "file": "node-arm64-v8a-own-1.0.2.koreplugin",
+      "bytes": 26794323,
+      "sha256": "3e8e9a59ccda4d7743fef208577d9435992c5962f78c8d76d5cdaaf716c637e7",
+      "localAndDeliveryIdentical": true
+    },
+    {
+      "kind": "plugin",
+      "file": "nodeprojects-arm64-v8a-own-1.0.2.koreplugin",
+      "bytes": 227965,
+      "sha256": "917820285081735a6f5eb9fd8574faf6c602b0de89844dad04413f156b5cd75e",
+      "localAndDeliveryIdentical": true
+    },
+    {
+      "kind": "plugin",
+      "file": "python-arm64-v8a-own-1.0.3.koreplugin",
+      "bytes": 12948364,
+      "sha256": "a777ae737d3903b2b499fee6b77b9d00c196ac41c8c463448fbbf5ae7187bed9",
+      "localAndDeliveryIdentical": true
+    },
+    {
+      "kind": "plugin",
+      "file": "quickjs-arm64-v8a-own-1.0.2.koreplugin",
+      "bytes": 928060,
+      "sha256": "02a6bc8fbdb54589f66020af74c041fa6cc802f7ddfa057e25e880a202cb4e44",
+      "localAndDeliveryIdentical": true
+    },
+    {
+      "kind": "plugin",
+      "file": "ui-arm64-v8a-own-1.0.22.koreplugin",
+      "bytes": 5106254,
+      "sha256": "c896499f429a95f3908d8a5b50827724efa34c80c931e9c9a85f9a40e4733010",
+      "localAndDeliveryIdentical": true
+    },
+    {
+      "kind": "plugin",
+      "file": "zhuiju-arm64-v8a-own-1.0.7.koreplugin",
+      "bytes": 433147,
+      "sha256": "27c65ae45069513e0bfe0d8f46df418fbfd19e7a317c88b118c714fdbfd5dece",
+      "localAndDeliveryIdentical": true
+    },
+    {
+      "kind": "plugin",
+      "file": "mpv-arm64-v8a-own-1.0.7.koreplugin",
+      "bytes": 20752140,
+      "sha256": "ad1e67503efae711e07e0be5c0bb8241de93d69312932bb6b53ce74dca7b302f",
+      "localAndDeliveryIdentical": true
+    }
+  ]
+}
