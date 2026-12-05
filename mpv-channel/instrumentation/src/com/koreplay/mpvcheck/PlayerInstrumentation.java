@@ -459,6 +459,297 @@ public final class PlayerInstrumentation extends Instrumentation {
         require(true, "mpv_normal_eof", state());
     }
 
+    private String subtitleAsset(String name) throws Exception {
+        File file = new File(getTargetContext().getCacheDir(), "kore-subtitle-check-" + name);
+        try (InputStream input = getContext().getAssets().open(name); FileOutputStream output = new FileOutputStream(file)) {
+            byte[] bytes = new byte[65536];
+            for (int n; (n = input.read(bytes)) >= 0;) if (n > 0) output.write(bytes, 0, n);
+        }
+        return file.getAbsolutePath();
+    }
+
+    private java.util.List<?> subtitleTracks(Object player) throws Exception {
+        Object info = main(() -> call(player, "getTrackInfo", new Class<?>[0]));
+        return (java.util.List<?>) call(info, "getSubtitle", new Class<?>[0]);
+    }
+
+    private void playerCall(Object player, String method, Class<?>[] types, Object... values) throws Exception {
+        main(() -> call(player, method, types, values));
+    }
+
+    private void subtitleScreenshot(String label) throws Exception {
+        emit("screenshot_label", "label", label);
+        screenshot();
+    }
+
+    private void runSubtitleTests() throws Exception {
+        String media = subtitleAsset("subtitle-fixture.mkv");
+        String external = subtitleAsset("primary.srt");
+        open(3, media);
+        ready(3, "subtitle_internal");
+        Object player = get("getMediaPlayer");
+        playerCall(player, "setLooping", new Class<?>[]{boolean.class}, true);
+        until("three internal subtitle tracks", 5000, () -> subtitleTracks(player).size() == 3);
+        java.util.List<?> subs = subtitleTracks(player);
+        int primary = trackInfoId(subs.get(0)), secondary = trackInfoId(subs.get(1)), ass = trackInfoId(subs.get(2));
+        org.json.JSONArray listed = new org.json.JSONArray();
+        for (Object bean : subs) listed.put(new JSONObject().put("id", trackInfoId(bean))
+                .put("name", bean.getClass().getField("name").get(bean))
+                .put("language", bean.getClass().getField("language").get(bean)));
+        emit("subtitle_tracks", "entries", listed);
+        require(true, "three_internal_subtitle_tracks", listed);
+        playerCall(player, "selectTrack", new Class<?>[]{int.class,int.class}, 3, primary);
+        playerCall(player, "setSubtitleEnabled", new Class<?>[]{boolean.class}, true);
+        playerCall(player, "seekTo", new Class<?>[]{long.class}, 3000L);
+        until("Chinese subtitle text", 5000, () -> {
+            String text = mpvProperty("sub-text"); return text != null && text.contains("中文字幕");
+        });
+        require(Integer.toString(primary).equals(mpvProperty("sid")), "primary_sid_confirmed", mpvProperty("sid"));
+        playerCall(player, "pause", new Class<?>[0]);
+        playerCall(player, "selectSecondarySubtitle", new Class<?>[]{int.class}, secondary);
+        until("secondary sid", 5000, () -> Integer.toString(secondary).equals(mpvProperty("secondary-sid")));
+        until("English secondary text", 5000, () -> {
+            String text = mpvProperty("secondary-sub-text"); return text != null && text.contains("SECONDARY");
+        });
+        require(true, "dual_subtitle_text", mpvProperty("sub-text"), mpvProperty("secondary-sub-text"));
+        subtitleScreenshot("dual-original");
+        playerCall(player, "setSubtitleEnabled", new Class<?>[]{boolean.class}, false);
+        until("subtitle hidden", 3000, () -> "no".equals(mpvProperty("sub-visibility")));
+        require("no".equals(mpvProperty("secondary-sub-visibility")), "both_subtitle_layers_hidden");
+        playerCall(player, "setSubtitleEnabled", new Class<?>[]{boolean.class}, true);
+        until("subtitle shown", 3000, () -> "yes".equals(mpvProperty("sub-visibility")));
+        require(Integer.toString(primary).equals(mpvProperty("sid")), "toggle_preserves_primary");
+        playerCall(player, "setSubtitleDelay", new Class<?>[]{long.class}, 1250L);
+        until("positive subtitle delay", 3000, () -> Math.abs(Double.parseDouble(mpvProperty("sub-delay"))-1.25)<0.001);
+        require(true, "delay_milliseconds_to_seconds");
+        playerCall(player, "setSubtitleDelay", new Class<?>[]{long.class}, -500L);
+        until("negative subtitle delay", 3000, () -> Math.abs(Double.parseDouble(mpvProperty("sub-delay"))+0.5)<0.001);
+        playerCall(player, "setSubtitleDelay", new Class<?>[]{long.class}, 0L);
+        playerCall(player, "setSubtitleStyle", new Class<?>[]{float.class,int.class,float.class,float.class}, 28f, 0xffffff00, 2f, 20f);
+        until("yellow subtitle color", 3000, () -> "#FFFFFF00".equalsIgnoreCase(mpvProperty("sub-color")));
+        require("force".equals(mpvProperty("sub-ass-override")), "style_override_applied");
+        require(Math.abs(Double.parseDouble(mpvProperty("sub-pos"))-80)<0.01, "subtitle_offset_percent", mpvProperty("sub-pos"));
+        subtitleScreenshot("dual-styled-yellow");
+        playerCall(player, "setSubtitleFont", new Class<?>[]{String.class}, "sans-serif");
+        until("font family applied", 3000, () -> "sans-serif".equals(mpvProperty("sub-font")));
+        require(true, "subtitle_font_family_applied");
+        playerCall(player, "clearSubtitleStyle", new Class<?>[0]);
+        until("restore ASS original style", 3000, () -> "no".equals(mpvProperty("sub-ass-override")));
+        playerCall(player, "selectSecondarySubtitle", new Class<?>[]{int.class}, -1);
+        playerCall(player, "selectTrack", new Class<?>[]{int.class,int.class}, 3, ass);
+        until("ASS track text", 5000, () -> { String text=mpvProperty("sub-text");return text!=null && text.contains("GREEN TOP"); });
+        subtitleScreenshot("ass-original-green-top");
+        require(true, "ass_original_style_restored");
+        playerCall(player, "selectTrack", new Class<?>[]{int.class,int.class}, 3, -1);
+        until("primary disabled", 3000, () -> "no".equals(mpvProperty("sid")));
+        require(true, "primary_track_off");
+        playerCall(player, "setSubtitlePath", new Class<?>[]{String.class}, external);
+        until("external path attached", 5000, () -> subtitleTracks(player).size()==4 && mpvProperty("sub-text")!=null);
+        require(true, "external_file_added");
+        playerCall(player, "setSubtitlePath", new Class<?>[]{String.class}, external);
+        playerCall(player, "setSubtitlePath", new Class<?>[]{String.class}, external);
+        SystemClock.sleep(300);
+        require(subtitleTracks(player).size()==4, "external_rebind_deduplicated", subtitleTracks(player).size());
+        playerCall(player, "setSubtitlePath", new Class<?>[]{String.class}, "");
+        until("external removed", 5000, () -> subtitleTracks(player).size()==3);
+        require(true, "external_removed_keeps_internal");
+        android.net.Uri contentUri = null;
+        try {
+            android.content.ContentValues values=new android.content.ContentValues();
+            values.put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME,"kore-subtitle-check-"+System.currentTimeMillis()+".srt");
+            values.put(android.provider.MediaStore.MediaColumns.MIME_TYPE,"application/x-subrip");
+            values.put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH,"Download/KoreOwnSubtitleChecks");
+            contentUri=getTargetContext().getContentResolver().insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI,values);
+            require(contentUri!=null,"content_fixture_created");
+            try (InputStream input=new FileInputStream(external);java.io.OutputStream output=getTargetContext().getContentResolver().openOutputStream(contentUri)) {
+                byte[] bytes=new byte[4096];for(int n;(n=input.read(bytes))>=0;)if(n>0)output.write(bytes,0,n);
+            }
+            playerCall(player,"setSubtitlePath",new Class<?>[]{String.class},contentUri.toString());
+            until("content subtitle attached",7000,()->subtitleTracks(player).size()==4);
+            require(true,"content_uri_imported");
+            playerCall(player,"setSubtitlePath",new Class<?>[]{String.class},"");
+            until("content subtitle removed",5000,()->subtitleTracks(player).size()==3);
+        } finally {
+            if(contentUri!=null)getTargetContext().getContentResolver().delete(contentUri,null,null);
+        }
+        String url=arguments.getString("subtitle_url","");
+        if(!url.isEmpty()) {
+            playerCall(player,"setSubtitlePath",new Class<?>[]{String.class},url);
+            until("HTTP subtitle attached",10000,()->subtitleTracks(player).size()==4);
+            require(true,"http_subtitle_imported");
+            playerCall(player,"setSubtitlePath",new Class<?>[]{String.class},"");
+            until("HTTP subtitle removed",5000,()->subtitleTracks(player).size()==3);
+        }
+        playerCall(player,"start",new Class<?>[0]);
+        playerCall(player,"setSubtitlePath",new Class<?>[]{String.class},external+".missing");
+        until("subtitle-only error reported",5000,()->!((String)call(player,"getSubtitleError",new Class<?>[0])).isEmpty());
+        require(state()!=errorState && (Boolean)get("isPlaying"),"subtitle_error_keeps_video_playing");
+        playerCall(player,"setSubtitlePath",new Class<?>[]{String.class},external);
+        until("external restored before episode switch",5000,()->subtitleTracks(player).size()==4);
+        playerCall(player,"selectSecondarySubtitle",new Class<?>[]{int.class},secondary);
+        playerCall(player,"setSubtitleDelay",new Class<?>[]{long.class},750L);
+        until("old episode subtitle state populated",3000,()->Integer.toString(secondary).equals(mpvProperty("secondary-sid"))
+                && Math.abs(Double.parseDouble(mpvProperty("sub-delay"))-.75)<.001);
+        open(3,fixture);
+        ready(3,"subtitle_new_episode");
+        Object next=get("getMediaPlayer");
+        require(subtitleTracks(next).isEmpty(),"new_episode_has_no_stale_subtitles");
+        require("no".equals(mpvProperty("secondary-sid")),"new_episode_clears_secondary");
+        require(Math.abs(Double.parseDouble(mpvProperty("sub-delay")))<0.001,"new_episode_resets_delay");
+        for(int engine:new int[]{2,1,3}) {open(engine,fixture);ready(engine,"subtitle_regression_engine_"+engine);}
+    }
+
+    private void runSubtitleHostTests() throws Exception {
+        final Class<?> sessionType = loader.loadClass("com.github.tvbox.osc.mobile.ui.player.PlayerSession");
+        final Class<?> kindType = loader.loadClass("com.github.tvbox.osc.mobile.ui.player.TrackKind");
+        final Class<?> beanType = loader.loadClass("com.github.tvbox.osc.player.TrackInfoBean");
+        final Object kind = kindType.getField("Subtitle").get(null);
+        final String media = subtitleAsset("subtitle-fixture.mkv");
+        releaseView();
+        final Object session = main(() -> sessionType.getConstructor(Context.class).newInstance(activity));
+        final View host = (View) main(() -> call(session, "getHost", new Class<?>[0]));
+        try {
+            main(() -> {
+                video = call(session, "getVideoView", new Class<?>[0]);
+                call(video, "setProgressManager", new Class<?>[]{loader.loadClass("xyz.doikki.videoplayer.player.ProgressManager")}, new Object[]{null});
+                call(video, "setEnableAudioFocus", new Class<?>[]{boolean.class}, false);
+                JSONObject config = new JSONObject().put("pl", 3).put("pr", 1).put("sc", 0).put("ijk", "硬解码");
+                helperType.getMethod("updateCfg", videoType, JSONObject.class, int.class).invoke(null, video, config, 3);
+                overlay.addView(host, new FrameLayout.LayoutParams(-1, -1));
+                call(video, "setUrl", new Class<?>[]{String.class}, media);
+                call(video, "start", new Class<?>[0]);
+                call(video, "setVolume", new Class<?>[]{float.class,float.class}, 0.15f, 0.15f);
+                return null;
+            });
+            ready(3, "subtitle_host_session");
+            main(() -> call(session, "bindSubtitle", new Class<?>[0]));
+            java.util.List<?> tracks = (java.util.List<?>) main(() -> call(session, "tracks", new Class<?>[]{kindType}, kind));
+            require(tracks.size() == 3, "host_reports_internal_subtitles", tracks.size());
+            Object primary = tracks.get(0);
+            main(() -> call(session, "selectTrack", new Class<?>[]{kindType,beanType}, kind, primary));
+            until("host selects primary", 3000, () -> Integer.toString(trackInfoId(primary)).equals(mpvProperty("sid")));
+            main(() -> call(session, "setSubtitleDelay", new Class<?>[]{long.class}, -750L));
+            until("host routes subtitle delay", 3000, () -> Math.abs(Double.parseDouble(mpvProperty("sub-delay")) + .75) < .001);
+            main(() -> call(session, "setSubtitleOn", new Class<?>[]{boolean.class}, false));
+            until("host hides subtitles", 3000, () -> "no".equals(mpvProperty("sub-visibility")));
+            main(() -> call(session, "setSubtitleOn", new Class<?>[]{boolean.class}, true));
+            until("host shows subtitles", 3000, () -> "yes".equals(mpvProperty("sub-visibility")));
+            for (String fieldName : new String[]{"subtitleView", "exoSubtitleView"}) {
+                java.lang.reflect.Field field = sessionType.getDeclaredField(fieldName);
+                field.setAccessible(true);
+                int visibility = (Integer) main(() -> ((View)field.get(session)).getVisibility());
+                require(visibility == View.GONE, "host_suppresses_overlay_" + fieldName, visibility);
+            }
+            require(true, "host_select_toggle_delay_dispatch");
+            main(() -> {
+                Object row = loader.loadClass("com.github.tvbox.osc.mobile.ui.player.MpvSubtitleRow")
+                    .getConstructor(sessionType).newInstance(session);
+                return call(row, "invoke", new Class<?>[0]);
+            });
+            SystemClock.sleep(500);
+            subtitleScreenshot("host-subtitle-actions-dialog");
+            sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK);
+            main(() -> call(session, "clearSubtitleOutput", new Class<?>[0]));
+            until("host clear resets subtitles", 3000, () -> "no".equals(mpvProperty("sub-visibility"))
+                    && Math.abs(Double.parseDouble(mpvProperty("sub-delay"))) < .001);
+            require(true, "host_clear_resets_subtitle_state");
+        } finally {
+            main(() -> {
+                call(session, "release", new Class<?>[0]);
+                overlay.removeView(host);
+                video = null;
+                return null;
+            });
+        }
+    }
+
+    private Object mpvWorker(Action action) throws Exception {
+        Class<?> type = loader.loadClass("com.koreplay.player.mpv.MpvPlayer");
+        java.lang.reflect.Field field = type.getDeclaredField("WORK");
+        field.setAccessible(true);
+        android.os.Handler worker = (android.os.Handler) field.get(null);
+        AtomicReference<Object> result = new AtomicReference<>();
+        AtomicReference<Throwable> failure = new AtomicReference<>();
+        java.util.concurrent.CountDownLatch done = new java.util.concurrent.CountDownLatch(1);
+        worker.post(() -> {
+            try { result.set(action.run()); } catch (Throwable problem) { failure.set(problem); }
+            finally { done.countDown(); }
+        });
+        if (!done.await(10, java.util.concurrent.TimeUnit.SECONDS)) throw new AssertionError("MPV worker timed out");
+        if (failure.get() != null) throw new RuntimeException(failure.get());
+        return result.get();
+    }
+
+    private String mpvProperty(String name) throws Exception {
+        return (String) mpvWorker(() -> loader.loadClass("is.xyz.mpv.MPVLib")
+                .getMethod("getPropertyString", String.class).invoke(null, name));
+    }
+
+    private void audioSnapshot(String label) throws Exception {
+        JSONObject values = new JSONObject();
+        for (String name : new String[]{"audio-codec-name", "audio-codec", "audio-params/format",
+                "audio-params/samplerate", "audio-params/channels", "audio-params/hr-channels", "audio-params/channel-count",
+                "audio-out-params/format", "audio-out-params/samplerate", "audio-out-params/channels",
+                "audio-out-params/hr-channels", "audio-out-params/channel-count", "current-ao", "audio-delay",
+                "audio-pitch-correction", "pitch", "speed", "audio-speed-correction", "avsync", "af"}) {
+            String value = mpvProperty(name);
+            values.put(name, value == null ? JSONObject.NULL : value);
+        }
+        emit("audio_snapshot", "label", label, "properties", values);
+    }
+
+    private void audioOptionProbe() throws Exception {
+        Class<?> bridge = loader.loadClass("is.xyz.mpv.MPVLib");
+        audioSnapshot("baseline");
+        for (String name : new String[]{"audio-delay", "audio-pitch-correction", "pitch", "ao-pcm-file", "ao-pcm-waveheader"}) {
+            String value = mpvProperty(name);
+            emit("audio_option", "name", name, "value", value == null ? JSONObject.NULL : value,
+                    "type", mpvProperty("option-info/" + name + "/type"));
+        }
+        String delay = mpvProperty("audio-delay");
+        try {
+            for (String value : new String[]{"0.25", "-0.25", "0"}) {
+                int accepted = (Integer) mpvWorker(() -> bridge.getMethod("setOptionString", String.class, String.class)
+                        .invoke(null, "audio-delay", value));
+                require(accepted >= 0, "native_audio_delay_accepted_" + value, accepted);
+                until("native audio delay readback", 3000, () -> Math.abs(Double.parseDouble(mpvProperty("audio-delay")) - Double.parseDouble(value)) < .001);
+                emit("audio_delay_readback", "requestedSeconds", value, "confirmedSeconds", mpvProperty("audio-delay"));
+            }
+            for (float speed : new float[]{1.25f, 1.5f, 2f}) {
+                main(() -> call(video, "setSpeed", new Class<?>[]{float.class}, speed));
+                until("audio probe speed", 3000, () -> Math.abs(Double.parseDouble(mpvProperty("speed")) - speed) < .01);
+                long before = position(), wall = SystemClock.elapsedRealtime();
+                SystemClock.sleep(900);
+                audioSnapshot("speed_" + speed);
+                emit("audio_speed_progress", "speed", speed, "mediaMs", position()-before,
+                        "wallMs", SystemClock.elapsedRealtime()-wall, "physicalPitchWitness", false);
+            }
+        } finally {
+            main(() -> call(video, "setSpeed", new Class<?>[]{float.class}, 1f));
+            if (delay != null) mpvWorker(() -> bridge.getMethod("setOptionString", String.class, String.class)
+                    .invoke(null, "audio-delay", delay));
+        }
+    }
+
+    private void subtitleOptionProbe() throws Exception {
+        Class<?> bridge = loader.loadClass("is.xyz.mpv.MPVLib");
+        for (String name : new String[]{"mpv-version", "sub-font-size", "sub-font-size-em", "sub-scale",
+                "sub-color", "sub-outline-color", "sub-border-color", "sub-outline-size", "sub-border-size",
+                "sub-pos", "sub-margin-y", "sub-delay", "sub-visibility", "secondary-sub-visibility",
+                "sub-ass-override", "sub-ass-style-overrides", "sub-font", "sub-fonts-dir", "secondary-sid",
+                "secondary-sub-pos", "sub-use-margins", "sub-ass-force-margins"}) {
+            String value = mpvProperty(name);
+            Integer accepted = null;
+            if (value != null && !name.equals("mpv-version")) {
+                accepted = (Integer) mpvWorker(() -> bridge.getMethod("setOptionString", String.class, String.class)
+                        .invoke(null, name, value));
+            }
+            emit("subtitle_option", "name", name, "value", value == null ? JSONObject.NULL : value,
+                    "sameValueSetResult", accepted == null ? JSONObject.NULL : accepted,
+                    "type", mpvProperty("option-info/" + name + "/type"));
+        }
+    }
+
     @Override public void onStart() {
         super.onStart();
         runId = arguments.getString("run_id", "kore-mpv-check");
@@ -471,13 +762,30 @@ public final class PlayerInstrumentation extends Instrumentation {
             if (rounds < 1 || rounds > 5 || cycles < 0 || cycles > 10) throw new AssertionError("Invalid test bounds");
             prepare();
             if (decoderModes) prepareDecoderPreferences();
+            if (Boolean.parseBoolean(arguments.getString("audio_options", "false"))) {
+                open(3, fixture);
+                ready(3, "audio_options");
+                audioOptionProbe();
+                passed = true;
+            } else if (Boolean.parseBoolean(arguments.getString("subtitle_options", "false"))) {
+                open(3, fixture);
+                ready(3, "subtitle_options");
+                subtitleOptionProbe();
+                passed = true;
+            } else if (Boolean.parseBoolean(arguments.getString("subtitle_host", "false"))) {
+                runSubtitleHostTests();
+                passed = true;
+            } else if (Boolean.parseBoolean(arguments.getString("subtitle_tests", "false"))) {
+                runSubtitleTests();
+                passed = true;
+            } else {
             int[] order = {2, 3, 1, 3};
             for (int round = 1; round <= rounds; round++) {
                     for (int index = 0; index < order.length; index++) {
                         int engine = order[index];
                         String label = "switch_" + round + "_" + index;
                         open(engine, fixture);
-                        ready(engine, label);
+                        ready(3, label);
                         if (round == 1 && (index == 1 || index == 3)) nativeMappings(label);
                         if (round == 1 && index == 1) {
                             screenshot();
@@ -501,6 +809,7 @@ public final class PlayerInstrumentation extends Instrumentation {
             // Grace for log capture; shutdown completion is independently checked in native logs.
             SystemClock.sleep(1500);
             passed = true;
+            }
         } catch (Throwable problem) {
             error = problem.toString();
             try { emit("failure", "error", error, "stackTrace", android.util.Log.getStackTraceString(problem)); } catch (Exception ignored) { }
