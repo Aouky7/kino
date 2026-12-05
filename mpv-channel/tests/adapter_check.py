@@ -137,6 +137,12 @@ import java.util.HashMap; import java.util.Map;
 public class Context {
  public static final int MODE_PRIVATE=0; private final Map<String,Map<String,Object>> stores=new HashMap<>();
  public Context getApplicationContext(){return this;}
+ public final ContentResolver resolver=new ContentResolver();
+ public final android.content.res.Resources resources=new android.content.res.Resources();
+ public java.io.File cache=new java.io.File(System.getProperty("java.io.tmpdir"),"kore-subtitle-test-cache");
+ public ContentResolver getContentResolver(){return resolver;}
+ public android.content.res.Resources getResources(){return resources;}
+ public java.io.File getCacheDir(){cache.mkdirs();return cache;}
  public android.content.SharedPreferences getSharedPreferences(String name,int mode){
   Map<String,Object> values=stores.computeIfAbsent(name,k->new HashMap<>());
   return new android.content.SharedPreferences(){
@@ -153,7 +159,33 @@ public interface SharedPreferences {
  int getInt(String key,int fallback); Editor edit();
  interface Editor { Editor putInt(String key,int value); void apply(); }
 }''',
-'android/content/res/AssetFileDescriptor.java': '''package android.content.res; public class AssetFileDescriptor {}''',
+'android/content/ContentResolver.java': '''package android.content;
+ public class ContentResolver {
+  public final java.util.Map<String,byte[]> contents=new java.util.HashMap<>();
+  public int opens,closes; public Runnable beforeOpen;
+  public java.io.InputStream openInputStream(android.net.Uri uri)throws java.io.IOException {
+   if(android.os.Looper.myLooper()==android.os.Looper.WORKER)throw new AssertionError("Import blocks native owner");
+   opens++;if(beforeOpen!=null)beforeOpen.run();byte[] data=contents.get(uri.toString());
+   if(data==null)throw new java.io.IOException("Missing fixture");
+   return new java.io.ByteArrayInputStream(data){public void close()throws java.io.IOException{closes++;super.close();}};
+  }
+ }''',
+ 'android/net/Uri.java': '''package android.net;
+ public class Uri {
+  final String text;final java.net.URI uri;
+  private Uri(String value){text=value;uri=java.net.URI.create(value.replace(" ","%20"));}
+  public static Uri parse(String value){return new Uri(value);}
+  public String getScheme(){return uri.getScheme();} public String getHost(){return uri.getHost();}
+  public String getAuthority(){return uri.getAuthority();} public String getPath(){return uri.getPath();}
+  public String getLastPathSegment(){String path=getPath();return path==null?null:path.substring(path.lastIndexOf('/')+1);}
+  public String toString(){return text;}
+ }''',
+ 'android/util/DisplayMetrics.java': '''package android.util;
+ public class DisplayMetrics {public float density=2,scaledDensity=2; public int heightPixels=1080;}''',
+ 'android/content/res/Resources.java': '''package android.content.res;
+ public class Resources {public final android.util.DisplayMetrics metrics=new android.util.DisplayMetrics();
+ public android.util.DisplayMetrics getDisplayMetrics(){return metrics;}}''',
+ 'android/content/res/AssetFileDescriptor.java': '''package android.content.res; public class AssetFileDescriptor {}''',
 'android/util/Log.java': '''package android.util; public class Log {
  public static int i(String tag,String text){return 0;} public static int e(String tag,String text){return 0;}
  public static int e(String tag,String text,Throwable e){return 0;} public static int w(String tag,String text){return 0;}
@@ -165,7 +197,7 @@ public interface SharedPreferences {
  static final Looper MAIN=new Looper(); static Looper current=MAIN; public static Looper WORKER;
  public static Looper getMainLooper(){return MAIN;} public static Looper myLooper(){return current;} }''',
 'android/os/HandlerThread.java': '''package android.os; public class HandlerThread {
- final Looper looper=new Looper(); public HandlerThread(String name){Looper.WORKER=looper;}
+ final Looper looper=new Looper(); public HandlerThread(String name){if(name.equals("KoreMPV"))Looper.WORKER=looper;}
  public void start(){} public Looper getLooper(){return looper;} }''',
 'android/os/Handler.java': r'''package android.os;
 import java.util.ArrayList; import java.util.List;
@@ -200,6 +232,16 @@ public class MPVLib {
  public static int trackReject,trackReplyError; public static boolean trackThrows; public static long lastTrackCommand;
  public static boolean trackAutoConfirm; public static String queryThrows;
  public static int maxTrackIndex=-1;
+ public static boolean subtitleConfirm=true,subtitleReply=true,subtitleThrow;
+ public static int subtitleReject,subtitleReplyError,nextSubtitleId=100;
+ public static String rejectSubtitleOption;
+ public static long lastSubtitleCommand,lastAddCommand;
+ public static final Map<Long,String[]> deferredSubtitles=new java.util.LinkedHashMap<>();
+ public static boolean audioConfirm=true,audioReply=true,audioThrow;
+ public static int audioOptionWrites;
+ public static int audioReject,audioReplyError;
+ public static long lastAudioCommand;
+ public static final Map<Long,String[]> deferredAudio=new java.util.LinkedHashMap<>();
  public static final List<List<String>> commands=new ArrayList<>(); public static final Map<String,String> options=new HashMap<>();
  public static final Map<String,Object> properties=new HashMap<>();
  static void check(boolean yes,String message){if(!yes)throw new AssertionError(message);}
@@ -209,7 +251,10 @@ public class MPVLib {
  public static void setListener(Listener value){worker();listener=value;}
  public static void create(Context context){worker();check(!created&&!shutdown,"Create before shutdown barrier");
   created=true;creates++;properties.clear();options.clear();properties.put("duration",24.0);properties.put("width",640);
-  properties.put("height",360);properties.put("seekable",true);}
+  properties.put("height",360);properties.put("seekable",true);properties.put("osd-height",720);
+  properties.put("sub-font-size",55.0);properties.put("sub-border-size",3.0);
+  properties.put("sub-color","#FFFFFFFF");properties.put("sub-pos",100.0);properties.put("sub-font","sans-serif");
+  properties.put("audio-delay",0.0);properties.put("audio-pitch-correction",true);}
  public static void init(){live();initialized=true;}
  public static int destroy(){worker();check(created,"Destroy absent session");destroys++;
   if(destroyResult<0)return destroyResult;
@@ -220,9 +265,31 @@ public class MPVLib {
  public static void replaceSurface(Surface surface){live();check(surface.isValid(),"Invalid surface");replaces++;}
  public static void detachSurface(){live();detaches++;}
  public static int setOptionString(String name,String value){live();if(name.equals(failOption)){failOption=null;return -7;}
+  if(name.equals("audio-delay")){audioOptionWrites++;options.put(name,value);
+   if(audioThrow){audioThrow=false;throw new IllegalStateException("Audio delay exception");}
+   if(audioReject<0)return audioReject;
+   if(audioConfirm)properties.put("audio-delay",Double.parseDouble(value));
+   return 0;}
   options.put(name,value);if(name.equals("pause"))properties.put("pause",value.equals("yes"));return 0;}
  public static int observeProperty(String name,int format){live();return 0;}
  public static int enqueueCommand(long id,String[] args){live();commands.add(Arrays.asList(args));
+  if(args[0].equals("set")&&args[1].equals("audio-delay")){
+   lastAudioCommand=id;if(audioThrow){audioThrow=false;throw new IllegalStateException("Audio delay exception");}
+   if(audioReject<0)return audioReject;
+   if(audioReplyError<0){int error=audioReplyError;audioReplyError=0;emitReply(id,error);return 0;}
+   if(audioConfirm){double value=Double.parseDouble(args[2]);properties.put("audio-delay",value);emitProperty("audio-delay",value);}
+   else deferredAudio.put(id,args);
+   if(audioReply)emitReply(id,0);return 0;
+  }
+  if(args[0].startsWith("sub-")||args[0].equals("set")&&(args[1].startsWith("sub-")||args[1].equals("sid")||args[1].startsWith("secondary-sub-")||args[1].equals("secondary-sid"))){
+   lastSubtitleCommand=id;if(args[0].equals("sub-add"))lastAddCommand=id;
+   if(subtitleThrow){subtitleThrow=false;throw new IllegalStateException("Subtitle command exception");}
+   if(subtitleReject<0)return subtitleReject;
+   if(args[0].equals("set")&&args[1].equals(rejectSubtitleOption)){emitReply(id,-8);return 0;}
+   if(subtitleReplyError<0){int error=subtitleReplyError;subtitleReplyError=0;emitReply(id,error);return 0;}
+   if(subtitleConfirm)applySubtitle(args);else deferredSubtitles.put(id,args);
+   if(subtitleReply)emitReply(id,0);return 0;
+  }
   if(args[0].equals("set")&&(args[1].equals("aid")||args[1].equals("vid"))){
    lastTrackCommand=id;if(trackThrows){trackThrows=false;throw new IllegalStateException("Track command failure");}
    if(trackReject<0)return trackReject;
@@ -233,6 +300,36 @@ public class MPVLib {
    properties.put(key,value);emitProperty(key,value);}
   if(args[0].equals("seek")){double value=Double.parseDouble(args[1]);properties.put("time-pos",value);emitProperty("time-pos",value);}
   return 0;}
+ public static void confirmAudio(long id,boolean reply){
+  String[] args=deferredAudio.remove(id);if(args==null)throw new AssertionError("Missing audio command "+id);
+  double value=Double.parseDouble(args[2]);properties.put("audio-delay",value);emitProperty("audio-delay",value);
+  if(reply)emitReply(id,0);
+ }
+ public static void confirmSubtitle(long id,boolean reply){
+  String[] args=deferredSubtitles.remove(id);if(args==null)throw new AssertionError("Missing subtitle command "+id);
+  applySubtitle(args);if(reply)emitReply(id,0);
+ }
+ static void applySubtitle(String[] args){
+  if(args[0].equals("set")){
+   String key=args[1],text=args[2];Object value=text;
+   if(key.equals("sid")||key.equals("secondary-sid"))value=text.equals("no")?-1:Integer.valueOf(text);
+   else if((key.equals("sub-visibility")||key.equals("secondary-sub-visibility")))value=text.equals("yes");
+   else {try{value=Double.valueOf(text);}catch(NumberFormatException ignored){}}
+   properties.put(key,value);emitProperty(key,value);
+  }else if(args[0].equals("sub-add")){
+   int i=((Number)properties.getOrDefault("track-list/count",0)).intValue(),id=nextSubtitleId++;
+   String root="track-list/"+i+"/";
+   properties.put(root+"type","sub");properties.put(root+"id",id);properties.put(root+"external",true);
+   properties.put(root+"external-filename",args[1]);properties.put(root+"title","Imported");
+   properties.put("track-list/count",i+1);emitProperty("track-list",null);
+  }else if(args[0].equals("sub-remove")){
+   int id=Integer.parseInt(args[1]),n=((Number)properties.getOrDefault("track-list/count",0)).intValue();
+   for(int i=0;i<n;i++)if(Integer.valueOf(id).equals(properties.get("track-list/"+i+"/id"))){
+    String root="track-list/"+i+"/";properties.keySet().removeIf(key->key.startsWith(root));}
+   for(String key:new String[]{"sid","secondary-sid"})if(Integer.valueOf(id).equals(properties.get(key)))properties.put(key,-1);
+   emitProperty("track-list",null);
+  }
+ }
  static Object query(String name){live();queries++;if(name.equals(queryThrows))throw new IllegalStateException("Query failure");
   if(name.startsWith("track-list/")&&!name.equals("track-list/count")){
    int index=Integer.parseInt(name.split("/")[1]);maxTrackIndex=Math.max(maxTrackIndex,index);}
@@ -397,7 +494,7 @@ public class TracksCheck {
   check(MPVLib.queries==queries,"Empty getter is native-free");
   final int[] notifications={0};Runnable callback=()->{check(Looper.myLooper()==Looper.getMainLooper(),"Track callback on MAIN");notifications[0]++;};
   listen(p,callback);p.prepareAsync();Handler.drain();fixture();AdapterCheck.loaded();
-  TrackInfo info=tracks(p);check(info.audio.size()==2&&info.video.size()==1&&info.subtitle.isEmpty(),"Filter image/albumart/sub/invalid/duplicates");
+  TrackInfo info=tracks(p);check(info.audio.size()==2&&info.video.size()==1&&info.subtitle.size()==1,"Include subtitles; filter image/albumart/invalid/duplicates");
   check(info.audio.get(0).index==7&&info.audio.get(1).index==31&&info.video.get(0).index==19,"Noncontiguous native IDs, not indices");
   check(info.audio.get(1).trackId==31&&info.audio.get(1).renderId==1&&info.video.get(0).renderId==2,"Bean stable ID/type mapping");
   check(selected(info.audio).index==7&&selected(info.video).index==19,"Native selected state");
@@ -415,8 +512,8 @@ public class TracksCheck {
   p.pause();Handler.drain();before=notifications[0];MPVLib.properties.put("aid",7);MPVLib.emitProperty("aid",7L);Handler.drain();
   check(!p.isPlaying()&&selected(tracks(p).audio).index==7&&notifications[0]>before,"Paused open panel refreshes");
   before=notifications[0];MPVLib.emitProperty("aid",7L);Handler.drain();check(notifications[0]==before,"Unchanged snapshot does not loop notifications");
-  count=MPVLib.commands.size();select(p,1,999);select(p,2,7);select(p,3,9);select(p,-1,7);Handler.drain();
-  check(MPVLib.commands.size()==count,"Reject absent/type-mismatch/subtitle kinds");
+  count=MPVLib.commands.size();select(p,1,999);select(p,2,7);select(p,4,9);select(p,-1,7);Handler.drain();
+  check(MPVLib.commands.size()==count,"Reject absent/type-mismatch/unknown kinds");
   MPVLib.trackReject=-4;select(p,1,31);Handler.drain();MPVLib.trackReject=0;
   long rejectedId=MPVLib.lastTrackCommand;check(rejectedId<0,"Selection replies use separate negative ID domain");
   MPVLib.emitReply(rejectedId,-4);Handler.drain();
@@ -492,7 +589,7 @@ report = {
     'nativeDeclarations':18, 'factoryBridgeVerified':True,'noHostStubsInPluginJar':True,
     'constantValues':{'rendering':3,'bufferingStart':701,'bufferingEnd':702,'rotation':10001},
     'hostSelfCheck':result.strip(), 'tracksSelfCheck':tracks_result.strip(),
-    'candidate':'tracks', 'runtimeLimit':'Deterministic JNI double, not Android/native playback',
+    'decoderSelfCheck':decoder_result.strip(), 'candidate':'subtitles', 'runtimeLimit':'Deterministic JNI double, not Android/native playback',
     'sources':{p.relative_to(ROOT).as_posix():hashlib.sha256(p.read_bytes()).hexdigest() for p in SOURCES}
 }
 write(HERE/'adapter-check.json',json.dumps(report,ensure_ascii=False,indent=2)+'\n')
