@@ -1,0 +1,241 @@
+{
+  "environment": {
+    "event": "environment",
+    "runId": "subtitle-options-v8-complete",
+    "elapsedMs": 11466171,
+    "pid": 11511,
+    "package": "com.koreplay.ownapp",
+    "apkSha256": "8de5f5173426f5d7fee7ca82c3bcd0d540219d89583b0661f7f7bd1dd9ece405",
+    "physicalAudioWitness": false
+  },
+  "options": [
+    {
+      "event": "subtitle_option",
+      "runId": "subtitle-options-v8-complete",
+      "elapsedMs": 11470783,
+      "pid": 11511,
+      "name": "mpv-version",
+      "value": "mpv v0.42.0-dev-gc81f7df04-dirty",
+      "sameValueSetResult": null
+    },
+    {
+      "event": "subtitle_option",
+      "runId": "subtitle-options-v8-complete",
+      "elapsedMs": 11470784,
+      "pid": 11511,
+      "name": "sub-font-size",
+      "value": "38.000000",
+      "sameValueSetResult": 0,
+      "type": "Float"
+    },
+    {
+      "event": "subtitle_option",
+      "runId": "subtitle-options-v8-complete",
+      "elapsedMs": 11470784,
+      "pid": 11511,
+      "name": "sub-font-size-em",
+      "value": "0.000000",
+      "sameValueSetResult": 0,
+      "type": "Float"
+    },
+    {
+      "event": "subtitle_option",
+      "runId": "subtitle-options-v8-complete",
+      "elapsedMs": 11470785,
+      "pid": 11511,
+      "name": "sub-scale",
+      "value": "1.000000",
+      "sameValueSetResult": 0,
+      "type": "Float"
+    },
+    {
+      "event": "subtitle_option",
+      "runId": "subtitle-options-v8-complete",
+      "elapsedMs": 11470786,
+      "pid": 11511,
+      "name": "sub-color",
+      "value": "#FFFFFFFF",
+      "sameValueSetResult": 0,
+      "type": "Color"
+    },
+    {
+      "event": "subtitle_option",
+      "runId": "subtitle-options-v8-complete",
+      "elapsedMs": 11470790,
+      "pid": 11511,
+      "name": "sub-outline-color",
+      "value": "#FF000000",
+      "sameValueSetResult": 0,
+      "type": "Color"
+    },
+    {
+      "event": "subtitle_option",
+      "runId": "subtitle-options-v8-complete",
+      "elapsedMs": 11470791,
+      "pid": 11511,
+      "name": "sub-border-color",
+      "value": "#FF000000",
+      "sameValueSetResult": 0,
+      "type": "Color"
+    },
+    {
+      "event": "subtitle_option",
+      "runId": "subtitle-options-v8-complete",
+      "elapsedMs": 11470792,
+      "pid": 11511,
+      "name": "sub-outline-size",
+      "value": "1.650000",
+      "sameValueSetResult": 0,
+      "type": "Float"
+    },
+    {
+      "event": "subtitle_option",
+      "runId": "subtitle-options-v8-complete",
+      "elapsedMs": 11470792,
+      "pid": 11511,
+      "name": "sub-border-size",
+      "value": "1.650000",
+      "sameValueSetResult": 0,
+      "type": "Float"
+    },
+    {
+      "event": "subtitle_option",
+      "runId": "subtitle-options-v8-complete",
+      "elapsedMs": 11470793,
+      "pid": 11511,
+      "name": "sub-pos",
+      "value": "100.000000",
+      "sameValueSetResult": 0,
+      "type": "Float"
+    },
+    {
+      "event": "subtitle_option",
+      "runId": "subtitle-options-v8-complete",
+      "elapsedMs": 11470793,
+      "pid": 11511,
+      "name": "sub-margin-y",
+      "value": "34",
+      "sameValueSetResult": 0,
+      "type": "Integer"
+    },
+    {
+      "event": "subtitle_option",
+      "runId": "subtitle-options-v8-complete",
+      "elapsedMs": 11470794,
+      "pid": 11511,
+      "name": "sub-delay",
+      "value": "0.000000",
+      "sameValueSetResult": 0,
+      "type": "Double"
+    },
+    {
+      "event": "subtitle_option",
+      "runId": "subtitle-options-v8-complete",
+      "elapsedMs": 11470795,
+      "pid": 11511,
+      "name": "sub-visibility",
+      "value": "yes",
+      "sameValueSetResult": 0,
+      "type": "Flag"
+    },
+    {
+      "event": "subtitle_option",
+      "runId": "subtitle-options-v8-complete",
+      "elapsedMs": 11470796,
+      "pid": 11511,
+      "name": "secondary-sub-visibility",
+      "value": "yes",
+      "sameValueSetResult": 0,
+      "type": "Flag"
+    },
+    {
+      "event": "subtitle_option",
+      "runId": "subtitle-options-v8-complete",
+      "elapsedMs": 11470796,
+      "pid": 11511,
+      "name": "sub-ass-override",
+      "value": "scale",
+      "sameValueSetResult": 0,
+      "type": "Choice"
+    },
+    {
+      "event": "subtitle_option",
+      "runId": "subtitle-options-v8-complete",
+      "elapsedMs": 11470797,
+      "pid": 11511,
+      "name": "sub-ass-style-overrides",
+      "value": "",
+      "sameValueSetResult": 0,
+      "type": "String list"
+    },
+    {
+      "event": "subtitle_option",
+      "runId": "subtitle-options-v8-complete",
+      "elapsedMs": 11470797,
+      "pid": 11511,
+      "name": "sub-font",
+      "value": "sans-serif",
+      "sameValueSetResult": 0,
+      "type": "String"
+    },
+    {
+      "event": "subtitle_option",
+      "runId": "subtitle-options-v8-complete",
+      "elapsedMs": 11470798,
+      "pid": 11511,
+      "name": "sub-fonts-dir",
+      "value": "",
+      "sameValueSetResult": 0,
+      "type": "String"
+    },
+    {
+      "event": "subtitle_option",
+      "runId": "subtitle-options-v8-complete",
+      "elapsedMs": 11470798,
+      "pid": 11511,
+      "name": "secondary-sid",
+      "value": "no",
+      "sameValueSetResult": 0,
+      "type": "Choice"
+    },
+    {
+      "event": "subtitle_option",
+      "runId": "subtitle-options-v8-complete",
+      "elapsedMs": 11470799,
+      "pid": 11511,
+      "name": "secondary-sub-pos",
+      "value": "0.000000",
+      "sameValueSetResult": 0,
+      "type": "Float"
+    },
+    {
+      "event": "subtitle_option",
+      "runId": "subtitle-options-v8-complete",
+      "elapsedMs": 11470800,
+      "pid": 11511,
+      "name": "sub-use-margins",
+      "value": "yes",
+      "sameValueSetResult": 0,
+      "type": "Flag"
+    },
+    {
+      "event": "subtitle_option",
+      "runId": "subtitle-options-v8-complete",
+      "elapsedMs": 11470800,
+      "pid": 11511,
+      "name": "sub-ass-force-margins",
+      "value": "no",
+      "sameValueSetResult": 0,
+      "type": "Flag"
+    }
+  ],
+  "summary": {
+    "event": "summary",
+    "runId": "subtitle-options-v8-complete",
+    "elapsedMs": 11470815,
+    "pid": 11511,
+    "allPassed": true,
+    "assertions": 5,
+    "error": ""
+  }
+}

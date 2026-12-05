@@ -1,8 +1,8 @@
 {
   "apk": "/tmp/rev-kore-mpv-channel/decoder/build/instrumentation/Kore-MPV-check.apk",
-  "sha256": "e8fd0066fc9bdf0a335d4cbb2adea67d57fe1172db71fd838443f757493c7b95",
+  "sha256": "4ec989b4ed1b11dd64d4cdb17c73cafd1577cba0743c6287d38f825ba68c1bd6",
   "bytes": 3506653,
-  "sourceSha256": "87e3c01f88a747f4d07e075160aa6bc1eb9bc9ba677fa460fd2df0457045f450",
+  "sourceSha256": "e9f9e4a41a554ec50c368e1b4f47c2eee3372d2d6227b8a306489b7d00d22602",
   "targetPackage": "com.koreplay.ownapp",
   "sameSignerSha256": "dc00781f56d0d448d54a156594604a5866a254cd06b0a31bcf7164c2c504579d",
   "targetDebuggableChanged": false,
