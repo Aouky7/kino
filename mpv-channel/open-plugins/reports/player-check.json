@@ -1,0 +1,62 @@
+{
+  "jvm": "PLAYERS_CHECKS=46",
+  "factoryJar": "/tmp/rev-kore-open-players/jvm/new-player.jar",
+  "bridgeDex": "/tmp/rev-kore-open-players/build/bridge/classes.dex",
+  "host2Smali": "/tmp/rev-kore-open-players/build/host2-bridge",
+  "inputs": {
+    "core": {
+      "path": "/tmp/rev-kore-audio/input/core/classes.dex",
+      "sha256": "205cf61cef6953ba8b9087176c55d8f5150a7762b6caab63df0aad2d66864d73"
+    },
+    "ui": {
+      "path": "/tmp/rev-kore-audio/build/ui/classes.dex",
+      "sha256": "dc0d1267846ee2d16b8dd0ff5b89625284fe795ed90a45e36066980e4ea95825"
+    }
+  },
+  "patches": [
+    {
+      "component": "core",
+      "path": "com/github/tvbox/osc/util/PlayerHelper.smali",
+      "beforeSha256": "303545136bcc98946a093c19f0e8b1d3a733bf61e38e9d0b24c2d25cd191015b",
+      "afterSha256": "339b601ad9c40f7e08a141e4179e07959f0e844985d2fc4baf79f42628ac871f"
+    },
+    {
+      "component": "ui",
+      "path": "com/github/tvbox/osc/mobile/ui/player/PlayerSession.smali",
+      "beforeSha256": "a16f02044825c3eb7f1ba3c15bfdd2ee9963be95020968a8e0467c1d67a10456",
+      "afterSha256": "6c5cddf2fe201a4741bb4efca840337d8e7acd2fcf2e6aa1a365fd43047cae32"
+    },
+    {
+      "component": "ui",
+      "path": "com/github/tvbox/osc/mobile/ui/player/PlayerSheetsKt.smali",
+      "beforeSha256": "41c4fdc46b139a3c14a01b8a1415d62bcd22da9c2e5dc4246408de4e1596052a",
+      "afterSha256": "fe962a43f12954226606e7d7f23e03d5553f930bc9e0752e3e86bf3309db3d16"
+    },
+    {
+      "component": "ui",
+      "path": "com/github/tvbox/osc/mobile/ui/player/PlayerSettingsSheetKt.smali",
+      "beforeSha256": "8604034858c78d27cd53246f0b8bebcbab2257b74a7d088cb7d24bfc00bd5590",
+      "afterSha256": "942088551d578251d2c4bed724b23dba5d082fefb95eeb30de820d0f6e9d8b78"
+    },
+    {
+      "component": "ui",
+      "path": "com/github/tvbox/osc/mobile/ui/player/ModernPlayerSettingsKt.smali",
+      "beforeSha256": "c47f94ec8d47b9a9b174d765123d591aa6fceb9382ce26c4bc8d9f0778b0b7e1",
+      "afterSha256": "3d979e1a52721087289b332f81404a039ceef515c49123865888872e7fb9ae60"
+    },
+    {
+      "component": "ui",
+      "path": "com/github/tvbox/osc/mobile/ui/settings/PlaybackSettingScreenKt.smali",
+      "beforeSha256": "724971f2b8498ce1a8aeeef99ae7dda8cdb507436f826aa938d3861bd2280153",
+      "afterSha256": "4059e7f199e844568df9ecde7e0fdc0c5375183f3dc9debdf6bdd5112fb53c21"
+    }
+  ],
+  "smaliAssembly": [
+    "core",
+    "ui"
+  ],
+  "legacyFactoryBodiesUnchanged": true,
+  "doubleApplyRejected": true,
+  "lateDriftNoWrites": true,
+  "patchedTree": "/tmp/rev-kore-open-players/patched"
+}
