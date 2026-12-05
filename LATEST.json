@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "baseline": "Hotfix2",
+  "status": "user-accepted",
+  "date": "2026-12-05",
+  "package": "com.koreplay.ownapp",
+  "versionName": "1.6.0",
+  "versionCode": 10009,
+  "abi": "arm64-v8a",
+  "apk": {
+    "filename": "Kore-Own-Open-Hotfix2-arm64-20261205-120535-529249.apk",
+    "bytes": 15547128,
+    "sha256": "9828a8c5a9bdbde42c76e844aeb1ac3cd9c5186ed65ecf192fe8cbc5136f89e5",
+    "signerSha256": "dc00781f56d0d448d54a156594604a5866a254cd06b0a31bcf7164c2c504579d"
+  },
+  "distribution": {
+    "bundledPlugins": 0,
+    "startupSeeding": false,
+    "independentPlugins": 10,
+    "uiPluginVersion": "1.0.22",
+    "mpvPluginVersion": "1.0.7"
+  },
+  "userAcceptance": {
+    "source": "direct-user-report",
+    "scenario": "All plugins removed; host-only startup enters successfully",
+    "passed": true,
+    "designatedLatest": true,
+    "record": "mpv-channel/open-plugins/reports/empty-host-acceptance.json"
+  },
+  "verification": "mpv-channel/open-plugins/reports/empty-host-verification.json",
+  "buildInstructions": "mpv-channel/open-plugins/BUILD.md",
+  "installInstructions": "mpv-channel/open-plugins/INSTALL.md",
+  "scope": "Host-only startup is user-accepted. Full media playback, audio/subtitle and all plugin combinations require their own device acceptance.",
+  "artifactStorage": "APK, plugins and rebuild ZIP remain in local delivery/archive directories; this repository stores source, tests and curated records."
+}
