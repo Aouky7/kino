@@ -1,0 +1,26 @@
+{
+  "status": "FAIL",
+  "source": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/mpv-channel/open-plugins/player-src/com/koreplay/plugins/open/OpenPlayers.java",
+  "sourceSha256": "3dc9838f41f3601154d9c5d6a4ca4364f7e9635c411e7286c392a40b7fcffc6a",
+  "scope": "Production OpenPlayers on JVM; Android/App/loader/capability boundaries are fixtures, not device execution.",
+  "scenarios": [
+    {
+      "scenario": "boot-empty",
+      "exitCode": 1,
+      "stdout": "",
+      "stderr": "Exception in thread \"main\" java.lang.NullPointerException: Cannot invoke \"android.content.Context.getNoBackupFilesDir()\" because \"<parameter1>\" is null\n\tat com.koreplay.plugins.open.OpenPlayers.stamp(OpenPlayers.java:123)\n\tat com.koreplay.plugins.open.OpenPlayers.installed(OpenPlayers.java:135)\n\tat com.koreplay.plugins.open.OpenPlayers.registrations(OpenPlayers.java:169)\n\tat com.koreplay.plugins.open.OpenPlayers.hasInstalledPlayer(OpenPlayers.java:196)\n\tat com.koreplay.plugins.open.PlayersContextHarness.unavailable(PlayersContextHarness.java:15)\n\tat com.koreplay.plugins.open.PlayersContextHarness.main(PlayersContextHarness.java:47)"
+    },
+    {
+      "scenario": "boot-installed",
+      "exitCode": 1,
+      "stdout": "",
+      "stderr": "Exception in thread \"main\" java.lang.NullPointerException: Cannot invoke \"android.content.Context.getNoBackupFilesDir()\" because \"<parameter1>\" is null\n\tat com.koreplay.plugins.open.OpenPlayers.stamp(OpenPlayers.java:123)\n\tat com.koreplay.plugins.open.OpenPlayers.installed(OpenPlayers.java:135)\n\tat com.koreplay.plugins.open.OpenPlayers.registrations(OpenPlayers.java:169)\n\tat com.koreplay.plugins.open.OpenPlayers.hasInstalledPlayer(OpenPlayers.java:196)\n\tat com.koreplay.plugins.open.PlayersContextHarness.unavailable(PlayersContextHarness.java:15)\n\tat com.koreplay.plugins.open.PlayersContextHarness.main(PlayersContextHarness.java:57)"
+    },
+    {
+      "scenario": "ready-installed",
+      "exitCode": 1,
+      "stdout": "",
+      "stderr": "Exception in thread \"main\" java.lang.NullPointerException: Cannot invoke \"android.content.Context.getNoBackupFilesDir()\" because \"<parameter1>\" is null\n\tat com.koreplay.plugins.open.OpenPlayers.stamp(OpenPlayers.java:123)\n\tat com.koreplay.plugins.open.OpenPlayers.installed(OpenPlayers.java:135)\n\tat com.koreplay.plugins.open.OpenPlayers.registrations(OpenPlayers.java:169)\n\tat com.koreplay.plugins.open.OpenPlayers.hasInstalledPlayer(OpenPlayers.java:196)\n\tat com.koreplay.plugins.open.PlayersContextHarness.unavailable(PlayersContextHarness.java:15)\n\tat com.koreplay.plugins.open.PlayersContextHarness.main(PlayersContextHarness.java:67)"
+    }
+  ]
+}

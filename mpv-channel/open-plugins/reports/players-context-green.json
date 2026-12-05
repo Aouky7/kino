@@ -1,0 +1,26 @@
+{
+  "status": "PASS",
+  "source": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/mpv-channel/open-plugins/player-src/com/koreplay/plugins/open/OpenPlayers.java",
+  "sourceSha256": "3fb6025504197d65fe63f1f96d939954c96d46c095a134681919c9809ebfcdac",
+  "scope": "Production OpenPlayers on JVM; Android/App/loader/capability boundaries are fixtures, not device execution.",
+  "scenarios": [
+    {
+      "scenario": "boot-empty",
+      "exitCode": 0,
+      "stdout": "PLAYERS_CONTEXT_CHECKS=18 SCENARIO=boot-empty",
+      "stderr": ""
+    },
+    {
+      "scenario": "boot-installed",
+      "exitCode": 0,
+      "stdout": "PLAYERS_CONTEXT_CHECKS=17 SCENARIO=boot-installed",
+      "stderr": ""
+    },
+    {
+      "scenario": "ready-installed",
+      "exitCode": 0,
+      "stdout": "PLAYERS_CONTEXT_CHECKS=18 SCENARIO=ready-installed",
+      "stderr": ""
+    }
+  ]
+}

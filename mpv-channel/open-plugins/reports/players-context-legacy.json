@@ -1,0 +1,6 @@
+{
+  "jvm": "PLAYERS_CHECKS=46",
+  "factoryJar": "/tmp/rev-kore-open-players-context-baseline/jvm/new-player.jar",
+  "bridgeDex": "/tmp/rev-kore-open-players-context-baseline/build/bridge/classes.dex",
+  "host2Smali": "/tmp/rev-kore-open-players-context-baseline/build/host2-bridge"
+}
