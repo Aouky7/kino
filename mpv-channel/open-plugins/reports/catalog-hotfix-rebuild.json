@@ -1,0 +1,49 @@
+{
+  "status": "PASS",
+  "archive": "mpv-channel/out/open-plugins/rebuild-inputs-hotfix1.zip",
+  "bytes": 10807289,
+  "sha256": "0a3515f9b38953a575f822b27f620a97d208f21023245cea25e16524e127fe5d",
+  "onlyHost2DexUpdated": true,
+  "preparedDex": {
+    "build/host/classes.dex": {
+      "bytes": 9285408,
+      "sha256": "0108c099252d322f5fc647c92b0bad1e3d9f840dbe3d3fb4754804b730c50d8d"
+    },
+    "build/host2/classes.dex": {
+      "bytes": 6964180,
+      "sha256": "9ced40ed4d169d33b825b9daa61301313bf984cb269af8b2771ec494a4146812"
+    },
+    "build/core/classes.dex": {
+      "bytes": 804224,
+      "sha256": "c33ce020779b18c1e95860dc74c84bf5c8c2f72cb208663247365086f0083fef"
+    },
+    "build/ui/classes.dex": {
+      "bytes": 8752204,
+      "sha256": "23432797d0b42b16b7484ae88d10acb74b47b4e89632e46aeeef0df77a6b050b"
+    }
+  },
+  "noSigningKeysIncluded": true,
+  "sourceSnapshotHashes": {
+    "sources/BUILD.md": "6e1416fccbbe54580e0d34ffc25118ca583ddca3815fcfdfcf007152cc047338",
+    "sources/HOTFIX1.md": "ea6d35f524e6122cfd9f6ee7cfa16a3722161b11e0d1a56239a9c9697f123fbf",
+    "sources/INSTALL.md": "75763656ce2a49d451d821cae39920d56e54848fab4b7f9e4fc8761615d5b7cb",
+    "sources/README.md": "b01569a8884103cd1ebfa1d05541876fb0974fb337ab7a199bab55b654c31236",
+    "sources/assemble.py": "32c4b6bb70f872a144b19707044982c2ef602310e9e6024e53bb8f4729c377bd",
+    "sources/catalog-src/com/koreplay/plugins/open/OpenPluginCatalog.java": "79e23fad945e7f36a91655f7691f33b0610d5e107de31f2d866671cfefcceea0",
+    "sources/catalog_hotfix.py": "c0dc8380201d54d692200ce1f16a01a8408ea1581e226ab603d4c0e75dd917d9",
+    "sources/loader-src/com/koreplay/plugins/open/OpenPluginLoader.java": "acb619fed66d6c4545e90ac9cceeae8c733e87ef38573bf873775e268812302b",
+    "sources/package_split.py": "1340f08a1713ec416d4c5870d8747fd9d9c87f4e32535cd4fef1d153e2cbac10",
+    "sources/patch_catalog.py": "56d59c6ff1a5a380b3f84d1b0fa26fa3c21ac6a216ab112f7fcd3120fa7c7b65",
+    "sources/patch_loader.py": "73a329570c5e013b073049bc9687f21031227aafcb3fa004912b995bc6eb333b",
+    "sources/patch_no_seed.py": "32e37757600fccf14a3510c4e932da905d3b6b1c06e56513561a3952385abbf5",
+    "sources/patch_players.py": "825591da10415a212d289d90aaf065e7700f50dc78f60ef3e215bc628f879da7",
+    "sources/player-src/com/koreplay/plugins/open/OpenPlayers.java": "3dc9838f41f3601154d9c5d6a4ca4364f7e9635c411e7286c392a40b7fcffc6a",
+    "sources/tests/catalog_check.py": "bc368be42dc820f57c2a03c9bc57d881dd32d0d771ef2071dcb139db7c9a130c",
+    "sources/tests/catalog_entry_check.py": "0c977a73f631fa3c9693c9c00038cbb57f1abb38f3f63379c637d888b4e1ec11",
+    "sources/tests/loader_check.py": "2b02deba2323461b4fe2c96a2f451e390fd13bf03624704f93c1f653aa7259df",
+    "sources/tests/package_check.py": "edd7e9328e07631ff0340e87ff9ff5e73c832e3e18978b3b8d931fdefa76d9a8",
+    "sources/tests/players_check.py": "1d453699b3627ca45159ec931e418bec5b7e631b2dce5db2c2884cd77533004f"
+  },
+  "baselineBundleRetainedForRegression": true,
+  "signedApkRegressionIncluded": true
+}

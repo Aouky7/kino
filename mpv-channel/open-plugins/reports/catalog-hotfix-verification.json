@@ -1,0 +1,65 @@
+{
+  "status": "PASS",
+  "apk": "Kore-Own-Open-Hotfix1-arm64-20261205-112409-851274.apk",
+  "apkSha256": "de54c7b1c7eadfd8575e8cce1d99ae0969974e1a7574127b02e5981acc6706c7",
+  "identity": {
+    "package": "com.koreplay.ownapp",
+    "signerSha256": "dc00781f56d0d448d54a156594604a5866a254cd06b0a31bcf7164c2c504579d",
+    "binaryManifestUnchanged": true
+  },
+  "officialApkSignaturesVerified": [
+    2,
+    3
+  ],
+  "protectedMembersAndApplicationSignatureVerified": true,
+  "staticEntry": {
+    "baselineStatus": "RED",
+    "signedApkStatus": "PASS",
+    "redToGreen": {
+      "baselinePaddingArg": "Conflicted",
+      "fixedPaddingArg": "Null"
+    },
+    "invocationsChecked": 54,
+    "conflictedInvokeArgumentsAfter": 0,
+    "checker": "tests/catalog_entry_check.py"
+  },
+  "minimalDexChange": {
+    "changedMethod": [
+      "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginManagerScreenKt;",
+      "$r8$lambda$0xoomyUPxj9aOPGcJt-EbnMkk5c",
+      "(Lcom/github/tvbox/osc/mobile/plugins/manager/PluginManagerState; Lkotlin/jvm/functions/Function1; Landroidx/compose/runtime/MutableState; Landroidx/compose/material3/ColorScheme; Landroidx/compose/runtime/MutableState; Landroidx/compose/ui/Modifier; Landroidx/compose/runtime/Composer; I)Lkotlin/Unit;"
+    ],
+    "addedCodeUnits": 1,
+    "allOtherMethodInstructionsUnchanged": true,
+    "declarationsAndReferencesUnchanged": true,
+    "sha256": "9ced40ed4d169d33b825b9daa61301313bf984cb269af8b2771ec494a4146812",
+    "bytes": 6964180
+  },
+  "detachedChecksPassed": 6,
+  "independentPluginsUnchanged": 10,
+  "corePayloadUnchanged": true,
+  "startupSeeding": false,
+  "pluginReinstallRequired": false,
+  "deliveryMatchesLocal": true,
+  "deviceTestsExecuted": false,
+  "rebuildArchive": "mpv-channel/out/open-plugins/rebuild-inputs-hotfix1.zip",
+  "rebuildSha256": "0a3515f9b38953a575f822b27f620a97d208f21023245cea25e16524e127fe5d",
+  "reproduceRed": "python3 mpv-channel/open-plugins/tests/catalog_entry_check.py --report /tmp/kore-entry-red.json",
+  "reproduceGreen": "python3 mpv-channel/open-plugins/tests/catalog_entry_check.py --fixed-apk mpv-channel/out/open-plugins/host/Kore-Own-Open-Hotfix1-arm64-20261205-112409-851274.apk --report /tmp/kore-entry-green.json",
+  "craftEvidence": {
+    "package": "ev_a3d1f9f8c5318b5d41f0cd840d9d7d76d74ae6b8af82c912e73c16858b84b0b4",
+    "patchedMethod": "ev_926cc21b31af32539b86912919b442b30c4a5f253c935feea54d0d34e29d6cfe",
+    "officialSignature": "ev_411e4a94d533bd0583753fb2b81cafa8fb48d18d5fc601a116cdb44dbdbf2653",
+    "signedApkRedGreen": "ev_852bd7596d2b14f9201b2bd89650015b3cf547da264fea71d87f3b07815a6df6"
+  },
+  "toolLimitation": "Craft v2 summary still reports incomplete required fields although its signature and digest validate; official apksigner verifies v2/v3. No APK was altered for this difference.",
+  "independentCheckerFreeze": {
+    "hashes": {
+      "tests/catalog_entry_check.py": "0c977a73f631fa3c9693c9c00038cbb57f1abb38f3f63379c637d888b4e1ec11",
+      "reports/crash-catalog-red.json": "ecf7c0ee5082594a3a5be4c3a09ea40394bcc264dea7192b568ee34e665d973f",
+      "reports/crash-catalog-hotfix1.json": "a801bd689a468d397f004121cb3be2e9fa81e2579622c424e450f62b320dacb7"
+    },
+    "redExitCode": 1,
+    "signedApkGreenExitCode": 0
+  }
+}
