@@ -1,0 +1,651 @@
+{
+  "counts": {
+    "nativeOnlyByGroup": {
+      "audio": 7,
+      "cache": 7,
+      "diagnostics": 5,
+      "drm": 1,
+      "input": 8,
+      "playback": 8,
+      "render": 6,
+      "subtitle": 11,
+      "video": 11
+    },
+    "nativeOnlyTokens": 64,
+    "shellWiredNames": 30
+  },
+  "groups": {
+    "audio": [
+      {
+        "libHits": 3,
+        "shellUses": 1,
+        "state": "wired",
+        "token": "aid"
+      },
+      {
+        "libHits": 4,
+        "shellUses": 0,
+        "state": "native-only",
+        "token": "audio-channels"
+      },
+      {
+        "libHits": 9,
+        "shellUses": 0,
+        "state": "native-only",
+        "token": "audio-delay"
+      },
+      {
+        "libHits": 6,
+        "shellUses": 0,
+        "state": "native-only",
+        "token": "audio-device"
+      },
+      {
+        "libHits": 1,
+        "shellUses": 0,
+        "state": "native-only",
+        "token": "audio-exclusive"
+      },
+      {
+        "libHits": 1,
+        "shellUses": 0,
+        "state": "native-only",
+        "token": "audio-file"
+      },
+      {
+        "libHits": 1,
+        "shellUses": 0,
+        "state": "native-only",
+        "token": "audio-spdif"
+      },
+      {
+        "libHits": 13,
+        "shellUses": 0,
+        "state": "native-only",
+        "token": "pitch"
+      }
+    ],
+    "cache": [
+      {
+        "libHits": 130,
+        "shellUses": 0,
+        "state": "native-only",
+        "token": "cache"
+      },
+      {
+        "libHits": 2,
+        "shellUses": 0,
+        "state": "native-only",
+        "token": "cache-pause"
+      },
+      {
+        "libHits": 1,
+        "shellUses": 0,
+        "state": "native-only",
+        "token": "cache-secs"
+      },
+      {
+        "libHits": 1,
+        "shellUses": 0,
+        "state": "native-only",
+        "token": "cache-speed"
+      },
+      {
+        "libHits": 1,
+        "shellUses": 0,
+        "state": "native-only",
+        "token": "demuxer-cache-time"
+      },
+      {
+        "libHits": 1,
+        "shellUses": 0,
+        "state": "native-only",
+        "token": "demuxer-max-back-bytes"
+      },
+      {
+        "libHits": 1,
+        "shellUses": 0,
+        "state": "native-only",
+        "token": "demuxer-max-bytes"
+      }
+    ],
+    "diagnostics": [
+      {
+        "libHits": 5,
+        "shellUses": 0,
+        "state": "native-only",
+        "token": "avsync"
+      },
+      {
+        "libHits": 6,
+        "shellUses": 1,
+        "state": "wired",
+        "token": "current-vo"
+      },
+      {
+        "libHits": 5,
+        "shellUses": 0,
+        "state": "native-only",
+        "token": "decoder-frame-drop-count"
+      },
+      {
+        "libHits": 2,
+        "shellUses": 0,
+        "state": "native-only",
+        "token": "estimated-frame-number"
+      },
+      {
+        "libHits": 5,
+        "shellUses": 0,
+        "state": "native-only",
+        "token": "frame-drop-count"
+      },
+      {
+        "libHits": 5,
+        "shellUses": 0,
+        "state": "native-only",
+        "token": "mistimed-frame-count"
+      },
+      {
+        "libHits": 0,
+        "shellUses": 1,
+        "state": "wired",
+        "token": "video-codec-name"
+      }
+    ],
+    "drm": [
+      {
+        "libHits": 0,
+        "shellUses": 0,
+        "state": "absent",
+        "token": "clearKey"
+      },
+      {
+        "libHits": 2,
+        "shellUses": 0,
+        "state": "native-only",
+        "token": "drm"
+      },
+      {
+        "libHits": 0,
+        "shellUses": 0,
+        "state": "absent",
+        "token": "widevine"
+      }
+    ],
+    "input": [
+      {
+        "libHits": 23,
+        "shellUses": 0,
+        "state": "native-only",
+        "token": "bluray"
+      },
+      {
+        "libHits": 29,
+        "shellUses": 0,
+        "state": "native-only",
+        "token": "cookies"
+      },
+      {
+        "libHits": 1,
+        "shellUses": 0,
+        "state": "native-only",
+        "token": "demuxer-lavf-buffersize"
+      },
+      {
+        "libHits": 4,
+        "shellUses": 0,
+        "state": "native-only",
+        "token": "dvdnav"
+      },
+      {
+        "libHits": 14,
+        "shellUses": 0,
+        "state": "native-only",
+        "token": "edl"
+      },
+      {
+        "libHits": 3,
+        "shellUses": 1,
+        "state": "wired",
+        "token": "http-header-fields"
+      },
+      {
+        "libHits": 3,
+        "shellUses": 0,
+        "state": "native-only",
+        "token": "http-proxy"
+      },
+      {
+        "libHits": 2,
+        "shellUses": 0,
+        "state": "native-only",
+        "token": "media3iso"
+      },
+      {
+        "libHits": 0,
+        "shellUses": 0,
+        "state": "absent",
+        "token": "stream-lavf"
+      },
+      {
+        "libHits": 29,
+        "shellUses": 0,
+        "state": "native-only",
+        "token": "ytdl"
+      }
+    ],
+    "playback": [
+      {
+        "libHits": 2,
+        "shellUses": 0,
+        "state": "native-only",
+        "token": "ab-loop-a"
+      },
+      {
+        "libHits": 2,
+        "shellUses": 0,
+        "state": "native-only",
+        "token": "ab-loop-b"
+      },
+      {
+        "libHits": 51,
+        "shellUses": 0,
+        "state": "native-only",
+        "token": "chapter"
+      },
+      {
+        "libHits": 27,
+        "shellUses": 0,
+        "state": "native-only",
+        "token": "edition"
+      },
+      {
+        "libHits": 2283,
+        "shellUses": 0,
+        "state": "native-only",
+        "token": "end"
+      },
+      {
+        "libHits": 17,
+        "shellUses": 1,
+        "state": "wired",
+        "token": "keep-open"
+      },
+      {
+        "libHits": 4,
+        "shellUses": 2,
+        "state": "wired",
+        "token": "loop-file"
+      },
+      {
+        "libHits": 23,
+        "shellUses": 0,
+        "state": "native-only",
+        "token": "screenshot"
+      },
+      {
+        "libHits": 1,
+        "shellUses": 0,
+        "state": "native-only",
+        "token": "screenshot-raw"
+      },
+      {
+        "libHits": 123,
+        "shellUses": 0,
+        "state": "native-only",
+        "token": "start"
+      }
+    ],
+    "render": [
+      {
+        "libHits": 1,
+        "shellUses": 0,
+        "state": "native-only",
+        "token": "android-surface-frame"
+      },
+      {
+        "libHits": 1,
+        "shellUses": 1,
+        "state": "wired",
+        "token": "gpu-api"
+      },
+      {
+        "libHits": 1,
+        "shellUses": 1,
+        "state": "wired",
+        "token": "gpu-context"
+      },
+      {
+        "libHits": 2,
+        "shellUses": 0,
+        "state": "native-only",
+        "token": "gpu-next"
+      },
+      {
+        "libHits": 37,
+        "shellUses": 1,
+        "state": "wired",
+        "token": "hwdec"
+      },
+      {
+        "libHits": 4,
+        "shellUses": 1,
+        "state": "wired",
+        "token": "hwdec-current"
+      },
+      {
+        "libHits": 15,
+        "shellUses": 0,
+        "state": "native-only",
+        "token": "libplacebo"
+      },
+      {
+        "libHits": 1,
+        "shellUses": 0,
+        "state": "native-only",
+        "token": "mediacodec"
+      },
+      {
+        "libHits": 15,
+        "shellUses": 0,
+        "state": "native-only",
+        "token": "osd-dimensions"
+      },
+      {
+        "libHits": 1,
+        "shellUses": 0,
+        "state": "native-only",
+        "token": "videotoolbox"
+      },
+      {
+        "libHits": 38,
+        "shellUses": 1,
+        "state": "wired",
+        "token": "vo"
+      }
+    ],
+    "subtitle": [
+      {
+        "libHits": 4,
+        "shellUses": 0,
+        "state": "native-only",
+        "token": "secondary-sid"
+      },
+      {
+        "libHits": 6,
+        "shellUses": 0,
+        "state": "native-only",
+        "token": "sid"
+      },
+      {
+        "libHits": 3,
+        "shellUses": 0,
+        "state": "native-only",
+        "token": "sub-add"
+      },
+      {
+        "libHits": 2,
+        "shellUses": 0,
+        "state": "native-only",
+        "token": "sub-ass-override"
+      },
+      {
+        "libHits": 1,
+        "shellUses": 0,
+        "state": "native-only",
+        "token": "sub-auto"
+      },
+      {
+        "libHits": 0,
+        "shellUses": 0,
+        "state": "absent",
+        "token": "sub-border-size"
+      },
+      {
+        "libHits": 1,
+        "shellUses": 0,
+        "state": "native-only",
+        "token": "sub-codepage"
+      },
+      {
+        "libHits": 0,
+        "shellUses": 0,
+        "state": "absent",
+        "token": "sub-color"
+      },
+      {
+        "libHits": 7,
+        "shellUses": 0,
+        "state": "native-only",
+        "token": "sub-delay"
+      },
+      {
+        "libHits": 1,
+        "shellUses": 0,
+        "state": "native-only",
+        "token": "sub-file-paths"
+      },
+      {
+        "libHits": 0,
+        "shellUses": 0,
+        "state": "absent",
+        "token": "sub-font"
+      },
+      {
+        "libHits": 0,
+        "shellUses": 0,
+        "state": "absent",
+        "token": "sub-font-size"
+      },
+      {
+        "libHits": 4,
+        "shellUses": 0,
+        "state": "native-only",
+        "token": "sub-pos"
+      },
+      {
+        "libHits": 1,
+        "shellUses": 0,
+        "state": "native-only",
+        "token": "sub-reload"
+      },
+      {
+        "libHits": 1,
+        "shellUses": 0,
+        "state": "native-only",
+        "token": "sub-remove"
+      }
+    ],
+    "video": [
+      {
+        "libHits": 1,
+        "shellUses": 0,
+        "state": "native-only",
+        "token": "cscale"
+      },
+      {
+        "libHits": 5,
+        "shellUses": 0,
+        "state": "native-only",
+        "token": "deinterlace"
+      },
+      {
+        "libHits": 36,
+        "shellUses": 0,
+        "state": "native-only",
+        "token": "interpolation"
+      },
+      {
+        "libHits": 12,
+        "shellUses": 0,
+        "state": "native-only",
+        "token": "lavfi"
+      },
+      {
+        "libHits": 1,
+        "shellUses": 0,
+        "state": "native-only",
+        "token": "tscale"
+      },
+      {
+        "libHits": 19,
+        "shellUses": 0,
+        "state": "native-only",
+        "token": "vf"
+      },
+      {
+        "libHits": 10,
+        "shellUses": 0,
+        "state": "native-only",
+        "token": "video-aspect-override"
+      },
+      {
+        "libHits": 13,
+        "shellUses": 0,
+        "state": "native-only",
+        "token": "video-pan-x"
+      },
+      {
+        "libHits": 6,
+        "shellUses": 0,
+        "state": "native-only",
+        "token": "video-rotate"
+      },
+      {
+        "libHits": 3,
+        "shellUses": 0,
+        "state": "native-only",
+        "token": "video-sync"
+      },
+      {
+        "libHits": 17,
+        "shellUses": 0,
+        "state": "native-only",
+        "token": "video-zoom"
+      }
+    ]
+  },
+  "libraries": [
+    {
+      "bytes": 18323960,
+      "matchesV8Identity": true,
+      "name": "libmpv.so",
+      "sha256": "ce100787a2ac8eb95adefc4e00cc8f0b1d1bc3e05ca8b4c893b6f789a185cac4"
+    },
+    {
+      "bytes": 60232,
+      "matchesV8Identity": true,
+      "name": "libplayer.so",
+      "sha256": "0fcaca5bf16db4f1f25679afaad691785572b39443d09c05b6924423634db392"
+    }
+  ],
+  "method": "read-only scan; libHits counts word-boundary name occurrences, which proves the binary ships the name, not that the device honours it",
+  "native": {
+    "fallback": false,
+    "source": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/mpv-channel/out/reference-20261204/MPV-runtime-1.1.4-114-arm64.apk",
+    "version": "1.1.4-114"
+  },
+  "nativeOnlyTokens": [
+    "ab-loop-a",
+    "ab-loop-b",
+    "android-surface-frame",
+    "audio-channels",
+    "audio-delay",
+    "audio-device",
+    "audio-exclusive",
+    "audio-file",
+    "audio-spdif",
+    "avsync",
+    "bluray",
+    "cache",
+    "cache-pause",
+    "cache-secs",
+    "cache-speed",
+    "chapter",
+    "cookies",
+    "cscale",
+    "decoder-frame-drop-count",
+    "deinterlace",
+    "demuxer-cache-time",
+    "demuxer-lavf-buffersize",
+    "demuxer-max-back-bytes",
+    "demuxer-max-bytes",
+    "drm",
+    "dvdnav",
+    "edition",
+    "edl",
+    "end",
+    "estimated-frame-number",
+    "frame-drop-count",
+    "gpu-next",
+    "http-proxy",
+    "interpolation",
+    "lavfi",
+    "libplacebo",
+    "media3iso",
+    "mediacodec",
+    "mistimed-frame-count",
+    "osd-dimensions",
+    "pitch",
+    "screenshot",
+    "screenshot-raw",
+    "secondary-sid",
+    "sid",
+    "start",
+    "sub-add",
+    "sub-ass-override",
+    "sub-auto",
+    "sub-codepage",
+    "sub-delay",
+    "sub-file-paths",
+    "sub-pos",
+    "sub-reload",
+    "sub-remove",
+    "tscale",
+    "vf",
+    "video-aspect-override",
+    "video-pan-x",
+    "video-rotate",
+    "video-sync",
+    "video-zoom",
+    "videotoolbox",
+    "ytdl"
+  ],
+  "shellWiredNames": [
+    "aid",
+    "ao",
+    "config",
+    "current-vo",
+    "duration",
+    "gpu-api",
+    "gpu-context",
+    "height",
+    "http-header-fields",
+    "hwdec",
+    "hwdec-current",
+    "hwdec-software-fallback",
+    "idle",
+    "keep-open",
+    "loadfile",
+    "loop-file",
+    "msg-level",
+    "pause",
+    "seek",
+    "seekable",
+    "set",
+    "speed",
+    "terminal",
+    "track-list",
+    "track-list/count",
+    "vid",
+    "video-codec-name",
+    "vo",
+    "volume",
+    "width"
+  ],
+  "sources": {
+    "MPVLib.java": "8a759fbad6981d5069d40914d24a0fda355e057138de2971495fd583c6d6cd31",
+    "MpvPlayer.java": "0246102ffa69f730f365a4a1cf8a661675e00792686d03663a4086d95e302c61"
+  }
+}
