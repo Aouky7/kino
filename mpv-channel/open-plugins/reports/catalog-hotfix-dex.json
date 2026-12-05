@@ -1,0 +1,12 @@
+{
+  "changedMethod": [
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginManagerScreenKt;",
+    "$r8$lambda$0xoomyUPxj9aOPGcJt-EbnMkk5c",
+    "(Lcom/github/tvbox/osc/mobile/plugins/manager/PluginManagerState; Lkotlin/jvm/functions/Function1; Landroidx/compose/runtime/MutableState; Landroidx/compose/material3/ColorScheme; Landroidx/compose/runtime/MutableState; Landroidx/compose/ui/Modifier; Landroidx/compose/runtime/Composer; I)Lkotlin/Unit;"
+  ],
+  "addedCodeUnits": 1,
+  "allOtherMethodInstructionsUnchanged": true,
+  "declarationsAndReferencesUnchanged": true,
+  "sha256": "9ced40ed4d169d33b825b9daa61301313bf984cb269af8b2771ec494a4146812",
+  "bytes": 6964180
+}

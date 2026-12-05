@@ -1,0 +1,62 @@
+{
+  "status": "PASS",
+  "apk": "Kore-Own-Open-Hotfix1-arm64-20261205-112409-851274.apk",
+  "apkSha256": "de54c7b1c7eadfd8575e8cce1d99ae0969974e1a7574127b02e5981acc6706c7",
+  "deliveredApkMatchesVerifiedLocal": true,
+  "binaryAndroidManifestUnchanged": true,
+  "existingUpdateIdentityAndVersionRetained": true,
+  "unchangedIndependentPlugins": [
+    {
+      "id": "ijk",
+      "file": "ijk-arm64-v8a-own-1.0.3.koreplugin",
+      "sha256": "12c73b8a07db4d67287d2a7be97bed8c17f2b0a10bb01baee4eec9fbe2b68f9e"
+    },
+    {
+      "id": "java",
+      "file": "java-arm64-v8a-own-1.0.2.koreplugin",
+      "sha256": "3f4c11a2b212238826d42147c7ffe7228944a79761b0e1a748d82d57940528d8"
+    },
+    {
+      "id": "media3",
+      "file": "media3-arm64-v8a-own-1.0.6.koreplugin",
+      "sha256": "2fa0506378207b8d27d27140b4c0dbe33e3190aede6e6be89de27caf4ad7d6ff"
+    },
+    {
+      "id": "node",
+      "file": "node-arm64-v8a-own-1.0.2.koreplugin",
+      "sha256": "3e8e9a59ccda4d7743fef208577d9435992c5962f78c8d76d5cdaaf716c637e7"
+    },
+    {
+      "id": "nodeprojects",
+      "file": "nodeprojects-arm64-v8a-own-1.0.2.koreplugin",
+      "sha256": "917820285081735a6f5eb9fd8574faf6c602b0de89844dad04413f156b5cd75e"
+    },
+    {
+      "id": "python",
+      "file": "python-arm64-v8a-own-1.0.3.koreplugin",
+      "sha256": "a777ae737d3903b2b499fee6b77b9d00c196ac41c8c463448fbbf5ae7187bed9"
+    },
+    {
+      "id": "quickjs",
+      "file": "quickjs-arm64-v8a-own-1.0.2.koreplugin",
+      "sha256": "02a6bc8fbdb54589f66020af74c041fa6cc802f7ddfa057e25e880a202cb4e44"
+    },
+    {
+      "id": "ui",
+      "file": "ui-arm64-v8a-own-1.0.22.koreplugin",
+      "sha256": "c896499f429a95f3908d8a5b50827724efa34c80c931e9c9a85f9a40e4733010"
+    },
+    {
+      "id": "zhuiju",
+      "file": "zhuiju-arm64-v8a-own-1.0.7.koreplugin",
+      "sha256": "27c65ae45069513e0bfe0d8f46df418fbfd19e7a317c88b118c714fdbfd5dece"
+    },
+    {
+      "id": "mpv",
+      "file": "mpv-arm64-v8a-own-1.0.7.koreplugin",
+      "sha256": "ad1e67503efae711e07e0be5c0bb8241de93d69312932bb6b53ce74dca7b302f"
+    }
+  ],
+  "pluginReinstallationRequired": false,
+  "deviceTestsExecuted": false
+}

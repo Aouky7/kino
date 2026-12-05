@@ -1,0 +1,19 @@
+{
+  "status": "PASS",
+  "regression": "real DEX register-type analysis at plugin-page padding call",
+  "badDexSha256": "e40fe5fe81d280e368f28a3e79f63848b11dbdc4f5deb2ff16c38e42e4fe3fa7",
+  "fixedDexSha256": "9ced40ed4d169d33b825b9daa61301313bf984cb269af8b2771ec494a4146812",
+  "before": {
+    "markerType": "Conflicted",
+    "parameter": "Ljava/lang/Object;",
+    "context": ".line 130\n    #v0=(Reference,Landroidx/compose/ui/Modifier$Companion;);v1=(Float);v4=(Null);v7=(Conflicted);v8=(PosByte);"
+  },
+  "after": {
+    "markerType": "Null",
+    "parameter": "Ljava/lang/Object;",
+    "context": "#v0=(Reference,Landroidx/compose/ui/Modifier$Companion;);v1=(Float);v4=(Null);v7=(Null);v8=(PosByte);"
+  },
+  "originalFailureObserved": true,
+  "onlyStaticDexAnalysis": true,
+  "deviceReproductionObserved": false
+}
