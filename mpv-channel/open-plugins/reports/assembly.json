@@ -130,7 +130,7 @@
       "M|Lcom/koreplay/plugins/open/OpenPluginCatalog;->key(Ljava/io/File;)Ljava/lang/String;|10",
       "M|Lcom/koreplay/plugins/open/OpenPluginCatalog;->legacyCategory(Lcom/github/tvbox/osc/mobile/plugins/PluginPackageInstaller$InstalledPlugin;)Ljava/lang/String;|10",
       "M|Lcom/koreplay/plugins/open/OpenPluginCatalog;->legacyOrder(Ljava/lang/String;)I|10",
-      "M|Lcom/koreplay/plugins/open/OpenPluginCatalog;->legacyTitle(Ljava/lang/String;)I|10",
+      "M|Lcom/koreplay/plugins/open/OpenPluginCatalog;->legacyTitle(Ljava/lang/String;)Ljava/lang/String;|10",
       "M|Lcom/koreplay/plugins/open/OpenPluginCatalog;->metadata(Lcom/github/tvbox/osc/mobile/plugins/PluginPackageInstaller$InstalledPlugin;)Lcom/koreplay/plugins/open/OpenPluginCatalog$Entry;|131082",
       "M|Lcom/koreplay/plugins/open/OpenPluginCatalog;->needsUi(Lcom/github/tvbox/osc/mobile/plugins/manager/PluginManagerState;)Z|9",
       "M|Lcom/koreplay/plugins/open/OpenPluginCatalog;->normalized(Ljava/lang/String;)Ljava/lang/String;|10",
