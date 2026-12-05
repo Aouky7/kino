@@ -12,7 +12,7 @@
     "group_register": "v7",
     "integer_definition": "shl-int/lit8 v7, v2, 0x3",
     "integer_definition_source_line": 277,
-    "group_call": "invoke-static/range {v1 .. v7}, Lcom/github/tvbox/osc/mobile/plugins/manager/PluginManagerScreenKt;->PluginGroupCard(Lcom/github/tvbox/osc/mobile/plugins/manager/PluginGroup;Lcom/github/tvbox/osc/mobile/plugins/manager/PluginGroupState;Lkotlin/jvm/functions/Function1;Ljava/lang/String;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;I)V",
+    "group_call": "invoke-static/range {v1 .. v7}, Lcom/github/tvbox/osc/mobile/plugins/manager/PluginManagerScreenKt;->PluginGroupCard(Lcom/github/tvbox/osc/mobile/plugins/manager/PluginGroup;Lcom/github/tvbox/osc/mobile/plugins/manager/PluginManagerState;Lkotlin/jvm/functions/Function1;Ljava/lang/String;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;I)V",
     "group_call_source_line": 287,
     "padding_register": "v7",
     "padding_call": "invoke-static {v0, v1, v4, v8, v7}, Landroidx/compose/foundation/layout/PaddingKt;->padding-VpY3zN4$default(Landroidx/compose/ui/Modifier;FFILjava/lang/Object;)Landroidx/compose/ui/Modifier;",
