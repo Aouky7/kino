@@ -5,14 +5,14 @@
 ## 固定输入与验证
 
 - 基线 APK SHA-256：`3da37746040b8f96224b737cd4867affde06c36a7655b48f2ffd5919c205cec8`。
-- 目录桥测试：[catalog-tests.json](reports/catalog-tests.json)：23 assertions，PASS，使用未插桩 Android `org.json` 字节码。
-- ABI 回放：[catalog-replay-check.json](reports/catalog-replay-check.json)：3 个宿主管理器类的 public ABI 保持。
+- 目录桥测试：[catalog-tests.json](catalog-tests.json)：23 assertions，PASS，使用未插桩 Android `org.json` 字节码。
+- ABI 回放：[catalog-replay-check.json](catalog-replay-check.json)：3 个宿主管理器类的 public ABI 保持。
 - 类别/摘要回归包含 `ui` 分类扩展不能替代根 `ui` 插件：`uiaddon` 仍触发缺根界面摘要，只有成功安装且无失败记录的真实 `ui` ID 满足根界面条件。该项纳入23断言。
-- Lead 整树组装记录：[assembly.json](reports/assembly.json)：最终 host2 SHA-256 `e40fe5fe81d280e368f28a3e79f63848b11dbdc4f5deb2ff16c38e42e4fe3fa7`，6,964,176 bytes，51,970 methods；Lead 报告整树 host2 通过。
+- Lead 整树组装记录：[assembly.json](assembly.json)：最终 host2 SHA-256 `e40fe5fe81d280e368f28a3e79f63848b11dbdc4f5deb2ff16c38e42e4fe3fa7`，6,964,176 bytes，51,970 methods；Lead 报告整树 host2 通过。
 
 ## 最终可复制的 7 文件 overlay
 
-下列 SHA-256 与 [catalog-lead-apply.json](reports/catalog-lead-apply.json) 中的 `afterSha256` 一致；文件大小来自 [catalog-freeze.json](reports/catalog-freeze.json)。Lead 已完成 SHA 预检合入。源目录为 `/tmp/rev-kore-open-catalog/overlay/`。
+下列 SHA-256 与 [catalog-lead-apply.json](catalog-lead-apply.json) 中的 `afterSha256` 一致；文件大小来自 [catalog-freeze.json](catalog-freeze.json)。Lead 已完成 SHA 预检合入。源目录为 `/tmp/rev-kore-open-catalog/overlay/`。
 
 | 文件 | 字节 | SHA-256 |
 |---|---:|---|

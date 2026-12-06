@@ -7,16 +7,17 @@ JSON parser; factory code is a separate jar and is not in the registry source.
 import argparse
 import importlib.util
 import json
+import os
 import shutil
 import subprocess
 import zipfile
 from pathlib import Path
 
 PROJECT = Path(__file__).resolve().parents[1]
-ROOT = Path('/tmp/rev-kore-open-players')
-ANDROID = Path('/root/android-sdk/platforms/android-37.0/android.jar')
-D8 = Path('/root/android-sdk/build-tools/37.0.0/d8')
-JSON_JAR = Path('/root/tools/dex-tools-v2.4/lib/javax.json-1.0.4.jar')
+ROOT = Path(os.environ.get('KORE_PLAYERS_WORK', '/tmp/rev-kore-open-players'))
+ANDROID = Path(os.environ.get('KORE_ANDROID_JAR', '/root/android-sdk/platforms/android-37.0/android.jar'))
+D8 = Path(os.environ.get('KORE_D8', '/root/android-sdk/build-tools/37.0.0/d8'))
+JSON_JAR = Path(os.environ.get('KORE_JSON_JAR', '/root/tools/dex-tools-v2.4/lib/javax.json-1.0.4.jar'))
 SOURCE = PROJECT / 'player-src/com/koreplay/plugins/open/OpenPlayers.java'
 
 STUBS = {
@@ -279,7 +280,7 @@ def main():
     report['inputs'] = inputs
     if not args.java_only:
         report.update(patch_check())
-    path = PROJECT / 'reports/player-check.json'
+    path = Path(os.environ.get('KORE_PLAYERS_REPORT', PROJECT / 'reports/player-check.json'))
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(report, indent=2) + '\n')
     print(json.dumps(report, indent=2))

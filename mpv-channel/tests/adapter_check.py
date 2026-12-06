@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Compile the adapter against the observed Doikki ABI; run a deterministic JNI lifecycle double."""
 from pathlib import Path
+import os
 import hashlib
 import json
 import re
@@ -8,9 +9,9 @@ import subprocess
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-HERE = Path('/tmp/rev-kore-mpv-channel/adapter-worker')
-ANDROID = Path('/root/android-sdk/platforms/android-37.0/android.jar')
-D8 = Path('/root/android-sdk/build-tools/37.0.0/d8')
+HERE = Path(os.environ.get('KORE_ADAPTER_WORK', '/tmp/rev-kore-mpv-channel/adapter-worker'))
+ANDROID = Path(os.environ.get('KORE_ANDROID_JAR', '/root/android-sdk/platforms/android-37.0/android.jar'))
+D8 = Path(os.environ.get('KORE_D8', '/root/android-sdk/build-tools/37.0.0/d8'))
 SOURCES = sorted((ROOT / 'src').rglob('*.java'))
 TRACK_STUBS = sorted((ROOT / 'compile-stubs/com/github/tvbox/osc/player').glob('TrackInfo*.java'))
 RUN_LOG = HERE / 'adapter-check-output.txt'

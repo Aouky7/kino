@@ -1,4 +1,7 @@
-# Local build output and Python caches
+# Local worktrees, machine-specific paths, build output and Python caches
+.agents/
+/local-paths.json
+*.local.json
 __pycache__/
 *.py[cod]
 *.log
@@ -23,6 +26,13 @@ out/
 *.rar
 *.zip
 *.bundle
+*.aab
+*.aar
+*.jar
+*.7z
+*.tar
+*.tar.gz
+*.tgz
 *.dex
 *.class
 *.so

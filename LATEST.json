@@ -129,5 +129,58 @@
     "testRecord": "mpv-channel/portrait-subtitles/reports/build-record.json",
     "acceptanceRecord": "docs/acceptance.md",
     "userFeedback": "默认可以，MPV 原始不行"
+  },
+  "progressControlsCandidate": {
+    "date": "2026-12-06",
+    "status": "user-accepted-progress-controls",
+    "userAcceptance": {
+      "source": "direct-user-report",
+      "statement": "已修复",
+      "scenarioPassed": true,
+      "record": "mpv-channel/progress-controls/reports/user-acceptance.json",
+      "assistantDeviceTestExecuted": false
+    },
+    "scenario": "Hide fullscreen mini progress while immersed; show seekable progress and time when fullscreen controls are expanded",
+    "plugin": "ui",
+    "version": "1.0.26",
+    "baselineVersion": "1.0.25",
+    "filename": "ui-arm64-v8a-own-1.0.26.koreplugin",
+    "bytes": 5109645,
+    "sha256": "514ba5ef991fd3175fe1cee57028bc6446ca1d74f8bdee9933814a8f27bee132",
+    "deliveryDirectory": "/sdcard/Download/DSH-Go/kore插件/",
+    "updateOnly": [
+      "ui"
+    ],
+    "changedFullscreenMethods": 2,
+    "unchangedMethods": 38188,
+    "branchChecksPassed": 84,
+    "finalDecryptedPayloadReplayed": true,
+    "hostApkChanged": false,
+    "mpvPluginChanged": false,
+    "subtitleCodeChanged": false,
+    "userDataChanged": false,
+    "deviceTestsExecuted": false,
+    "installedAutomatically": false,
+    "testRecord": "mpv-channel/progress-controls/reports/build-record.json",
+    "instructions": "mpv-channel/progress-controls/README.md"
+  },
+  "engineeringBuild": {
+    "stage": "P2-D",
+    "date": "2026-12-06",
+    "status": "clean-rebuild-verified",
+    "host": "Hotfix2",
+    "ui": "1.0.26",
+    "mpv": "1.0.9",
+    "instructions": "docs/p2d-build.md",
+    "verification": "docs/p2d-validation.json",
+    "unitTestsPassed": 27,
+    "independentArtifacts": 3,
+    "sameConfiguredToolchainOnly": true,
+    "fixedBinaryInputsStillRequired": true,
+    "versionsIncremented": false,
+    "installedAutomatically": false,
+    "deviceTestsExecuted": false,
+    "replacesIssuedAcceptedFiles": false,
+    "subtitleIssuePaused": true
   }
 }

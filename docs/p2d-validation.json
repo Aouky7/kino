@@ -1,0 +1,113 @@
+{
+  "schemaVersion": 1,
+  "stage": "P2-D",
+  "status": "passed",
+  "date": "2026-12-06",
+  "verifiedAt": "2026-12-06T09:42:35.108495+00:00",
+  "scope": "Clean isolated source snapshot and work directory on the same configured toolchain; engineering rebuild, not a new device-accepted release",
+  "record": "out/p2d/clean-verified-20261206T093516945449Z/build-record.json",
+  "sourceFileCount": 141,
+  "sourceUnchangedAfterBuild": true,
+  "unitTests": {
+    "command": "python3 -B -m unittest discover -s tools -p 'test_*.py' -v",
+    "count": 27,
+    "exitCode": 0,
+    "executionJob": "bash-f2458fa9bb474726"
+  },
+  "artifacts": [
+    {
+      "path": "out/p2d/clean-verified-20261206T093516945449Z/host/Kore-Own-Open-Hotfix2-source-rebuild.apk",
+      "sha256": "57b66c5689abcaeae5ed6ae8d21c15af32ef374d623a8f4aeaa2dfb00ab84398",
+      "bytes": 15547128,
+      "version": "1.6.0",
+      "package": "com.koreplay.ownapp",
+      "hotfix": "Hotfix2",
+      "target": "host"
+    },
+    {
+      "path": "out/p2d/clean-verified-20261206T093516945449Z/ui/ui-arm64-v8a-own-1.0.26.koreplugin",
+      "sha256": "c7c3c33a1b9aab46326fdb2f4acd9a3a45f8fae282d70fcabaccdb736ac0ef4a",
+      "bytes": 5109639,
+      "plugin": "ui",
+      "version": "1.0.26",
+      "dexSha256": "62bdeb1c494dde132809bb89903646854a8b5db8d71d5767947d53b6f897c196",
+      "target": "ui"
+    },
+    {
+      "path": "out/p2d/clean-verified-20261206T093516945449Z/mpv/mpv-arm64-v8a-own-1.0.9.koreplugin",
+      "sha256": "b50f90b79d9e7803c284abced905b7344a1b68405a44fb0c33a337ff10d79f59",
+      "bytes": 20754072,
+      "plugin": "mpv",
+      "version": "1.0.9",
+      "dexSha256": "cbbadf2225127f96cec6fc05e83a9c5c10409c92038772f2ad3cbb988022ef95",
+      "target": "mpv"
+    }
+  ],
+  "host": {
+    "registryAssertions": 46,
+    "contextAssertions": 53,
+    "apkSignatureSchemesVerified": [
+      2,
+      3
+    ],
+    "contractUnchanged": true,
+    "exportedDeclarationsMatchIssuedReference": true,
+    "resolvedExportedDeclarations": 171362,
+    "inheritedMetadataDeclarationDifferences": 37982,
+    "inheritedMissingPrivateExports": [
+      "F|Lcom/github/tvbox/osc/mobile/security/NativeIdentity;->OP_DECRYPT:I|26",
+      "F|Lcom/github/tvbox/osc/mobile/security/NativeIdentity;->OP_KEY_ID:I|26",
+      "F|Lcom/github/tvbox/osc/mobile/security/NativeIdentity;->OP_PLUGIN_KEY:I|26",
+      "F|Lcom/github/tvbox/osc/mobile/security/NativeIdentity;->OP_SELF_CHECK:I|26",
+      "F|Lcom/github/tvbox/osc/mobile/security/NativeIdentity;->OP_TOKEN:I|26",
+      "F|Lcom/github/tvbox/osc/mobile/security/NativeIdentity;->OP_UI_ENTRY:I|26",
+      "F|Lcom/github/tvbox/osc/mobile/security/NativeIdentity;->OP_VERIFY:I|26",
+      "M|Lcom/github/tvbox/osc/mobile/security/NativeIdentity;->z(ILjava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;|18"
+    ]
+  },
+  "ui": {
+    "baselineExpectedFailures": 2,
+    "branchAssertionsPerReplay": 84,
+    "candidateAndFinalDecryptedReplaysPassed": true,
+    "changedMethodCount": 2,
+    "unchangedMethodCount": 38188,
+    "referenceDex": {
+      "referenceDexSha256": "119691e63b98e43875de11fbcbc11c69a3cadb8bcbe87b0b8b95dfe26cd30a9e",
+      "rebuiltDexSha256": "62bdeb1c494dde132809bb89903646854a8b5db8d71d5767947d53b6f897c196",
+      "dexByteIdentical": false,
+      "canonicalSmaliEqual": true,
+      "canonicalComparisonExecuted": true,
+      "canonicalSmaliFiles": 8331
+    },
+    "referenceNonDexMembersIdentical": true,
+    "compatibilityUnchanged": true,
+    "finalPayloadPathEqualsReference": true
+  },
+  "mpv": {
+    "suites": {
+      "ADAPTER_CHECK_PASS": 151,
+      "TRACKS_CHECK_PASS": 58,
+      "DECODER_CHECK_PASS": 37,
+      "SUBTITLE_CHECK_PASS": 102,
+      "AUDIO_CHECK_PASS": 57,
+      "RESUME_TIMING_PASS": 16,
+      "MPV_VIEWPORT_CHECK_PASS": 66
+    },
+    "uniqueAssertions": 487,
+    "referencePayloadIdentical": true,
+    "recompiledDexByteIdentical": true,
+    "nativeAndResourcesUnchanged": true,
+    "contractsVerified": true
+  },
+  "versionsIncremented": false,
+  "installedAutomatically": false,
+  "deviceTestsExecuted": false,
+  "signatureArchiveCopied": false,
+  "subtitleIssueStatus": "Unresolved and paused at user request",
+  "limitations": [
+    "Pinned binary inputs and existing private signing archive remain necessary.",
+    "Same-machine configured toolchain only; no cross-machine or native source rebuild claim.",
+    "Legacy script defaults are preserved; isolated work/report/output paths and no-download delivery apply to tools/build.py.",
+    "Engineering output files have no new device acceptance."
+  ]
+}

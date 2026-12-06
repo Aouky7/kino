@@ -1,0 +1,21 @@
+{
+  "baselineDexSha256": "0aac382751e123585024c2eccb43150f1413ef72fda3bdaf4658908f7eddfb1c",
+  "candidateDexSha256": "119691e63b98e43875de11fbcbc11c69a3cadb8bcbe87b0b8b95dfe26cd30a9e",
+  "baselineMethods": 38190,
+  "unchangedMethods": 38188,
+  "changedMethods": [
+    "Lcom/github/tvbox/osc/mobile/ui/player/PlayerChromeCinemaKt;->CinemaFullscreenChrome-JLIJb5c(Lcom/github/tvbox/osc/mobile/ui/player/PlayerSession;FFFLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lkotlin/jvm/functions/Function2;ILkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ZZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;IIII)V",
+    "Lcom/github/tvbox/osc/mobile/ui/player/PlayerHostKt;->FullscreenChrome-4y9YqzQ(Lcom/github/tvbox/osc/mobile/ui/player/PlayerSession;FFFLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lkotlin/jvm/functions/Function2;ILkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ZZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;IIII)V"
+  ],
+  "changedSmaliFiles": [
+    "com/github/tvbox/osc/mobile/ui/player/PlayerChromeCinemaKt.smali",
+    "com/github/tvbox/osc/mobile/ui/player/PlayerHostKt.smali"
+  ],
+  "noAddedOrRemovedMethods": true,
+  "allDeclarationsAndReferencesIdentical": true,
+  "miniBarAndInlineAndPlayerSessionUnchanged": true,
+  "subtitleAndViewportAndAudioAndResumeUnchanged": true,
+  "unexpectedMiniMutationRejected": true,
+  "verification": "Full resolved DEX instruction comparison, exact source delta, DEX checksum/identifier order and declaration/reference comparison.",
+  "harnessSha256": "b6914fc6f759deda1edbd748f91e5a798aa5918f73962f011c27a462c4874bd8"
+}

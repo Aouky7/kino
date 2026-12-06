@@ -1,0 +1,32 @@
+{
+  "changedMethods": [
+    {
+      "class": "com/github/tvbox/osc/mobile/ui/player/PlayerHostKt",
+      "method": ".method public static final FullscreenChrome-4y9YqzQ(Lcom/github/tvbox/osc/mobile/ui/player/PlayerSession;FFFLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lkotlin/jvm/functions/Function2;ILkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ZZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;IIII)V",
+      "beforeSha256": "f1eda1aa19d8d4992d82a74ea6360fde0dcebd6fdcf837c7f27ccfae6ea0edbf",
+      "afterSha256": "f99eb8e5829fdc33e4a99a8c95705775aaf6b8a0365e9a5a870f99fa51e0ebcf",
+      "conditionBefore": "mode == 0",
+      "conditionAfter": "mode != 2",
+      "sourceDelta": {
+        "old": "    move-result v0\n\n    if-nez v0, :cond_dea",
+        "new": "    move-result v0\n\n    add-int/lit8 v0, v0, -0x2\n\n    if-eqz v0, :cond_dea"
+      }
+    },
+    {
+      "class": "com/github/tvbox/osc/mobile/ui/player/PlayerChromeCinemaKt",
+      "method": ".method public static final CinemaFullscreenChrome-JLIJb5c(Lcom/github/tvbox/osc/mobile/ui/player/PlayerSession;FFFLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lkotlin/jvm/functions/Function2;ILkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;ZZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;IIII)V",
+      "beforeSha256": "3bf19cc80ef863a2ceefce98c1bda9f21dd43e6805543921a766f5febc6f6169",
+      "afterSha256": "23f90bda209a76c82c7e5273fbc94c5c7766dd2c94628e546c25b5f2ff97d7c0",
+      "conditionBefore": "mode == 0",
+      "conditionAfter": "mode != 2",
+      "sourceDelta": {
+        "old": "    move-result v18\n\n    if-nez v18, :cond_3b0",
+        "new": "    move-result v18\n\n    add-int/lit8 v18, v18, -0x2\n\n    if-eqz v18, :cond_3b0"
+      }
+    }
+  ],
+  "candidateDexSha256": "119691e63b98e43875de11fbcbc11c69a3cadb8bcbe87b0b8b95dfe26cd30a9e",
+  "patcherSha256": "ffa174b8e0330e0b9b2599bd16208b22b269604602495291a558c223c280cb2e",
+  "policy": "Only always-hide mode 2 hides expanded control progress; mini-bar policy unchanged.",
+  "deviceOperations": false
+}

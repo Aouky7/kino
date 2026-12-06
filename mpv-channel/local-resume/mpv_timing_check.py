@@ -4,13 +4,14 @@ import argparse
 import ast
 import hashlib
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
 
 HERE=Path(__file__).resolve().parent
 PROJECT=HERE.parent
-WORK=Path('/tmp/rev-kore-local-resume/build/mpv-timing')
+WORK=Path(os.environ.get('KORE_TIMING_WORK', '/tmp/rev-kore-local-resume/build/mpv-timing'))
 
 
 def literals():

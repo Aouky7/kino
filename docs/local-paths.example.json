@@ -1,0 +1,11 @@
+{
+  "inputs": {
+    "host": "/absolute/path/Hotfix2.apk",
+    "host_base": "/absolute/path/Hotfix1.apk",
+    "host_snapshot": "/absolute/path/rebuild-inputs-hotfix2.zip",
+    "ui_base": "/absolute/path/ui-1.0.25.koreplugin",
+    "ui": "/absolute/path/ui-1.0.26.koreplugin",
+    "mpv": "/absolute/path/mpv-1.0.9.koreplugin"
+  },
+  "archive": "/absolute/path/private-signing-archive"
+}

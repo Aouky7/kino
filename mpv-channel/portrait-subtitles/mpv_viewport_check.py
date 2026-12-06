@@ -5,18 +5,19 @@ import argparse
 import ast
 import hashlib
 import json
+import os
 import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / 'src/com/koreplay/player/mpv/MpvPlayer.java'
 ADAPTER = ROOT / 'tests/adapter_check.py'
-WORK = Path('/tmp/rev-kore-mpv-channel/mpv-viewport-check')
+WORK = Path(os.environ.get('KORE_VIEWPORT_WORK', '/tmp/rev-kore-mpv-channel/mpv-viewport-check'))
 HOST = WORK / 'host'
 CLASSES = WORK / 'classes'
 GREEN_LOG = WORK / 'green-commands.log'
 RED_LOG = WORK / 'red-commands.log'
-REPORT = ROOT / 'portrait-subtitles/reports/mpv-viewport-check.json'
-RED_REPORT = ROOT / 'portrait-subtitles/reports/mpv-viewport-red.json'
+REPORT = Path(os.environ.get('KORE_VIEWPORT_REPORT', str(ROOT / 'portrait-subtitles/reports/mpv-viewport-check.json')))
+RED_REPORT = REPORT.with_name('mpv-viewport-red.json')
 
 JAVA = r'''package com.koreplay.player.mpv;
 import android.content.Context;
