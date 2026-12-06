@@ -1,0 +1,5 @@
+Native panel: 7 cases PASS; production bridge JVM: 25 assertions PASS
+Adapter:151 / tracks:58 / decoder:37 / audio:57 JVM assertions PASS
+Complete UI DEX assembly and resolved-instruction isolation PASS
+RSA signature + GCM + 26 members + DEX ordering + unchanged imports/resources PASS
+Android/native playback and visual tests: not executed

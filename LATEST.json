@@ -17,8 +17,8 @@
     "bundledPlugins": 0,
     "startupSeeding": false,
     "independentPlugins": 10,
-    "uiPluginVersion": "1.0.22",
-    "mpvPluginVersion": "1.0.7"
+    "uiPluginVersion": "1.0.23",
+    "mpvPluginVersion": "1.0.8"
   },
   "userAcceptance": {
     "source": "direct-user-report",
@@ -30,6 +30,104 @@
   "verification": "mpv-channel/open-plugins/reports/empty-host-verification.json",
   "buildInstructions": "mpv-channel/open-plugins/BUILD.md",
   "installInstructions": "mpv-channel/open-plugins/INSTALL.md",
-  "scope": "Host-only startup is user-accepted. Full media playback, audio/subtitle and all plugin combinations require their own device acceptance.",
-  "artifactStorage": "APK, plugins and rebuild ZIP remain in local delivery/archive directories; this repository stores source, tests and curated records."
+  "stageAcceptance": {
+    "date": "2026-12-06",
+    "stage": "P0-P1",
+    "source": "direct-user-report",
+    "statement": "已完成p2之前，整理p2计划",
+    "passed": true,
+    "record": "docs/acceptance.md",
+    "nextStage": "P2",
+    "nextPlan": "docs/p2-plan.md",
+    "deviceLogsAttached": false
+  },
+  "pluginAcceptance": {
+    "mpv": {
+      "version": "1.0.8",
+      "date": "2026-12-06",
+      "status": "user-accepted-local-resume",
+      "source": "direct-user-report",
+      "statement": "成功，返回打开是记忆进度，下一项是什么",
+      "sha256": "67b614c4962fd93d02a5a00cfa003780a60fd3894a294ad5c24bf669f49a7164",
+      "record": "mpv-channel/local-resume/reports/user-acceptance.json",
+      "buildRecord": "mpv-channel/local-resume/reports/build-record.json",
+      "instructions": "mpv-channel/local-resume/README.md",
+      "hostChanged": false,
+      "uiChanged": false,
+      "assistantDeviceTestExecuted": false,
+      "nextItem": "P2-C: existing aspect ratio and scaling check"
+    }
+  },
+  "subtitleFixCandidate": {
+    "status": "user-reported-still-failing-paused",
+    "userFeedback": {
+      "date": "2026-12-06",
+      "source": "direct-user-report",
+      "statement": "没有，算了就这样吧",
+      "scenarioPassed": false,
+      "workStatus": "paused-at-user-request",
+      "record": "mpv-channel/viewport-refresh/reports/user-feedback.json"
+    },
+    "scenario": "MPV original-size inline subtitle viewport refresh after render layout",
+    "source": "actual issued UI-to-MPV method replay; Android/JNI fixtures; no device test",
+    "plugins": {
+      "mpv": {
+        "version": "1.0.9",
+        "filename": "mpv-arm64-v8a-own-1.0.9.koreplugin",
+        "sha256": "853eb5075f8d4cb4db211e2e4ef73110ad092eaf96d04f785f9fbbfd51f78401",
+        "changed": false
+      },
+      "ui": {
+        "version": "1.0.25",
+        "filename": "ui-arm64-v8a-own-1.0.25.koreplugin",
+        "bytes": 5109601,
+        "sha256": "5bec965a4344eb1b6afcd2a51464b4f3c57fecab93be0aef0029372ec9ce481f",
+        "changed": true
+      }
+    },
+    "updateOnly": [
+      "ui"
+    ],
+    "requiresExistingMpvVersion": "1.0.9",
+    "deliveryDirectory": "/sdcard/Download/DSH-Go/kore插件/",
+    "hostApkChanged": false,
+    "nativeLibrariesChanged": false,
+    "userDataChanged": false,
+    "deviceTestsExecuted": false,
+    "testRecord": "mpv-channel/viewport-refresh/reports/build-record.json",
+    "instructions": "mpv-channel/viewport-refresh/README.md",
+    "acceptanceRecord": "docs/acceptance.md"
+  },
+  "scope": "Host-only startup has its original user acceptance. The user subsequently confirmed the planned P0/P1 stages complete as an aggregate report; this adds no assistant-run device tests or exhaustive device/media coverage.",
+  "artifactStorage": "APK, plugins and rebuild ZIP remain in local delivery/archive directories; this repository stores source, tests and curated records.",
+  "subtitleFixPriorCandidate": {
+    "status": "user-reported-mpv-original-mode-still-fails",
+    "scenario": "Original-size subtitles in inline detail playback; fullscreen return and subtitle track/toggle",
+    "source": "assistant-built-candidate; no device test executed",
+    "plugins": {
+      "mpv": {
+        "version": "1.0.9",
+        "filename": "mpv-arm64-v8a-own-1.0.9.koreplugin",
+        "bytes": 20754072,
+        "sha256": "853eb5075f8d4cb4db211e2e4ef73110ad092eaf96d04f785f9fbbfd51f78401"
+      },
+      "ui": {
+        "version": "1.0.24",
+        "filename": "ui-arm64-v8a-own-1.0.24.koreplugin",
+        "bytes": 5108881,
+        "sha256": "b08eda2cc8385a6bd95678fabd84da135bc2dac477186a4a782454eadf4aa5de"
+      }
+    },
+    "installOrder": [
+      "mpv",
+      "ui"
+    ],
+    "deliveryDirectory": "/sdcard/Download/DSH-Go/kore插件/",
+    "hostApkChanged": false,
+    "nativeLibrariesChanged": false,
+    "userDataChanged": false,
+    "testRecord": "mpv-channel/portrait-subtitles/reports/build-record.json",
+    "acceptanceRecord": "docs/acceptance.md",
+    "userFeedback": "默认可以，MPV 原始不行"
+  }
 }

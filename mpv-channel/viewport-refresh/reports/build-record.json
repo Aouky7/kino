@@ -1,0 +1,65 @@
+{
+  "plugin": "ui",
+  "version": "1.0.25",
+  "path": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/out/viewport-refresh/ui-arm64-v8a-own-1.0.25.koreplugin",
+  "sha256": "5bec965a4344eb1b6afcd2a51464b4f3c57fecab93be0aef0029372ec9ce481f",
+  "bytes": 5109601,
+  "dexSha256": "0aac382751e123585024c2eccb43150f1413ef72fda3bdaf4658908f7eddfb1c",
+  "baselineVersion": "1.0.24",
+  "baselineContainerSha256": "b08eda2cc8385a6bd95678fabd84da135bc2dac477186a4a782454eadf4aa5de",
+  "keepMpvVersion": "1.0.9",
+  "keepMpvContainerSha256": "853eb5075f8d4cb4db211e2e4ef73110ad092eaf96d04f785f9fbbfd51f78401",
+  "signerSha256": "dc00781f56d0d448d54a156594604a5866a254cd06b0a31bcf7164c2c504579d",
+  "changedMembers": [
+    "classes.dex"
+  ],
+  "nativeAndResourcesUnchanged": true,
+  "hostApkChanged": false,
+  "mpvPluginChanged": false,
+  "packageNameChanged": false,
+  "userDataChanged": false,
+  "crossPluginContractVerified": true,
+  "newPluginImports": false,
+  "isolation": {
+    "baselineDexSha256": "2a3e4c29a5dcb7e14b7a5b905098a548c3168e20496a394c77c7b54e2b4885ce",
+    "candidateDexSha256": "0aac382751e123585024c2eccb43150f1413ef72fda3bdaf4658908f7eddfb1c",
+    "baselineMethods": 38185,
+    "unchangedMethods": 38184,
+    "changedMethods": [
+      "Lcom/github/tvbox/osc/mobile/ui/player/CaptionViewport;->update(Lcom/github/tvbox/osc/mobile/ui/player/PlayerSession;)V"
+    ],
+    "addedMethods": [
+      "Lcom/github/tvbox/osc/mobile/ui/player/CaptionViewport$Watcher;-><init>(Lcom/github/tvbox/osc/mobile/ui/player/PlayerSession;)V",
+      "Lcom/github/tvbox/osc/mobile/ui/player/CaptionViewport$Watcher;->onLayoutChange(Landroid/view/View;IIIIIIII)V",
+      "Lcom/github/tvbox/osc/mobile/ui/player/CaptionViewport;-><clinit>()V",
+      "Lcom/github/tvbox/osc/mobile/ui/player/CaptionViewport;->access$000()Ljava/util/WeakHashMap;",
+      "Lcom/github/tvbox/osc/mobile/ui/player/CaptionViewport;->watch(Lcom/github/tvbox/osc/mobile/ui/player/PlayerSession;Landroid/view/View;)V"
+    ],
+    "newDeclarationCount": 8,
+    "newPlatformReferences": [
+      "M|Ljava/util/WeakHashMap;->containsKey(Ljava/lang/Object;)Z"
+    ],
+    "existingDeclarationsPreserved": true,
+    "newPluginReferences": [],
+    "playerSessionAndVideoAndPreferencesAndProgressUnchanged": true,
+    "mutationChecksRejected": [
+      "scale-method-edited",
+      "existing-method-removed"
+    ],
+    "harnessSha256": "4ee3c799a68c1180da889e82aad2543db6e9395d9f12a3d86abced6a39958fb3"
+  },
+  "testReportSha256": {
+    "inputs.json": "49b6127e6be615fa57fbb02903b41e7f3d984089cb6c5b4275f0d38fe314fb2b",
+    "patch.json": "e6f8c68741fac8ef0fa48758c4f8387c7b01b8f1ece82065e2ff57e79dd9a61a",
+    "isolation.json": "e34b99deabf42109e393ccb345344144dedb5be66e1fb5a1fa5d61ab5b64dd81",
+    "path-red.json": "5ca71301599909ca1634fbdd4a2e8936d3a24f0cc9e5c8db46eac1fff2f49ba3",
+    "path-green.json": "816bc7e99d6f8a5c9f426cd684def2bc758497a966f36e35f8fbe66c2f2f85d2",
+    "regression.json": "021fb5f21b02654d60047af0f70c07165a3f6fee527018e4e54ec1fdd25ad041"
+  },
+  "deviceTestsExecuted": false,
+  "status": "candidate-awaiting-user-original-mode-pixel-retest",
+  "verification": "RSA/GCM/every payload member; resolved DEX isolation; actual UI-to-MPV path replay; issued MPV implementation matched to tested DEX",
+  "deliveryPath": "/sdcard/Download/DSH-Go/kore插件/ui-arm64-v8a-own-1.0.25.koreplugin",
+  "deliverySha256": "5bec965a4344eb1b6afcd2a51464b4f3c57fecab93be0aef0029372ec9ce481f",
+  "deliveryCopyVerified": true
+}

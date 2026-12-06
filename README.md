@@ -9,12 +9,22 @@
 - 本体：`Kore-Own-Open-Hotfix2-arm64-20261205-120535-529249.apk`，15,547,128 字节；SHA-256 `9828a8c5a9bdbde42c76e844aeb1ac3cd9c5186ed65ecf192fe8cbc5136f89e5`。
 - 包名 `com.koreplay.ownapp`、版本 `1.6.0` / `10009`、原自有证书保持，覆盖安装保留数据。APK、插件二进制及重建 ZIP 按仓库约定保存在本机交付/归档目录。
 - 保留 MPV 音轨、字幕与动态播放器注册；四类插件按元数据发现和展示，新独立播放器从编号 100 起注册。
-- 本体零内嵌插件，启动不播种、不补装、不覆盖插件；十个配套插件独立交付，UI 1.0.22、MPV 1.0.7。
+- 本体零内嵌插件，启动不播种、不补装、不覆盖插件；十个配套插件独立交付，当前组合 UI 1.0.23、MPV 1.0.8。
 - 修正插件页默认参数类型冲突，以及无 UI 插件启动时播放器检测读取空 Context 的 NPE。Hotfix1 和首次开放版仅作历史复现输入。
-- 新上下文场景 53 项、原播放器 46 项和分离封包 6 项检查通过；正式 DEX、APK v2/v3、保护清单及交付摘要验证通过。仅本体启动由用户实机确认，媒体播放、音轨/字幕及完整插件组合的最新包端到端回归仍另行记录。
+- 新上下文场景 53 项、原播放器 46 项和分离封包 6 项检查通过；正式 DEX、APK v2/v3、保护清单及交付摘要验证通过。本体首启与后续 P0/P1 分别由用户确认，反馈来源及设备/媒体覆盖以 [验收记录](<docs/acceptance.md>) 为准。
 - [协议与实现](<mpv-channel/open-plugins/README.md>)、[安装说明](<mpv-channel/open-plugins/INSTALL.md>)、[Hotfix2 修正](<mpv-channel/open-plugins/HOTFIX2.md>)、[重建方式](<mpv-channel/open-plugins/BUILD.md>)、[验包记录](<mpv-channel/open-plugins/reports/empty-host-verification.json>)。
 
-本体交付目录为 `/sdcard/Download/DSH-Go/kore/`，独立插件为 `/sdcard/Download/DSH-Go/kore插件/`。无 UI 时进入宿主插件管理/导入页，正常首页由 UI 插件提供。后续开发以 Hotfix2 为基线；v11 APK 保留作定向重放输入。以下为历史记录。
+本体交付目录为 `/sdcard/Download/DSH-Go/kore/`，独立插件为 `/sdcard/Download/DSH-Go/kore插件/`。无 UI 时进入宿主插件管理/导入页，正常首页由 UI 插件提供。后续开发以 Hotfix2 为基线；v11 APK 保留作定向重放输入。
+
+2026-12-06 用户再次明确：**后续本体和插件始终分开，不做一体包**，见 [固定分发约定](<docs/distribution.md>)。原生音频同步面板发布为独立 **UI 1.0.23**，复用播放器原生侧栏、返回/关闭与列表组件，见 [实现与验证](<mpv-channel/native-panel/README.md>)；本体 Hotfix2、MPV 1.0.7 保持原文件。用户随后整体确认“已完成p2之前”，P0/P1 记录为完成，后续按 [P2 计划](<docs/p2-plan.md>) 推进；反馈来源和覆盖范围见 [验收记录](<docs/acceptance.md>)。本次只更新计划与进度记录，没有构建新版本。
+
+随后针对用户反馈的“重新选择同一本地文件仍从头播放”，已交付独立 **MPV 1.0.8**，见 [修复、复跑与验收说明](<mpv-channel/local-resume/README.md>)。只修改适配器起播位置等待和提交确认，本体 Hotfix2、UI 1.0.23、native 库保持；原 MPV 1.0.7 保留。7 组共 431 项 JVM/夹具断言及封包验证通过；用户于 2026-12-06 确认“成功，返回打开是记忆进度”，该场景记录为通过，见 [用户验收](<mpv-channel/local-resume/reports/user-acceptance.json>)。当时的下一项是 P2-C；其后对照发现原始大小模式字幕越界，现见下方 UI 1.0.24 + MPV 1.0.9 候选记录。
+
+2026-12-06 原始大小非全屏字幕首轮候选为独立 **UI 1.0.24 + MPV 1.0.9**，见[首轮记录](<mpv-channel/portrait-subtitles/README.md>)。用户随后反馈“默认可以，MPV 原始不行”，因此该候选未通过此场景实测。
+
+当前追加候选为 **UI 1.0.25，继续配合 MPV 1.0.9**：补上渲染 View 布局完成后的字幕视口刷新。已交付 UI1.0.24 的真实缩放方法在跨插件回放中先红；只更新字幕桥后同一检查通过。38,185 个既有方法仅1个变化，Hotfix2、本体身份、MPV、native 与用户数据保持。见[修复与验收说明](<mpv-channel/viewport-refresh/README.md>)及[构建记录](<mpv-channel/viewport-refresh/reports/build-record.json>)。用户随后反馈“没有，算了就这样吧”，此字幕场景仍未解决，按用户要求暂停；候选源码和检查保留，不列为已验收版本。已验收组合继续记为 UI 1.0.23 + MPV 1.0.8，记录变更不代表已替用户回退安装。详见 [2026-12-06 成果汇总](<docs/daily-summary-2026-12-06.md>)与[最新用户反馈](<mpv-channel/viewport-refresh/reports/user-feedback.json>)。
+
+以下为历史记录。
 
 ## 历史开发基线（2026-12-04，MPV 解码候选 v8）
 

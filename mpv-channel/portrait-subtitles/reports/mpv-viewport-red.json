@@ -1,0 +1,58 @@
+{
+  "result": "VIEWPORT_RED: public normalized API absent",
+  "source": "/tmp/rev-kore-mpv-channel/mpv-viewport-check/baseline/MpvPlayer.java",
+  "sourceSha256": "6605411291a7be1d28f9e2f2963f7018d84dc12588950dd610cac05165434839",
+  "expectedExitCode": 1,
+  "actualExitCode": 1,
+  "realSourceCompiled": true,
+  "commands": [
+    {
+      "command": [
+        "javac",
+        "--release",
+        "8",
+        "-Xlint:all",
+        "-d",
+        "/tmp/rev-kore-mpv-channel/mpv-viewport-check/classes",
+        "/tmp/rev-kore-mpv-channel/mpv-viewport-check/host/android/content/ContentResolver.java",
+        "/tmp/rev-kore-mpv-channel/mpv-viewport-check/host/android/content/Context.java",
+        "/tmp/rev-kore-mpv-channel/mpv-viewport-check/host/android/content/SharedPreferences.java",
+        "/tmp/rev-kore-mpv-channel/mpv-viewport-check/host/android/content/res/AssetFileDescriptor.java",
+        "/tmp/rev-kore-mpv-channel/mpv-viewport-check/host/android/content/res/Resources.java",
+        "/tmp/rev-kore-mpv-channel/mpv-viewport-check/host/android/net/Uri.java",
+        "/tmp/rev-kore-mpv-channel/mpv-viewport-check/host/android/os/Handler.java",
+        "/tmp/rev-kore-mpv-channel/mpv-viewport-check/host/android/os/HandlerThread.java",
+        "/tmp/rev-kore-mpv-channel/mpv-viewport-check/host/android/os/Looper.java",
+        "/tmp/rev-kore-mpv-channel/mpv-viewport-check/host/android/util/DisplayMetrics.java",
+        "/tmp/rev-kore-mpv-channel/mpv-viewport-check/host/android/util/Log.java",
+        "/tmp/rev-kore-mpv-channel/mpv-viewport-check/host/android/view/Surface.java",
+        "/tmp/rev-kore-mpv-channel/mpv-viewport-check/host/android/view/SurfaceHolder.java",
+        "/tmp/rev-kore-mpv-channel/mpv-viewport-check/host/com/github/tvbox/osc/player/TrackInfo.java",
+        "/tmp/rev-kore-mpv-channel/mpv-viewport-check/host/com/github/tvbox/osc/player/TrackInfoBean.java",
+        "/tmp/rev-kore-mpv-channel/mpv-viewport-check/host/com/koreplay/player/mpv/AdapterCheck.java",
+        "/tmp/rev-kore-mpv-channel/mpv-viewport-check/host/com/koreplay/player/mpv/MpvViewportCheck.java",
+        "/tmp/rev-kore-mpv-channel/mpv-viewport-check/host/is/xyz/mpv/MPVLib.java",
+        "/tmp/rev-kore-mpv-channel/mpv-viewport-check/host/xyz/doikki/videoplayer/player/AbstractPlayer.java",
+        "/tmp/rev-kore-mpv-channel/mpv-viewport-check/host/xyz/doikki/videoplayer/player/PlayerFactory.java",
+        "/tmp/rev-kore-mpv-channel/mpv-viewport-check/baseline/MpvPlayer.java",
+        "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/mpv-channel/src/com/koreplay/player/mpv/MpvPlayerFactory.java",
+        "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/mpv-channel/src/com/koreplay/player/mpv/SubtitleSource.java"
+      ],
+      "exitCode": 0,
+      "stdout": "",
+      "stderr": "warning: [options] source value 8 is obsolete and will be removed in a future release\nwarning: [options] target value 8 is obsolete and will be removed in a future release\nwarning: [options] To suppress warnings about obsolete options, use -Xlint:-options.\n3 warnings\n"
+    },
+    {
+      "command": [
+        "java",
+        "-ea",
+        "-cp",
+        "/tmp/rev-kore-mpv-channel/mpv-viewport-check/classes",
+        "com.koreplay.player.mpv.MpvViewportCheck"
+      ],
+      "exitCode": 1,
+      "stdout": "",
+      "stderr": "Exception in thread \"main\" java.lang.AssertionError: VIEWPORT_RED: public normalized API absent\n\tat com.koreplay.player.mpv.MpvViewportCheck.main(MpvViewportCheck.java:43)\nCaused by: java.lang.NoSuchMethodException: com.koreplay.player.mpv.MpvPlayer.setSubtitleViewport(float,float,float,float)\n\tat java.base/java.lang.Class.getMethod(Class.java:2397)\n\tat com.koreplay.player.mpv.MpvViewportCheck.main(MpvViewportCheck.java:42)\n"
+    }
+  ]
+}

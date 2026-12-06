@@ -1,0 +1,78 @@
+{
+  "result": "MPV_VIEWPORT_CHECK_PASS checks=66 commands=62 assertions=vertical-primary-secondary-scale-style-reset-late",
+  "sourceSha256": "0fd77e49864e7fff8fa9c32aba66cff4dc497a0cd10388be018e325bcab4f259",
+  "realSourceCompiled": true,
+  "seam": "MpvPlayer public API -> WORK Handler -> actual subtitle commands through deterministic MPVLib JNI double",
+  "optionEvidence": "mpv-channel/reports/subtitles/runtime-options-v8.json, runId subtitle-options-v8-complete, captured APK SHA-256 8de5f5173426f5d7fee7ca82c3bcd0d540219d89583b0661f7f7bd1dd9ece405; historical shipped MPV v0.42.0-dev probe, not a claim about the current runtime.",
+  "covered": [
+    "normalized API validation and out-of-range rejection",
+    "primary and secondary vertical position mapping",
+    "viewport-only sub-ass-override=scale and sub-scale restore",
+    "horizontal crop scale and full-viewport restore",
+    "native ASS font size/color preservation; explicit style force and clear",
+    "subtitle off remains off",
+    "optional secondary-sub-pos rejection",
+    "same/changed viewport preserves external subtitle errors",
+    "reset drops queued update",
+    "late callback cannot overwrite current session",
+    "no seek or video property writes"
+  ],
+  "mapping": "mappedPos = top * 100 + (bottom - top) * nativePos; viewport-only sub-scale = nativeSubScale * min(widthRatio, heightRatio).",
+  "nativeAss": "Viewport-only scale mode preserves authored ASS font face, font-size fields, colors, and border. Explicit app style remains force and does not receive an additional sub-scale change.",
+  "limits": [
+    "JVM/JNI double does not prove Android rendering pixels or actual native-font glyph bounds.",
+    "secondary-sub-pos rejection on older builds stays nonfatal and is attempted once; support outside the cited historical probe remains runtime-dependent.",
+    "Bitmap cues are heuristic: global sub-scale shrinks bitmap regions around their center and cannot reshape or independently reposition arbitrary signs. Long SRT wrapping can still use the full Surface width and clip horizontally; temporary sub-margin-x is left out."
+  ],
+  "commands": [
+    {
+      "command": [
+        "javac",
+        "--release",
+        "8",
+        "-Xlint:all",
+        "-d",
+        "/tmp/rev-kore-mpv-channel/mpv-viewport-check/classes",
+        "/tmp/rev-kore-mpv-channel/mpv-viewport-check/host/android/content/ContentResolver.java",
+        "/tmp/rev-kore-mpv-channel/mpv-viewport-check/host/android/content/Context.java",
+        "/tmp/rev-kore-mpv-channel/mpv-viewport-check/host/android/content/SharedPreferences.java",
+        "/tmp/rev-kore-mpv-channel/mpv-viewport-check/host/android/content/res/AssetFileDescriptor.java",
+        "/tmp/rev-kore-mpv-channel/mpv-viewport-check/host/android/content/res/Resources.java",
+        "/tmp/rev-kore-mpv-channel/mpv-viewport-check/host/android/net/Uri.java",
+        "/tmp/rev-kore-mpv-channel/mpv-viewport-check/host/android/os/Handler.java",
+        "/tmp/rev-kore-mpv-channel/mpv-viewport-check/host/android/os/HandlerThread.java",
+        "/tmp/rev-kore-mpv-channel/mpv-viewport-check/host/android/os/Looper.java",
+        "/tmp/rev-kore-mpv-channel/mpv-viewport-check/host/android/util/DisplayMetrics.java",
+        "/tmp/rev-kore-mpv-channel/mpv-viewport-check/host/android/util/Log.java",
+        "/tmp/rev-kore-mpv-channel/mpv-viewport-check/host/android/view/Surface.java",
+        "/tmp/rev-kore-mpv-channel/mpv-viewport-check/host/android/view/SurfaceHolder.java",
+        "/tmp/rev-kore-mpv-channel/mpv-viewport-check/host/com/github/tvbox/osc/player/TrackInfo.java",
+        "/tmp/rev-kore-mpv-channel/mpv-viewport-check/host/com/github/tvbox/osc/player/TrackInfoBean.java",
+        "/tmp/rev-kore-mpv-channel/mpv-viewport-check/host/com/koreplay/player/mpv/AdapterCheck.java",
+        "/tmp/rev-kore-mpv-channel/mpv-viewport-check/host/com/koreplay/player/mpv/MpvViewportCheck.java",
+        "/tmp/rev-kore-mpv-channel/mpv-viewport-check/host/is/xyz/mpv/MPVLib.java",
+        "/tmp/rev-kore-mpv-channel/mpv-viewport-check/host/xyz/doikki/videoplayer/player/AbstractPlayer.java",
+        "/tmp/rev-kore-mpv-channel/mpv-viewport-check/host/xyz/doikki/videoplayer/player/PlayerFactory.java",
+        "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/mpv-channel/src/com/koreplay/player/mpv/MpvPlayer.java",
+        "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/mpv-channel/src/com/koreplay/player/mpv/MpvPlayerFactory.java",
+        "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/mpv-channel/src/com/koreplay/player/mpv/SubtitleSource.java"
+      ],
+      "exitCode": 0,
+      "stdout": "",
+      "stderr": "warning: [options] source value 8 is obsolete and will be removed in a future release\nwarning: [options] target value 8 is obsolete and will be removed in a future release\nwarning: [options] To suppress warnings about obsolete options, use -Xlint:-options.\n3 warnings\n"
+    },
+    {
+      "command": [
+        "java",
+        "-ea",
+        "-cp",
+        "/tmp/rev-kore-mpv-channel/mpv-viewport-check/classes",
+        "com.koreplay.player.mpv.MpvViewportCheck"
+      ],
+      "exitCode": 0,
+      "stdout": "MPV_VIEWPORT_CHECK_PASS checks=66 commands=62 assertions=vertical-primary-secondary-scale-style-reset-late\n",
+      "stderr": ""
+    }
+  ],
+  "compileOutput": ""
+}

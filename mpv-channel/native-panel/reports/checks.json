@@ -1,0 +1,21 @@
+{
+  "nativePanelCases": 7,
+  "nativeBridgeJvmAssertions": 25,
+  "adapterJvmChecks": 151,
+  "trackJvmChecks": 58,
+  "decoderJvmChecks": 37,
+  "audioJvmChecks": 57,
+  "deviceTestsExecuted": false,
+  "failedAttempts": [
+    "Inherited Android test fixture lacked HORIZONTAL; fixed test-only fixture before all cases passed",
+    "Initial ABI classification included Java platform APIs; classified exact APIs and checked SDK declarations"
+  ],
+  "uiVersion": "1.0.23",
+  "hostBaseline": "Hotfix2",
+  "hostChanged": false,
+  "mpvVersion": "1.0.7",
+  "mpvChanged": false,
+  "deliverySha256": "f3f6e132f598a4d2fb1b2f1244ab31e6342adc246760d4f1b52658b0b85308d0",
+  "hostSha256": "9828a8c5a9bdbde42c76e844aeb1ac3cd9c5186ed65ecf192fe8cbc5136f89e5",
+  "mpvSha256": "ad1e67503efae711e07e0be5c0bb8241de93d69312932bb6b53ce74dca7b302f"
+}

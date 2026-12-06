@@ -90,6 +90,7 @@ public final class MpvPlayer extends AbstractPlayer {
     private boolean subtitleEnabled = true;
     private SubtitleStyle subtitleStyle;
     private String subtitleFont = "";
+    private float subtitleViewportLeft, subtitleViewportTop, subtitleViewportRight = 1f, subtitleViewportBottom = 1f;
     private long audioDelay, audioDelayRevision;
     private String audioError = "";
 
@@ -294,6 +295,8 @@ public final class MpvPlayer extends AbstractPlayer {
         subtitlePath = "";
         subtitleDelay = 0;
         subtitleEnabled = true;
+        subtitleViewportLeft = subtitleViewportTop = 0f;
+        subtitleViewportRight = subtitleViewportBottom = 1f;
         subtitleStatus = SubtitleStatus.EMPTY;
     }
 
@@ -375,7 +378,10 @@ public final class MpvPlayer extends AbstractPlayer {
     @Override public void seekTo(long position) {
         post(() -> {
             pendingSeek = Math.max(0, position);
-            if (ownsSession() && active.loaded) active.applySeek();
+            if (ownsSession()) {
+                active.startupSeek = -1;
+                if (active.loaded) active.applySeek();
+            }
         });
     }
 
@@ -689,6 +695,8 @@ public final class MpvPlayer extends AbstractPlayer {
         final long id = ++nextSession;
         private boolean created, initialized, loaded, completed, failed, buffering, rendering;
         private boolean paused = true;
+        private boolean seekabilityUnknown = true;
+        long startupSeek = -1;
         private volatile boolean stopping;
         private boolean shutdownFailed;
         private Surface attached;
@@ -714,6 +722,7 @@ public final class MpvPlayer extends AbstractPlayer {
                 "current-ao"};
         private final Map<Long, SubtitleReply> subtitleCommands = new LinkedHashMap<>();
         private final Map<String, String> subtitleSettings = new LinkedHashMap<>();
+        private final Set<String> optionalSubtitleSettings = new HashSet<>(), unsupportedSubtitleSettings = new HashSet<>();
         private final List<ExternalSubtitle> externalSubtitles = new ArrayList<>();
         private ExternalSubtitle externalSubtitle;
         private int primaryTarget = Integer.MIN_VALUE, secondaryTarget = -1;
@@ -900,10 +909,12 @@ public final class MpvPlayer extends AbstractPlayer {
             int result = MPVLib.observeProperty(name, format);
             if (result < 0) Log.w(TAG, "observe_failed property=" + name + " code=" + result);
         }
-        void command(String... values) {
-            if (!valid() || !initialized) return;
+        void command(String... values) { enqueue(values); }
+        boolean enqueue(String... values) {
+            if (!valid() || !initialized) return false;
             int result = MPVLib.enqueueCommand(++commandId, values);
             if (result < 0) throw new IllegalStateException("MPV command " + values[0] + ": " + result);
+            return true;
         }
         void updateSurface() {
             if (!valid() || !initialized) return;
@@ -1001,6 +1012,9 @@ public final class MpvPlayer extends AbstractPlayer {
                 if (!valid()) return;
                 if (event == 8) {
                     loaded = true;
+                    if (request.player.pendingSeek < 0 && request.startMs > 0 && !request.player.isLive()) {
+                        startupSeek = request.startMs;
+                    }
                     refreshTracks();
                     subtitleAction(() -> {
                         applySubtitleVisibility();
@@ -1012,9 +1026,7 @@ public final class MpvPlayer extends AbstractPlayer {
                     refreshDecoder();
                     refreshAudio();
                     applyAudioDelay();
-                    if (request.player.pendingSeek < 0 && request.startMs > 0) request.player.pendingSeek = request.startMs;
                     applySeek();
-                    request.player.markStartPositionApplied();
                     notify(PlayerEventListener::onPrepared);
                     command("set", "pause", request.player.playWhenReady ? "no" : "yes");
                     Log.i(TAG, "prepared id=" + id + " durationMs=" + request.player.durationMs);
@@ -1038,12 +1050,19 @@ public final class MpvPlayer extends AbstractPlayer {
 
         void applySeek() {
             MpvPlayer player = request.player;
-            if (player.pendingSeek < 0) return;
-            long target = player.pendingSeek;
-            player.pendingSeek = -1;
-            if (!player.isSeekable()) return;
+            if (!valid() || !initialized || !loaded) return;
+            boolean startup = player.pendingSeek < 0;
+            long target = startup ? startupSeek : player.pendingSeek;
+            if (target < 0) return;
+            if (!player.isSeekable()) {
+                if (!startup) player.pendingSeek = -1;
+                if (player.isLive()) startupSeek = -1;
+                return;
+            }
             if (player.durationMs > 0) target = Math.min(target, Math.max(0, player.durationMs - 1));
-            command("seek", Double.toString(target / 1000.0), "absolute+exact");
+            if (!enqueue("seek", Double.toString(target / 1000.0), "absolute+exact")) return;
+            player.pendingSeek = startupSeek = -1;
+            player.markStartPositionApplied();
             completed = false;
             player.positionMs = target;
         }
@@ -1182,9 +1201,18 @@ public final class MpvPlayer extends AbstractPlayer {
                     subtitleSettings.remove(name);
                     if ("sid".equals(name)) primaryTarget = subtitleId(name);
                     if ("secondary-sid".equals(name)) secondaryTarget = subtitleId(name);
-                    request.player.subtitleError("Subtitle option failed: " + name + " (" + error + ")");
+                    if (optionalSubtitleSettings.contains(name)) {
+                        unsupportedSubtitleSettings.add(name);
+                        Log.w(TAG, "optional_subtitle_option_rejected id=" + id + " option=" + name + " code=" + error);
+                    } else request.player.subtitleError("Subtitle option failed: " + name + " (" + error + ")");
                 }
             }, "set", name, value);
+        }
+
+        void subtitleSetOptional(String name, String value) {
+            if (unsupportedSubtitleSettings.contains(name)) return;
+            optionalSubtitleSettings.add(name);
+            subtitleSet(name, value);
         }
 
         void subtitleBorder(String value) {
@@ -1218,30 +1246,45 @@ public final class MpvPlayer extends AbstractPlayer {
         }
 
         private final Map<String, String> subtitleDefaults = new LinkedHashMap<>();
-        private boolean styleApplied;
+        private boolean styleApplied, viewportApplied, viewportScaleApplied;
 
         void applySubtitleStyle() {
             if (!valid() || !loaded) return;
             MpvPlayer player = request.player;
             SubtitleStyle style = player.subtitleStyle;
-            boolean override = style != null || !player.subtitleFont.isEmpty();
-            subtitleSet("sub-ass-override", override ? "force" : "no");
-            if (!override) {
-                if (styleApplied) {
-                    for (Map.Entry<String, String> item : subtitleDefaults.entrySet()) subtitleSet(item.getKey(), item.getValue());
-                }
-                styleApplied = false;
-                return;
-            }
-            if (subtitleDefaults.isEmpty()) {
-                for (String key : new String[]{"sub-font-size", "sub-border-size", "sub-outline-size", "sub-color", "sub-pos", "sub-font"}) {
+            boolean explicit = style != null || !player.subtitleFont.isEmpty();
+            boolean cropped = player.subtitleViewportLeft > 0f || player.subtitleViewportTop > 0f
+                    || player.subtitleViewportRight < 1f || player.subtitleViewportBottom < 1f;
+            boolean wasViewportApplied = viewportApplied, wasViewportScaleApplied = viewportScaleApplied;
+            subtitleSet("sub-ass-override", explicit ? "force" : cropped ? "scale" : "no");
+            if (subtitleDefaults.isEmpty() && (explicit || cropped)) {
+                for (String key : new String[]{"sub-font-size", "sub-border-size", "sub-outline-size", "sub-color",
+                        "sub-pos", "sub-font", "sub-scale", "secondary-sub-pos"}) {
                     try {
                         String value = MPVLib.getPropertyString(key);
                         if (value != null) subtitleDefaults.put(key, value);
                     } catch (RuntimeException | LinkageError error) { /* Optional property; leave its native default alone. */ }
                 }
             }
-            styleApplied = true;
+            if (styleApplied && !explicit) {
+                for (Map.Entry<String, String> item : subtitleDefaults.entrySet()) {
+                    if ("secondary-sub-pos".equals(item.getKey())) subtitleSetOptional(item.getKey(), item.getValue());
+                    else subtitleSet(item.getKey(), item.getValue());
+                }
+                styleApplied = false;
+            }
+            if (!cropped && wasViewportApplied) {
+                if (style == null) {
+                    String original = subtitleDefaults.get("sub-pos");
+                    if (original != null) subtitleSet("sub-pos", original);
+                }
+                String secondary = subtitleDefaults.get("secondary-sub-pos");
+                if (secondary != null) subtitleSetOptional("secondary-sub-pos", secondary);
+            }
+            if (wasViewportScaleApplied && (explicit || !cropped)) {
+                String originalScale = subtitleDefaults.get("sub-scale");
+                if (originalScale != null) subtitleSet("sub-scale", originalScale);
+            }
             if (style != null) {
                 android.util.DisplayMetrics metrics = player.context.getResources().getDisplayMetrics();
                 Integer osd = MPVLib.getPropertyInt("osd-height");
@@ -1251,10 +1294,54 @@ public final class MpvPlayer extends AbstractPlayer {
                 subtitleSet("sub-font-size", Float.toString(style.size * metrics.scaledDensity * scale));
                 subtitleBorder(Float.toString(style.border * scale));
                 subtitleSet("sub-color", String.format(java.util.Locale.ROOT, "#%08X", style.color));
-                subtitleSet("sub-pos", Float.toString(100f - style.margin));
             }
             if (!player.subtitleFont.isEmpty()) subtitleSet("sub-font", player.subtitleFont);
-            else if (subtitleDefaults.containsKey("sub-font")) subtitleSet("sub-font", subtitleDefaults.get("sub-font"));
+            else if (explicit && subtitleDefaults.containsKey("sub-font")) subtitleSet("sub-font", subtitleDefaults.get("sub-font"));
+
+            float primaryPosition = style == null ? subtitleDefaultPosition("sub-pos", 100f) : 100f - style.margin;
+            float secondaryPosition = subtitleDefaultPosition("secondary-sub-pos", 0f);
+            if (cropped) {
+                subtitleSet("sub-pos", Float.toString(mapSubtitlePosition(primaryPosition,
+                        player.subtitleViewportTop, player.subtitleViewportBottom)));
+                subtitleSetOptional("secondary-sub-pos", Float.toString(mapSubtitlePosition(secondaryPosition,
+                        player.subtitleViewportTop, player.subtitleViewportBottom)));
+                if (!explicit) {
+                    Float originalScale = subtitleDefaultScale();
+                    if (originalScale != null) {
+                        float visibleScale = Math.min(player.subtitleViewportRight - player.subtitleViewportLeft,
+                                player.subtitleViewportBottom - player.subtitleViewportTop);
+                        subtitleSet("sub-scale", Float.toString(originalScale * visibleScale));
+                        viewportScaleApplied = true;
+                    } else viewportScaleApplied = false;
+                } else viewportScaleApplied = false;
+            } else {
+                if (style != null) subtitleSet("sub-pos", Float.toString(primaryPosition));
+                viewportScaleApplied = false;
+            }
+            viewportApplied = cropped;
+            styleApplied = explicit;
+        }
+
+        private float subtitleDefaultPosition(String name, float fallback) {
+            String value = subtitleDefaults.get(name);
+            if (value == null) return fallback;
+            try {
+                float parsed = Float.parseFloat(value);
+                return finite(parsed) ? Math.max(0f, Math.min(100f, parsed)) : fallback;
+            } catch (NumberFormatException ignored) { return fallback; }
+        }
+
+        private Float subtitleDefaultScale() {
+            String value = subtitleDefaults.get("sub-scale");
+            if (value == null) return null;
+            try {
+                float parsed = Float.parseFloat(value);
+                return finite(parsed) && parsed >= 0f ? parsed : null;
+            } catch (NumberFormatException ignored) { return null; }
+        }
+
+        private float mapSubtitlePosition(float position, float top, float bottom) {
+            return top * 100f + (bottom - top) * position;
         }
 
         void selectSubtitle(boolean secondary, int mpvId) {
@@ -1384,12 +1471,14 @@ public final class MpvPlayer extends AbstractPlayer {
         }
 
         void sampleMetadata() {
-            property("duration", MPVLib.getPropertyDouble("duration"));
             Boolean canSeek = MPVLib.getPropertyBoolean("seekable");
+            seekabilityUnknown = canSeek == null;
+            property("duration", MPVLib.getPropertyDouble("duration"));
             request.player.seekable = canSeek != null ? canSeek : request.player.durationMs > 0;
             Integer w = MPVLib.getPropertyInt("width"), h = MPVLib.getPropertyInt("height");
             if (w != null) property("width", w);
             if (h != null) property("height", h);
+            applySeek();
         }
 
         @Override public void onProperty(String name, Object value) {
@@ -1420,7 +1509,13 @@ public final class MpvPlayer extends AbstractPlayer {
                 if (Double.isNaN(number) || Double.isInfinite(number)) return;
                 switch (name) {
                     case "time-pos": player.positionMs = millis(number); break;
-                    case "duration": player.durationMs = millis(number); break;
+                    case "duration":
+                        player.durationMs = millis(number);
+                        if (seekabilityUnknown) {
+                            player.seekable = player.durationMs > 0;
+                            applySeek();
+                        }
+                        break;
                     case "speed": if (number > 0) player.speed = (float) number; break;
                     case "cache-speed": player.tcpSpeed = (long) Math.max(0, number); break;
                     case "demuxer-cache-time": cacheTime = Math.max(0, number); break;
@@ -1442,7 +1537,11 @@ public final class MpvPlayer extends AbstractPlayer {
             } else if (value instanceof Boolean) {
                 boolean flag = (Boolean) value;
                 if ("pause".equals(name)) paused = flag;
-                else if ("seekable".equals(name)) player.seekable = flag;
+                else if ("seekable".equals(name)) {
+                    seekabilityUnknown = false;
+                    player.seekable = flag;
+                    if (flag) applySeek();
+                }
                 else if ("paused-for-cache".equals(name) && loaded) setBuffering(flag);
             } else if (value instanceof String) {
                 setDecoderProperty(name, (String) value);
@@ -1487,5 +1586,24 @@ public final class MpvPlayer extends AbstractPlayer {
                 if (error < 0) { fail("command_reply id=" + requestId + " code=" + error); stop(); }
             });
         }
+    }
+
+    /** Normalized visible video rectangle in the renderer surface; full bounds restore authored positioning. */
+    public void setSubtitleViewport(float left, float top, float right, float bottom) {
+        subtitlePost(() -> {
+            if (!finite(left) || !finite(top) || !finite(right) || !finite(bottom)
+                    || left < 0f || top < 0f || right > 1f || bottom > 1f || left >= right || top >= bottom) {
+                subtitleError("Invalid subtitle viewport");
+                return;
+            }
+            if ("Invalid subtitle viewport".equals(currentSubtitles().error)) subtitleError("");
+            if (left == subtitleViewportLeft && top == subtitleViewportTop
+                    && right == subtitleViewportRight && bottom == subtitleViewportBottom) return;
+            subtitleViewportLeft = left;
+            subtitleViewportTop = top;
+            subtitleViewportRight = right;
+            subtitleViewportBottom = bottom;
+            if (ownsSession()) active.applySubtitleStyle();
+        });
     }
 }

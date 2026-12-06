@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-12-06",
+  "source": "direct-user-report",
+  "statement": "成功，返回打开是记忆进度，下一项是什么",
+  "pluginVersion": "1.0.8",
+  "pluginSha256": "67b614c4962fd93d02a5a00cfa003780a60fd3894a294ad5c24bf669f49a7164",
+  "scenario": "退出本地视频播放后再次打开，恢复记忆进度",
+  "passed": true,
+  "hostBaseline": "Hotfix2",
+  "uiPluginVersion": "1.0.23",
+  "hostChanged": false,
+  "uiChanged": false,
+  "assistantDeviceActions": false,
+  "deviceLogsAttached": false,
+  "scope": "用户确认本次返回打开后的进度恢复成功；不扩写成全部文件提供方、跨进程或重启持久化、异文件、结束处理和所有播放场景均已逐项实测。原自动检查仍按JVM/夹具边界记录。",
+  "nextStage": "P2-C",
+  "nextItem": "核对现有画面比例与缩放，仅补实际缺口"
+}

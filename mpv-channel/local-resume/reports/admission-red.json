@@ -1,0 +1,7 @@
+{
+  "exitCode": 1,
+  "output": "RESUME_TIMING_OBSERVATION startMarkedBeforeReady=false seekAfterReady=true prepared=1\nException in thread \"main\" java.lang.AssertionError: Unaccepted seek must not mark startup applied or publish its target\n\tat com.koreplay.player.mpv.ResumeTimingCheck.check(ResumeTimingCheck.java:5)\n\tat com.koreplay.player.mpv.ResumeTimingCheck.main(ResumeTimingCheck.java:49)\n",
+  "scope": "Production Java with controlled late-metadata JNI fixture and one-shot source invalidation at isSeekable; not Android/device playback",
+  "expectedFailure": true,
+  "stage": "deferred startup fixed, admission-return fix not yet applied"
+}

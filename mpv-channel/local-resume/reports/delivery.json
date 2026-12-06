@@ -1,0 +1,8 @@
+{
+  "file": "/sdcard/Download/DSH-Go/kore插件/mpv-arm64-v8a-own-1.0.8.koreplugin",
+  "bytes": 20752402,
+  "sha256": "67b614c4962fd93d02a5a00cfa003780a60fd3894a294ad5c24bf669f49a7164",
+  "baselineRetained": true,
+  "installedOnDevice": false,
+  "status": "candidate-awaiting-user-playback-test"
+}

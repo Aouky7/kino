@@ -1,0 +1,16 @@
+{
+  "deletedTaskTempDirectories": [
+    {
+      "path": "/tmp/rev-kore-local-resume",
+      "bytes": 30228480
+    },
+    {
+      "path": "/tmp/rev-kore-mpv-channel/adapter-worker",
+      "bytes": 1143808
+    }
+  ],
+  "bytesReclaimed": 31372288,
+  "processReferenceCheck": "No foreign cwd/fd under those exact scopes before deletion",
+  "unrelatedTmpDirectories": "Preserved; global /tmp use predates this task and includes other projects",
+  "workspaceAddedArtifactBytes": 20752402
+}

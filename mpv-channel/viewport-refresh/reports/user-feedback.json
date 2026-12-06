@@ -1,0 +1,30 @@
+{
+  "date": "2026-12-06",
+  "source": "direct-user-report",
+  "scenario": "MPV original-size inline playback subtitles after UI 1.0.25 candidate delivery",
+  "candidate": {
+    "uiVersion": "1.0.25",
+    "uiSha256": "5bec965a4344eb1b6afcd2a51464b4f3c57fecab93be0aef0029372ec9ce481f",
+    "mpvVersion": "1.0.9",
+    "mpvSha256": "853eb5075f8d4cb4db211e2e4ef73110ad092eaf96d04f785f9fbbfd51f78401",
+    "hostBaseline": "Hotfix2"
+  },
+  "statement": "没有，算了就这样吧",
+  "followUpRequest": "整理汇总今天成果，最新源码同步github",
+  "status": "user-reported-still-failing-paused",
+  "scenarioPassed": false,
+  "workStatus": "paused-at-user-request",
+  "fixtureResultsDoNotOverrideUserReport": true,
+  "historicalBuildRecordsPreserved": true,
+  "deviceVersionScreenshotAttached": false,
+  "deviceLogsAttached": false,
+  "assistantDeviceTestExecuted": false,
+  "assistantInstallOrRollbackExecuted": false,
+  "acceptedRecord": {
+    "hostBaseline": "Hotfix2",
+    "uiVersion": "1.0.23",
+    "mpvVersion": "1.0.8",
+    "scope": "Recorded acceptance baseline, not a claim about the currently installed versions or an executed rollback"
+  },
+  "scope": "The user reported no improvement after candidate delivery and asked to stop. The exact installed versions and device event/pixel sequence were not independently captured. Preserve candidate source and fixture records without claiming device acceptance."
+}

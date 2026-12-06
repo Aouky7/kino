@@ -1,0 +1,8 @@
+{
+  "date": "2026-12-06",
+  "source": "direct-user-report-after-specific-scaling-question",
+  "statement": "原始，刚才实测，默认是有字幕的，原始没有",
+  "scope": "Same reported subtitle issue differs between original-size and default scaling. Not assistant device execution or exhaustive kernel/format coverage.",
+  "interpretation": "Prior cross-kernel/no-subtitle report is narrowed to original-size mode; default fit already displays captions. Preserve original video zoom while changing subtitle viewport only.",
+  "assistantDeviceOperation": false
+}

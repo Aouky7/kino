@@ -1,0 +1,16 @@
+{
+  "checkedOpenFiles": true,
+  "removedGeneratedTrees": [
+    {
+      "path": "/tmp/rev-kore-native-panel",
+      "logicalBytesRemoved": 97177986
+    },
+    {
+      "path": "/tmp/rev-kore-mpv-channel/adapter-worker",
+      "logicalBytesRemoved": 463272
+    }
+  ],
+  "originalPluginsAndHostRetained": true,
+  "otherTemporaryProjectsUntouched": true,
+  "rebuildFrom": "mpv-channel/native-panel/prepare.py + patch.py + package.py"
+}

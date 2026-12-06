@@ -1,0 +1,115 @@
+{
+  "candidate": false,
+  "uiDexSha256": "2a3e4c29a5dcb7e14b7a5b905098a548c3168e20496a394c77c7b54e2b4885ce",
+  "exitCode": 1,
+  "output": "Exception in thread \"main\" java.lang.AssertionError: MPV_RAW_SWITCH_VIEWPORT_STALE expected sub-pos=78.14815 actual=100.0\n\tat PathCheck.check(PathCheck.java:9)\n\tat PathCheck.main(PathCheck.java:22)\n",
+  "mpvSourceSha256": "0fd77e49864e7fff8fa9c32aba66cff4dc497a0cd10388be018e325bcab4f259",
+  "harnessSha256": "75ded58482118e3e87141491ce87987521eef5b17a20da564c883133123a8db7",
+  "viewFixtureSha256": "12ed770ec85fbc1c5d4231c3a08a9075ce4b6489ffc08e61dcbdd97904ef653d",
+  "calls": [
+    {
+      "command": [
+        "baksmali",
+        "d",
+        "--jobs",
+        "2",
+        "--classes",
+        "Lcom/github/tvbox/osc/mobile/ui/player/CaptionViewport;,Lcom/github/tvbox/osc/mobile/ui/player/CaptionViewport$Watcher;",
+        "/tmp/rev-kore-viewport-followup/ui.dex",
+        "-o",
+        "/tmp/rev-kore-viewport-followup/build/path-check/issued/smali"
+      ],
+      "exitCode": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "smali",
+        "a",
+        "--jobs",
+        "2",
+        "/tmp/rev-kore-viewport-followup/build/path-check/issued/smali",
+        "-o",
+        "/tmp/rev-kore-viewport-followup/build/path-check/issued/actual.dex"
+      ],
+      "exitCode": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "bash",
+        "/root/tools/dex-tools-v2.4/d2j-dex2jar.sh",
+        "--force",
+        "-o",
+        "/tmp/rev-kore-viewport-followup/build/path-check/issued/converted.jar",
+        "/tmp/rev-kore-viewport-followup/build/path-check/issued/actual.dex"
+      ],
+      "exitCode": 0,
+      "stdout": "",
+      "stderr": "dex2jar /tmp/rev-kore-viewport-followup/build/path-check/issued/actual.dex -> /tmp/rev-kore-viewport-followup/build/path-check/issued/converted.jar\n"
+    },
+    {
+      "command": [
+        "javac",
+        "--release",
+        "8",
+        "-cp",
+        "/tmp/rev-kore-viewport-followup/build/path-check/issued/actual.jar",
+        "-d",
+        "/tmp/rev-kore-viewport-followup/build/path-check/issued/classes",
+        "/tmp/rev-kore-viewport-followup/build/path-check/issued/src/PathCheck.java",
+        "/tmp/rev-kore-viewport-followup/build/path-check/issued/src/android/content/ContentResolver.java",
+        "/tmp/rev-kore-viewport-followup/build/path-check/issued/src/android/content/Context.java",
+        "/tmp/rev-kore-viewport-followup/build/path-check/issued/src/android/content/SharedPreferences.java",
+        "/tmp/rev-kore-viewport-followup/build/path-check/issued/src/android/content/res/AssetFileDescriptor.java",
+        "/tmp/rev-kore-viewport-followup/build/path-check/issued/src/android/content/res/Resources.java",
+        "/tmp/rev-kore-viewport-followup/build/path-check/issued/src/android/graphics/Rect.java",
+        "/tmp/rev-kore-viewport-followup/build/path-check/issued/src/android/net/Uri.java",
+        "/tmp/rev-kore-viewport-followup/build/path-check/issued/src/android/os/Handler.java",
+        "/tmp/rev-kore-viewport-followup/build/path-check/issued/src/android/os/HandlerThread.java",
+        "/tmp/rev-kore-viewport-followup/build/path-check/issued/src/android/os/Looper.java",
+        "/tmp/rev-kore-viewport-followup/build/path-check/issued/src/android/util/DisplayMetrics.java",
+        "/tmp/rev-kore-viewport-followup/build/path-check/issued/src/android/util/Log.java",
+        "/tmp/rev-kore-viewport-followup/build/path-check/issued/src/android/view/Surface.java",
+        "/tmp/rev-kore-viewport-followup/build/path-check/issued/src/android/view/SurfaceHolder.java",
+        "/tmp/rev-kore-viewport-followup/build/path-check/issued/src/android/view/SurfaceView.java",
+        "/tmp/rev-kore-viewport-followup/build/path-check/issued/src/android/view/TextureView.java",
+        "/tmp/rev-kore-viewport-followup/build/path-check/issued/src/android/view/View.java",
+        "/tmp/rev-kore-viewport-followup/build/path-check/issued/src/android/view/ViewGroup.java",
+        "/tmp/rev-kore-viewport-followup/build/path-check/issued/src/android/view/ViewParent.java",
+        "/tmp/rev-kore-viewport-followup/build/path-check/issued/src/android/widget/FrameLayout.java",
+        "/tmp/rev-kore-viewport-followup/build/path-check/issued/src/androidx/media3/ui/SubtitleView.java",
+        "/tmp/rev-kore-viewport-followup/build/path-check/issued/src/com/github/tvbox/osc/mobile/ui/player/MobileSubtitleView.java",
+        "/tmp/rev-kore-viewport-followup/build/path-check/issued/src/com/github/tvbox/osc/mobile/ui/player/MpvSubtitleHost.java",
+        "/tmp/rev-kore-viewport-followup/build/path-check/issued/src/com/github/tvbox/osc/player/MyVideoView.java",
+        "/tmp/rev-kore-viewport-followup/build/path-check/issued/src/com/github/tvbox/osc/player/TrackInfo.java",
+        "/tmp/rev-kore-viewport-followup/build/path-check/issued/src/com/github/tvbox/osc/player/TrackInfoBean.java",
+        "/tmp/rev-kore-viewport-followup/build/path-check/issued/src/com/orhanobut/hawk/Hawk.java",
+        "/tmp/rev-kore-viewport-followup/build/path-check/issued/src/is/xyz/mpv/MPVLib.java",
+        "/tmp/rev-kore-viewport-followup/build/path-check/issued/src/xyz/doikki/videoplayer/player/AbstractPlayer.java",
+        "/tmp/rev-kore-viewport-followup/build/path-check/issued/src/xyz/doikki/videoplayer/player/PlayerFactory.java",
+        "/tmp/rev-kore-viewport-followup/build/path-check/issued/src/xyz/doikki/videoplayer/render/IRenderView.java",
+        "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/mpv-channel/src/com/koreplay/player/mpv/MpvPlayer.java",
+        "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/mpv-channel/src/com/koreplay/player/mpv/SubtitleSource.java"
+      ],
+      "exitCode": 0,
+      "stdout": "",
+      "stderr": "warning: [options] source value 8 is obsolete and will be removed in a future release\nwarning: [options] target value 8 is obsolete and will be removed in a future release\nwarning: [options] To suppress warnings about obsolete options, use -Xlint:-options.\n3 warnings\n"
+    },
+    {
+      "command": [
+        "java",
+        "-ea",
+        "-cp",
+        "/tmp/rev-kore-viewport-followup/build/path-check/issued/classes:/tmp/rev-kore-viewport-followup/build/path-check/issued/actual.jar",
+        "PathCheck"
+      ],
+      "exitCode": 1,
+      "stdout": "",
+      "stderr": "Exception in thread \"main\" java.lang.AssertionError: MPV_RAW_SWITCH_VIEWPORT_STALE expected sub-pos=78.14815 actual=100.0\n\tat PathCheck.check(PathCheck.java:9)\n\tat PathCheck.main(PathCheck.java:22)\n"
+    }
+  ],
+  "scope": "Exact issued updateScale/syncVideoSize/VideoView/TextureRenderView methods and issued or candidate CaptionViewport DEX execute into unchanged production MpvPlayer. State getters, Android View traversal, Hawk, JNI, media are deterministic doubles. Not native pixel evidence."
+}

@@ -1,0 +1,151 @@
+{
+  "plugins": {
+    "mpv": {
+      "path": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/out/portrait-subtitles/mpv-arm64-v8a-own-1.0.9.koreplugin",
+      "version": "1.0.9",
+      "sha256": "853eb5075f8d4cb4db211e2e4ef73110ad092eaf96d04f785f9fbbfd51f78401",
+      "bytes": 20754072,
+      "dexSha256": "cbbadf2225127f96cec6fc05e83a9c5c10409c92038772f2ad3cbb988022ef95",
+      "baselineVersion": "1.0.8",
+      "baselineContainerSha256": "67b614c4962fd93d02a5a00cfa003780a60fd3894a294ad5c24bf669f49a7164",
+      "nativeAndResourcesUnchanged": true,
+      "changedMembers": [
+        "classes.dex"
+      ],
+      "declarationsPreserved": true,
+      "baselineMethods": 448,
+      "unchangedMethods": 443,
+      "changedMethods": [
+        "Lcom/koreplay/player/mpv/MpvPlayer$Session;-><init>(Lcom/koreplay/player/mpv/MpvPlayer$Request;)V",
+        "Lcom/koreplay/player/mpv/MpvPlayer$Session;->applySubtitleStyle()V",
+        "Lcom/koreplay/player/mpv/MpvPlayer$Session;->lambda$subtitleSet$8$com-koreplay-player-mpv-MpvPlayer$Session(Ljava/lang/String;Ljava/lang/String;I)V",
+        "Lcom/koreplay/player/mpv/MpvPlayer;-><init>(Landroid/content/Context;)V",
+        "Lcom/koreplay/player/mpv/MpvPlayer;->resetSubtitles()V"
+      ],
+      "addedMethods": [
+        "Lcom/koreplay/player/mpv/MpvPlayer$24;-><init>(Lcom/koreplay/player/mpv/MpvPlayer;FFFF)V",
+        "Lcom/koreplay/player/mpv/MpvPlayer$25;-><init>(Lcom/koreplay/player/mpv/MpvPlayer$TrackSnapshot;II)V",
+        "Lcom/koreplay/player/mpv/MpvPlayer$25;->run()V",
+        "Lcom/koreplay/player/mpv/MpvPlayer$Session;->access$4800(Lcom/koreplay/player/mpv/MpvPlayer$Session;)Z",
+        "Lcom/koreplay/player/mpv/MpvPlayer$Session;->access$4900(Lcom/koreplay/player/mpv/MpvPlayer$Session;)Z",
+        "Lcom/koreplay/player/mpv/MpvPlayer$Session;->access$5000(Lcom/koreplay/player/mpv/MpvPlayer$Session;)Z",
+        "Lcom/koreplay/player/mpv/MpvPlayer$Session;->mapSubtitlePosition(FFF)F",
+        "Lcom/koreplay/player/mpv/MpvPlayer$Session;->subtitleDefaultPosition(Ljava/lang/String;F)F",
+        "Lcom/koreplay/player/mpv/MpvPlayer$Session;->subtitleDefaultScale()Ljava/lang/Float;",
+        "Lcom/koreplay/player/mpv/MpvPlayer$Session;->subtitleSetOptional(Ljava/lang/String;Ljava/lang/String;)V",
+        "Lcom/koreplay/player/mpv/MpvPlayer;->access$3600(Lcom/koreplay/player/mpv/MpvPlayer;)F",
+        "Lcom/koreplay/player/mpv/MpvPlayer;->access$3700(Lcom/koreplay/player/mpv/MpvPlayer;)F",
+        "Lcom/koreplay/player/mpv/MpvPlayer;->access$3800(Lcom/koreplay/player/mpv/MpvPlayer;)F",
+        "Lcom/koreplay/player/mpv/MpvPlayer;->access$3900(Lcom/koreplay/player/mpv/MpvPlayer;)F",
+        "Lcom/koreplay/player/mpv/MpvPlayer;->access$4000(F)Z",
+        "Lcom/koreplay/player/mpv/MpvPlayer;->access$4100(Lcom/koreplay/player/mpv/MpvPlayer;)Ljava/lang/String;",
+        "Lcom/koreplay/player/mpv/MpvPlayer;->access$4202(Lcom/koreplay/player/mpv/MpvPlayer;Z)Z",
+        "Lcom/koreplay/player/mpv/MpvPlayer;->access$4300(D)J",
+        "Lcom/koreplay/player/mpv/MpvPlayer;->access$4402(Lcom/koreplay/player/mpv/MpvPlayer;J)J",
+        "Lcom/koreplay/player/mpv/MpvPlayer;->access$4500(Lcom/koreplay/player/mpv/MpvPlayer;)I",
+        "Lcom/koreplay/player/mpv/MpvPlayer;->access$4502(Lcom/koreplay/player/mpv/MpvPlayer;I)I",
+        "Lcom/koreplay/player/mpv/MpvPlayer;->access$4600(Lcom/koreplay/player/mpv/MpvPlayer;)Z",
+        "Lcom/koreplay/player/mpv/MpvPlayer;->access$4700(Lcom/koreplay/player/mpv/MpvPlayer;)J",
+        "Lcom/koreplay/player/mpv/MpvPlayer;->lambda$setSubtitleViewport$24$com-koreplay-player-mpv-MpvPlayer(FFFF)V",
+        "Lcom/koreplay/player/mpv/MpvPlayer;->setSubtitleViewport(FFFF)V"
+      ],
+      "compilerAccessAliases": {
+        "Lcom/koreplay/player/mpv/MpvPlayer$Session;->access$4800(Lcom/koreplay/player/mpv/MpvPlayer$Session;)Z": "Lcom/koreplay/player/mpv/MpvPlayer$Session;->access$4300(Lcom/koreplay/player/mpv/MpvPlayer$Session;)Z",
+        "Lcom/koreplay/player/mpv/MpvPlayer$Session;->access$4900(Lcom/koreplay/player/mpv/MpvPlayer$Session;)Z": "Lcom/koreplay/player/mpv/MpvPlayer$Session;->access$4400(Lcom/koreplay/player/mpv/MpvPlayer$Session;)Z",
+        "Lcom/koreplay/player/mpv/MpvPlayer$Session;->access$5000(Lcom/koreplay/player/mpv/MpvPlayer$Session;)Z": "Lcom/koreplay/player/mpv/MpvPlayer$Session;->access$4500(Lcom/koreplay/player/mpv/MpvPlayer$Session;)Z",
+        "Lcom/koreplay/player/mpv/MpvPlayer;->access$4100(Lcom/koreplay/player/mpv/MpvPlayer;)Ljava/lang/String;": "Lcom/koreplay/player/mpv/MpvPlayer;->access$3600(Lcom/koreplay/player/mpv/MpvPlayer;)Ljava/lang/String;",
+        "Lcom/koreplay/player/mpv/MpvPlayer;->access$4202(Lcom/koreplay/player/mpv/MpvPlayer;Z)Z": "Lcom/koreplay/player/mpv/MpvPlayer;->access$3702(Lcom/koreplay/player/mpv/MpvPlayer;Z)Z",
+        "Lcom/koreplay/player/mpv/MpvPlayer;->access$4300(D)J": "Lcom/koreplay/player/mpv/MpvPlayer;->access$3800(D)J",
+        "Lcom/koreplay/player/mpv/MpvPlayer;->access$4402(Lcom/koreplay/player/mpv/MpvPlayer;J)J": "Lcom/koreplay/player/mpv/MpvPlayer;->access$3902(Lcom/koreplay/player/mpv/MpvPlayer;J)J",
+        "Lcom/koreplay/player/mpv/MpvPlayer;->access$4500(Lcom/koreplay/player/mpv/MpvPlayer;)I": "Lcom/koreplay/player/mpv/MpvPlayer;->access$4000(Lcom/koreplay/player/mpv/MpvPlayer;)I",
+        "Lcom/koreplay/player/mpv/MpvPlayer;->access$4502(Lcom/koreplay/player/mpv/MpvPlayer;I)I": "Lcom/koreplay/player/mpv/MpvPlayer;->access$4002(Lcom/koreplay/player/mpv/MpvPlayer;I)I",
+        "Lcom/koreplay/player/mpv/MpvPlayer;->access$4600(Lcom/koreplay/player/mpv/MpvPlayer;)Z": "Lcom/koreplay/player/mpv/MpvPlayer;->access$4100(Lcom/koreplay/player/mpv/MpvPlayer;)Z",
+        "Lcom/koreplay/player/mpv/MpvPlayer;->access$4700(Lcom/koreplay/player/mpv/MpvPlayer;)J": "Lcom/koreplay/player/mpv/MpvPlayer;->access$4200(Lcom/koreplay/player/mpv/MpvPlayer;)J"
+      },
+      "compilerClassAliases": {
+        "Lcom/koreplay/player/mpv/MpvPlayer$25;": "Lcom/koreplay/player/mpv/MpvPlayer$24;",
+        "Lcom/koreplay/player/mpv/MpvPlayer$24;": "Lcom/koreplay/player/mpv/MpvPlayer$ViewportLambda;"
+      },
+      "existingMethodsPreservedAfterCompilerNormalization": true,
+      "nativeJniAndPlaybackMethodsUnchangedAfterCompilerNormalization": true
+    },
+    "ui": {
+      "path": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/out/portrait-subtitles/ui-arm64-v8a-own-1.0.24.koreplugin",
+      "version": "1.0.24",
+      "sha256": "b08eda2cc8385a6bd95678fabd84da135bc2dac477186a4a782454eadf4aa5de",
+      "bytes": 5108881,
+      "dexSha256": "2a3e4c29a5dcb7e14b7a5b905098a548c3168e20496a394c77c7b54e2b4885ce",
+      "baselineVersion": "1.0.23",
+      "baselineContainerSha256": "f3f6e132f598a4d2fb1b2f1244ab31e6342adc246760d4f1b52658b0b85308d0",
+      "nativeAndResourcesUnchanged": true,
+      "changedMembers": [
+        "classes.dex"
+      ],
+      "declarationsPreserved": true,
+      "baselineDexSha256": "eeb6b80dabbdd5248f05e5fc7e8e36d93ea8a32e8fbf41ec3f4a9aaf974ce3d7",
+      "candidateDexSha256": "2a3e4c29a5dcb7e14b7a5b905098a548c3168e20496a394c77c7b54e2b4885ce",
+      "baselineMethods": 38181,
+      "unchangedMethods": 38178,
+      "changedMethods": [
+        "Lcom/github/tvbox/osc/mobile/ui/player/MobileSubtitleView;->onMeasure(II)V",
+        "Lcom/github/tvbox/osc/mobile/ui/player/PlayerSession;->layoutExternalSubtitle()V",
+        "Lcom/github/tvbox/osc/mobile/ui/player/PlayerSession;->syncVideoSize()V"
+      ],
+      "addedMethods": [
+        "Lcom/github/tvbox/osc/mobile/ui/player/CaptionViewport;-><init>()V",
+        "Lcom/github/tvbox/osc/mobile/ui/player/CaptionViewport;->fit(Landroid/view/View;[II)[I",
+        "Lcom/github/tvbox/osc/mobile/ui/player/CaptionViewport;->render(Landroid/view/View;)Landroid/view/View;",
+        "Lcom/github/tvbox/osc/mobile/ui/player/CaptionViewport;->update(Lcom/github/tvbox/osc/mobile/ui/player/PlayerSession;)V"
+      ],
+      "existingDeclarationsPreserved": true,
+      "newDeclarationCount": 5,
+      "newExternalPluginReferences": [
+        "M|Lcom/koreplay/player/mpv/MpvPlayer;->setSubtitleViewport(FFFF)V"
+      ],
+      "newPlatformReferences": [
+        "M|Landroid/view/ViewGroup;->getHeight()I",
+        "M|Landroid/view/ViewGroup;->getWidth()I",
+        "M|Landroid/view/ViewParent;->getParent()Landroid/view/ViewParent;"
+      ],
+      "videoMeasurementAndZoomUnchanged": true,
+      "progressAndPreferencesUnchanged": true,
+      "verification": "Resolved DEX instruction comparison and declarations, not Android pixel execution"
+    }
+  },
+  "signerSha256": "dc00781f56d0d448d54a156594604a5866a254cd06b0a31bcf7164c2c504579d",
+  "hostApkChanged": false,
+  "userDataChanged": false,
+  "installOrder": [
+    "mpv",
+    "ui"
+  ],
+  "newCrossPluginReference": "M|Lcom/koreplay/player/mpv/MpvPlayer;->setSubtitleViewport(FFFF)V",
+  "crossPluginContractVerified": true,
+  "deviceTestsExecuted": false,
+  "status": "candidate-awaiting-user-original-size-subtitle-test",
+  "testReportSha256": {
+    "measure-green.json": "641c473e5ffa95bccc901a188de6017d6c55c13186880caf8acf780aeb2e87a6",
+    "mpv-viewport-check.json": "b56cd0d2feb0fe10b8dde0c3fe712d0ed7cefd1a0a0d3dce1c569786ef0267b2",
+    "regression.json": "02de778a33296904ebe92fc4bd8f91ecee27412f9db7c63709f5e19922aab6c4",
+    "mpv-isolation.json": "a542eca8e69b9588f78caf1ab7010c3660aa45bb6680bd832838789b606385e8"
+  },
+  "verification": "RSA, GCM, every member digest, resolved DEX isolation and ABI contracts",
+  "deliveryDirectory": "/sdcard/Download/DSH-Go/kore插件/",
+  "deliveryFiles": [
+    {
+      "plugin": "mpv",
+      "filename": "mpv-arm64-v8a-own-1.0.9.koreplugin",
+      "path": "/sdcard/Download/DSH-Go/kore插件/mpv-arm64-v8a-own-1.0.9.koreplugin",
+      "bytes": 20754072,
+      "sha256": "853eb5075f8d4cb4db211e2e4ef73110ad092eaf96d04f785f9fbbfd51f78401"
+    },
+    {
+      "plugin": "ui",
+      "filename": "ui-arm64-v8a-own-1.0.24.koreplugin",
+      "path": "/sdcard/Download/DSH-Go/kore插件/ui-arm64-v8a-own-1.0.24.koreplugin",
+      "bytes": 5108881,
+      "sha256": "b08eda2cc8385a6bd95678fabd84da135bc2dac477186a4a782454eadf4aa5de"
+    }
+  ],
+  "consumerContractReportSha256": "257ce645ca17debcb91a220e890a35ad4a835ced655e2e1d44133e4e25eb536c"
+}

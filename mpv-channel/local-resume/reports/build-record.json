@@ -1,0 +1,42 @@
+{
+  "baseline": "/sdcard/Download/DSH-Go/kore插件/mpv-arm64-v8a-own-1.0.7.koreplugin",
+  "baselineVersion": "1.0.7",
+  "baselineSha256": "ad1e67503efae711e07e0be5c0bb8241de93d69312932bb6b53ce74dca7b302f",
+  "plugin": "out/local-resume/mpv-arm64-v8a-own-1.0.8.koreplugin",
+  "pluginVersion": "1.0.8",
+  "sha256": "67b614c4962fd93d02a5a00cfa003780a60fd3894a294ad5c24bf669f49a7164",
+  "bytes": 20752402,
+  "dexSha256": "c91c8535b3fe7a0060bf4e64cdf7195f5112de397c1185d2fafe214223369660",
+  "signerSha256": "dc00781f56d0d448d54a156594604a5866a254cd06b0a31bcf7164c2c504579d",
+  "changedMembers": [
+    "classes.dex"
+  ],
+  "nativeLibrariesUnchanged": true,
+  "importsUnchanged": true,
+  "resourcesUnchanged": true,
+  "existingDeclarationsPreserved": true,
+  "newDeclarations": [
+    "F|Lcom/koreplay/player/mpv/MpvPlayer$Session;->seekabilityUnknown:Z|2",
+    "F|Lcom/koreplay/player/mpv/MpvPlayer$Session;->startupSeek:J|0",
+    "M|Lcom/koreplay/player/mpv/MpvPlayer$Session;->enqueue([Ljava/lang/String;)Z|128"
+  ],
+  "baselineMethods": 447,
+  "unchangedMethods": 440,
+  "changedMethods": [
+    "Lcom/koreplay/player/mpv/MpvPlayer$Session;-><init>(Lcom/koreplay/player/mpv/MpvPlayer$Request;)V",
+    "Lcom/koreplay/player/mpv/MpvPlayer$Session;->applySeek()V",
+    "Lcom/koreplay/player/mpv/MpvPlayer$Session;->command([Ljava/lang/String;)V",
+    "Lcom/koreplay/player/mpv/MpvPlayer$Session;->lambda$onEvent$6$com-koreplay-player-mpv-MpvPlayer$Session(I)V",
+    "Lcom/koreplay/player/mpv/MpvPlayer$Session;->property(Ljava/lang/String;Ljava/lang/Object;)V",
+    "Lcom/koreplay/player/mpv/MpvPlayer$Session;->sampleMetadata()V",
+    "Lcom/koreplay/player/mpv/MpvPlayer;->lambda$seekTo$15$com-koreplay-player-mpv-MpvPlayer(J)V"
+  ],
+  "addedMethods": [
+    "Lcom/koreplay/player/mpv/MpvPlayer$Session;->enqueue([Ljava/lang/String;)Z"
+  ],
+  "hostApkChanged": false,
+  "uiPluginChanged": false,
+  "deviceTestExecuted": false,
+  "status": "candidate-awaiting-user-playback-test",
+  "verification": "RSA, GCM, every member digest, resolved instruction isolation and DEX declaration contract"
+}
