@@ -713,5 +713,23 @@
       "spaceAuditLog": "out/host-downloader-tests/integration/space-final.txt"
     }
   },
-  "finalAuditReport": "out/host-downloader-source-20261207/final-audit.json"
+  "finalAuditReport": "out/host-downloader-source-20261207/final-audit.json",
+  "artifactRetentionUpdate": {
+    "status": "superseded-engineering-apk-copies-removed",
+    "verifiedAt": "2026-12-07T10:16:00.952728+00:00",
+    "supersededBy": "docs/models-validation.json",
+    "originalVerificationRetained": true,
+    "removedApks": [
+      {
+        "path": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/out/host-downloader-source-20261207/host/Kore-Own-Open-Hotfix2-source-rebuild.apk",
+        "sha256": "e0e4e2c36142241986cf3ba73246c40320399e5037379e24e82ac7353c5be34a",
+        "bytes": 15547128
+      },
+      {
+        "path": "/sdcard/Download/DSH-Go/kore下载器源码化-20261207/Kore-Own-Open-Hotfix2-downloader-source.apk",
+        "sha256": "e0e4e2c36142241986cf3ba73246c40320399e5037379e24e82ac7353c5be34a",
+        "bytes": 15547128
+      }
+    ]
+  }
 }

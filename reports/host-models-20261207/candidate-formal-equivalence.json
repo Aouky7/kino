@@ -1,0 +1,59 @@
+{
+  "status": "PASS",
+  "comparison": "Independent cumulative candidate versus actual signed APK DEX. Byte identity is checked first; if different, complete canonical disassembly includes instructions, declarations, annotations, exceptions and debug data.",
+  "dexByteIdentical": false,
+  "canonicalSmaliEqual": true,
+  "sourceInventoryUnchanged": true,
+  "dex": {
+    "primary": {
+      "referenceDexSha256": "6f1823ec29d7e5b80b22e8cff0a3eca7a2b92b4b50931a38cb43f462d10917b6",
+      "rebuiltDexSha256": "ff49dccbda0b23feb937b9fb44a526d4813f0a4d80f99f43c37369f58b379e78",
+      "dexByteIdentical": false,
+      "canonicalSmaliEqual": true,
+      "canonicalComparisonExecuted": true,
+      "canonicalSmaliFiles": 10727,
+      "name": "primary",
+      "finalSignedApkSha256": "768bfff2815c9a57eeca8cf42820a3491b8417fd81598aebd9871f33454c005b",
+      "bytes": 9286256,
+      "differingByteCount": 35,
+      "inventory": "out/host-models-source-20261207/host/reports/candidate-formal-primary-smali.json",
+      "commands": [
+        {
+          "label": "ui-reference-reference",
+          "exitCode": 0,
+          "log": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/out/host-models-source-20261207/host/reports/candidate-formal-primary-logs/ui-reference-reference.log"
+        },
+        {
+          "label": "ui-reference-rebuilt",
+          "exitCode": 0,
+          "log": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/out/host-models-source-20261207/host/reports/candidate-formal-primary-logs/ui-reference-rebuilt.log"
+        }
+      ]
+    },
+    "host2": {
+      "referenceDexSha256": "c1d18da97a075c549a152c984b5d2f1d31c13eac21874d82bcd4b8ef0f50cacb",
+      "rebuiltDexSha256": "2185581591b22b27f2104d4097e966577f86fc29366929875aa2d58a8e620e21",
+      "dexByteIdentical": false,
+      "canonicalSmaliEqual": true,
+      "canonicalComparisonExecuted": true,
+      "canonicalSmaliFiles": 7566,
+      "name": "host2",
+      "finalSignedApkSha256": "768bfff2815c9a57eeca8cf42820a3491b8417fd81598aebd9871f33454c005b",
+      "bytes": 6966120,
+      "differingByteCount": 91,
+      "inventory": "out/host-models-source-20261207/host/reports/candidate-formal-host2-smali.json",
+      "commands": [
+        {
+          "label": "ui-reference-reference",
+          "exitCode": 0,
+          "log": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/out/host-models-source-20261207/host/reports/candidate-formal-host2-logs/ui-reference-reference.log"
+        },
+        {
+          "label": "ui-reference-rebuilt",
+          "exitCode": 0,
+          "log": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/out/host-models-source-20261207/host/reports/candidate-formal-host2-logs/ui-reference-rebuilt.log"
+        }
+      ]
+    }
+  }
+}

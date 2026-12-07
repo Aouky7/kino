@@ -182,5 +182,28 @@
     "deviceTestsExecuted": false,
     "replacesIssuedAcceptedFiles": false,
     "subtitleIssuePaused": true
+  },
+  "hostSourceEngineeringBuild": {
+    "date": "2026-12-07",
+    "status": "partial-host-source-clean-rebuild-verified",
+    "verification": "docs/screen-validation.json",
+    "progress": "docs/host-source-progress-20261207.md",
+    "javaModules": 11,
+    "javaSourceFiles": 31,
+    "javaClasses": 42,
+    "smaliClasses": 6,
+    "screenSmaliClasses": 5,
+    "screenSourceLanguage": "raw Smali; original Kotlin not recovered",
+    "backendTestsPassed": 67,
+    "actualDexSuites": 9,
+    "actualDexCases": 647,
+    "actualDexAssertions": 3842,
+    "apkSha256": "39d99bff14dabd4f106b8ebb710341a3bc1380827c890788257d56da821f6314",
+    "deliveryPath": "/sdcard/Download/DSH-Go/kore界面源码化-20261207/Kore-Own-Open-Hotfix2-screen-source.apk",
+    "versionsIncremented": false,
+    "installedAutomatically": false,
+    "deviceTestsExecuted": false,
+    "replacesUserAcceptedBaseline": false,
+    "subtitleIssuePaused": true
   }
 }

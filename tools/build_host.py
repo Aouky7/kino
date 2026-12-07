@@ -85,14 +85,29 @@ DOWNLOADER_OWNERS = {MANAGER_PREFIX + name + ';' for name in (
 )}
 DOWNLOADER_SOURCES = {'downloader.' + owner[len(MANAGER_PREFIX):-1]: 'host/src/' + owner[1:-1] + '.java'
                       for owner in sorted(DOWNLOADER_OWNERS)}
-HOST2_JAVA_OWNERS = COMPILED_OWNERS | MANAGER_OWNERS | DOWNLOADER_OWNERS
-METADATA_OWNERS = MANAGER_OWNERS | DOWNLOADER_OWNERS
+MODELS_OWNERS = {MANAGER_PREFIX + name + ';' for name in ('PluginGroup', 'PluginSpec')}
+MODELS_SOURCES = {'models.' + owner[len(MANAGER_PREFIX):-1]: 'host/src/' + owner[1:-1] + '.java'
+                  for owner in sorted(MODELS_OWNERS)}
+HOST2_JAVA_OWNERS = COMPILED_OWNERS | MANAGER_OWNERS | DOWNLOADER_OWNERS | MODELS_OWNERS
+METADATA_OWNERS = MANAGER_OWNERS | DOWNLOADER_OWNERS | MODELS_OWNERS
 MANAGER_DOWNLOAD_OWNER = MANAGER_PREFIX + 'PluginManagerViewModel$download$1;'
 MANAGER_DOWNLOAD_METHOD = ('$r8$lambda$viFaIv-uGJtl18m2oTL1VJ5iMo4(' +
                            MANAGER_PREFIX + 'PluginManagerViewModel;' +
                            MANAGER_PREFIX + 'PluginDownloadProgress;)Lkotlin/Unit;')
 MANAGER_DOWNLOAD_ALIAS = MANAGER_DOWNLOAD_METHOD.replace('-', '_')
 MANAGER_TITLES_OWNER = MANAGER_PREFIX + 'PluginManagerViewModelKt;'
+SCREEN_PRIMARY_OWNERS = {MANAGER_PREFIX + 'ComposableSingletons$PluginManagerScreenKt;'}
+SCREEN_SECONDARY_OWNERS = {MANAGER_PREFIX + name + ';' for name in (
+    'PluginManagerScreenKt', 'PluginManagerScreenKt$PluginManagerScreen$1$1',
+    'PluginManagerScreenKt$PluginManagerScreen$2$1$1$1$1$1$1', 'PluginManagerScreenKt$WhenMappings',
+)}
+SCREEN_PRIMARY_SOURCES = {'screen.primary.' + owner[len(MANAGER_PREFIX):-1]:
+                          'host/smali-screen/primary/' + owner[1:-1] + '.smali'
+                          for owner in sorted(SCREEN_PRIMARY_OWNERS)}
+SCREEN_SECONDARY_SOURCES = {'screen.secondary.' + owner[len(MANAGER_PREFIX):-1]:
+                            'host/smali-screen/secondary/' + owner[1:-1] + '.smali'
+                            for owner in sorted(SCREEN_SECONDARY_OWNERS)}
+SCREEN_SOURCES = {**SCREEN_PRIMARY_SOURCES, **SCREEN_SECONDARY_SOURCES}
 
 
 def _require(ok: bool, message: str) -> None:
@@ -225,12 +240,98 @@ def _write_stubs(root: Path) -> list[Path]:
     return result
 
 
+def _screen_contract(text: str, owner: str) -> dict:
+    """Keep complete declarations and their annotations; method instructions stay editable."""
+    classes = re.findall(r'^\.class[ \t]+([^\n]+)$', text, re.M)
+    _require(len(classes) == 1 and classes[0].split()[-1] == owner,
+             'Screen source declares the wrong or duplicate class: ' + owner)
+    annotations = re.compile(r'^[ \t]*\.annotation[^\n]*\n.*?^[ \t]*\.end annotation[ \t]*$', re.M | re.S)
+    parts = re.split(r'(?=^\.(?:field|method) )', text, flags=re.M)
+    contract = {'class': tuple(re.findall(r'^\.(?:class|super|implements) [^\n]+$', parts[0], re.M)),
+                'classAnnotations': tuple(annotations.findall(parts[0])), 'fields': {}, 'methods': {}}
+    for part in parts[1:]:
+        declaration = part.splitlines()[0]
+        kind = 'fields' if declaration.startswith('.field ') else 'methods'
+        identity = declaration.split(' = ', 1)[0].split()[-1]
+        _require(identity not in contract[kind], 'Duplicate Screen member: ' + owner + '->' + identity)
+        contract[kind][identity] = (declaration, tuple(annotations.findall(part)))
+    return contract
+
+
+def _screen_source_files(root: Path) -> dict[str, dict[str, Path]]:
+    groups = {'primary': SCREEN_PRIMARY_OWNERS, 'secondary': SCREEN_SECONDARY_OWNERS}
+    base = root / 'host/smali-screen'
+    expected = {group + '/' + owner[1:-1] + '.smali' for group, owners in groups.items() for owner in owners}
+    actual = {path.relative_to(base).as_posix() for path in base.rglob('*.smali')}
+    _require(actual == expected, 'Screen source file set differs (missing or extra): ' +
+             ', '.join(sorted(actual ^ expected)))
+    result = {}
+    for group, owners in groups.items():
+        result[group] = {}
+        for owner in sorted(owners):
+            path = base / group / (owner[1:-1] + '.smali')
+            _require(path.is_file() and not path.is_symlink(), 'Screen source must be a regular file: ' + str(path))
+            _screen_contract(path.read_text(encoding='utf-8'), owner)
+            result[group][owner] = path
+    return result
+
+
+def _stage_screen_sources(root: Path, tree: Path, group: str) -> dict:
+    """Replace only the owned Smali from current files, with no binary/source fallback."""
+    sources = _screen_source_files(root)
+    _require(group in sources, 'Unknown Screen DEX partition: ' + group)
+    all_owners = SCREEN_PRIMARY_OWNERS | SCREEN_SECONDARY_OWNERS
+    found = {owner for owner in all_owners if (tree / (owner[1:-1] + '.smali')).is_file()}
+    _require(found == set(sources[group]), 'Screen class is missing or in the wrong DEX: ' + group)
+    paths = {owner[1:-1] + '.smali' for owner in sources[group]}
+    keep = {path.relative_to(tree).as_posix(): _file_sha(path) for path in tree.rglob('*.smali')
+            if path.relative_to(tree).as_posix() not in paths}
+    staged, records = {}, {}
+    for owner, path in sources[group].items():
+        data = path.read_bytes()
+        target = tree / (owner[1:-1] + '.smali')
+        shape = _screen_contract(data.decode('utf-8'), owner)
+        _require(shape == _screen_contract(target.read_text(encoding='utf-8'), owner),
+                 'Screen declaration or annotation differs from the original: ' + owner)
+        staged[target] = data
+        records[path.relative_to(root).as_posix()] = {
+            'owner': owner, 'sha256': _sha(data), 'bytes': len(data),
+            'fields': len(shape['fields']), 'methods': len(shape['methods']),
+        }
+    for path, data in staged.items():
+        path.write_bytes(data)
+        _require(path.read_bytes() == data, 'Screen source copy differs: ' + str(path))
+    after = {path.relative_to(tree).as_posix(): _file_sha(path) for path in tree.rglob('*.smali')
+             if path.relative_to(tree).as_posix() not in paths}
+    _require(keep == after, 'Screen staging changed a non-target Smali class')
+    return {'dex': group, 'classes': sorted(sources[group]), 'sources': records,
+            'currentSourceBytesStaged': True, 'otherSmaliUnchanged': True}
+
+
+def _verify_screen_declarations(primary_before: dict, primary_after: dict,
+                                secondary_before: dict, secondary_after: dict) -> dict:
+    all_owners = SCREEN_PRIMARY_OWNERS | SCREEN_SECONDARY_OWNERS
+    record = {}
+    for group, expected, before, after in (
+            ('primary', SCREEN_PRIMARY_OWNERS, primary_before, primary_after),
+            ('secondary', SCREEN_SECONDARY_OWNERS, secondary_before, secondary_after)):
+        for facts in (before, after):
+            found = {_owner(row) for row in facts['symbols'] if row.startswith('C|')} & all_owners
+            _require(found == expected, 'Screen actual DEX class partition differs: ' + group)
+        original = {row for row in before['symbols'] if _owner(row) in expected}
+        rebuilt = {row for row in after['symbols'] if _owner(row) in expected}
+        _require(original == rebuilt, 'Screen actual DEX declarations differ: ' + group)
+        record[group] = {'classes': sorted(expected), 'fields': sum(row.startswith('F|') for row in rebuilt),
+                         'methods': sum(row.startswith('M|') for row in rebuilt)}
+    return {'partitions': record, 'allDeclarationsUnchanged': True, 'originalDexPartitionsPreserved': True}
+
+
 def _compile_host_sources(ctx, primary_dex: bytes, base_dex: bytes, work: Path,
                           android_jar: Path) -> tuple[bytes, list[str], dict]:
     root = Path(ctx.root)
     source = root / SOURCE_MODULES['playerBridge']
     cache = root / CACHE_SOURCE
-    java_sources = [root / value for value in {**SOURCE_MODULES, **MANAGER_SOURCES, **DOWNLOADER_SOURCES}.values()
+    java_sources = [root / value for value in {**SOURCE_MODULES, **MANAGER_SOURCES, **DOWNLOADER_SOURCES, **MODELS_SOURCES}.values()
                     if value.endswith('.java')]
     for path in [*java_sources, cache]:
         _require(path.is_file(), 'Current host module source not found: ' + str(path))
@@ -262,6 +363,9 @@ def _compile_host_sources(ctx, primary_dex: bytes, base_dex: bytes, work: Path,
     classes = work / 'java/classes'
     classes.mkdir(parents=True, exist_ok=True)
     bootclasspath = os.pathsep.join((str(stub_jar), str(android_jar)))
+    _run(ctx, [_tool(ctx, 'javac'), '-source', '8', '-target', '8', '-encoding', 'UTF-8',
+               '-bootclasspath', bootclasspath, '-classpath', str(stub_jar), '-d', str(classes),
+               *(root / source for source in MODELS_SOURCES.values())], 'host-javac-models-modules')
     # Keep the original Kotlin no-throws call site against the compile-only loader ABI.
     for names, classpath, label in (
             (('playerBridge', 'pluginCompatibility'), str(stub_jar), 'host-javac-core-modules'),
@@ -345,6 +449,8 @@ def _compile_host_sources(ctx, primary_dex: bytes, base_dex: bytes, work: Path,
                     for path in base_smali.rglob('*.smali')
                     if not _source_owner(relative_owner(path, base_smali))}
     _require(keep_hashes == after_hashes, 'Rebuild changed smali outside the source-owned host modules')
+    screen = _stage_screen_sources(root, base_smali, 'secondary')
+    (work / 'screen-secondary.json').write_text(json.dumps(screen, indent=2) + '\n', encoding='utf-8')
 
     output = work / 'build/host2/classes.dex'
     output.parent.mkdir(parents=True, exist_ok=True)
@@ -352,6 +458,7 @@ def _compile_host_sources(ctx, primary_dex: bytes, base_dex: bytes, work: Path,
          'host-smali-assemble-host2')
     _require(output.is_file(), 'smali did not produce rebuilt host2 DEX')
     sources = {path.relative_to(root).as_posix(): _file_sha(path) for path in source_files}
+    sources.update({path: row['sha256'] for path, row in screen['sources'].items()})
     (work / 'manager-metadata.json').write_text(json.dumps(manager_metadata, indent=2) + '\n', encoding='utf-8')
     return output.read_bytes(), sorted(emitted), sources
 
@@ -456,7 +563,7 @@ def _restore_generated_flags(candidate: str, reference: str) -> tuple[str, int]:
 
 
 def _restore_manager_smali(candidate: str, reference: str, owner: str) -> tuple[str, dict]:
-    _require(owner in METADATA_OWNERS, 'Metadata restoration outside the owned manager/downloader classes')
+    _require(owner in METADATA_OWNERS, 'Metadata restoration outside the owned manager/downloader/model classes')
     changes = {'methodAliasDeclarations': 0, 'implicitConstructorRemoved': False}
     if owner in DOWNLOADER_OWNERS:
         issued = 'Lkotlin/Result;->constructor-impl(Ljava/lang/Object;)Ljava/lang/Object;'
@@ -536,13 +643,13 @@ def _restore_manager_smali(candidate: str, reference: str, owner: str) -> tuple[
              'Unexpected manager class annotation kind')
     candidate = annotations.sub('', new_header) + ''.join(originals) + candidate[len(new_header):]
     changes['classAnnotationsRestored'] = len(originals)
-    if owner in DOWNLOADER_OWNERS:
+    if owner in DOWNLOADER_OWNERS | MODELS_OWNERS:
         invocation = re.compile(r'^[ \t]*invoke-[^\n]*?,[ \t]*(L[^\s;]+;->[^\s(]+\([^\s]+)', re.M)
         def method_calls(text):
             return {match.group(1).split()[-1]: set(invocation.findall(match.group(2)))
                     for match in methods.finditer(text)}
         _require(method_calls(candidate) == method_calls(reference),
-                 'Downloader per-method invocation identities differ from issued DEX: ' + owner)
+                 'Host2 module per-method invocation identities differ from issued DEX: ' + owner)
         changes['methodInvocationIdentitiesUnchanged'] = True
     return candidate, changes
 
@@ -608,12 +715,15 @@ def _compile_primary_sources(ctx, primary_dex: bytes, work: Path,
     after = {path.relative_to(base_smali).as_posix(): _file_sha(path)
              for path in base_smali.rglob('*.smali') if owner(path, base_smali) not in PRIMARY_OWNERS}
     _require(keep == after, 'Primary rebuild changed Smali outside the ten source-owned classes')
+    screen = _stage_screen_sources(root, base_smali, 'primary')
+    (work / 'screen-primary.json').write_text(json.dumps(screen, indent=2) + '\n', encoding='utf-8')
     output = work / 'build/host-primary/classes.dex'
     output.parent.mkdir(parents=True, exist_ok=True)
     _run(ctx, [_tool(ctx, 'smali'), 'assemble', base_smali, '-o', output, '-j', '2'],
          'host-smali-assemble-primary')
-    return (output.read_bytes(), sorted(name[1:-1] for name in owners),
-            {source.relative_to(root).as_posix(): _file_sha(source) for source in sources}, flags)
+    source_hashes = {source.relative_to(root).as_posix(): _file_sha(source) for source in sources}
+    source_hashes.update({path: row['sha256'] for path, row in screen['sources'].items()})
+    return output.read_bytes(), sorted(name[1:-1] for name in owners), source_hashes, flags
 
 
 def _verify_apk(ctx, apk: Path, signer_sha: str, label: str) -> str:
@@ -628,13 +738,24 @@ def _verify_apk(ctx, apk: Path, signer_sha: str, label: str) -> str:
     return output
 
 
-def _module_regression(ctx, reference_dex: bytes, candidate_dex: bytes, reports: Path, name: str) -> dict:
-    _require(name in {'compatibility', 'plugin-system', 'installer', 'runtime', 'bootstrap', 'manager', 'downloader'},
+def _module_regression(ctx, reference_dex: bytes, candidate_dex: bytes, reports: Path, name: str,
+                       *, reference_primary_dex: bytes | None = None,
+                       candidate_primary_dex: bytes | None = None) -> dict:
+    _require(name in {'compatibility', 'plugin-system', 'installer', 'runtime', 'bootstrap', 'manager', 'downloader', 'models', 'screen'},
              'Unknown host differential module: ' + name)
+    _require((reference_primary_dex is not None and candidate_primary_dex is not None) if name == 'screen'
+             else (reference_primary_dex is None and candidate_primary_dex is None),
+             'Only Screen regression requires both primary DEX inputs')
     work = Path(ctx.work)
     reference, candidate = work / (name + '-reference.dex'), work / (name + '-candidate.dex')
     reference.write_bytes(reference_dex)
     candidate.write_bytes(candidate_dex)
+    extra = []
+    if name == 'screen':
+        for label, data in (('reference', reference_primary_dex), ('candidate', candidate_primary_dex)):
+            path = work / ('screen-' + label + '-primary.dex')
+            path.write_bytes(data)
+            extra.extend(['--' + label + '-primary-dex', path])
     config = work / (name + '-paths.json')
     paths = {group: {key: str(path) for key, path in getattr(ctx, group).items()}
              for group in ('inputs', 'tools', 'libraries')}
@@ -645,13 +766,24 @@ def _module_regression(ctx, reference_dex: bytes, candidate_dex: bytes, reports:
     _run(ctx, [sys.executable, '-B', script,
                '--reference-dex', reference, '--candidate-dex', candidate,
                '--work', work / (name + '-regression'), '--report', report,
-               '--config', config], 'host-' + name + '-regression')
+               '--config', config, *extra], 'host-' + name + '-regression')
     result = json.loads(report.read_text(encoding='utf-8'))
     _require(result.get('status') == 'PASS' and result.get('differentialMatch') is True and
              result.get('referenceExpectationsMatch') is True and result.get('caseCount', 0) > 0 and
              result.get('assertionCount', 0) > 0 and
              (name == 'compatibility' or result.get('targetOriginsVerified') is True),
              name + ' source differential regression did not pass')
+    if name == 'screen':
+        _require(result.get('fullClassSelectionVerified') is True and result.get('targetMethodsSliced') is False and
+                 result.get('targetMethodCounts') == {'reference': 173, 'candidate': 173} and
+                 result.get('targetFieldCounts') == {'reference': 28, 'candidate': 28} and
+                 all(len(result.get('targetClassOrigins', {}).get(label, {})) == 5 for label in ('reference', 'candidate')),
+                 'Screen regression must cover all five complete classes from both DEX files')
+        _require(all(result.get(key) == _sha(data) for key, data in (
+                     ('referenceDexSha256', reference_dex), ('candidateDexSha256', candidate_dex),
+                     ('referencePrimaryDexSha256', reference_primary_dex),
+                     ('candidatePrimaryDexSha256', candidate_primary_dex))),
+                 'Screen regression report does not match the four actual DEX inputs')
     logs = reports / (name + '-logs')
     shutil.copytree(work / (name + '-regression/logs'), logs)
     for command in result['commands']:
@@ -766,6 +898,10 @@ def build(ctx) -> dict:
     from package_channel import unpacked_symbols
     exported_symbols = unpacked_symbols(base_meta['pluginSystem']['exports'])
     reference_facts = pack.dex_facts(reference_blobs['classes2.dex'], 'issued-hotfix2-host2')
+    screen_declarations = _verify_screen_declarations(
+        primary_facts, rebuilt_primary_facts, reference_facts, after)
+    screen_staging = {group: json.loads((work / ('screen-' + group + '.json')).read_text(encoding='utf-8'))
+                      for group in ('primary', 'secondary')}
     precise_owners = HOST2_JAVA_OWNERS - {OWNER, OWNER[:-1] + '$1;', OWNER[:-1] + '$Registration;'} | {CACHE_OWNER}
     expected_declarations = {row for row in reference_facts['symbols'] if _owner(row) in precise_owners}
     rebuilt_declarations = {row for row in after['symbols'] if _owner(row) in precise_owners}
@@ -801,6 +937,10 @@ def build(ctx) -> dict:
     bootstrap = _module_regression(ctx, reference_blobs['classes.dex'], rebuilt_primary, reports, 'bootstrap')
     manager = _module_regression(ctx, reference_blobs['classes2.dex'], rebuilt_dex, reports, 'manager')
     downloader = _module_regression(ctx, reference_blobs['classes2.dex'], rebuilt_dex, reports, 'downloader')
+    models = _module_regression(ctx, reference_blobs['classes2.dex'], rebuilt_dex, reports, 'models')
+    screen = _module_regression(ctx, reference_blobs['classes2.dex'], rebuilt_dex, reports, 'screen',
+                                reference_primary_dex=reference_blobs['classes.dex'],
+                                candidate_primary_dex=rebuilt_primary)
 
     key, cert, _ = pkcs12.load_key_and_certificates(
         keystore_path.read_bytes(), password_path.read_bytes().strip())
@@ -857,7 +997,7 @@ def build(ctx) -> dict:
         'referenceDexSha256': REFERENCE_DEX_SHA,
         'source': str(project / 'open-plugins/player-src/com/koreplay/plugins/open/OpenPlayers.java'),
         'sourceSha256': SOURCE_SHA,
-        'sourceModules': {**SOURCE_MODULES, **MANAGER_SOURCES, **DOWNLOADER_SOURCES, **PRIMARY_SOURCES},
+        'sourceModules': {**SOURCE_MODULES, **MANAGER_SOURCES, **DOWNLOADER_SOURCES, **MODELS_SOURCES, **PRIMARY_SOURCES, **SCREEN_SOURCES},
         'moduleSourceSha256': module_sources,
         'jvmRegressions': {'registryAssertions': 46, 'contextAssertions': sum(context_counts),
                            'contextScenarios': len(context_counts),
@@ -894,10 +1034,31 @@ def build(ctx) -> dict:
                            'downloaderDifferentialMatch': downloader['differentialMatch'],
                            'downloaderTargetOriginsVerified': downloader['targetOriginsVerified'],
                            'downloaderReport': str(reports / 'downloader.json'),
+                           'modelsCases': models['caseCount'],
+                           'modelsAssertions': models['assertionCount'],
+                           'modelsDifferentialMatch': models['differentialMatch'],
+                           'modelsTargetOriginsVerified': models['targetOriginsVerified'],
+                           'modelsReport': str(reports / 'models.json'),
+                           'screenCases': screen['caseCount'],
+                           'screenAssertions': screen['assertionCount'],
+                           'screenDifferentialMatch': screen['differentialMatch'],
+                           'screenTargetOriginsVerified': screen['targetOriginsVerified'],
+                           'screenReport': str(reports / 'screen.json'),
                            'deviceTestsExecuted': False},
         'rebuiltDexSha256': _sha(rebuilt_dex),
         'rebuiltDexBytes': len(rebuilt_dex),
         'compiledClasses': rebuilt_classes,
+        'compiledClassesScope': 'Thirty-two host2 Java classes plus the existing compatibility cache Smali; Screen classes are listed separately.',
+        'screenSmaliClasses': {group: [owner[1:-1] for owner in row['classes']]
+                               for group, row in screen_staging.items()},
+        'screenSmaliSources': {path: row for partition in screen_staging.values()
+                               for path, row in partition['sources'].items()},
+        'screenSourceMethodCount': sum(row['methods'] for partition in screen_staging.values()
+                                       for row in partition['sources'].values()),
+        'screenSourceFieldCount': sum(row['fields'] for partition in screen_staging.values()
+                                      for row in partition['sources'].values()),
+        'screenDeclarations': screen_declarations,
+        'screenCurrentSourceBytesStaged': all(row['currentSourceBytesStaged'] for row in screen_staging.values()),
         'compiledManagerClasses': sorted(owner[1:-1] for owner in MANAGER_OWNERS),
         'managerAllDeclarationsUnchanged': True,
         'managerMetadataRestored': {owner: value for owner, value in
@@ -909,6 +1070,11 @@ def build(ctx) -> dict:
         'downloaderMetadataRestored': {owner: value for owner, value in
                                        json.loads((work / 'manager-metadata.json').read_text(encoding='utf-8')).items()
                                        if owner in DOWNLOADER_OWNERS},
+        'compiledModelClasses': sorted(owner[1:-1] for owner in MODELS_OWNERS),
+        'modelsAllDeclarationsUnchanged': True,
+        'modelsMetadataRestored': {owner: value for owner, value in
+                                   json.loads((work / 'manager-metadata.json').read_text(encoding='utf-8')).items()
+                                   if owner in MODELS_OWNERS},
         'host2MethodReferenceCount': struct.unpack_from('<I', rebuilt_dex, 88)[0],
         'referenceHost2MethodReferenceCount': struct.unpack_from('<I', reference_blobs['classes2.dex'], 88)[0],
         'introducedHost2MethodReferences': sorted(row for row in
@@ -936,7 +1102,7 @@ def build(ctx) -> dict:
         'installerAllDeclarationsUnchanged': True,
         'otherPrimarySmaliUnchanged': True,
         'pluginSystem': contract_record,
-        'scope': 'Compiled the four existing host2 Java modules and cache Smali, plus the complete PluginManagerState, PluginManagerViewModel, PluginManagerViewModelKt and twelve coroutine/continuation classes, followed by PluginDownloader, PluginDownloadProgress and four downloader coroutine/callback classes. Exactly thirty Java classes and one cache Smali replace host2 implementations; manager/downloader field/method declarations, generated markers and original annotations are preserved after exact checks, the complete download method identity is restored, and only the verified implicit title-helper constructor is removed. PluginPackageInstaller and its two models, MobileUiPlugins, MobileExtensions, and CapabilityBootstrap with CountingStream, Entry, PackWriter and Staged replace ten primary DEX classes; prior Bootstrap aliases and metadata gates remain in effect. Compile-only stubs are excluded. Original external R8 caller classes and IA, remaining host code, core, native libraries and resources are carried unchanged; this is a partial host source rebuild.',
+        'scope': 'Compiled the four existing host2 Java modules and cache Smali, plus the complete PluginManagerState, PluginManagerViewModel, PluginManagerViewModelKt and twelve coroutine/continuation classes, followed by PluginDownloader, PluginDownloadProgress and four downloader coroutine/callback classes. PluginGroup and PluginSpec provide the complete two-class data-model boundary with original references and mutable List semantics. Exactly thirty-two Java classes and one cache Smali replace host2 implementations; manager/downloader/model field/method declarations, generated markers and original annotations are preserved after exact checks, the complete download method identity is restored, and only the verified implicit title-helper constructor is removed. PluginPackageInstaller and its two models, MobileUiPlugins, MobileExtensions, and CapabilityBootstrap with CountingStream, Entry, PackWriter and Staged replace ten primary DEX classes; prior Bootstrap aliases and metadata gates remain in effect. The complete five-class PluginManagerScreen module is assembled from current editable raw Smali in its original one-primary/four-secondary DEX partitions, preserving all 28 fields, 173 methods and attached annotations; this is not original Kotlin or a recovered Compose Gradle project. Compile-only stubs are excluded. Original external R8 caller classes and IA, remaining host code, core, native libraries and resources are carried unchanged; this is a partial host source rebuild.',
         'apkSignaturesVerified': [2, 3],
         'signerSha256': signer_sha,
         'changedArchiveMembers': sorted(allowed),
@@ -959,6 +1125,17 @@ def build(ctx) -> dict:
         'checks': {'apkSignaturesVerified': [2, 3], 'sourceRebuilt': True,
                    'bootstrapTemporaryTypeAliasAbsent': bootstrap_types['temporaryAliasAbsent'],
                    'bootstrapOriginalMarkerDefinedInPrimary': bootstrap_types['originalMarkerDefinedInPrimary'],
+                   'screenCases': screen['caseCount'],
+                    'screenAssertions': screen['assertionCount'],
+                    'screenDifferentialMatch': screen['differentialMatch'],
+                    'screenTargetOriginsVerified': screen['targetOriginsVerified'],
+                    'screenAllDeclarationsUnchanged': screen_declarations['allDeclarationsUnchanged'],
+                    'screenCurrentSourceBytesStaged': True,
+                    'modelsCases': models['caseCount'],
+                   'modelsAssertions': models['assertionCount'],
+                   'modelsDifferentialMatch': models['differentialMatch'],
+                   'modelsTargetOriginsVerified': models['targetOriginsVerified'],
+                   'modelsAllDeclarationsUnchanged': True,
                    'managerCases': manager['caseCount'],
                    'managerAssertions': manager['assertionCount'],
                    'managerDifferentialMatch': manager['differentialMatch'],

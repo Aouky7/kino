@@ -1,0 +1,20 @@
+{
+  "status": "PASS",
+  "caseCount": 34,
+  "assertionCount": 147,
+  "referenceExpectationsMatch": true,
+  "differentialMatch": true,
+  "targetOriginsVerified": true,
+  "constructorOrderVerified": true,
+  "screenGetterAbiVerified": true,
+  "preservedEnumsAndScreenVerified": true,
+  "candidateDexSha256": "c1d18da97a075c549a152c984b5d2f1d31c13eac21874d82bcd4b8ef0f50cacb",
+  "cliExitCode": 0,
+  "sourceFreezeCount": 11,
+  "testSourcesMatchSelftest": true,
+  "inputsAndToolsMatchSelftest": true,
+  "reportSha256": "10ed35f9c420c8911d96ddb138dbfd3fbe8acac32227b76c160c17eabd5fcbcc",
+  "artifactIndexSha256": "3fc0638184f0ba0e69b451182e108e8528ba8e0742c2e60205ff6800e0a786c9",
+  "successfulCommandCount": 16,
+  "archivedArtifactCount": 53
+}

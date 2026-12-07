@@ -1,8 +1,8 @@
 # 宿主源码模块
 
-本目录承载逐块恢复的宿主实现。当前 **插件兼容校验、播放器注册、开放插件发现与依赖、目录展示、安装与包认证、UI 运行入口、扩展运行入口、能力引导、插件管理状态与协程、插件下载器** 十个 Java Module 及缓存 Smali 纳入统一 `host` 目标，并替换固定宿主中的对应类；累计 29 份 Java 文件、40 个 Java class 和一个缓存 Smali。职责与迁移顺序见[本体模块图](<../docs/host-modules.md>)。运行时沿用一个实现，不叠加另一套校验器。
+本目录承载逐块恢复的宿主实现。当前 **插件兼容校验、播放器注册、开放插件发现与依赖、目录展示、安装与包认证、UI 运行入口、扩展运行入口、能力引导、插件管理状态与协程、插件下载器、管理数据模型** 十一个 Java Module 及缓存 Smali 纳入统一 `host` 目标，并替换固定宿主中的对应类；累计 31 份 Java 文件、42 个 Java class 和 6 个 Smali class；新增管理界面五完整类由当前 raw Smali 装配，原始 Kotlin / Compose Gradle 工程仍待恢复。职责与迁移顺序见[本体模块图](<../docs/host-modules.md>)。运行时沿用一个实现，不叠加另一套校验器。
 
-这是部分宿主源码重建：`CapabilityBootstrap` 主类及四个缓存 / 打包模型已恢复 Java；其调用的 `NativeIdentity` / JNI、七个 R8 回调类与 IA marker、其余业务代码、主 DEX 十个源码类之外的实现、core、native 库和资源仍来自锁定的二进制基线。包名 `com.koreplay.ownapp`、自有签名、用户数据位置、本体与插件独立分发保持。
+这是部分宿主源码重建：`CapabilityBootstrap` 主类及四个缓存 / 打包模型已恢复 Java；其调用的 `NativeIdentity` / JNI、七个 R8 回调类与 IA marker、其余业务代码、主 DEX 十个 Java 源码类和一个 Screen Smali 源码类之外的实现、core、native 库和资源仍来自锁定的二进制基线。包名 `com.koreplay.ownapp`、自有签名、用户数据位置、本体与插件独立分发保持。
 
 ## 文件职责
 
@@ -23,6 +23,10 @@
 | [管理状态差分](<tests/manager_check.py>) | 实际 classes2.dex 的 15 类，真实 Kotlin / 协程挂起恢复；平台、下载器、安装器与 Compose 是明确边界 |
 | [PluginDownloader.java](<src/com/github/tvbox/osc/mobile/plugins/manager/PluginDownloader.java>)、[PluginDownloadProgress.java](<src/com/github/tvbox/osc/mobile/plugins/manager/PluginDownloadProgress.java>) 与四个同目录协程 / 回调类 | 六个完整类、24 字段 / 26 方法；请求、进度、限额、挂起恢复、取消等待和文件清理 |
 | [下载器差分](<tests/downloader_check.py>) | 六个实际 DEX 类与固定 APK 的完整 HTTP 依赖，真实 Kotlin / 协程，Call / Body 受控；无实际 Socket / Android / ART |
+| [PluginGroup.java](<src/com/github/tvbox/osc/mobile/plugins/manager/PluginGroup.java>)、[PluginSpec.java](<src/com/github/tvbox/osc/mobile/plugins/manager/PluginSpec.java>) | 两个完整模型、6 字段 / 8 方法；逐参判空与 String / List / ImageVector 原引用语义 |
+| [管理模型差分](<tests/models_check.py>) | 两侧实际模型 DEX、发行 Catalog 创建、可变 List 与引用身份；Screen getter 描述符和原枚举静态门禁 |
+| [管理界面五类 Smali](<smali-screen/>) | 28 字段 / 173 方法，保持原 1+4 DEX 分区、完整声明、注解与编译后 Compose ABI；原始 Kotlin 尚未恢复 |
+| [管理界面差分](<tests/screen_check.py>) | 两侧实际双 DEX 完整五类、来源核对；格式化、状态、URL 回调和受控 Composer skip；真实渲染另验 |
 | `compile-stubs/` | 仅编译 ABI 夹具；不进入正式 DEX |
 | [差分测试入口](<tests/compatibility_check.py>) | 从实际发行及候选 DEX 选择两个目标类，经 smali→dex2jar→ASM 后分别在 JVM 执行同一夹具 |
 | [插件体系差分入口](<tests/plugin_system_check.py>) | Loader / Catalog 的发行与候选实际 DEX 对照；安装器、平台与界面依赖为明确的测试边界 |
@@ -45,12 +49,13 @@
 ## 编译边界
 
 1. 原桥 ABI 夹具与 `compile-stubs/` 合并编成单独 JAR。
-2. 使用 `javac -source 8 -target 8`，以夹具 JAR 和锁定 Android JAR 组成 bootclasspath；先编 Players / Compatibility，再以第一批正式 class 和夹具为 classpath 编 Loader / Catalog。原 Kotlin no-throws 调用点不因 Java 源码的受检异常声明而改写。
+2. 使用 `javac -source 8 -target 8`，以夹具 JAR 和锁定 Android JAR 组成 bootclasspath；先编 Group / Spec，再编 Players / Compatibility，随后以正式 class 和夹具为 classpath 编 Loader / Catalog。原 Kotlin no-throws 调用点不因 Java 源码的受检异常声明而改写。
 3. D8 的 program 输入仅为正式编译 class JAR；夹具仅作 classpath。正式 class 与 DEX 的类集合均设精确范围检查，禁止夹具混入。
-4. Loader / Catalog 后先编译下载器六类，再编译管理状态的 15 类，将精确 30 个 Java class 及缓存 Smali 装入固定 Hotfix1 的 host2；另以真实 host2 class 与编译夹具联合编译安装器三类、两个运行入口与能力引导五类，精确十个 class 装入主 DEX。两侧非目标 Smali 全文摘要保持，覆盖原 R8 外部回调类和 IA marker；额外或缺失生产类都使构建失败。管理协程保留原 SuspendLambda / ContinuationImpl 父类、arity、bridge、label / spill 字段及挂起点，不用线程替换。
+4. Loader / Catalog 后先编译下载器六类，再编译管理状态的 15 类，将精确 32 个 Java class 及缓存 Smali 装入固定 Hotfix1 的 host2；另以真实 host2 class 与编译夹具联合编译安装器三类、两个运行入口与能力引导五类，精确十个 class 装入主 DEX。两侧非目标 Smali 全文摘要保持，覆盖原 R8 外部回调类和 IA marker；额外或缺失生产类都使构建失败。管理协程保留原 SuspendLambda / ContinuationImpl 父类、arity、bridge、label / spill 字段及挂起点，不用线程替换。
 5. 全部公开 ABI、Compatibility / Loader / Catalog 和主 DEX 的全部声明（含 private）、固定 Hotfix2 实际导出声明均须保持。Java 表达不了的 `synthetic` / `bridge` 标志，仅在方法身份和其他访问属性逐项一致后定向还原。Bootstrap 四个带连字符的方法按完整 identity 恢复原名，Staged 的 IA 构造参数及 D8 单独产生的 IA `check-cast` 类型操作数按精确描述符恢复；检查两侧实际 DEX 的类型引用表均无临时 `_IA`，且原 `-IA` marker 只在主 DEX 定义一次。四个 nested 保持原 package-visible class 标志，并单独恢复原 InnerClass `0x19` 元数据。保留新编方法体，不改旧调用者。旧合同自身的继承差异继续单独报告，不改写旧合同。
 6. 下载器六类仅按完整 invoke identity 将编译别名 `kotlin.Result.constructor_impl(Object)` 还原为原 `constructor-impl(Object)`；实际 host2 方法引用表禁止临时别名残留，六类逐方法 invoke 目标身份集合保持；集合相同不代表调用次数或控制流相同。保留原 `Result.Companion` 读取点，方法级 Java 编译辅助泛型 / Throws 由原方法注解替换，不增加生产 helper。管理批次按完整 identity 恢复下载回调中含连字符的 R8 名称；仅移除 Kt 唯一且经指令核对的纯 Object 隐式构造器。字段 / 方法标志、静态值、泛型、EnclosingMethod / InnerClass 注解来自固定原类，方法体仍来自本轮 Java 编译；其他访问属性、描述符或父类漂移会终止构建。
-7. 七套实际 DEX 差分通过后才重签保护清单和 APK；最终回读验证成员、core、合同、自有签名与 zipalign。
+7. Java 替换和非目标检查后，从当前 `smali-screen/primary` / `secondary` 精确覆盖原 1 / 4 个完整 Screen 类；缺文件、额外类、错 owner / 分区或声明与注解漂移均终止，不从基线回填缺失源码。实际 DEX 再核对全部 28 字段 / 173 方法和原分区，原外部 helper 与枚举保持。
+8. 九套实际 DEX 差分通过后才重签保护清单和 APK；Screen 报告还须匹配两侧四个实际 DEX 摘要。最终回读验证成员、core、合同、自有签名与 zipalign。
 
 `java.io`、`org.json`、反射、Cipher / Future 等调用使用窄编译 ABI，表达原字节码的无 checked-throws 声明。`IOException`、`GeneralSecurityException`、`InterruptedException` 三个编译夹具临时声明为 RuntimeException 子类；反射异常保持真实层级，Method / Field 等仅擦除 API 的 throws。这些声明只影响 javac，D8 的 `--lib` 为真实 Android JAR，夹具 JAR 仅作 classpath；精确 class 集合门禁禁止它们进入正式 DEX。异常 handler 和最终实际 DEX 行为另行核对，不能由编译通过推断。Kotlin stdlib 2.2.10 与 kotlinx-coroutines-core-jvm 1.10.2 只用于 JVM 差分依赖，摘要锁定于 [构建输入清单](<../tools/build-inputs.json>)，稳定副本位于签名归档下独立的 `dependencies/`；正式宿主保留原有 Kotlin / 协程字节码。
 
@@ -126,8 +131,24 @@ Compose 状态、生命周期 Main dispatcher、Downloader、Installer、目录�
 
 保留原 256 MiB 默认上限、已知长度预检、累计超限在 chunk 写前检查、精确限额可过，以及取消后 Call.cancel → NonCancellable 等 finished → 删除并重抛。onResponse 仅 catch Exception；FOS / InputStream 在成功 resume 前关闭，Response 在其后关闭，Error 与 suppressed 异常保持原边界。原方法注解保留；修正了 trim 后 toString 的 owner 与默认构造器的 default-only 委托前检查，两处均按实际 DEX 静态复核。构造器行为场景覆盖非空 factory 的 mask 0..3 和主构造 null；synthetic(null, mask) 矩阵与 factory 引用身份未断言。实际 DEX 负控、静态复核、累计七套回归与最新候选见[下载器验证](<../docs/downloader-validation.json>)。Socket / TLS / 重定向、Android / ART、覆盖安装及设备线程时序仍待实机验收。
 
+## Models 管理数据模型差分
+
+[模型入口](<tests/models_check.py>) 使用发行与累计候选实际 classes2.dex 中的完整 `PluginGroup` / `PluginSpec`，保持两类 6 字段 / 8 方法；每侧目标 CodeSource 独立核对，禁止 harness 或依赖阴影。34 场景 / 147 断言覆盖逐参及组合 null、getter 值、String / List / ImageVector 引用身份和外部 List 修改可见性。原列表不复制、不包装；真实 DEX getter 单字节负控检出 6 场景，发行独立预期与来源门禁继续通过。
+
+构造器静态核对三次 `Object.getClass` 按参数 1 / 2 / 3 顺序执行，之后直接保存三原引用。Java 编译要求 `Object.<init>` 从发行版三次判空之后移到之前；getter 以 `v0` 替代发行版复用 `p0`，返回字段保持。完整声明与原附属注解恢复，包括 `plugins` 的 `List<PluginSpec>` 字段泛型；不新增 equals / copy / component 等方法，不宣称完整指令排列相同。
+
+共同依赖中的发行完整 Catalog 字节码实际创建各侧真实模型；InstalledPlugin / State / ImageVector 和平台展示依赖为受控边界。原 Screen 的六个 getter 描述符、完整 Screen / WhenMappings / Operation / Status Smali 均静态检查保持；枚举继续使用发行代码，编译夹具不提升为生产实现。Compose 渲染与 Android / ART 未执行。最新八套正式回归共 520 场景 / 3328 断言、源码快照、签名、完整 canonical 对照与清理见[模型验证](<../docs/models-validation.json>)。
+
+## Screen 管理界面源码与差分
+
+五个完整类从当前可编辑 raw Smali 进入原一主 / 四次 DEX 分区，共 28 字段、173 方法；完整源码身份、方法行号和恢复范围见[界面源码边界](<../docs/screen-source.md>)。这是编译后源码接管，原始 Kotlin / Compose Gradle 工程仍待恢复。MainActivity 的 UI 插件优先 / 宿主 fallback 双入口、74 个直接入出站 helper 并集与原枚举保留，明确区别于五个源码类。
+
+[界面差分](<tests/screen_check.py>) 从两侧实际双 DEX 提取完整五类并校验 CodeSource，保留全部 173 个方法。127 场景 / 514 断言验证字节格式化、状态优先级、MutableState 读写、URL trim 回调与副作用顺序和受控 Composer skip。真实 DEX 执行字节单点负控在发行预期与来源检查仍通过时准确检出两项格式化差异。新增后端测试另将源码方法体常量改为 0x100001，实际装配并反汇编回读，证明当前文件正文进入产物。
+
+平台、Material、Composer 和 Catalog 边界均受控；完整方法转换或 skip 分支执行不等于真实 Compose 渲染。Android / ART、布局、点击、重组、协程与设备主线程时序及覆盖安装仍待实机验收。累计九套回归、67 项后端测试、签名、源码快照及完整 canonical 对照见[界面验证](<../docs/screen-validation.json>)。
+
 ## 验证边界
 
 这是受控 JVM 对照：`org.json` 是基于 JSR-353 的适配器，损坏 JSON 的消息来自适配器；Kotlin multifile 类在单独测试副本中开放可见性，dex2jar 结果经 ASM 调整格式，JVM 验证保持开启。空指针异常消息归一，显式校验和压缩异常消息精确比较。少量损坏 GZIP 夹具保留生成时的头部时间，因此不同运行的 fixture 摘要可能不同。
 
-本轮没有执行 Android 启动、用户插件加载、native identity、Android 并发调度或覆盖更新设备测试。APK 是沿用 Hotfix2 版本号的工程候选，实机验收单独记录；构建不自动安装、提交或推送。前序记录分别见[兼容模块](<../docs/host-source-validation.json>)、[发现与目录](<../docs/plugin-system-validation.json>)、[安装器](<../docs/installer-validation.json>)和[运行入口](<../docs/runtime-validation.json>)；能力引导的历史记录见[验证](<../docs/bootstrap-validation.json>)；管理批次见[管理状态验证](<../docs/manager-validation.json>)；最新批次见[下载器验证](<../docs/downloader-validation.json>)。
+本轮没有执行 Android 启动、用户插件加载、native identity、Android 并发调度或覆盖更新设备测试。APK 是沿用 Hotfix2 版本号的工程候选，实机验收单独记录；构建不自动安装、提交或推送。前序记录分别见[兼容模块](<../docs/host-source-validation.json>)、[发现与目录](<../docs/plugin-system-validation.json>)、[安装器](<../docs/installer-validation.json>)和[运行入口](<../docs/runtime-validation.json>)；能力引导的历史记录见[验证](<../docs/bootstrap-validation.json>)；管理批次见[管理状态验证](<../docs/manager-validation.json>)；下载器批次见[下载器验证](<../docs/downloader-validation.json>)；模型历史批次见[模型验证](<../docs/models-validation.json>)；最新界面批次见[界面验证](<../docs/screen-validation.json>)。

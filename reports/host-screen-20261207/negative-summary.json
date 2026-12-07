@@ -1,0 +1,55 @@
+{
+  "phase": "negative",
+  "exitCode": 1,
+  "work": "/tmp/rev-kore-screen-tests-negative-2lokzt1n",
+  "status": "FAIL",
+  "referenceExpectationsMatch": true,
+  "differentialMatch": false,
+  "targetOriginsVerified": true,
+  "failures": [
+    {
+      "kind": "differential",
+      "case": "format-en_US-1048576",
+      "reference": {
+        "name": "format-en_US-1048576",
+        "actual": {
+          "value": "1.0 MB"
+        },
+        "expected": {
+          "value": "1.0 MB"
+        }
+      },
+      "candidate": {
+        "name": "format-en_US-1048576",
+        "actual": {
+          "value": "1024 KB"
+        },
+        "expected": {
+          "value": "1.0 MB"
+        }
+      }
+    },
+    {
+      "kind": "differential",
+      "case": "format-de_DE-1048576",
+      "reference": {
+        "name": "format-de_DE-1048576",
+        "actual": {
+          "value": "1.0 MB"
+        },
+        "expected": {
+          "value": "1.0 MB"
+        }
+      },
+      "candidate": {
+        "name": "format-de_DE-1048576",
+        "actual": {
+          "value": "1024 KB"
+        },
+        "expected": {
+          "value": "1.0 MB"
+        }
+      }
+    }
+  ]
+}

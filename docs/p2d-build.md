@@ -80,7 +80,7 @@ python3 -B tools/build.py check all --config /path/local-paths.json
 | --- | --- | --- |
 | 统一入口 | `tools/build.py`、三个 `tools/build_*.py` 后端 | 已配置工具链、固定输入、签名归档 |
 | 宿主播放器桥 | `mpv-channel/open-plugins/player-src/` 中的 Java 实现 | Hotfix1/Hotfix2 其他宿主代码和保护材料 |
-| 宿主插件体系与能力引导 | `host/src/` 兼容、管理状态 15 类与下载器六类 Java、`host/smali/` 缓存及 `open-plugins/` 中的 Players / Loader / Catalog 共 30 个 Java class 与一个 Smali 编入 host2；安装器三类、UI / 扩展入口与 Bootstrap 五类，精确十类编入主 DEX；详见[模块说明](<../host/README.md>) | 原七个 R8 回调与 IA marker、外部身份/JNI、guard/synthetic 及其余宿主代码；ABI 夹具只供编译，非目标 Smali 逐项保持 |
+| 宿主插件体系与能力引导 | `host/src/` 兼容、管理状态 15 类、下载器六类及 Group / Spec 两模型 Java、`host/smali/` 缓存及 `open-plugins/` 中的 Players / Loader / Catalog 共 32 个 Java class 与一个 Smali 编入 host2；安装器三类、UI / 扩展入口与 Bootstrap 五类，精确十类编入主 DEX；详见[模块说明](<../host/README.md>) | 原七个 R8 回调与 IA marker、外部身份/JNI、guard/synthetic 及其余宿主代码；ABI 夹具只供编译，非目标 Smali 逐项保持 |
 | UI 全屏进度条 | `mpv-channel/progress-controls/` 中的定向 smali 修改及真实方法回放 | UI 1.0.25 的其他 Compose/业务代码与资源 |
 | MPV 适配器 | `mpv-channel/src/` Java；测试和 compile-stubs 与正式 DEX 隔离 | 已签发 MPV 1.0.9 的 native 库和资源 |
 
@@ -104,6 +104,10 @@ python3 -B tools/build.py check all --config /path/local-paths.json
 UI 的 smali 重组还会出现 DEX 序列化字节差异：后端先验证非 DEX 成员、稳定顶层元数据及完整兼容声明相同（跳过派生内容摘要、成员表和单独验签解密的 payload 对象）；如 DEX 字节不同，用同一固定 baksmali 对参考与最终解密 DEX 做完整规范反汇编，要求全部文件的路径及全文摘要一致，覆盖指令、异常处理、注解和调试声明。报告分别记录字节一致性与规范一致性；不会把这类情况写成明文载荷字节相同。MPV 适配器仍要求重编 DEX 与 1.0.9 逐字节相同。
 
 宿主下载器批次的独立 r4 与正式已签 APK 也分别记录两种相等性：主 DEX 有 45 个二进制字节不同、次 DEX 有 98 个，但同一固定 baksmali 输出的全部 10,727 / 7,566 个类逐文件全文摘要完全一致，包含指令、异常处理、声明、注解和调试数据；本批不宣称 DEX 字节相同。完整清单、命令日志及最终 APK 身份见[下载器验证](<downloader-validation.json>)的 candidateFormalEquivalence。
+
+最新 Group / Spec 批次对独立累计候选与最终签包重复同一完整比较：主 DEX 差 35 字节、次 DEX 差 91 字节，全部 10,727 / 7,566 个类的路径及全文摘要一致。59 项后端测试与八套实际 DEX 回归共 520 场景 / 3328 断言通过；322 项输入和源码快照冻结，具体身份与边界见[模型验证](<models-validation.json>)。
+
+管理界面后续批次新增五完整类 raw Smali，按原 1+4 DEX 分区读取当前源码；累计42个Java class与6个Smali class，原始Kotlin / Compose Gradle工程仍待恢复。67项后端测试、九套实际DEX回归共647场景 / 3842断言通过；与前序模型包及独立候选的完整canonical对照、源码快照、签名与清理见[界面验证](<screen-validation.json>)。
 
 ### 宿主旧合同的继承差异
 

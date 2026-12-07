@@ -11,12 +11,12 @@
 | 已验收插件组合 | UI **1.0.23** + MPV **1.0.8**；本地文件返回后续播已有用户确认 |
 | 后续定向验收 | UI **1.0.26** 的全屏进度条修复获用户确认，仅覆盖该场景 |
 | P2-D 工程重建 | Hotfix2 + UI **1.0.26** + MPV **1.0.9**，三个独立目标在同一已配置工具链的干净目录构建通过 |
-| 宿主继续源码化 | [源码模块](<host/README.md>)：兼容、播放器注册、发现与依赖、目录、安装器、UI / 扩展入口、能力引导、管理状态与下载器十个 Java Module 纳入统一宿主构建；职责与下一步见[本体模块图](<docs/host-modules.md>)，最新批次见[下载器记录](<docs/downloader-validation.json>)，启动修复见[启动类名记录](<docs/bootstrap-ia-fix-validation.json>)，管理批次见[管理状态记录](<docs/manager-validation.json>)，保留[能力引导记录](<docs/bootstrap-validation.json>)，保留[运行入口](<docs/runtime-validation.json>)、[安装器](<docs/installer-validation.json>)和[发现／目录](<docs/plugin-system-validation.json>)记录 |
+| 宿主继续源码化 | [源码模块](<host/README.md>)：兼容、播放器注册、发现与依赖、目录、安装器、UI / 扩展入口、能力引导、管理状态、下载器与管理数据模型十一个 Java Module 纳入统一宿主构建；职责与下一步见[本体模块图](<docs/host-modules.md>)，最新批次见[界面源码边界](<docs/screen-source.md>)和[界面验证](<docs/screen-validation.json>)，前序见[模型记录](<docs/models-validation.json>)，前序见[下载器记录](<docs/downloader-validation.json>)，启动修复见[启动类名记录](<docs/bootstrap-ia-fix-validation.json>)，管理批次见[管理状态记录](<docs/manager-validation.json>)，保留[能力引导记录](<docs/bootstrap-validation.json>)，保留[运行入口](<docs/runtime-validation.json>)、[安装器](<docs/installer-validation.json>)和[发现／目录](<docs/plugin-system-validation.json>)记录 |
 | 暂停问题 | MPV 原始大小非全屏字幕问题仍未解决，按用户要求暂停 |
 
 版本身份以 [LATEST.json](<LATEST.json>) 为准，用户反馈与自动检查分别见[验收记录](<docs/acceptance.md>)。已验收组合是记录基线，不代表已替用户回退安装；工程重建沿用版本号，本次重建产物尚无新的实机验收。
 
-本轮源码化累计接管 **10 个 Java Module、40 个 Java class**；57 项入口 / 后端测试及七套实际 DEX 回归 **486 场景 / 3181 断言**通过。范围、候选身份与下一步见[12 月 7 日成果汇总](<docs/host-source-progress-20261207.md>)。
+本轮源码化累计接管 **11 个 Java Module、42 个 Java class、6 个 Smali class**；管理界面五类由当前 raw Smali 装配。67 项入口 / 后端测试及九套实际 DEX 回归 **647 场景 / 3842 断言**通过。范围、候选身份与下一步见[12 月 7 日成果汇总](<docs/host-source-progress-20261207.md>)。
 
 ## 从这里开始
 

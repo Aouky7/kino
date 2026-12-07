@@ -1,6 +1,6 @@
 # 本体模块与插件体系接管图
 
-基线：Kore Own Hotfix2；下载器完整闭环接管更新于 2026-12-07。本文按当前职责划分逻辑 Module，作为后续源码化的工作地图；保留已有源码路径和类名，不增加仅转发调用的壳层，也不宣称原 Gradle 工程已经恢复。
+基线：Kore Own Hotfix2；管理界面五完整类 raw Smali 接管更新于 2026-12-07。本文按当前职责划分逻辑 Module，作为后续源码化的工作地图；保留已有源码路径和类名，不增加仅转发调用的壳层，也不宣称原 Gradle 工程已经恢复。
 
 ## 本体总图
 
@@ -8,7 +8,7 @@
 | --- | --- | --- | --- |
 | 启动与能力引导 | 建立宿主环境、选择架构、准备核心与插件能力 | `CapabilityBootstrap` 主类及 CountingStream / Entry / PackWriter / Staged 五类恢复 Java；外部回调与 IA marker 保留 | 已接管 |
 | 身份与完整性 | 自有身份、保护清单、载荷认证和解密 | `NativeIdentity.java.in` 与历史构建脚本可编辑；部分底层仍为固定 native 二进制 | 保持现有合同，独立迁移 |
-| 插件体系 | 安装验包、兼容、发现、运行时装载、注册、管理展示 | 详见下表；十个 Java Module 和缓存 Smali 纳入统一构建范围 | 当前主线 |
+| 插件体系 | 安装验包、兼容、发现、运行时装载、注册、管理展示 | 详见下表；十一个 Java Module、缓存及 Screen 五类 Smali 纳入统一构建范围 | 当前主线 |
 | 宿主与播放界面衔接 | 音轨、字幕与现有原生面板的连接 | `mpv-channel/` 内已有定向 Java/Smali 修改；多数原界面仍为发行代码 | 随具体需求迁移 |
 | 数据与业务 | 源配置、搜索、详情、收藏、历史等 | 仍以固定宿主及 core 载荷为主，尚未逐类源码化 | 插件体系稳定之后盘点 |
 | 构建与分发 | 固定输入、目标构建、签名、合同与验证记录 | `tools/build.py` 统一 `host` / `ui` / `mpv` 目标 | 每个 Module 同步维护 |
@@ -24,7 +24,7 @@ UI 插件和 MPV 插件是独立分发目标；“本体接管”不把它们重
 | 发现与依赖处理 | `OpenPluginLoader.installedManifests/scan/prune/checkApi` | 已有 Java，本轮接入统一宿主构建 | 仅扫描指定架构、安装器验证、文件名与清单身份一致、原生库冲突和递归依赖剪枝 |
 | 运行时装载 | `CapabilityBootstrap`、`MobileUiPlugins.load`、`MobileExtensions.getRegistry` 等真实调用点 | UI / 扩展入口与 Bootstrap 五类均恢复 Java；认证、JNI 解密、扫描与预加载等外部实现保留原字节码 | 保留 ClassLoader、代码与 native 数组顺序、反射、资源挂载、缓存、Lazy、排序与失败隔离；实际 DEX 回放和静态核对分别记载 |
 | 播放器注册 | `OpenPlayers.validateRegistration/validatePair/choices/createFactory` 等现有入口 | 已有 Java，已接入统一宿主构建 | 稳定引擎编号、工厂类型、重复注册冲突、无 Context 早返回 |
-| 管理与展示 | `OpenPluginCatalog`、`PluginManagerState` / `ViewModel` / `ViewModelKt` 及 12 个协程类 | 目录已接入；已接管 15 个状态 / 协程类，本轮接管 Downloader / Progress 及四个协程 / 回调；Compose Screen 保留 | 分类、默认 mask、CAS / Flow 更新、刷新版本、下载清理、批量重试、取消和异常边界 |
+| 管理与展示 | `OpenPluginCatalog`、`PluginManagerState` / `ViewModel` / `ViewModelKt` 及 12 个协程类 | 目录、15 个状态 / 协程类及下载器六类已接入；Group / Spec 两完整模型已接入；本轮接管 Screen 五完整类 raw Smali，原 Operation / Status 实现保留 | 分类、默认 mask、CAS / Flow 更新、刷新版本、下载清理、批量重试、取消和异常边界 |
 
 `checkApi` 属于发现 Module 的协议规则，被兼容校验调用；签名认证只在安装器处理。目录展示读 `plugin.json` 只用于标题、分类和排序，不据此授予插件运行能力。`compile-stubs/` 和 JVM 测试适配器均不是第二套生产实现。
 
@@ -49,7 +49,7 @@ UI 插件和 MPV 插件是独立分发目标；“本体接管”不把它们重
   → UI / 扩展 / 播放器工厂
 
 管理展示
-  → 原 ManagerScreen 使用 PluginManagerState
+  → 当前 Smali 源码 ManagerScreen 使用 PluginManagerState
       → OpenPluginCatalog.groups/specs/needsUi/progress
   → 源码 ViewModel.refreshInstalled → OpenPluginCatalog.failures
   → 源码 ViewModelKt.rememberTitles/pluginTitle
@@ -71,11 +71,11 @@ UI 插件和 MPV 插件是独立分发目标；“本体接管”不把它们重
 - `host/src/.../MobileExtensions.java`
 - `host/src/.../bootstrap/CapabilityBootstrap.java`
 
-本轮增加 `host/src/.../plugins/manager/` 中的 State / ViewModel / Kt 与 12 个同名顶层协程 Java 文件，共 15 份；随后增加 Downloader / Progress 及四个同名顶层协程 / 回调 Java 文件，共六份；当前合计 29 份 Java 文件，编译为 40 个 Java class。
+本轮增加 `host/src/.../plugins/manager/` 中的 State / ViewModel / Kt 与 12 个同名顶层协程 Java 文件，共 15 份；随后增加 Downloader / Progress 及四个同名顶层协程 / 回调 Java 文件，共六份；本轮再增加 Group / Spec 两个完整模型、6 字段 / 8 方法；当前合计 31 份 Java 文件，编译为 42 个 Java class。本批另接管 Screen 五个 raw Smali 完整类、28 字段 / 173 方法，按原 1+4 分区装配；加原缓存共六个 Smali class。
 
-缓存辅助类沿用 `host/smali/.../PluginCompatibility$decoded$1.smali`。统一宿主后端在原位置读取源码，先编译 Players / Compatibility，再编译 Loader / Catalog，合并生产 class 后交给 D8；另以真实宿主依赖联合编译安装器及两个模型、UI / 扩展入口和 Bootstrap 五类。分批保留原 Kotlin 调用点与 Java 受检异常声明的差异；仅编译夹具不进入程序 JAR 或 APK，D8 的平台 lib 仍为真实 Android JAR。
+缓存辅助类沿用 `host/smali/.../PluginCompatibility$decoded$1.smali`。统一宿主后端在原位置读取源码，先编译 Group / Spec，再编译 Players / Compatibility 与 Loader / Catalog，合并生产 class 后交给 D8；另以真实宿主依赖联合编译安装器及两个模型、UI / 扩展入口和 Bootstrap 五类。分批保留原 Kotlin 调用点与 Java 受检异常声明的差异；仅编译夹具不进入程序 JAR 或 APK，D8 的平台 lib 仍为真实 Android JAR。
 
-host2 精确编入 30 个 Java class 和一个缓存 Smali class；主 DEX 精确替换安装器三类、两个运行入口与 Bootstrap 五类，共十个 Java class。本轮新增管理状态 15 类 64 字段 / 98 方法，前序 Bootstrap 五类 35 字段 / 64 方法继续累计；其余非目标 Smali、原七个 R8 调用者及 IA marker、core、native 库和资源保持。公开 ABI、原插件导出合同、Compatibility / Loader / Catalog 与主 DEX 含 private 成员的完整声明继续校验。Java 表达不了的生成标志、四个带连字符方法名、Staged IA 参数及四个 nested 的 InnerClass 访问元数据经精确身份检查后定向还原，保留新编译方法体。管理批次另恢复完整下载 R8 identity、原 class / member 注解与生成标志，仅删除经指令证明为纯 Object 调用的 Kt 隐式无参构造器；协程父类、arity、label / spill 与挂起点保留。
+host2 精确编入 32 个 Java class 和一个缓存 Smali class；主 DEX 精确替换安装器三类、两个运行入口与 Bootstrap 五类，共十个 Java class。本轮新增管理状态 15 类 64 字段 / 98 方法，前序 Bootstrap 五类 35 字段 / 64 方法继续累计；其余非目标 Smali、原七个 R8 调用者及 IA marker、core、native 库和资源保持。公开 ABI、原插件导出合同、Compatibility / Loader / Catalog 与主 DEX 含 private 成员的完整声明继续校验。Java 表达不了的生成标志、四个带连字符方法名、Staged IA 参数及四个 nested 的 InnerClass 访问元数据经精确身份检查后定向还原，保留新编译方法体。管理批次另恢复完整下载 R8 identity、原 class / member 注解与生成标志，仅删除经指令证明为纯 Object 调用的 Kt 隐式无参构造器；协程父类、arity、label / spill 与挂起点保留。
 
 ## 验证分层
 
@@ -90,6 +90,8 @@ host2 精确编入 30 个 Java class 和一个缓存 Smali class；主 DEX 精�
 | Bootstrap 实际主 DEX 差分 | 五个完整目标类的文件、ZIP 打包、摘要、缓存、反射数组、JNI 参数交接与安装拒绝路径 | Android / JNI / 扫描等受控；完整的后认证成功装载、native 预加载和真实插件解密未执行 |
 | Manager 实际 host2 DEX 差分 | 15 个完整类的默认 mask、Flow / CAS、挂起恢复、取消、下载清理、批量重试与刷新竞争 | 真实 Kotlin / 协程运行；Main / Compose / Downloader / Installer 是受控边界，HTTP / Android / ART 未动态验证 |
 | Downloader 实际 host2 DEX 差分 | 六个完整类的请求、响应、进度、大小边界、取消等待、关闭与文件清理 | 固定 APK HTTP 库与真实 Kotlin / 协程；Call / Body 受控，Socket / TLS / Android / ART 未执行 |
+| Models 实际 host2 DEX 差分 | 两个完整模型的 null、getter、String / List / ImageVector 原引用、List 修改可见性，以及发行 Catalog 的真实创建 | 34 场景 / 147 断言；Screen 六个 getter 和原 Screen / 枚举保持是静态检查，不代表 Compose 渲染或 ART |
+| Screen 实际双 DEX 差分 | 完整五类来源、状态优先级、格式化、MutableState、URL 回调与受控 skip；127 场景 / 514 断言 | Material / Composer / 平台及目录受控；真实 Compose 渲染、重组和 Android / ART 另验 |
 | 实际 DEX 启动类型门禁 | 主 / 次 DEX 类型引用表无 Bootstrap 临时 `_IA`，原 `-IA` marker 在主 DEX 唯一定义 | 专项静态检查，非全部引用可解析性或 Android 启动证明；旧工程包启动反馈及红绿检查见[修复记录](<bootstrap-ia-fix-validation.json>) |
 | 构建后 APK 验签与合同检查 | 自有签名、保护清单、核心载荷及插件合同保持 | 设备启动、覆盖更新与实际插件加载另记 |
 
@@ -101,6 +103,8 @@ host2 精确编入 30 个 Java class 和一个缓存 Smali class；主 DEX 精�
 2. **运行时装载与能力引导（2026-12-07 前序批次完成）**：`MobileUiPlugins` / `MobileExtensions` 入口见[运行入口记录](<runtime-validation.json>)。该批次恢复 `CapabilityBootstrap` 主类 52 方法 / 16 字段及四个缓存 / 打包模型，总计 64 方法 / 35 字段；保留认证、解密参数、缓存、代码与 native 路径顺序、资源挂载和延迟检查。七个 R8 调用者与空 IA marker 逐文件保留。原始 64 方法和 install 的 60 条异常区间完成静态核对；动态证据为实际 DEX 的受控 JVM 对照，完整后认证成功安装、ART 注入、真实 JNI 解密及 native 预加载仍待设备验证。该批次 45 项入口 / 后端测试和五套最终 DEX 回归共 378 场景 / 1524 断言通过，自有签名与 APK v2/v3 / 对齐验证通过；历史产物与结果见[能力引导验证](<bootstrap-validation.json>)，旧 APK 清理状态见本轮管理状态验证。
 3. **插件管理状态（2026-12-07 源码接管完成）**：State / ViewModel / Kt 与 12 个协程，共 15 类 / 64 字段 / 98 方法已编入累计宿主。53 场景 / 1003 断言在实际发行与候选 DEX 上通过；默认 loading 单字节负控准确检出两场景。六套正式 DEX 回归共 431 场景 / 2527 断言、50 项后端测试和签名 / 合同检查通过。保留原目录、安装器与外部 R8 回调；精确产物、验证边界及只留最新版工程 APK 的清理状态见[管理状态验证](<manager-validation.json>)。
 4. **下载器完整闭环（2026-12-07 源码接管完成）**：Downloader / Progress 与四个协程 / 回调共六类、24 字段 / 26 方法纳入累计构建；请求、限额、进度、取消等待和异常顺序保留。七套正式实际 DEX 差分共 486 场景 / 3181 断言，签名 / 合同 / 类型引用门禁通过；真实网络及设备运行边界见[下载器记录](<downloader-validation.json>)。
-5. **插件管理界面**：最后处理 Compose Screen，与业务状态分开验证；此时再按需要做界面自定义。
+5. **管理数据模型（2026-12-07 源码接管完成）**：Group / Spec 两完整类纳入正式源码构建；原引用、可变 List 与三参数判空顺序保持，编译布局差异单独记录。59 项后端测试与八套正式 DEX 回归共 520 场景 / 3328 断言通过；最新候选、静态 ABI、完整 DEX 对照和清理见[模型记录](<models-validation.json>)。
+6. **插件管理界面（2026-12-07 raw Smali 接管完成）**：五完整类、28 字段 / 173 方法按原 1+4 分区进入唯一累计构建；WhenMappings 纳入本批源码，Operation / Status 继续使用原实现。74 个直接入出站 helper 并集和 MainActivity 双入口保持。67 项后端测试、九套实际 DEX 回归共 647 场景 / 3842 断言通过，完整范围与设备边界见[界面源码说明](<screen-source.md>)和[验证](<screen-validation.json>)。
+7. **下一步**：先独立验收新候选的 Android / ART 启动和管理页交互；需要高层界面开发时再恢复 Kotlin / Compose 工程。完整业务与 native 源码仍按明确需求分批接管。
 
 每步都要源码、受影响调用点、回归和统一构建一起完成。能优化的点先建立可复现证据；保留身份认证、大小限制、错误处理与既有插件兼容性。当前优先减少重复构建配置、限定生产类集合与复用差分门禁，不夹带无证据的运行行为重写。

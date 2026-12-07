@@ -59,6 +59,13 @@ class HostBackendTests(unittest.TestCase):
                 [javac, '-source', '8', '-target', '8', '-encoding', 'UTF-8',
                  '-bootclasspath', os.pathsep.join(map(str, (stub_jar, ANDROID))),
                  '-classpath', str(stub_jar), '-d', str(production),
+                 *(str(checkout / source) for source in build_host.MODELS_SOURCES.values())],
+                text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+            self.assertEqual(result.returncode, 0, result.stdout)
+            result = subprocess.run(
+                [javac, '-source', '8', '-target', '8', '-encoding', 'UTF-8',
+                 '-bootclasspath', os.pathsep.join(map(str, (stub_jar, ANDROID))),
+                 '-classpath', str(stub_jar), '-d', str(production),
                  str(checkout / 'mpv-channel/open-plugins/player-src/com/koreplay/plugins/open/OpenPlayers.java'),
                  str(checkout / build_host.COMPAT_SOURCE)],
                 text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
@@ -72,7 +79,7 @@ class HostBackendTests(unittest.TestCase):
                 text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
             self.assertEqual(result.returncode, 0, result.stdout)
             self.assertEqual({'L' + path.relative_to(production).as_posix()[:-6] + ';'
-                              for path in production.rglob('*.class')}, build_host.COMPILED_OWNERS)
+                              for path in production.rglob('*.class')}, build_host.COMPILED_OWNERS | build_host.MODELS_OWNERS)
             downloader = root / 'downloader-production'
             downloader.mkdir()
             result = subprocess.run(
@@ -119,9 +126,10 @@ class HostBackendTests(unittest.TestCase):
                                   archive=root / 'archive', dex2jarLibraries=root / 'jars')
             valid = dict(status='PASS', differentialMatch=True, referenceExpectationsMatch=True,
                          caseCount=1, assertionCount=1, targetOriginsVerified=True)
-            for name in ('compatibility', 'plugin-system', 'installer', 'runtime', 'bootstrap', 'manager', 'downloader'):
+            for name in ('compatibility', 'plugin-system', 'installer', 'runtime', 'bootstrap', 'manager', 'downloader', 'models'):
                 for field, value in [('status', 'FAIL'), ('differentialMatch', False),
-                                     ('referenceExpectationsMatch', False), ('caseCount', 0), ('assertionCount', 0)]:
+                                     ('referenceExpectationsMatch', False), ('caseCount', 0), ('assertionCount', 0)] + (
+                                         [('targetOriginsVerified', False)] if name != 'compatibility' else []):
                     with self.subTest(module=name, field=field):
                         (reports / (name + '.json')).write_text(json.dumps(dict(valid, **{field: value})))
                         with patch.object(build_host, '_run', return_value=''), self.assertRaises(ValueError):
@@ -134,7 +142,7 @@ class HostBackendTests(unittest.TestCase):
             reports.mkdir()
             ctx = SimpleNamespace(work=root, root=root, inputs={}, tools={}, libraries={},
                                   archive=root / 'archive', dex2jarLibraries=root / 'jars')
-            for name in ('compatibility', 'plugin-system', 'installer', 'runtime', 'bootstrap', 'manager', 'downloader'):
+            for name in ('compatibility', 'plugin-system', 'installer', 'runtime', 'bootstrap', 'manager', 'downloader', 'models'):
                 logs = root / (name + '-regression/logs')
                 logs.mkdir(parents=True)
                 (logs / 'fixture.log').write_text('PASS\n')
@@ -181,7 +189,7 @@ class HostBackendTests(unittest.TestCase):
     def test_manager_scope_is_fifteen_complete_secondary_classes(self):
         self.assertEqual(len(build_host.MANAGER_COROUTINES), 12)
         self.assertEqual(len(build_host.MANAGER_OWNERS), 15)
-        self.assertEqual(len(build_host.HOST2_JAVA_OWNERS), 30)
+        self.assertEqual(len(build_host.HOST2_JAVA_OWNERS), 32)
         self.assertEqual(len(build_host.MANAGER_SOURCES), 15)
         for owner in build_host.MANAGER_OWNERS:
             self.assertTrue(build_host._source_owner(owner), owner)
@@ -190,6 +198,36 @@ class HostBackendTests(unittest.TestCase):
         for name in ('PluginManagerScreenKt', 'PluginOperation',
                      'PluginManagerViewModel$Unexpected', 'PluginManagerViewModel$download$1$$ExternalSyntheticLambda0'):
             self.assertFalse(build_host._source_owner(build_host.MANAGER_PREFIX + name + ';'), name)
+
+    def test_models_scope_excludes_enums_screen_and_generated_helpers(self):
+        expected = {build_host.MANAGER_PREFIX + name + ';' for name in ('PluginGroup', 'PluginSpec')}
+        self.assertEqual(build_host.MODELS_OWNERS, expected)
+        self.assertEqual(len(build_host.MODELS_SOURCES), 2)
+        self.assertTrue(expected <= build_host.METADATA_OWNERS)
+        self.assertTrue(expected.isdisjoint(build_host.COMPILED_OWNERS | build_host.MANAGER_OWNERS |
+                                           build_host.DOWNLOADER_OWNERS | build_host.PRIMARY_OWNERS))
+        for owner in expected:
+            self.assertTrue(build_host._source_owner(owner))
+            self.assertIn('host/src/' + owner[1:-1] + '.java', build_host.MODELS_SOURCES.values())
+        for name in ('PluginOperation', 'PluginStatus', 'PluginManagerScreenKt',
+                     'PluginManagerScreenKt$WhenMappings', 'PluginGroup$Unexpected'):
+            self.assertFalse(build_host._source_owner(build_host.MANAGER_PREFIX + name + ';'))
+
+    def test_model_metadata_does_not_mask_changed_method_targets_or_fields(self):
+        owner = build_host.MANAGER_PREFIX + 'PluginSpec;'
+        header = '.class public final ' + owner + '\n.super Ljava/lang/Object;\n'
+        reference = (header + '.field private final id:Ljava/lang/String;\n'
+                     '.method public final getId()Ljava/lang/String;\n'
+                     '    invoke-virtual {p0}, Ljava/lang/Object;->toString()Ljava/lang/String;\n'
+                     '    return-object p0\n.end method\n')
+        unchanged, record = build_host._restore_manager_smali(reference, reference, owner)
+        self.assertIn('Ljava/lang/Object;->toString()', unchanged)
+        self.assertTrue(record['methodInvocationIdentitiesUnchanged'])
+        for candidate in (reference.replace('toString()', 'getClass()'),
+                          reference.replace('private final id:', 'private id:'),
+                          reference.replace('id:Ljava/lang/String;', 'description:Ljava/lang/String;')):
+            with self.subTest(candidate=candidate), self.assertRaises(ValueError):
+                build_host._restore_manager_smali(candidate, reference, owner)
 
     def test_downloader_scope_is_six_complete_secondary_classes(self):
         names = ('PluginDownloader', 'PluginDownloadProgress', 'PluginDownloader$download$1',
@@ -589,6 +627,177 @@ class HostBackendTests(unittest.TestCase):
                 archive.writestr('../outside', b'x')
             with self.assertRaisesRegex(ValueError, 'Unsafe host snapshot entry'):
                 build_host._snapshot_members(snapshot, {'missing'})
+
+
+class ScreenBackendTests(unittest.TestCase):
+    def _fixture(self, root, omit=None):
+        checkout = Path(__file__).resolve().parents[1]
+        groups = {'primary': build_host.SCREEN_PRIMARY_OWNERS,
+                  'secondary': build_host.SCREEN_SECONDARY_OWNERS}
+        for group, owners in groups.items():
+            for owner in owners:
+                relative = Path(group) / (owner[1:-1] + '.smali')
+                source = checkout / 'host/smali-screen' / relative
+                target = root / 'trees' / relative
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(source, target)
+                if owner != omit:
+                    current = root / 'host/smali-screen' / relative
+                    current.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copyfile(source, current)
+            other = root / 'trees' / group / 'Unrelated.smali'
+            other.write_text('.class public LUnrelated;\n.super Ljava/lang/Object;\n')
+        return groups
+
+    def test_screen_inventory_keeps_original_one_plus_four_partitions(self):
+        with tempfile.TemporaryDirectory(prefix='rev-kore-screen-unit-') as temporary:
+            root = Path(temporary)
+            groups = self._fixture(root)
+            found = build_host._screen_source_files(root)
+            self.assertEqual({name: set(files) for name, files in found.items()}, groups)
+            self.assertEqual([len(found[name]) for name in ('primary', 'secondary')], [1, 4])
+            self.assertEqual(len(build_host.SCREEN_SOURCES), 5)
+            self.assertFalse((groups['primary'] | groups['secondary']) & build_host.HOST2_JAVA_OWNERS)
+
+    def test_screen_inventory_rejects_missing_extra_and_wrong_partition_files(self):
+        owner = sorted(build_host.SCREEN_SECONDARY_OWNERS)[0]
+        with tempfile.TemporaryDirectory(prefix='rev-kore-screen-unit-') as temporary:
+            base = Path(temporary)
+            for mode in ('missing', 'extra', 'wrong-partition'):
+                with self.subTest(mode=mode):
+                    root = base / mode
+                    self._fixture(root, omit=owner if mode != 'extra' else None)
+                    if mode != 'missing':
+                        source = root / 'trees/secondary' / (owner[1:-1] + '.smali')
+                        target = root / 'host/smali-screen/primary' / (owner[1:-1] + '.smali')
+                        target.parent.mkdir(parents=True, exist_ok=True)
+                        shutil.copyfile(source, target)
+                    with self.assertRaisesRegex(ValueError, 'file set differs'):
+                        build_host._screen_source_files(root)
+
+    def test_screen_inventory_rejects_wrong_owner_and_duplicate_class(self):
+        owner = sorted(build_host.SCREEN_PRIMARY_OWNERS)[0]
+        with tempfile.TemporaryDirectory(prefix='rev-kore-screen-unit-') as temporary:
+            root = Path(temporary)
+            self._fixture(root)
+            source = root / 'host/smali-screen/primary' / (owner[1:-1] + '.smali')
+            original = source.read_text()
+            for changed in (original.replace(owner, 'LWrong;', 1), original + '\n.class public LOther;\n'):
+                with self.subTest(duplicate=changed.endswith('LOther;\n')):
+                    source.write_text(changed)
+                    with self.assertRaisesRegex(ValueError, 'wrong or duplicate class'):
+                        build_host._screen_source_files(root)
+
+    def test_screen_staging_rejects_declaration_and_annotation_drift(self):
+        owner = build_host.MANAGER_PREFIX + 'PluginManagerScreenKt;'
+        with tempfile.TemporaryDirectory(prefix='rev-kore-screen-unit-') as temporary:
+            root = Path(temporary)
+            self._fixture(root)
+            source = root / 'host/smali-screen/secondary' / (owner[1:-1] + '.smali')
+            original = source.read_text()
+            variants = (original.replace('.field private static allPlugins:', '.field public static allPlugins:', 1),
+                        original.replace('.super Ljava/lang/Object;', '.super Ljava/lang/Object;\n.annotation runtime LChanged;\n.end annotation', 1))
+            for changed in variants:
+                self.assertNotEqual(changed, original)
+                source.write_text(changed)
+                with self.assertRaisesRegex(ValueError, 'declaration or annotation differs'):
+                    build_host._stage_screen_sources(root, root / 'trees/secondary', 'secondary')
+
+    def test_screen_staging_rejects_target_classes_in_wrong_dex(self):
+        with tempfile.TemporaryDirectory(prefix='rev-kore-screen-unit-') as temporary:
+            root = Path(temporary)
+            self._fixture(root)
+            with self.assertRaisesRegex(ValueError, 'wrong DEX'):
+                build_host._stage_screen_sources(root, root / 'trees/secondary', 'primary')
+
+    def test_screen_current_method_body_is_assembled_and_read_back(self):
+        import build
+        settings = build.load_settings()
+        owner = build_host.MANAGER_PREFIX + 'PluginManagerScreenKt;'
+        with tempfile.TemporaryDirectory(prefix='rev-kore-screen-unit-') as temporary:
+            root = Path(temporary)
+            groups = self._fixture(root)
+            source = root / 'host/smali-screen/secondary' / (owner[1:-1] + '.smali')
+            original = source.read_text()
+            instruction = 'const-wide/32 v0, 0x100000'
+            self.assertEqual(original.count(instruction), 1)
+            changed = original.replace(instruction, 'const-wide/32 v0, 0x100001', 1)
+            source.write_text(changed)
+            for group, owners in groups.items():
+                tree = root / 'trees' / group
+                other_before = (tree / 'Unrelated.smali').read_bytes()
+                record = build_host._stage_screen_sources(root, tree, group)
+                self.assertTrue(record['currentSourceBytesStaged'] and record['otherSmaliUnchanged'])
+                self.assertEqual((tree / 'Unrelated.smali').read_bytes(), other_before)
+                dex, readback = root / (group + '.dex'), root / (group + '-readback')
+                for command in ([str(settings['tools']['smali']), 'assemble', str(tree), '-o', str(dex), '-j', '2'],
+                                [str(settings['tools']['baksmali']), 'disassemble', str(dex), '-o', str(readback), '-j', '2']):
+                    result = subprocess.run(command, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+                    self.assertEqual(result.returncode, 0, result.stdout)
+                for target_owner in owners:
+                    path = target_owner[1:-1] + '.smali'
+                    self.assertEqual(build_host._screen_contract((tree / path).read_text(), target_owner),
+                                     build_host._screen_contract((readback / path).read_text(), target_owner))
+                if group == 'secondary':
+                    actual = (readback / (owner[1:-1] + '.smali')).read_text()
+                    self.assertIn('const-wide/32 v0, 0x100001', actual)
+                    self.assertNotIn(instruction, actual)
+                    self.assertEqual(record['sources'][source.relative_to(root).as_posix()]['sha256'], build_host._file_sha(source))
+
+    def test_screen_actual_dex_declaration_gate_rejects_partition_and_member_drift(self):
+        groups = (build_host.SCREEN_PRIMARY_OWNERS, build_host.SCREEN_SECONDARY_OWNERS)
+        before = [{'symbols': {'C|' + owner + '|1|Ljava/lang/Object;|' for owner in owners} |
+                              {'M|' + owner + '->call()V|2' for owner in owners}} for owners in groups]
+        result = build_host._verify_screen_declarations(before[0], before[0], before[1], before[1])
+        self.assertTrue(result['allDeclarationsUnchanged'] and result['originalDexPartitionsPreserved'])
+        moved = next(iter(groups[1]))
+        with self.assertRaisesRegex(ValueError, 'partition differs'):
+            build_host._verify_screen_declarations(before[0], {'symbols': before[0]['symbols'] | {'C|' + moved + '|1|Ljava/lang/Object;|'}}, before[1], before[1])
+        removed = next(row for row in before[1]['symbols'] if row.startswith('M|'))
+        with self.assertRaisesRegex(ValueError, 'declarations differ'):
+            build_host._verify_screen_declarations(before[0], before[0], before[1], {'symbols': before[1]['symbols'] - {removed}})
+
+    def test_screen_regression_gate_checks_both_dex_inputs_and_complete_selection(self):
+        blobs = (b'reference-secondary', b'candidate-secondary', b'reference-primary', b'candidate-primary')
+        report = dict(status='PASS', differentialMatch=True, referenceExpectationsMatch=True,
+                      caseCount=127, assertionCount=514, targetOriginsVerified=True,
+                      fullClassSelectionVerified=True, targetMethodsSliced=False,
+                      targetMethodCounts={'reference': 173, 'candidate': 173},
+                      targetFieldCounts={'reference': 28, 'candidate': 28},
+                      targetClassOrigins={side: {str(n): 'actual.jar' for n in range(5)} for side in ('reference', 'candidate')},
+                      commands=[])
+        keys = ('referenceDexSha256', 'candidateDexSha256', 'referencePrimaryDexSha256', 'candidatePrimaryDexSha256')
+        report.update({key: build_host._sha(data) for key, data in zip(keys, blobs)})
+        variants = [('valid', {}), ('origins', {'targetOriginsVerified': False}),
+                    ('sliced', {'targetMethodsSliced': True}), ('selection', {'fullClassSelectionVerified': False}),
+                    ('methods', {'targetMethodCounts': {'reference': 173, 'candidate': 172}}),
+                    ('fields', {'targetFieldCounts': {'reference': 28, 'candidate': 27}})]
+        variants.extend((key, {key: 'wrong'}) for key in keys)
+        with tempfile.TemporaryDirectory(prefix='rev-kore-screen-unit-') as temporary:
+            for mode, changes in variants:
+                with self.subTest(mode=mode):
+                    work = Path(temporary) / mode
+                    reports = work / 'reports'
+                    (work / 'screen-regression/logs').mkdir(parents=True)
+                    reports.mkdir()
+                    current = dict(report, **changes)
+                    (reports / 'screen.json').write_text(json.dumps(current))
+                    ctx = SimpleNamespace(work=work, root=work, inputs={}, tools={}, libraries={},
+                                          archive=work / 'archive', dex2jarLibraries=work / 'jars')
+                    with patch.object(build_host, '_run', return_value='') as run:
+                        if changes:
+                            with self.assertRaises(ValueError):
+                                build_host._module_regression(ctx, blobs[0], blobs[1], reports, 'screen',
+                                                             reference_primary_dex=blobs[2], candidate_primary_dex=blobs[3])
+                        else:
+                            build_host._module_regression(ctx, blobs[0], blobs[1], reports, 'screen',
+                                                         reference_primary_dex=blobs[2], candidate_primary_dex=blobs[3])
+                            args = run.call_args.args[1]
+                            for flag, data in zip(('--reference-primary-dex', '--candidate-primary-dex'), blobs[2:]):
+                                self.assertEqual(Path(args[args.index(flag) + 1]).read_bytes(), data)
+                            self.assertTrue((reports / 'screen-logs').is_dir())
+                    with self.assertRaisesRegex(ValueError, 'both primary DEX'):
+                        build_host._module_regression(ctx, blobs[0], blobs[1], reports, 'screen')
 
 
 if __name__ == '__main__':
