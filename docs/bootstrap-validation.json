@@ -1,0 +1,301 @@
+{
+  "schemaVersion": 1,
+  "status": "PASS",
+  "date": "2026-12-07",
+  "verifiedAt": "2026-12-07T03:33:50.187836+00:00",
+  "scope": "Partial host source migration: CapabilityBootstrap and CountingStream/Entry/PackWriter/Staged replace five complete primary-DEX implementations. Original R8 callers, empty IA marker, remaining host, core and native binaries remain pinned.",
+  "modules": {
+    "map": "docs/host-modules.md",
+    "javaModuleCount": 8,
+    "javaClassCount": 19,
+    "smaliClassCount": 1,
+    "newCompleteClassCount": 5,
+    "newMethodCount": 64,
+    "newFieldCount": 35,
+    "compiledPrimaryClasses": [
+      "com/github/tvbox/osc/mobile/bootstrap/CapabilityBootstrap",
+      "com/github/tvbox/osc/mobile/bootstrap/CapabilityBootstrap$CountingStream",
+      "com/github/tvbox/osc/mobile/bootstrap/CapabilityBootstrap$Entry",
+      "com/github/tvbox/osc/mobile/bootstrap/CapabilityBootstrap$PackWriter",
+      "com/github/tvbox/osc/mobile/bootstrap/CapabilityBootstrap$Staged",
+      "com/github/tvbox/osc/mobile/extension/MobileExtensions",
+      "com/github/tvbox/osc/mobile/plugins/MobileUiPlugins",
+      "com/github/tvbox/osc/mobile/plugins/PluginPackageInstaller",
+      "com/github/tvbox/osc/mobile/plugins/PluginPackageInstaller$InstalledPlugin",
+      "com/github/tvbox/osc/mobile/plugins/PluginPackageInstaller$Validated"
+    ],
+    "compiledHost2Classes": [
+      "com/github/tvbox/osc/mobile/plugins/manager/PluginCompatibility",
+      "com/github/tvbox/osc/mobile/plugins/manager/PluginCompatibility$decoded$1",
+      "com/koreplay/plugins/open/OpenPlayers",
+      "com/koreplay/plugins/open/OpenPlayers$1",
+      "com/koreplay/plugins/open/OpenPlayers$Registration",
+      "com/koreplay/plugins/open/OpenPluginCatalog",
+      "com/koreplay/plugins/open/OpenPluginCatalog$1",
+      "com/koreplay/plugins/open/OpenPluginCatalog$Cached",
+      "com/koreplay/plugins/open/OpenPluginCatalog$Entry",
+      "com/koreplay/plugins/open/OpenPluginLoader"
+    ]
+  },
+  "build": {
+    "command": "python3 -B tools/build.py build host --work build/host-bootstrap-20261207 --out out/host-bootstrap-source-20261207",
+    "startedAt": "2026-12-07T03:18:23.463446+00:00",
+    "finishedAt": "2026-12-07T03:22:29.467942+00:00",
+    "record": "out/host-bootstrap-source-20261207/build-record.json",
+    "hostReport": "out/host-bootstrap-source-20261207/host/reports/host-build.json",
+    "sourceInventoryCount": 239,
+    "sourceInventoryRecheckedAfterBuildAndCleanup": true,
+    "outerCommandCount": 25,
+    "allRecordedBuildCommandsExitZero": true,
+    "commandLogsPersistedOutsideTemporaryWork": true,
+    "preliminaryCompileArchive": "out/host-bootstrap-source-20261207/host/reports/preliminary-compile.json"
+  },
+  "artifact": {
+    "path": "out/host-bootstrap-source-20261207/host/Kore-Own-Open-Hotfix2-source-rebuild.apk",
+    "deliveryPath": "/sdcard/Download/DSH-Go/kore引导源码化-20261207/Kore-Own-Open-Hotfix2-bootstrap-source.apk",
+    "sha256": "f1bba1400b2c2b649bd88ed8aed443492b4085b28a21d74b7fb4bf6493179751",
+    "bytes": 15547128,
+    "package": "com.koreplay.ownapp",
+    "versionName": "1.6.0",
+    "versionCode": 10009,
+    "signerSha256": "dc00781f56d0d448d54a156594604a5866a254cd06b0a31bcf7164c2c504579d",
+    "apkSignaturesVerified": [
+      2,
+      3
+    ],
+    "zipalignVerified": true,
+    "deliveryCopySha256Rechecked": true,
+    "primaryDexSha256": "926f143c6535b8829f24692b183847c09a02649d2a1da9bfcc6a04f46356fc24",
+    "host2DexSha256": "f228dffaf9f72c36bd7adb16e8ac8e9bd9bca391350f4c2ac005d38019e9b859"
+  },
+  "previousEngineeringCandidate": {
+    "role": "previous-engineering-candidate-not-device-accepted",
+    "path": "/sdcard/Download/DSH-Go/kore引导源码化-20261207/Kore-Own-Open-Hotfix2-runtime-source-rollback.apk",
+    "sha256": "681c36df1c7eb1aa632642b08e2f5ccb79b226b8ec7c06c569993fb8466f132c",
+    "bytes": 15547128,
+    "sourceRecord": "docs/runtime-validation.json"
+  },
+  "sources": {
+    "host/src/com/github/tvbox/osc/mobile/bootstrap/CapabilityBootstrap.java": "4e9d15d3931e0c251a457bcca71ed05360fc35691b3ca48bba5b179c8759a5d3",
+    "host/tests/bootstrap_check.py": "849541cf405f7578088a55b348efc17ffb8065e977aea4d8f0c01d182e2311c0",
+    "host/tests/jvm/BootstrapHarness.java": "c142ee3e28841cacb46a9466597da3d72dac470c58c98ad20abd0909a68dc985",
+    "tools/build_host.py": "f024fa8567210fdd631db2f0dfb2b497707d6242219287336181bced04239ab2",
+    "tools/test_build_host.py": "f21c98d6b4efa01f1477ceb20b7febd2dcaf75e10817ee7735b2694d2ac3f823"
+  },
+  "primaryDex": {
+    "referenceMethodReferences": 65531,
+    "candidateMethodReferences": 65530,
+    "introducedMethodReferences": [],
+    "generatedMarkersRestored": {
+      "Lcom/github/tvbox/osc/mobile/bootstrap/CapabilityBootstrap$Staged;": 1,
+      "Lcom/github/tvbox/osc/mobile/bootstrap/CapabilityBootstrap;": 7
+    },
+    "methodAliasesRestored": {
+      "$r8$lambda$9ZwwciB_92st3qDkldTZWfk_jNg(Ljava/io/File;Ljava/lang/String;)Z": "$r8$lambda$9ZwwciB_92st3qDkldTZWfk-jNg(Ljava/io/File;Ljava/lang/String;)Z",
+      "$r8$lambda$gY9orqSmdf4GSA4dbu_X8v1CDh0(Ljava/lang/String;Ljava/lang/UnsatisfiedLinkError;)V": "$r8$lambda$gY9orqSmdf4GSA4dbu-X8v1CDh0(Ljava/lang/String;Ljava/lang/UnsatisfiedLinkError;)V",
+      "$r8$lambda$rLuglw76_tDpt8ZKPvi53CiVjHw(Lorg/json/JSONObject;Ljava/lang/String;Ljava/lang/String;[BLjava/io/File;Ljava/lang/String;Ljava/lang/String;Landroid/content/Context;Ljava/io/File;Ljava/io/File;Ljava/io/File;[B)Lcom/github/tvbox/osc/mobile/bootstrap/CapabilityBootstrap$Staged;": "$r8$lambda$rLuglw76-tDpt8ZKPvi53CiVjHw(Lorg/json/JSONObject;Ljava/lang/String;Ljava/lang/String;[BLjava/io/File;Ljava/lang/String;Ljava/lang/String;Landroid/content/Context;Ljava/io/File;Ljava/io/File;Ljava/io/File;[B)Lcom/github/tvbox/osc/mobile/bootstrap/CapabilityBootstrap$Staged;",
+      "$r8$lambda$vXljcVHW_FBp_AIhl9zw841fcCs(Ljava/util/List;)V": "$r8$lambda$vXljcVHW-FBp-AIhl9zw841fcCs(Ljava/util/List;)V"
+    },
+    "typeAliasesRestored": {
+      "Lcom/github/tvbox/osc/mobile/bootstrap/CapabilityBootstrap_IA;": "Lcom/github/tvbox/osc/mobile/bootstrap/CapabilityBootstrap-IA;"
+    },
+    "innerClassMetadataRestored": true,
+    "bootstrapAllDeclarationsIncludingPrivateUnchanged": true,
+    "nonTargetPrimarySmaliUnchanged": true
+  },
+  "tests": {
+    "entrypointAndBackendUnitTests": {
+      "status": "PASS",
+      "count": 45,
+      "report": "out/host-bootstrap-tests/backend-tests.txt"
+    },
+    "playerRegistryAssertions": 46,
+    "contextAssertions": 53,
+    "finalDexCaseCount": 378,
+    "finalDexAssertionCount": 1524,
+    "finalDex": {
+      "compatibility": {
+        "status": "PASS",
+        "caseCount": 77,
+        "assertionCount": 252,
+        "differentialMatch": true,
+        "referenceExpectationsMatch": true,
+        "candidateDexSha256": "f228dffaf9f72c36bd7adb16e8ac8e9bd9bca391350f4c2ac005d38019e9b859",
+        "report": "out/host-bootstrap-source-20261207/host/reports/compatibility.json",
+        "persistedCommandCount": 18
+      },
+      "plugin-system": {
+        "status": "PASS",
+        "caseCount": 55,
+        "assertionCount": 110,
+        "differentialMatch": true,
+        "referenceExpectationsMatch": true,
+        "candidateDexSha256": "f228dffaf9f72c36bd7adb16e8ac8e9bd9bca391350f4c2ac005d38019e9b859",
+        "report": "out/host-bootstrap-source-20261207/host/reports/plugin-system.json",
+        "persistedCommandCount": 12,
+        "targetOriginsVerified": true
+      },
+      "installer": {
+        "status": "PASS",
+        "caseCount": 65,
+        "assertionCount": 273,
+        "differentialMatch": true,
+        "referenceExpectationsMatch": true,
+        "candidateDexSha256": "926f143c6535b8829f24692b183847c09a02649d2a1da9bfcc6a04f46356fc24",
+        "report": "out/host-bootstrap-source-20261207/host/reports/installer.json",
+        "persistedCommandCount": 18,
+        "targetOriginsVerified": true
+      },
+      "runtime": {
+        "status": "PASS",
+        "caseCount": 49,
+        "assertionCount": 322,
+        "differentialMatch": true,
+        "referenceExpectationsMatch": true,
+        "candidateDexSha256": "926f143c6535b8829f24692b183847c09a02649d2a1da9bfcc6a04f46356fc24",
+        "report": "out/host-bootstrap-source-20261207/host/reports/runtime.json",
+        "persistedCommandCount": 17,
+        "targetOriginsVerified": true
+      },
+      "bootstrap": {
+        "status": "PASS",
+        "caseCount": 132,
+        "assertionCount": 567,
+        "differentialMatch": true,
+        "referenceExpectationsMatch": true,
+        "candidateDexSha256": "926f143c6535b8829f24692b183847c09a02649d2a1da9bfcc6a04f46356fc24",
+        "report": "out/host-bootstrap-source-20261207/host/reports/bootstrap.json",
+        "persistedCommandCount": 18,
+        "targetOriginsVerified": true
+      }
+    },
+    "issuedSelfCheck": {
+      "status": "PASS",
+      "caseCount": 132,
+      "assertionCount": 567,
+      "report": "out/host-bootstrap-tests/test-run/self-check.json"
+    },
+    "independentPreliminaryCandidate": {
+      "status": "PASS",
+      "caseCount": 132,
+      "assertionCount": 567,
+      "candidateDexSha256": "70e497cf137222daf34b2bbfe46fab13ccbaf8c8b87c77e8912ba1beb0c56146",
+      "targetOriginsVerified": true,
+      "report": "out/host-bootstrap-tests/test-run/candidate.json"
+    },
+    "mutationNegativeControl": {
+      "status": "PASS",
+      "report": "out/host-bootstrap-tests/test-run/negative-summary.json",
+      "name": "dexIndex classes.dex constant 1 to 2",
+      "runnerExitCode": 1,
+      "failedCases": [
+        "build-mixed",
+        "dex-classification",
+        "stage-miss"
+      ],
+      "changedExecutableByteCount": 1,
+      "allOtherDexPayloadBytesUnchanged": true
+    }
+  },
+  "preserved": {
+    "otherSmaliUnchanged": true,
+    "compatibilityAllDeclarationsUnchanged": true,
+    "openPluginAllDeclarationsUnchanged": true,
+    "installerAllDeclarationsUnchanged": true,
+    "runtimeAllDeclarationsUnchanged": true,
+    "publicAbiUnchanged": true,
+    "corePayloadUnchanged": true,
+    "pluginSystemUnchanged": true,
+    "changedArchiveMembers": [
+      "assets/koreplay/protection.json",
+      "assets/koreplay/protection.sig",
+      "classes.dex",
+      "classes2.dex"
+    ],
+    "carriedArchiveMembersByteCompared": 692,
+    "compileOnlyStubsExcludedFromProductionDex": true
+  },
+  "staticEvidence": {
+    "type": "Fixed APK static observations, not device execution",
+    "bundle": "out/host-bootstrap-tests/static-evidence.json",
+    "sha256": "c0f3fd0a523afd99ce62883c0bc1481ba39fea483e6a21745d35128860741554",
+    "recordCount": 92
+  },
+  "review": {
+    "status": "No blocking findings within reviewed scope",
+    "record": "out/host-bootstrap-tests/bootstrap-branches.md",
+    "sha256": "f90f4d5125d35962f7053310291886609ae173df63fc70dc840c6cf5c133702f",
+    "sourceReport": "out/host-bootstrap-tests/source-compile/README.md",
+    "sourceArchiveManifest": "out/host-bootstrap-tests/source-compile/manifest-sha256.json",
+    "sourceArchiveFilesVerified": 49,
+    "frozenSourceAndFixtureCount": 95,
+    "testArchiveIndex": "out/host-bootstrap-tests/test-run/archive-index.json",
+    "testArchiveFilesVerified": 234,
+    "testCommandLogCount": 114,
+    "typedCatchDescriptorSetsMatchForAll64Methods": true,
+    "installOriginalCatchallFragments": 60,
+    "installCompiledCatchallFragments": 55,
+    "exceptionRegionLayoutsIdentical": false,
+    "catchSetEqualityEstablishesCfgEquivalence": false
+  },
+  "cleanup": {
+    "status": "PASS",
+    "record": "out/host-bootstrap-source-20261207/cleanup.json",
+    "leadOwnedDirectoriesRemoved": 3,
+    "leadOwnedFileBytesRemoved": 449208289,
+    "sourceAgentRecord": "out/host-bootstrap-tests/source-compile/cleanup.json",
+    "sourceAgentFileBytesRemoved": 140447961,
+    "testsAgentRecord": "out/host-bootstrap-tests/test-run/cleanup.json",
+    "testsAgentFileBytesRemoved": 55693293,
+    "keepLatestExecuted": [
+      {
+        "command": [
+          "keep-latest",
+          "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/build",
+          "*.apk",
+          "2"
+        ],
+        "exitCode": 0,
+        "stdout": "只有 0 个匹配，无需清理\n",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "keep-latest",
+          "/sdcard/Download/DSH-Go/kore引导源码化-20261207",
+          "*.apk",
+          "2"
+        ],
+        "exitCode": 0,
+        "stdout": "只有 2 个匹配，无需清理\n",
+        "stderr": ""
+      }
+    ],
+    "signingArchiveUntouchedByCleanup": true,
+    "unrelatedTemporaryDirectoriesUntouched": true,
+    "spaceAuditLog": "out/host-bootstrap-source-20261207/space-audit.log",
+    "spaceAuditExitCode": 0,
+    "scope": "Only this batch owned build and temporary directories were removed. Other task caches remain outside cleanup scope."
+  },
+  "nextModule": "Plugin manager state and coroutines, followed by manager screen; neither started in this batch.",
+  "boundaries": [
+    "All five complete actual input DEX classes execute after smali/dex2jar/ASM conversion. Production Java is never compiled.",
+    "Issued synthetic forwarding, IA marker and IOException throw helper remain fixed separate actual bytecode. A test-only ASM pass restores the renamed empty IA marker from dex2jar to the original CapabilityBootstrap-IA name after asserting it has no fields or methods; executable target bodies are not patched.",
+    "Every case has a fresh parentless URLClassLoader; exact canonical CodeSource is checked for every target and fixed helper. Harness and dependency target shadowing is rejected.",
+    "File I/O, ZIP content/CRC/alignment, JCA hashes and issued public-certificate signature verification, Java reflection and exception chains use real JVM implementations.",
+    "Android Context/AssetManager/clock/log/process/looper and dalvik loaders are explicit programmable JVM boundaries. Process.killProcess only records a fixture call.",
+    "NativeIdentity authentication/key/token/decrypt and OpenPluginLoader/PluginCompatibility/OptionalFfmpegPreloader are controlled boundaries, not production implementations.",
+    "Synthetic encrypted bytes and a deterministic synthetic plaintext ZIP cross the decrypt boundary. All ten JNI arguments are independently checked; real target hash/classification/ZIP packing/native-file validation/cache publication then execute. This does not exercise actual payload decryption.",
+    "Install scenarios cover the installed fast return and listed authentication/manifest/signature/package/key rejection paths; successful post-authentication core loading/native preload and Android installation remain unexecuted.",
+    "Token wipe assertions inspect the actual returned fixture array; the cache HMAC/token algorithm itself is not under test.",
+    "JSON uses the existing read-only JSR-353 boundary adapter; this is not Android org.json conformance.",
+    "No private signing key or user plugin is read. Authentic issued manifest/signature bytes are copied unchanged solely for public signature-verification branches.",
+    "No Android/ART hidden-API enforcement, actual DEX injection, JNI/native crypto, real encrypted plugin, native preload or device behavior is validated.",
+    "directMethods records explicit target reflection entrypoints; it is not instruction/branch coverage. Unexecuted methods and significant boundaries remain listed.",
+    "Compile-only exception API fixtures allow original DEX checked-exception behavior to compile. They are excluded from production DEX; JVM/Android exception classes are unchanged.",
+    "All 64 methods were statically reviewed; dynamic cases are not complete instruction or branch coverage.",
+    "Install catchall fragment counts differ 60 versus 55 after compilation. Matching typed catches does not prove identical CFG or all failure-path behavior.",
+    "Other business code, original helper classes, core payload, native libraries and resources remain pinned inputs. This is not a complete original Gradle/source recovery.",
+    "Both APK files are engineering candidates. No installation, device acceptance, commit, push, plugin update or paused subtitle work was performed. LATEST.json accepted baseline remains unchanged."
+  ]
+}

@@ -78,6 +78,23 @@ class BuildTests(unittest.TestCase):
         source.write_text('new')
         self.assertNotEqual(first, build.source_inventory(self.root))
 
+    def test_inventory_includes_host_java_smali_and_compile_stubs(self):
+        paths = ['host/src/Compatibility.java', 'host/smali/Cache.smali',
+                 'host/compile-stubs/Boundary.java', 'host/tests/check.py']
+        for name in paths:
+            path = self.root / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text('source')
+        expected = build.source_inventory(self.root)
+        self.assertEqual(set(expected), set(paths))
+        (self.root / paths[1]).write_text('changed cache behavior')
+        self.assertNotEqual(build.source_inventory(self.root), expected)
+
+    def test_host_dex2jar_library_set_is_pinned(self):
+        self.settings['dex2jarLibraries'] = self.root / 'missing-dex2jar-libraries'
+        with self.assertRaisesRegex(ValueError, 'dex2jar library set changed'):
+            build.preflight(self.settings, ['host'])
+
     def test_inventory_ignores_local_raw_evidence(self):
         source = self.root / 'tools/check.py'
         source.parent.mkdir()

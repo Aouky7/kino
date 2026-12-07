@@ -1,0 +1,165 @@
+{
+  "schemaVersion": 1,
+  "status": "PASS",
+  "date": "2026-12-07",
+  "scope": "Targeted Bootstrap IA type-operand restoration and actual signed-APK type-table regression. Cumulative partial host source rebuild; Android startup not executed.",
+  "incident": {
+    "replacedApkSha256": "dff120352b1584b2396fb63e30e3aa0816f121675541e1f428d797aeff427c1a",
+    "userReportedError": "NoClassDefFoundError: CapabilityBootstrap_IA",
+    "cause": "D8 emitted a standalone null check-cast to the compile-only IA alias. The old restorer repaired method identities but missed this type operand.",
+    "jvmBlindSpot": "Independent existing-archive probe retained checkcast, could not load the alias class, yet parseCache with null still returned. JVM differential PASS did not establish ART type resolution.",
+    "redReport": "out/host-bootstrap-ia-fix/issued-red.json",
+    "diagnosis": "out/host-bootstrap-ia-fix/independent-review.md"
+  },
+  "fix": {
+    "source": "tools/build_host.py",
+    "changes": [
+      "Restore only exact IA check-cast type operands within the five owned Bootstrap classes.",
+      "Reject the alias in either actual DEX reference table; require the original marker only in the primary DEX."
+    ],
+    "productionJavaChanged": false,
+    "authenticationAndPluginContractsChanged": false,
+    "additionalClassesPackaged": false
+  },
+  "build": {
+    "command": "python3 -B tools/build.py build host --work /tmp/rev-kore-p2d/host-bootstrap-ia-fix-20261207 --out out/host-bootstrap-ia-source-20261207",
+    "record": "out/host-bootstrap-ia-source-20261207/build-record.json",
+    "hostReport": "out/host-bootstrap-ia-source-20261207/host/reports/host-build.json",
+    "startedAt": "2026-12-07T05:31:36.956160+00:00",
+    "finishedAt": "2026-12-07T05:35:31.381007+00:00",
+    "sourceInventoryCount": 292,
+    "sourceInventoryRechecked": true,
+    "outerCommandCount": 27,
+    "allRecordedCommandsExitZeroAndLogsPersisted": true
+  },
+  "artifact": {
+    "path": "out/host-bootstrap-ia-source-20261207/host/Kore-Own-Open-Hotfix2-source-rebuild.apk",
+    "deliveryPath": "/sdcard/Download/DSH-Go/kore启动类名修复-20261207/Kore-Own-Open-Hotfix2-startup-fix.apk",
+    "sha256": "d7f57bad192e8798715926e6d3e09f6a145e9444c0f4ada8384ddcd5d7a64688",
+    "bytes": 15547128,
+    "package": "com.koreplay.ownapp",
+    "versionName": "1.6.0",
+    "versionCode": 10009,
+    "signerSha256": "dc00781f56d0d448d54a156594604a5866a254cd06b0a31bcf7164c2c504579d",
+    "apkSignaturesVerified": [
+      2,
+      3
+    ],
+    "zipalignVerified": true,
+    "primaryDexSha256": "92830f7327a4b1f4065e6d03faa60c9eabd031c403a7be5a58dcf9244e87e754",
+    "host2DexSha256": "b0dd9c9dd1888ff5e780c9aced24f022a0516612549dc2a32a139de701a3517d",
+    "signedAndDeliveredApkTypeTablesPassed": true
+  },
+  "tests": {
+    "backendUnitTestCount": 52,
+    "unitRed": "out/host-bootstrap-ia-fix/unit-red.log",
+    "unitGreen": "out/host-bootstrap-ia-fix/unit-green.log",
+    "finalDexCases": 431,
+    "finalDexAssertions": 2527,
+    "finalDexSuites": {
+      "compatibility": {
+        "status": "PASS",
+        "cases": 77,
+        "assertions": 252,
+        "candidateDexSha256": "b0dd9c9dd1888ff5e780c9aced24f022a0516612549dc2a32a139de701a3517d",
+        "report": "out/host-bootstrap-ia-source-20261207/host/reports/compatibility.json",
+        "persistedCommandCount": 18
+      },
+      "plugin-system": {
+        "status": "PASS",
+        "cases": 55,
+        "assertions": 110,
+        "candidateDexSha256": "b0dd9c9dd1888ff5e780c9aced24f022a0516612549dc2a32a139de701a3517d",
+        "report": "out/host-bootstrap-ia-source-20261207/host/reports/plugin-system.json",
+        "persistedCommandCount": 12
+      },
+      "installer": {
+        "status": "PASS",
+        "cases": 65,
+        "assertions": 273,
+        "candidateDexSha256": "92830f7327a4b1f4065e6d03faa60c9eabd031c403a7be5a58dcf9244e87e754",
+        "report": "out/host-bootstrap-ia-source-20261207/host/reports/installer.json",
+        "persistedCommandCount": 18
+      },
+      "runtime": {
+        "status": "PASS",
+        "cases": 49,
+        "assertions": 322,
+        "candidateDexSha256": "92830f7327a4b1f4065e6d03faa60c9eabd031c403a7be5a58dcf9244e87e754",
+        "report": "out/host-bootstrap-ia-source-20261207/host/reports/runtime.json",
+        "persistedCommandCount": 17
+      },
+      "bootstrap": {
+        "status": "PASS",
+        "cases": 132,
+        "assertions": 567,
+        "candidateDexSha256": "92830f7327a4b1f4065e6d03faa60c9eabd031c403a7be5a58dcf9244e87e754",
+        "report": "out/host-bootstrap-ia-source-20261207/host/reports/bootstrap.json",
+        "persistedCommandCount": 18
+      },
+      "manager": {
+        "status": "PASS",
+        "cases": 53,
+        "assertions": 1003,
+        "candidateDexSha256": "b0dd9c9dd1888ff5e780c9aced24f022a0516612549dc2a32a139de701a3517d",
+        "report": "out/host-bootstrap-ia-source-20261207/host/reports/manager.json",
+        "persistedCommandCount": 18
+      }
+    },
+    "actualSignedApkTypeGate": {
+      "status": "PASS",
+      "apk": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/out/host-bootstrap-ia-source-20261207/host/Kore-Own-Open-Hotfix2-source-rebuild.apk",
+      "apkSha256": "d7f57bad192e8798715926e6d3e09f6a145e9444c0f4ada8384ddcd5d7a64688",
+      "temporaryAlias": "Lcom/github/tvbox/osc/mobile/bootstrap/CapabilityBootstrap_IA;",
+      "requiredOriginal": "Lcom/github/tvbox/osc/mobile/bootstrap/CapabilityBootstrap-IA;",
+      "dex": [
+        {
+          "member": "classes.dex",
+          "sha256": "92830f7327a4b1f4065e6d03faa60c9eabd031c403a7be5a58dcf9244e87e754",
+          "aliasTypeReferenced": false,
+          "aliasClassDefined": false,
+          "originalClassDefined": true
+        },
+        {
+          "member": "classes2.dex",
+          "sha256": "b0dd9c9dd1888ff5e780c9aced24f022a0516612549dc2a32a139de701a3517d",
+          "aliasTypeReferenced": false,
+          "aliasClassDefined": false,
+          "originalClassDefined": false
+        }
+      ],
+      "scope": "Static actual DEX type references and class definitions, not Android runtime execution."
+    },
+    "deliveredApkTypeGateReport": "out/host-bootstrap-ia-fix/delivery-green.json"
+  },
+  "preserved": {
+    "cumulativeJavaModules": 9,
+    "javaSourceFiles": 23,
+    "javaClasses": 34,
+    "cacheSmaliClasses": 1,
+    "productionModuleSourceHashesUnchanged": true,
+    "host2DexByteIdenticalToPriorCandidate": false,
+    "host2AllSmaliByteIdenticalToPriorCandidate": true,
+    "host2ComparisonReport": "out/host-bootstrap-ia-fix/host2-comparison.json",
+    "nonTargetSmaliUnchanged": true,
+    "allDeclarationsAndPublicAbiUnchanged": true,
+    "corePayloadUnchanged": true,
+    "pluginSystemUnchanged": true,
+    "carriedArchiveMembersByteCompared": 692
+  },
+  "delivery": {
+    "directory": "/sdcard/Download/DSH-Go/kore启动类名修复-20261207",
+    "installedAutomatically": false,
+    "deviceTestsExecuted": false,
+    "userDataChanged": false,
+    "pluginsCleared": false,
+    "versionsIncremented": false,
+    "acceptedLatestBaselineChanged": false,
+    "retentionRecord": "out/host-bootstrap-ia-fix/retention-cleanup.json"
+  },
+  "limits": [
+    "Android install, startup and plugin execution require separate device acceptance.",
+    "The type gate targets this compile-only marker, not all possible missing dependencies.",
+    "Original authentication/JNI, native libraries and remaining binary baseline remain in use."
+  ]
+}

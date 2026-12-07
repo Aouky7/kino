@@ -8,6 +8,14 @@
 | --- | --- |
 | [统一构建与源码边界](<p2d-build.md>) | 宿主 / UI / MPV 的构建入口、锁定输入、工具链与验证范围 |
 | [P2-D 验证记录](<p2d-validation.json>) | 三目标工程重建的产物身份、测试结果和设备验证边界 |
+| [宿主源码化成果汇总（12 月 7 日）](<host-source-progress-20261207.md>) | 累计十模块、40 类、七套实际 DEX 回归、最新候选身份与下一步 |
+| [本体模块图](<host-modules.md>) | 本体职责、插件体系六个 Module、源码状态与接管顺序 |
+| [宿主源码模块](<../host/README.md>) / [插件体系验证](<plugin-system-validation.json>) | 兼容、播放器注册、发现与目录源码，实际 DEX 差分及宿主工程候选；[首轮兼容验证](<host-source-validation.json>)保留 |
+| [安装器源码化验证](<installer-validation.json>) | 主 DEX 三类源码、真实 JCA / 文件操作差分、大小限制、失败清理与原替换语义 |
+| [运行入口源码化验证](<runtime-validation.json>) | UI / 扩展实际 DEX、真实反射与固定外部 Kotlin Lazy、缓存校验和失败隔离；保留该批范围 |
+| [能力引导源码化验证](<bootstrap-validation.json>) | Bootstrap 五个完整类、缓存 / 打包 / 文件 / 反射差分与精确 ABI 恢复；Android / JNI 和完整装载另列验证边界 |
+| [管理状态源码化验证](<manager-validation.json>) | 15 个完整状态 / 协程类、实际 DEX 挂起恢复与累计六套回归；保留该批历史结果和清理状态 |
+| [下载器源码化验证](<downloader-validation.json>) | 六个完整下载 / 进度 / 协程类、真实 HTTP 库与受控回调差分、累计七套回归及最新工程候选 |
 | [P2 计划](<p2-plan.md>) | 已完成项目、暂停问题与后续工作范围 |
 | [仓库维护与备份](<repository.md>) | 目录职责、上传范围、本地路径配置与恢复所需材料 |
 | [播放器模块导航](<../mpv-channel/README.md>) | 源码、宿主桥、定向补丁及各模块的复现入口 |
@@ -37,4 +45,4 @@
 - [第一阶段目标与验收](<../GOAL.md>)：保留原目标及固定样本身份，顶部补充当前阶段入口。
 - [早期 MPV 构建基线](<../mpv-channel/docs/decoder-baseline.md>)、[能力清单](<../mpv-channel/docs/capability-inventory.md>)：历史固定输入下的观察与复现依据。
 
-历史文档中的本机绝对路径和临时目录只说明当时的执行环境，目录可能已清理。新重建以统一入口、固定摘要和当前配置为准，不以路径存在与否推导验收结论。
+按用户要求，旧累计工程 APK 及回退副本在新候选验证后清理，固定构建输入、源码、文档和证据保留；最新状态见[下载器记录](<downloader-validation.json>)及其 retention 清单。历史文档中的本机绝对路径和临时目录只说明当时的执行环境，目录可能已清理。新重建以统一入口、固定摘要和当前配置为准，不以路径存在与否推导验收结论。

@@ -1,0 +1,238 @@
+{
+  "schemaVersion": 1,
+  "status": "PASS",
+  "date": "2026-12-07",
+  "verifiedAt": "2026-12-07T01:12:33.528434+00:00",
+  "scope": "Partial host source migration: exactly three Installer classes replace primary DEX implementations; four existing Java modules and cache remain source-built in host2.",
+  "modules": {
+    "map": "docs/host-modules.md",
+    "javaModuleCount": 5,
+    "javaClassCount": 12,
+    "smaliClassCount": 1,
+    "compileOnlyJavaSourceCount": 62,
+    "compiledHost2Classes": [
+      "com/github/tvbox/osc/mobile/plugins/manager/PluginCompatibility",
+      "com/github/tvbox/osc/mobile/plugins/manager/PluginCompatibility$decoded$1",
+      "com/koreplay/plugins/open/OpenPlayers",
+      "com/koreplay/plugins/open/OpenPlayers$1",
+      "com/koreplay/plugins/open/OpenPlayers$Registration",
+      "com/koreplay/plugins/open/OpenPluginCatalog",
+      "com/koreplay/plugins/open/OpenPluginCatalog$1",
+      "com/koreplay/plugins/open/OpenPluginCatalog$Cached",
+      "com/koreplay/plugins/open/OpenPluginCatalog$Entry",
+      "com/koreplay/plugins/open/OpenPluginLoader"
+    ],
+    "compiledPrimaryClasses": [
+      "com/github/tvbox/osc/mobile/plugins/PluginPackageInstaller",
+      "com/github/tvbox/osc/mobile/plugins/PluginPackageInstaller$InstalledPlugin",
+      "com/github/tvbox/osc/mobile/plugins/PluginPackageInstaller$Validated"
+    ]
+  },
+  "build": {
+    "command": "python3 -B tools/build.py build host --work build/host-installer-20261207 --out out/host-installer-source-20261207",
+    "startedAt": "2026-12-07T00:55:29.708336+00:00",
+    "finishedAt": "2026-12-07T01:02:22.937660+00:00",
+    "record": "out/host-installer-source-20261207/build-record.json",
+    "hostReport": "out/host-installer-source-20261207/host/reports/host-build.json",
+    "sourceInventoryCount": 201,
+    "sourceInventoryRecheckedAfterBuildAndCleanup": true,
+    "outerCommandCount": 23,
+    "allRecordedBuildCommandsExitZero": true,
+    "commandLogsPersistedOutsideTemporaryWork": true,
+    "preliminaryCompileArchive": "out/host-installer-source-20261207/host/reports/preliminary-compile.json"
+  },
+  "artifact": {
+    "path": "out/host-installer-source-20261207/host/Kore-Own-Open-Hotfix2-source-rebuild.apk",
+    "deliveryPath": "/sdcard/Download/DSH-Go/kore安装器源码化-20261207/Kore-Own-Open-Hotfix2-installer-source.apk",
+    "sha256": "6ec564e96fd2e2183bef4a074982010c840723800a79bf6ec64f1ee2454060de",
+    "bytes": 15547128,
+    "package": "com.koreplay.ownapp",
+    "versionName": "1.6.0",
+    "versionCode": 10009,
+    "signerSha256": "dc00781f56d0d448d54a156594604a5866a254cd06b0a31bcf7164c2c504579d",
+    "apkSignaturesVerified": [
+      2,
+      3
+    ],
+    "zipalignVerified": true,
+    "deliveryCopySha256Rechecked": true,
+    "primaryDexSha256": "7a93728d6689ca80646e3e3167dae97c8d65b00cb71a47ef0668d85e59de7a01",
+    "host2DexSha256": "b400f1bd3408917f7da825695113a4f7558b93218d83478f381f18d32069e1db"
+  },
+  "previousEngineeringCandidate": {
+    "role": "previous-engineering-candidate-not-device-accepted",
+    "path": "/sdcard/Download/DSH-Go/kore安装器源码化-20261207/Kore-Own-Open-Hotfix2-plugin-system-source-rollback.apk",
+    "sha256": "8b9c0ba817fc4e3e5f0f7a1d5d7a2de1fdc1e876394df010f272c678fc133461",
+    "bytes": 15547128,
+    "sourceRecord": "docs/plugin-system-validation.json"
+  },
+  "sources": {
+    "host/src/com/github/tvbox/osc/mobile/plugins/PluginPackageInstaller.java": "19331894802842a39bb2ed11eda0abf06818439651ce7a8b3fd5796ea62ae527",
+    "host/tests/installer_check.py": "0394b62726a9c4810cfe5b892f207564985dff1fff79a776fac47861fdc93ade",
+    "host/tests/jvm/InstallerHarness.java": "9c99c2b98dbd7d3593aacd428d72ca1ffc339f7ca2a9950a6362ca981bc08e1f"
+  },
+  "primaryDex": {
+    "referenceMethodReferences": 65531,
+    "candidateMethodReferences": 65530,
+    "introducedMethodReferences": [],
+    "generatedMarkersRestored": {
+      "Lcom/github/tvbox/osc/mobile/plugins/PluginPackageInstaller;": 1
+    },
+    "allDeclarationsIncludingPrivateUnchanged": true,
+    "nonInstallerSmaliUnchanged": true
+  },
+  "installerSemantics": {
+    "incomingAndOtherInstalledPackageValidationPreserved": true,
+    "bidirectionalCompatibilityPreserved": true,
+    "privateInstalledPluginFileFieldPreserved": true,
+    "nativeIdentityCallsPreserved": true,
+    "moveOptions": [
+      "REPLACE_EXISTING"
+    ],
+    "explicitBackupRollback": false,
+    "atomicMoveRequested": false,
+    "postMoveFailureMayRetainNewTarget": true,
+    "incomingCleanupPreserved": true
+  },
+  "tests": {
+    "entrypointAndBackendUnitTests": {
+      "status": "PASS",
+      "count": 38,
+      "report": "out/host-installer-tests/backend-tests.txt"
+    },
+    "hostPreflight": "PASS",
+    "playerRegistryAssertions": 46,
+    "contextAssertions": 53,
+    "finalDex": {
+      "compatibility": {
+        "status": "PASS",
+        "caseCount": 77,
+        "assertionCount": 252,
+        "differentialMatch": true,
+        "referenceExpectationsMatch": true,
+        "candidateDexSha256": "b400f1bd3408917f7da825695113a4f7558b93218d83478f381f18d32069e1db",
+        "report": "out/host-installer-source-20261207/host/reports/compatibility.json",
+        "persistedCommandCount": 18
+      },
+      "plugin-system": {
+        "status": "PASS",
+        "caseCount": 55,
+        "assertionCount": 110,
+        "differentialMatch": true,
+        "referenceExpectationsMatch": true,
+        "candidateDexSha256": "b400f1bd3408917f7da825695113a4f7558b93218d83478f381f18d32069e1db",
+        "report": "out/host-installer-source-20261207/host/reports/plugin-system.json",
+        "persistedCommandCount": 12,
+        "targetOriginsVerified": true
+      },
+      "installer": {
+        "status": "PASS",
+        "caseCount": 65,
+        "assertionCount": 273,
+        "differentialMatch": true,
+        "referenceExpectationsMatch": true,
+        "candidateDexSha256": "7a93728d6689ca80646e3e3167dae97c8d65b00cb71a47ef0668d85e59de7a01",
+        "report": "out/host-installer-source-20261207/host/reports/installer.json",
+        "persistedCommandCount": 18,
+        "targetOriginsVerified": true
+      }
+    },
+    "independentPreliminaryCandidate": {
+      "status": "PASS",
+      "report": "out/host-installer-tests/installer-candidate.json",
+      "candidateDexSha256": "643c4dec1987f97b9f39891cd43a4cc054420337bbe822127be96f2fdc2cab5a",
+      "caseCount": 65,
+      "assertionCount": 273,
+      "targetOriginsVerified": true
+    },
+    "mutationNegativeControls": {
+      "status": "PASS",
+      "report": "out/host-installer-tests/negative-summary.json",
+      "mutations": [
+        {
+          "name": "ignore-signature-result",
+          "runnerExitCode": 1,
+          "failedCases": [
+            "validate-invalid-signature",
+            "validate-token-mismatch-rejects"
+          ]
+        },
+        {
+          "name": "skip-incoming-cleanup",
+          "runnerExitCode": 1,
+          "failedCases": [
+            "install-close-failure",
+            "install-move-failure-preserves-directory",
+            "install-open-failure",
+            "install-over-package-limit",
+            "install-pair-rejection-preserves-target",
+            "install-read-failure",
+            "install-rejects-payload-digest",
+            "install-resolver-null"
+          ]
+        }
+      ]
+    }
+  },
+  "preserved": {
+    "otherSmaliUnchanged": true,
+    "compatibilityAllDeclarationsUnchanged": true,
+    "openPluginAllDeclarationsUnchanged": true,
+    "publicAbiUnchanged": true,
+    "corePayloadUnchanged": true,
+    "pluginSystemUnchanged": true,
+    "compileOnlyStubsExcludedFromProductionDex": true,
+    "changedArchiveMembers": [
+      "assets/koreplay/protection.json",
+      "assets/koreplay/protection.sig",
+      "classes.dex",
+      "classes2.dex"
+    ],
+    "resolvedExportedDeclarationCount": 171362,
+    "inheritedMetadataDeclarationDifferenceCount": 37982,
+    "inheritedMissingPrivateExportCount": 8
+  },
+  "staticEvidence": {
+    "type": "Fixed APK static observations, not device execution",
+    "bundle": "out/host-installer-tests/source-compile/static-evidence.json",
+    "recordCount": 52,
+    "installEvidenceId": "ev_862e57a2180353e5798725ad7b17ba6b35ff90e8c9e57ff2a5f94e494cda844b",
+    "validateEvidenceId": "ev_c57c28ce3602b757df22601fe98cd59914240b03bf8eab380a577d04c7d34ecb"
+  },
+  "review": {
+    "status": "No blocking findings in bounded integration and cross-review",
+    "record": "out/host-installer-tests/review-notes.md",
+    "scope": "Lead verification plus source author cross-review of build/test boundaries; dedicated installer-review child did not start due child limit and is not counted as completed review."
+  },
+  "cleanup": {
+    "status": "PASS",
+    "record": "out/host-installer-source-20261207/cleanup.json",
+    "leadOwnedDirectoriesRemoved": 2,
+    "sourceAgentRecord": "out/host-installer-tests/source-compile/cleanup-report.json",
+    "sourceFreezeVerification": "out/host-installer-tests/source-compile/freeze-verification.json",
+    "testsAgentRecord": "out/host-installer-tests/runtime-archive.json",
+    "keepLatestExecuted": true,
+    "signingArchiveUnchanged": true,
+    "unrelatedTemporaryDirectoriesUntouched": true,
+    "spaceAuditLog": "out/host-installer-source-20261207/space-audit.log",
+    "spaceAuditExitCode": 0,
+    "globalTmpRemainingMiBReported": 831,
+    "scope": "Only this task owned build directories and both agents owned scratch directories; unrelated /tmp entries preserved."
+  },
+  "nextModule": "Runtime loading and capability bootstrap; then plugin manager state and screen.",
+  "boundaries": [
+    "Pinned binary inputs, toolchain and private signing archive remain necessary; the original full Gradle project, remaining business and native sources are not restored.",
+    "Actual Installer DEX targets execute in controlled JVMs with real JCA/ZIP/stream/filesystem operations; Android/NativeIdentity and org.json retain explicitly controlled boundaries.",
+    "Synthetic signed payloads do not establish AES-GCM decryption, internal member authenticity or native startup.",
+    "Installer common Compat/Loader/Players dependencies are fixed issued bytecode; the suites do not establish combined candidate primary/host2 device runtime.",
+    "No Android startup, real plugin loading, upgrade installation or concurrency/device tests were executed.",
+    "Preliminary and final DEX hashes differ; both passed separate replay. Byte-identical cross-run output is not claimed.",
+    "The original replacement path has no explicit backup rollback; post-move errors may leave the new target.",
+    "Other plugins were not rebuilt, the subtitle issue remains paused, LATEST.json remains unchanged, and no commit or push was made.",
+    "Unrelated pre-existing /tmp directories were preserved; global remaining usage is separate from task-owned cleanup."
+  ],
+  "installedAutomatically": false,
+  "deviceTestsExecuted": false,
+  "versionsIncremented": false,
+  "acceptedBaselineUnchanged": true
+}

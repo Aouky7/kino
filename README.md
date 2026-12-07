@@ -11,14 +11,17 @@
 | 已验收插件组合 | UI **1.0.23** + MPV **1.0.8**；本地文件返回后续播已有用户确认 |
 | 后续定向验收 | UI **1.0.26** 的全屏进度条修复获用户确认，仅覆盖该场景 |
 | P2-D 工程重建 | Hotfix2 + UI **1.0.26** + MPV **1.0.9**，三个独立目标在同一已配置工具链的干净目录构建通过 |
+| 宿主继续源码化 | [源码模块](<host/README.md>)：兼容、播放器注册、发现与依赖、目录、安装器、UI / 扩展入口、能力引导、管理状态与下载器十个 Java Module 纳入统一宿主构建；职责与下一步见[本体模块图](<docs/host-modules.md>)，最新批次见[下载器记录](<docs/downloader-validation.json>)，启动修复见[启动类名记录](<docs/bootstrap-ia-fix-validation.json>)，管理批次见[管理状态记录](<docs/manager-validation.json>)，保留[能力引导记录](<docs/bootstrap-validation.json>)，保留[运行入口](<docs/runtime-validation.json>)、[安装器](<docs/installer-validation.json>)和[发现／目录](<docs/plugin-system-validation.json>)记录 |
 | 暂停问题 | MPV 原始大小非全屏字幕问题仍未解决，按用户要求暂停 |
 
 版本身份以 [LATEST.json](<LATEST.json>) 为准，用户反馈与自动检查分别见[验收记录](<docs/acceptance.md>)。已验收组合是记录基线，不代表已替用户回退安装；工程重建沿用版本号，本次重建产物尚无新的实机验收。
 
+本轮源码化累计接管 **10 个 Java Module、40 个 Java class**；57 项入口 / 后端测试及七套实际 DEX 回归 **486 场景 / 3181 断言**通过。范围、候选身份与下一步见[12 月 7 日成果汇总](<docs/host-source-progress-20261207.md>)。
+
 ## 从这里开始
 
 - **构建与源码边界**：[P2-D 构建说明](<docs/p2d-build.md>)、[固定输入清单](<tools/build-inputs.json>)、[精简验证记录](<docs/p2d-validation.json>)。
-- **开发与进度**：[文档导航](<docs/README.md>)、[播放器模块导航](<mpv-channel/README.md>)、[P2 计划](<docs/p2-plan.md>)。
+- **开发与进度**：[本体模块图](<docs/host-modules.md>)、[文档导航](<docs/README.md>)、[播放器模块导航](<mpv-channel/README.md>)、[P2 计划](<docs/p2-plan.md>)。
 - **使用与验收**：[固定分发约定](<docs/distribution.md>)、[安装说明](<mpv-channel/open-plugins/INSTALL.md>)、[回滚说明](<docs/rollback.md>)。
 - **仓库维护与备份**：[目录、提交范围和恢复说明](<docs/repository.md>)。
 
@@ -46,6 +49,7 @@ python3 -B -m unittest discover -s tools -p 'test_*.py' -v
 | 位置 | 用途 |
 | --- | --- |
 | `tools/` | 统一构建入口、三个目标后端、固定输入清单及入口测试 |
+| [host/](<host/README.md>) | 宿主源码模块构建说明、兼容 Java/Smali、编译 ABI 夹具与实际 DEX 差分测试 |
 | [mpv-channel/](<mpv-channel/README.md>) | MPV 适配器、宿主桥、UI 定向补丁、插件合同及相关检查 |
 | [docs/](<docs/README.md>) | 当前计划、构建说明、验收、分发、回滚及历史导航 |
 | `reports/` | 第一阶段保留的精简构建和验收记录 |

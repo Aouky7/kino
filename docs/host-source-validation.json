@@ -1,0 +1,100 @@
+{
+  "schemaVersion": 1,
+  "status": "PASS",
+  "date": "2026-12-06",
+  "scope": "Partial host source migration: PluginCompatibility Java and its editable cache Smali, integrated with existing OpenPlayers Java. Other host business code and native libraries remain pinned binary inputs.",
+  "build": {
+    "command": "python3 -B tools/build.py build host --work /tmp/rev-kore-host-compat-build-1 --out out/host-compat-source-20261206",
+    "startedAt": "2026-12-06T12:01:32.046228+00:00",
+    "finishedAt": "2026-12-06T12:03:09.706441+00:00",
+    "record": "out/host-compat-source-20261206/build-record.json",
+    "hostReport": "out/host-compat-source-20261206/host/reports/host-build.json",
+    "compatibilityReport": "out/host-compat-source-20261206/host/reports/compatibility.json",
+    "sourceInventoryCount": 153,
+    "sourceInventoryRecheckedAfterBuild": true,
+    "outerCommandCount": 15,
+    "differentialCommandCount": 18,
+    "allRecordedCommandsExitZero": true,
+    "commandLogsPersistedOutsideTemporaryWork": true
+  },
+  "artifact": {
+    "path": "out/host-compat-source-20261206/host/Kore-Own-Open-Hotfix2-source-rebuild.apk",
+    "deliveryPath": "/sdcard/Download/DSH-Go/kore本体源码化-20261206/Kore-Own-Open-Hotfix2-source-rebuild.apk",
+    "bytes": 15547128,
+    "sha256": "1e9cb77a0aee249839840412e56bb414e822a84314ac5f596e89a6cd8580f736",
+    "classes2DexSha256": "f065796902245a46259d0ade71ae2135e8f34f49268497fbdeaf1e5e9a132cec",
+    "classes2DexBytes": 6964328,
+    "package": "com.koreplay.ownapp",
+    "version": "1.6.0 / 10009 / Hotfix2 engineering candidate",
+    "signerSha256": "dc00781f56d0d448d54a156594604a5866a254cd06b0a31bcf7164c2c504579d",
+    "deliveryCopySha256Rechecked": true,
+    "apkSignaturesVerified": [2, 3],
+    "zipalignVerified": true
+  },
+  "sources": {
+    "host/src/com/github/tvbox/osc/mobile/plugins/manager/PluginCompatibility.java": "582883511031c11290db22a3e1e398cc8e14caac6803afd03cce73e2f4bdf1da",
+    "host/smali/com/github/tvbox/osc/mobile/plugins/manager/PluginCompatibility$decoded$1.smali": "80151b19614c0c6d4327ce8ee394c3d6b94d9de0cf00512f53c7ae0fcbc26f03"
+  },
+  "tests": {
+    "entrypointAndBackendUnitTests": {"status": "PASS", "count": 32},
+    "hostPreflight": "PASS",
+    "playerRegistryAssertions": 46,
+    "contextAssertions": 53,
+    "contextScenarios": 3,
+    "compatibility": {
+      "status": "PASS",
+      "caseCount": 77,
+      "assertionCount": 252,
+      "differentialMatch": true,
+      "referenceExpectationsMatch": true,
+      "mainClassFieldCount": 3,
+      "mainClassMethodCount": 8,
+      "cacheClassMethodCount": 25,
+      "issuedDependencyClassCount": 7
+    },
+    "independentPreliminaryCandidate": {
+      "report": "out/host-compat-compile-1/compatibility-independent.json",
+      "status": "PASS",
+      "caseCount": 77,
+      "assertionCount": 252,
+      "candidateDexSha256": "af6ef55593a37cd69199a3250f6f490e6f8360d7696da2bda3017aa2adad8275"
+    },
+    "mutationNegativeControl": {
+      "report": "out/host-compat-compile-1/compatibility-mutation.json",
+      "status": "EXPECTED_FAIL",
+      "exitCode": 1,
+      "mutation": "Cache capacity 32 to 16 in a separate temporary DEX",
+      "failedCase": "cache-access-order-and-mutation",
+      "referenceExpectationsMatch": true,
+      "differentialMatch": false
+    }
+  },
+  "preserved": {
+    "nonSourceModuleSmali": true,
+    "compatibilityAllDeclarationsIncludingPrivate": true,
+    "hostPublicAbi": true,
+    "primaryDex": true,
+    "corePayload": true,
+    "nativeLibrariesAndResources": true,
+    "pluginSystemContract": true,
+    "compileStubsExcludedFromProductionDex": true,
+    "exportedDeclarationsMatchIssuedReference": true,
+    "resolvedExportedDeclarationCount": 171362,
+    "inheritedMetadataDeclarationDifferenceCount": 37982,
+    "inheritedMissingPrivateExportCount": 8
+  },
+  "boundaries": [
+    "The fixed Hotfix2 reference and signing identity are preserved; this is not recovery of the entire original Gradle project.",
+    "Actual target DEX classes execute on a controlled JVM via smali/dex2jar/ASM; Android org.json is represented by a JSR-353-backed test adapter.",
+    "Kotlin multifile visibility is opened only in an isolated test copy; runtime helpers remain the issued host bytecode.",
+    "NullPointerException messages are normalized, explicit validation and compression messages are compared exactly.",
+    "Two malformed GZIP fixtures retain generation-time header timestamps; fixture hashes may vary across runs without changed uncompressed content.",
+    "Preliminary and final DEX serializations have distinct SHA-256 values; both ran the full differential suite separately. Byte-identical cross-run output is not claimed.",
+    "No Android startup, user plugin loading, native identity, concurrency scheduling, device installation or upgrade test was executed.",
+    "UI/MPV and other plugins were not rebuilt or changed; the paused subtitle issue remains paused.",
+    "No commit or push was performed; LATEST.json continues to identify the existing delivered baseline."
+  ],
+  "installedAutomatically": false,
+  "deviceTestsExecuted": false,
+  "versionsIncremented": false
+}

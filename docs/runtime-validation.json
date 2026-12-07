@@ -1,0 +1,261 @@
+{
+  "schemaVersion": 1,
+  "status": "PASS",
+  "date": "2026-12-07",
+  "verifiedAt": "2026-12-07T02:18:41.485344+00:00",
+  "scope": "Partial host source migration: two complete runtime entry classes added to the primary-DEX source batch alongside the three Installer classes. CapabilityBootstrap and its models remain pinned bytecode.",
+  "modules": {
+    "map": "docs/host-modules.md",
+    "javaModuleCount": 7,
+    "javaClassCount": 14,
+    "smaliClassCount": 1,
+    "compileOnlyJavaSourceCount": 73,
+    "compiledHost2Classes": [
+      "com/github/tvbox/osc/mobile/plugins/manager/PluginCompatibility",
+      "com/github/tvbox/osc/mobile/plugins/manager/PluginCompatibility$decoded$1",
+      "com/koreplay/plugins/open/OpenPlayers",
+      "com/koreplay/plugins/open/OpenPlayers$1",
+      "com/koreplay/plugins/open/OpenPlayers$Registration",
+      "com/koreplay/plugins/open/OpenPluginCatalog",
+      "com/koreplay/plugins/open/OpenPluginCatalog$1",
+      "com/koreplay/plugins/open/OpenPluginCatalog$Cached",
+      "com/koreplay/plugins/open/OpenPluginCatalog$Entry",
+      "com/koreplay/plugins/open/OpenPluginLoader"
+    ],
+    "compiledPrimaryClasses": [
+      "com/github/tvbox/osc/mobile/extension/MobileExtensions",
+      "com/github/tvbox/osc/mobile/plugins/MobileUiPlugins",
+      "com/github/tvbox/osc/mobile/plugins/PluginPackageInstaller",
+      "com/github/tvbox/osc/mobile/plugins/PluginPackageInstaller$InstalledPlugin",
+      "com/github/tvbox/osc/mobile/plugins/PluginPackageInstaller$Validated"
+    ]
+  },
+  "build": {
+    "command": "python3 -B tools/build.py build host --work build/host-runtime-20261207 --out out/host-runtime-source-20261207",
+    "startedAt": "2026-12-07T02:02:15.872921+00:00",
+    "finishedAt": "2026-12-07T02:06:55.548845+00:00",
+    "record": "out/host-runtime-source-20261207/build-record.json",
+    "hostReport": "out/host-runtime-source-20261207/host/reports/host-build.json",
+    "sourceInventoryCount": 216,
+    "sourceInventoryRecheckedAfterBuildAndCleanup": true,
+    "outerCommandCount": 24,
+    "allRecordedBuildCommandsExitZero": true,
+    "commandLogsPersistedOutsideTemporaryWork": true,
+    "preliminaryCompileArchive": "out/host-runtime-source-20261207/host/reports/preliminary-compile.json"
+  },
+  "artifact": {
+    "path": "out/host-runtime-source-20261207/host/Kore-Own-Open-Hotfix2-source-rebuild.apk",
+    "deliveryPath": "/sdcard/Download/DSH-Go/kore运行入口源码化-20261207/Kore-Own-Open-Hotfix2-runtime-entry-source.apk",
+    "sha256": "681c36df1c7eb1aa632642b08e2f5ccb79b226b8ec7c06c569993fb8466f132c",
+    "bytes": 15547128,
+    "package": "com.koreplay.ownapp",
+    "versionName": "1.6.0",
+    "versionCode": 10009,
+    "signerSha256": "dc00781f56d0d448d54a156594604a5866a254cd06b0a31bcf7164c2c504579d",
+    "apkSignaturesVerified": [
+      2,
+      3
+    ],
+    "zipalignVerified": true,
+    "deliveryCopySha256Rechecked": true,
+    "primaryDexSha256": "95feb2f000f6455bd7dad0774e46163e69f200d1ea35b73157d7c090f6b247d9",
+    "host2DexSha256": "c9b8a3c620ee1418b03a54d8e43633d17039c021cd293c7fcb4f3ed65e77037b"
+  },
+  "previousEngineeringCandidate": {
+    "role": "previous-engineering-candidate-not-device-accepted",
+    "path": "/sdcard/Download/DSH-Go/kore运行入口源码化-20261207/Kore-Own-Open-Hotfix2-installer-source-rollback.apk",
+    "sha256": "6ec564e96fd2e2183bef4a074982010c840723800a79bf6ec64f1ee2454060de",
+    "bytes": 15547128,
+    "sourceRecord": "docs/installer-validation.json"
+  },
+  "sources": {
+    "host/src/com/github/tvbox/osc/mobile/plugins/MobileUiPlugins.java": "8a7787f2c2103ec9fb57c2121d3c5df55383dc2cc2df56e40f75a84211312d94",
+    "host/src/com/github/tvbox/osc/mobile/extension/MobileExtensions.java": "8c7f9ffe13b7fe95f1de3d15574b17e0e771fb77de1aa1331df862f1ae4be066",
+    "host/tests/runtime_check.py": "275a53115f25591eb40b23c96f93e397bff8261a92660b014f8265ae069b7b83",
+    "host/tests/jvm/RuntimeHarness.java": "c24f09e417042006452d34e52b335f0a338fa530841f47967f8f0ffee5c607bd"
+  },
+  "primaryDex": {
+    "referenceMethodReferences": 65531,
+    "candidateMethodReferences": 65530,
+    "introducedMethodReferences": [],
+    "generatedMarkersRestored": {
+      "Lcom/github/tvbox/osc/mobile/plugins/PluginPackageInstaller;": 1
+    },
+    "runtimeAllDeclarationsIncludingPrivateUnchanged": true,
+    "installerAllDeclarationsIncludingPrivateUnchanged": true,
+    "nonTargetPrimarySmaliUnchanged": true
+  },
+  "tests": {
+    "entrypointAndBackendUnitTests": {
+      "status": "PASS",
+      "count": 40,
+      "report": "out/host-runtime-tests/backend-tests.txt"
+    },
+    "hostPreflight": "PASS",
+    "playerRegistryAssertions": 46,
+    "contextAssertions": 53,
+    "finalDexCaseCount": 246,
+    "finalDexAssertionCount": 957,
+    "finalDex": {
+      "compatibility": {
+        "status": "PASS",
+        "caseCount": 77,
+        "assertionCount": 252,
+        "differentialMatch": true,
+        "referenceExpectationsMatch": true,
+        "candidateDexSha256": "c9b8a3c620ee1418b03a54d8e43633d17039c021cd293c7fcb4f3ed65e77037b",
+        "report": "out/host-runtime-source-20261207/host/reports/compatibility.json",
+        "persistedCommandCount": 18
+      },
+      "plugin-system": {
+        "status": "PASS",
+        "caseCount": 55,
+        "assertionCount": 110,
+        "differentialMatch": true,
+        "referenceExpectationsMatch": true,
+        "candidateDexSha256": "c9b8a3c620ee1418b03a54d8e43633d17039c021cd293c7fcb4f3ed65e77037b",
+        "report": "out/host-runtime-source-20261207/host/reports/plugin-system.json",
+        "persistedCommandCount": 12,
+        "targetOriginsVerified": true
+      },
+      "installer": {
+        "status": "PASS",
+        "caseCount": 65,
+        "assertionCount": 273,
+        "differentialMatch": true,
+        "referenceExpectationsMatch": true,
+        "candidateDexSha256": "95feb2f000f6455bd7dad0774e46163e69f200d1ea35b73157d7c090f6b247d9",
+        "report": "out/host-runtime-source-20261207/host/reports/installer.json",
+        "persistedCommandCount": 18,
+        "targetOriginsVerified": true
+      },
+      "runtime": {
+        "status": "PASS",
+        "caseCount": 49,
+        "assertionCount": 322,
+        "differentialMatch": true,
+        "referenceExpectationsMatch": true,
+        "candidateDexSha256": "95feb2f000f6455bd7dad0774e46163e69f200d1ea35b73157d7c090f6b247d9",
+        "report": "out/host-runtime-source-20261207/host/reports/runtime.json",
+        "persistedCommandCount": 17,
+        "targetOriginsVerified": true
+      }
+    },
+    "independentPreliminaryCandidate": {
+      "status": "PASS",
+      "report": "out/host-runtime-tests/runtime-candidate.json",
+      "candidateDexSha256": "58e0c309ce25511f4d59e355a42a3b4fa6a55a940326ac2a3ac876b18179ced9",
+      "caseCount": 49,
+      "assertionCount": 322,
+      "targetOriginsVerified": true
+    },
+    "mutationNegativeControl": {
+      "status": "PASS",
+      "report": "out/host-runtime-tests/runtime-negative-summary.json",
+      "name": "skip-cached-ui-require",
+      "runnerExitCode": 1,
+      "failedCases": [
+        "ui-cached-entry-change",
+        "ui-cached-fatal-retry",
+        "ui-cached-require-failure",
+        "ui-cold-cache"
+      ]
+    }
+  },
+  "preserved": {
+    "otherSmaliUnchanged": true,
+    "compatibilityAllDeclarationsUnchanged": true,
+    "openPluginAllDeclarationsUnchanged": true,
+    "publicAbiUnchanged": true,
+    "corePayloadUnchanged": true,
+    "pluginSystemUnchanged": true,
+    "compileOnlyStubsExcludedFromProductionDex": true,
+    "capabilityBootstrapCanonicalSmaliUnchanged": true,
+    "changedArchiveMembers": [
+      "assets/koreplay/protection.json",
+      "assets/koreplay/protection.sig",
+      "classes.dex",
+      "classes2.dex"
+    ],
+    "carriedArchiveMembersByteCompared": 692,
+    "resolvedExportedDeclarationCount": 171362,
+    "inheritedMetadataDeclarationDifferenceCount": 37982,
+    "inheritedMissingPrivateExportCount": 8
+  },
+  "staticEvidence": {
+    "type": "Fixed APK static observations, not device execution",
+    "bundle": "out/host-runtime-tests/source-compile/static-evidence.json",
+    "sha256": "6b7e507a9017b36ce0c876a3c73b2011face7cec8a3ee782442d591517f78326",
+    "recordCount": 55
+  },
+  "review": {
+    "status": "No blocking findings within the reviewed scope",
+    "record": "out/host-runtime-tests/runtime-branches.md",
+    "sha256": "bc51ce594545c0c2a24fcdfb7b622603bc55622535b93f595137e5e16e2d1c83",
+    "coverage": "Two complete runtime entry classes: 9 fields, 10 methods, synchronization, initialization and error handlers."
+  },
+  "cleanup": {
+    "status": "PASS",
+    "record": "out/host-runtime-source-20261207/cleanup.json",
+    "leadOwnedDirectoriesRemoved": 2,
+    "leadOwnedFileBytesRemoved": 422996696,
+    "sourceAgentRecord": "out/host-runtime-tests/source-compile/cleanup-report.json",
+    "sourceArchiveFilesVerified": 15,
+    "sourceFrozenInputsVerified": 75,
+    "testsAgentRecord": "out/host-runtime-tests/runtime-archive.json",
+    "testArchiveFilesVerified": 66,
+    "keepLatestExecuted": [
+      {
+        "command": [
+          "keep-latest",
+          "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/build",
+          "*.apk",
+          "2"
+        ],
+        "exitCode": 0,
+        "stdout": "只有 0 个匹配，无需清理\n",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "keep-latest",
+          "/sdcard/Download/DSH-Go/kore运行入口源码化-20261207",
+          "*.apk",
+          "2"
+        ],
+        "exitCode": 0,
+        "stdout": "只有 2 个匹配，无需清理\n",
+        "stderr": ""
+      }
+    ],
+    "signingArchiveUntouchedByCleanup": true,
+    "unrelatedTemporaryDirectoriesUntouched": true,
+    "spaceAuditLog": "out/host-runtime-source-20261207/space-audit.log",
+    "spaceAuditExitCode": 0,
+    "globalTmpRemainingMiBReported": 830,
+    "scope": "Only the two exact lead-owned runtime build directories. Unrelated /tmp, prior outputs, pinned inputs and private signing archive are preserved."
+  },
+  "nextModule": "CapabilityBootstrap (52 methods and four models), including decrypt/cache/injection boundaries; plugin manager state and screen follow later.",
+  "boundaries": [
+    "Both complete runtime targets execute each actual input primary DEX; production Java is not compiled by this runner.",
+    "Issued MobileUiPlugin/MobileExtension interfaces and one exact synthetic Function0 are fixed common bytecode, separate from targets.",
+    "Each case uses a fresh parentless URLClassLoader. Every target and common class CodeSource is checked; harness/common/Kotlin/JSON shadowing is rejected.",
+    "Class.forName initialization, declared no-arg constructor lookup/invocation and interface casts execute on the JVM. Kotlin Lazy uses the pinned external stdlib, not APK-extracted Kotlin; only class visibility is opened by the existing FrameFix test copy.",
+    "Bootstrap capability/extension IDs, ReleaseIntegrity entry/require, Registry staging/merge and Android Log/MainActivity are explicit programmable boundaries.",
+    "Registry observations establish runtime entry ordering and merge delegation, not production ExtensionRegistry semantics.",
+    "Direct register VMError is distinguished from Constructor.newInstance InvocationTargetException wrapping, including wrapped VMError.",
+    "Bounded daemon-thread probes check monitor release after errors; this is not concurrency stress or Android execution.",
+    "No real plugin package, authentication, signature, native/JNI execution, decryption, member verification, DEX injection or user data is exercised.",
+    "JVM-generated exception messages are omitted; ordered wrapper/cause class names and controlled fixture events are compared exactly.",
+    "Pinned binary inputs, configured toolchain and private signing archive remain necessary; full business/Gradle and native sources are not restored.",
+    "The four suites replay their bounded targets independently; combined candidate-primary/host2 Android runtime is not established.",
+    "Preliminary and formal DEX hashes differ; both passed separate actual-DEX replay. Byte-identical cross-run output is not claimed.",
+    "The Installer replacement path still has no explicit backup rollback; a post-move error may leave the new target.",
+    "Other plugins were not rebuilt; subtitles remain paused; LATEST.json is unchanged; no commit or push was made.",
+    "Only task-owned intermediate directories were removed; unrelated pre-existing /tmp contents remain."
+  ],
+  "installedAutomatically": false,
+  "deviceTestsExecuted": false,
+  "versionsIncremented": false,
+  "acceptedBaselineUnchanged": true
+}

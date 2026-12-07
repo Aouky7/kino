@@ -65,7 +65,7 @@ def preflight(settings, targets):
             if digest != spec[group][name]['sha256']:
                 errors.append('SHA-256 mismatch for ' + group + '/' + name + ': ' + str(path))
             checked[group][name] = {'path': str(path), 'sha256': digest, 'bytes': path.stat().st_size}
-    if 'ui' in targets:
+    if 'dex2jar' in needed_tools:
         directory = settings['dex2jarLibraries']
         jars = sorted(directory.glob('*.jar'))
         digest = hashlib.sha256()
@@ -115,7 +115,7 @@ def source_inventory(root):
     result = {}
     skip = {'out', 'build', 'reports', 'evidence', '__pycache__', '.git', '.agents', 'node_modules'}
     sources = list(root.glob('*.py')) + list(root.glob('*.in'))
-    for directory in ('tools', 'mpv-channel'):
+    for directory in ('tools', 'host', 'mpv-channel'):
         sources.extend((root / directory).rglob('*'))
     for path in sorted(set(sources)):
         relative = path.relative_to(root)
@@ -146,6 +146,7 @@ class Context:
         self.inputs = settings['inputs']
         self.tools = settings['tools']
         self.libraries = settings['libraries']
+        self.dex2jarLibraries = settings['dex2jarLibraries']
         self.archive = settings['archive']
         self.manifest = settings['manifest']
         self.work, self.out = work, out
