@@ -11,7 +11,19 @@
     "host_snapshot": {"path": "mpv-channel/out/open-plugins/rebuild-inputs-hotfix2.zip", "sha256": "3d115f7a5b699731aa7472d139cfe530e3ae8b7cfc5f44b9032aecd41a00ac40"},
     "ui_base": {"path": "out/viewport-refresh/ui-arm64-v8a-own-1.0.25.koreplugin", "sha256": "5bec965a4344eb1b6afcd2a51464b4f3c57fecab93be0aef0029372ec9ce481f"},
     "ui": {"path": "out/progress-controls/ui-arm64-v8a-own-1.0.26.koreplugin", "sha256": "514ba5ef991fd3175fe1cee57028bc6446ca1d74f8bdee9933814a8f27bee132"},
-    "mpv": {"path": "out/portrait-subtitles/mpv-arm64-v8a-own-1.0.9.koreplugin", "sha256": "853eb5075f8d4cb4db211e2e4ef73110ad092eaf96d04f785f9fbbfd51f78401"}
+    "mpv": {"path": "out/portrait-subtitles/mpv-arm64-v8a-own-1.0.9.koreplugin", "sha256": "853eb5075f8d4cb4db211e2e4ef73110ad092eaf96d04f785f9fbbfd51f78401"},
+    "host_original": {"path": "/root/archive/kore-own-stage1/originals/KORE-1201.rar", "sha256": "e8114277bd8ea5c96d4ec3c3192c7348fc31606030f2c9846936db181ddbbe50"},
+    "host_upstream": {"path": "out/upstream-build13-20261207/Koreplay-mobile-universal-v1.0.10.apk", "sha256": "7579635d411e4713425cf6743a51459ee45254d8994977c3963291dde1fa35a4"},
+    "ui_upstream": {"path": "out/upstream-build13-20261207/ui-arm64-v8a-v1.0.12.koreplugin", "sha256": "79a8a82fcdc95c7f48995c40057405c67db74db0e4088794376bb370e117d868"},
+    "media3_upstream": {"path": "out/upstream-build13-20261207/media3/media3-arm64-v8a-v1.0.6.koreplugin", "sha256": "faa976fcbd2733acc01fc407b858491c9bbacafeba88707d2974bae269649190"},
+    "media3_base": {"path": "mpv-channel/out/open-plugins/plugins/media3-arm64-v8a-own-1.0.6.koreplugin", "sha256": "2fa0506378207b8d27d27140b4c0dbe33e3190aede6e6be89de27caf4ad7d6ff"},
+    "provider_ijk": {"path": "mpv-channel/out/open-plugins/plugins/ijk-arm64-v8a-own-1.0.3.koreplugin", "sha256": "12c73b8a07db4d67287d2a7be97bed8c17f2b0a10bb01baee4eec9fbe2b68f9e"},
+    "provider_java": {"path": "mpv-channel/out/open-plugins/plugins/java-arm64-v8a-own-1.0.2.koreplugin", "sha256": "3f4c11a2b212238826d42147c7ffe7228944a79761b0e1a748d82d57940528d8"},
+    "provider_node": {"path": "mpv-channel/out/open-plugins/plugins/node-arm64-v8a-own-1.0.2.koreplugin", "sha256": "3e8e9a59ccda4d7743fef208577d9435992c5962f78c8d76d5cdaaf716c637e7"},
+    "provider_nodeprojects": {"path": "mpv-channel/out/open-plugins/plugins/nodeprojects-arm64-v8a-own-1.0.2.koreplugin", "sha256": "917820285081735a6f5eb9fd8574faf6c602b0de89844dad04413f156b5cd75e"},
+    "provider_python": {"path": "mpv-channel/out/open-plugins/plugins/python-arm64-v8a-own-1.0.3.koreplugin", "sha256": "a777ae737d3903b2b499fee6b77b9d00c196ac41c8c463448fbbf5ae7187bed9"},
+    "provider_quickjs": {"path": "mpv-channel/out/open-plugins/plugins/quickjs-arm64-v8a-own-1.0.2.koreplugin", "sha256": "02a6bc8fbdb54589f66020af74c041fa6cc802f7ddfa057e25e880a202cb4e44"},
+    "provider_zhuiju": {"path": "mpv-channel/out/open-plugins/plugins/zhuiju-arm64-v8a-own-1.0.7.koreplugin", "sha256": "27c65ae45069513e0bfe0d8f46df418fbfd19e7a317c88b118c714fdbfd5dece"}
   },
   "tools": {
     "java": {"path": "/usr/bin/java", "sha256": "ada2cb29ad6317526e5d07b256527052fa294337fd38e67def54d23aba91b81c"},
@@ -27,19 +39,20 @@
     "dex2jar": {"path": "/root/tools/dex-tools-v2.4/d2j-dex2jar.sh", "sha256": "e83651d63a388e989f602b51b262460d9bd777346ebc67674970793be695ef50"}
   },
   "libraries": {
-    "d8": {"path": "/root/android-sdk/build-tools/37.0.0/lib/d8.jar", "sha256": "a26ee56252adcff6752c379ae255a0ad538ebec60189e078ec6855487107637d", "targets": ["host", "mpv"]},
-    "smali": {"path": "/usr/share/java/smali.jar", "sha256": "786c6dde8c1d0d20d25d3fefca564add4d9e88b5e5cfe73fad2ceeb53466dbe0", "targets": ["host", "ui"]},
-    "baksmali": {"path": "/usr/share/java/baksmali.jar", "sha256": "44f430d8f3e05e6c9f044190c946e7873768f7d5981608c30d8e67564fbf4ff5", "targets": ["host", "ui"]},
-    "dexlib2": {"path": "/usr/share/java/dexlib2.jar", "sha256": "0c09465b2264180f2d52d21c0b5aab6c407a4d8fa8fd8dbade68cf50c39b4bd5", "targets": ["host", "ui"]},
-    "apksigner": {"path": "/usr/share/java/apksigner.jar", "sha256": "b545f2e247e44364e59e19057da0af10499b83c10113c50c7bd1508ed3ff018f", "targets": ["host"]},
-    "json": {"path": "/root/tools/dex-tools-v2.4/lib/javax.json-1.0.4.jar", "sha256": "0e1dec40a1ede965941251eda968aeee052cc4f50378bc316cc48e8159bdbeb4", "targets": ["host"]},
-    "kotlin": {"path": "/root/archive/kore-own-stage1/dependencies/kotlin-stdlib-2.2.10.jar", "sha256": "9c67cc79efd6b9215b49d2a4308f5f3433537376c7c88e89bdd6729bd096e61a", "targets": ["host"]},
-    "coroutines": {"path": "/root/archive/kore-own-stage1/dependencies/kotlinx-coroutines-core-jvm-1.10.2.jar", "sha256": "5ca175b38df331fd64155b35cd8cae1251fa9ee369709b36d42e0a288ccce3fd", "targets": ["host"]}
+    "d8": {"path": "/root/android-sdk/build-tools/37.0.0/lib/d8.jar", "sha256": "a26ee56252adcff6752c379ae255a0ad538ebec60189e078ec6855487107637d", "targets": ["release13", "host", "mpv"]},
+    "smali": {"path": "/usr/share/java/smali.jar", "sha256": "786c6dde8c1d0d20d25d3fefca564add4d9e88b5e5cfe73fad2ceeb53466dbe0", "targets": ["release13", "host", "ui"]},
+    "baksmali": {"path": "/usr/share/java/baksmali.jar", "sha256": "44f430d8f3e05e6c9f044190c946e7873768f7d5981608c30d8e67564fbf4ff5", "targets": ["release13", "host", "ui"]},
+    "dexlib2": {"path": "/usr/share/java/dexlib2.jar", "sha256": "0c09465b2264180f2d52d21c0b5aab6c407a4d8fa8fd8dbade68cf50c39b4bd5", "targets": ["release13", "host", "ui"]},
+    "apksigner": {"path": "/usr/share/java/apksigner.jar", "sha256": "b545f2e247e44364e59e19057da0af10499b83c10113c50c7bd1508ed3ff018f", "targets": ["release13", "host"]},
+    "json": {"path": "/root/tools/dex-tools-v2.4/lib/javax.json-1.0.4.jar", "sha256": "0e1dec40a1ede965941251eda968aeee052cc4f50378bc316cc48e8159bdbeb4", "targets": ["release13", "host"]},
+    "kotlin": {"path": "/root/archive/kore-own-stage1/dependencies/kotlin-stdlib-2.2.10.jar", "sha256": "9c67cc79efd6b9215b49d2a4308f5f3433537376c7c88e89bdd6729bd096e61a", "targets": ["release13", "host"]},
+    "coroutines": {"path": "/root/archive/kore-own-stage1/dependencies/kotlinx-coroutines-core-jvm-1.10.2.jar", "sha256": "5ca175b38df331fd64155b35cd8cae1251fa9ee369709b36d42e0a288ccce3fd", "targets": ["release13", "host"]}
   },
   "dex2jarLibraries": {"path": "/root/tools/dex-tools-v2.4/lib", "jarCount": 23, "sha256": "8a7bc171d94efdf0fea779322ceed4696155055848e2ef2b16a0c0e8a2cb012f"},
   "targets": {
     "host": {"version": "Hotfix2", "inputs": ["host", "host_base", "host_snapshot"], "tools": ["java", "javac", "javap", "smali", "baksmali", "android", "d8", "zipalign", "apksigner", "bash", "dex2jar"]},
     "ui": {"version": "1.0.26", "inputs": ["ui_base", "ui"], "tools": ["java", "javac", "javap", "smali", "baksmali", "dex2jar", "bash"]},
-    "mpv": {"version": "1.0.9", "inputs": ["mpv", "ui", "host"], "tools": ["java", "javac", "javap", "android", "d8"]}
+    "mpv": {"version": "1.0.9", "inputs": ["mpv", "ui", "host"], "tools": ["java", "javac", "javap", "android", "d8"]},
+    "release13": {"version": "build.13 / 10010", "inputs": ["host", "ui", "mpv", "host_original", "host_upstream", "ui_upstream", "media3_upstream", "media3_base", "provider_ijk", "provider_java", "provider_node", "provider_nodeprojects", "provider_python", "provider_quickjs", "provider_zhuiju"], "tools": ["java", "javac", "javap", "smali", "baksmali", "android", "d8", "zipalign", "apksigner", "bash", "dex2jar"]}
   }
 }

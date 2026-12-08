@@ -32,9 +32,11 @@ cp docs/local-paths.example.json local-paths.json
 把样例路径改为本机现有固定输入和签名归档位置，再运行：
 
 ```bash
-python3 -B tools/build.py check all --config local-paths.json
-python3 -B tools/build.py build all --config local-paths.json
+python3 -B tools/build.py check release13 --config local-paths.json
+python3 -B tools/build.py build release13 --config local-paths.json
 ```
+
+这是当前 build.13 目标；`all` 保留旧 Hotfix2 / UI1.0.26 / MPV1.0.9 的三目标复现。当前 `release13` 的 fresh 回归尚未传递父构建的路径覆盖，还需在默认位置恢复回归依赖；全量工具测试另有历史生成夹具前提，具体见[已知限制](<build13.md#复现前提与已知限制>)。预检通过不代表这两项前提已经补齐。
 
 样例不含实际私钥、密码或载荷 root。若工具链位置也有变化，按[构建说明](<p2d-build.md#固定输入与工具链>)覆盖对应路径；工具或输入身份变化需要单独审阅和迁移，不用路径配置跳过检查。
 
@@ -53,7 +55,7 @@ python3 -B tools/build.py build all --config local-paths.json
 
 仅保存 Git 仓库不足以恢复当前构建。至少分别保管：
 
-1. **固定输入**：清单列出的宿主、快照、UI 和 MPV 文件，按 SHA-256 核对。
+1. **固定输入**：清单列出的官方宿主/UI/Media3、Own 对照宿主与快照、UI/MPV/Media3、其余提供方插件及原始 RAR，逐项按 SHA-256 核对。
 2. **私有签名材料**：既有签名归档；私钥、密码和载荷 root 不进入 Git，公开证书不能替代私钥。
 3. **已实机验收产物**：保留原字节 APK 和匹配插件，工程重建使用新随机 IV 时外层摘要可能不同。
 4. **工具链**：与锁定清单匹配的工具和类库；本轮只验证同一已配置环境，不声明环境自动恢复已实现。

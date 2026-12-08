@@ -1,0 +1,33 @@
+{
+  "status": "IDENTITY_MATCH_WITH_RECORDED_TOOL_DISCREPANCY",
+  "apkSha256": "cec9b819715b10f1b5ab6618b6440525c8dbf4878fdbdd02cce79c628257c42c",
+  "package": "com.koreplay.ownapp",
+  "versionName": "1.6.0",
+  "versionCode": 10010,
+  "signerSha256": "dc00781f56d0d448d54a156594604a5866a254cd06b0a31bcf7164c2c504579d",
+  "craftEvidenceId": "ev_83866179d001c272913b9a3f985991860a916fc9c13a71c7a4dc8e18c03cd7f6",
+  "craftObserved": {
+    "primaryDexSha256": "8086da781b788c62a1458b8b094f6820f70fa5f94a7c990280a8b0315af070b6",
+    "secondaryDexSha256": "c334febf1eef976c3befeadcbd9af151b37715225ed19b8a474b3336f083ba67",
+    "bothDexChecksumsOk": true,
+    "resourceMemberCount": 655,
+    "v2SignatureValid": true,
+    "v2ContentDigestMatches": true,
+    "v2AggregateVerified": false,
+    "v2Note": "the APK signer has incomplete required fields",
+    "v3SignatureValid": true,
+    "v3ContentDigestMatches": true,
+    "v3AggregateVerified": true
+  },
+  "pinnedApksignerGate": {
+    "log": "release13-fresh/release13/logs/release13-verify-signature.log",
+    "logSha256": "e27c5c2aa37114873dedf2cf4ad62235455824dd81f79ef02a1a8eafb4b4175c",
+    "evidenceId": "ev_1804929a01cc07511bbae6064f60e77995e14b43d3caa02dd32930a233fa10f8",
+    "exitCode": 0,
+    "v2Verified": true,
+    "v3Verified": true,
+    "signerIdentityMatches": true
+  },
+  "interpretation": "The independent parser confirms APK identity, both DEX identities and cryptographic signature/content-digest checks. Its v2 aggregate flag differs from the pinned Android apksigner verifier and is retained verbatim rather than described as a second complete v2 pass. The required release gate is the pinned apksigner result and independent artifact readback.",
+  "deviceExecutionObserved": false
+}

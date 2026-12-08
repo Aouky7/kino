@@ -177,4 +177,10 @@ PluginGroup / PluginSpec 两完整生产 Java 类、6 字段 / 8 方法已接入
 
 Screen、两个协程、WhenMappings 与 ComposableSingletons 五个完整类已从当前 raw Smali 接入唯一累计 host 构建，保留原 1+4 DEX 分区、28字段 / 173方法。当前累计十一个 Java Module、42个Java class和6个Smali class；原始Kotlin / Compose Gradle工程、完整业务与native源码仍待恢复。
 
-127场景 / 514断言的实际双DEX界面回归、单执行字节动态负控、真实源码方法体装配回读测试通过。67项后端测试、累计九套DEX回归共647场景 / 3842断言、签名与完整canonical核对见[界面验证](<screen-validation.json>)。原入口、helper、Operation / Status和认证合同保持。下一步先独立进行Android / ART启动与管理页交互验收；真实Compose渲染与设备线程时序仍待验证，暂停的字幕事项保持暂停。
+127场景 / 514断言的实际双DEX界面回归、单执行字节动态负控、真实源码方法体装配回读测试通过。67项后端测试、累计九套DEX回归共647场景 / 3842断言、签名与完整canonical核对见[界面验证](<screen-validation.json>)。原入口、helper、Operation / Status和认证合同保持。用户于2026-12-07明确将专项实机验收挂起，后续由个人日常使用反馈触发定向排查；不再将Android / ART启动和管理页专项验收作为后续开发的前置任务。真实Compose渲染与设备线程时序仍属未验证边界，历史静态/JVM结果不转记为实机通过；暂停的字幕事项保持暂停。
+
+### 官方 build.13 集成（2026-12-08）
+
+累计自有源码已接入官方 `1.6.0 / 10010`，保留包名、签名、MPV面板、续播与全屏进度条路径。唯一 `release13` 入口完整重建宿主、core与兼容UI，采用新版配套Media3，MPV1.0.9容器保持；124项工具测试和针对本轮实际主/次DEX重新执行的九套回归651场景 / 3858断言通过。资源、十个提供方合同、签名及最终副本摘要核对后，已分别交付本体、插件和350份构建输入源码快照。版本、精确身份与复现见[新版验证](<build13-validation.json>)和[构建说明](<build13.md>)。
+
+本轮为工程候选交付，专项实机验收继续挂起，不新增安装、插件导入或设备通过记录；原始大小非全屏字幕仍暂停。完整Kotlin/Compose工程和native源码恢复、品牌及其他未启动功能保持独立后续任务。

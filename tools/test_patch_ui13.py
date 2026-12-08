@@ -1,0 +1,129 @@
+#!/usr/bin/env python3
+"""Focused migration checks for UI13 conflict handling and progress control flow."""
+import unittest
+
+import patch_ui13 as ui
+
+
+class UiMigrationTests(unittest.TestCase):
+    def test_offset_labels_and_debug_lines_do_not_change_code_comparison(self):
+        a = '.method public run()V\n .registers 1\n .line 4\n :cond_4\n if-eqz v0, :cond_4\n return-void\n.end method'
+        b = a.replace('.line 4', '.line 70').replace(':cond_4', ':cond_9')
+        self.assertEqual(ui.canonical_method(a), ui.canonical_method(b))
+        self.assertNotEqual(ui.canonical_method(a), ui.canonical_method(b.replace('if-eqz', 'if-nez')))
+
+    def test_canonical_labels_do_not_rewrite_quoted_values(self):
+        a = '.method public run()V\n .registers 1\n :cond_4\n const-string v0, ":cond_4"\n return-void\n.end method'
+        b = a.replace(':cond_4', ':cond_9')
+        self.assertNotEqual(ui.canonical_method(a), ui.canonical_method(b))
+
+    def test_duplicate_labels_fail(self):
+        with self.assertRaisesRegex(ValueError, 'Duplicate method label'):
+            ui.canonical_method(':label\n:label\n')
+
+    def test_switch_payload_references_are_not_duplicate_definitions(self):
+        a = ('.method public run()V\n .registers 1\n :case_a\n return-void\n'
+             ' :table\n .packed-switch 0x0\n  :case_a\n  :case_a\n .end packed-switch\n.end method')
+        b = a.replace(':case_a', ':case_b').replace(':table', ':table_new')
+        self.assertEqual(ui.canonical_method(a), ui.canonical_method(b))
+
+    def test_upstream_mini_progress_label_survives_own_method(self):
+        a = '.method public row()V\n .registers 1\n const-string v0, ' + ui.OLD_PROGRESS_LABEL + '\n return-void\n.end method'
+        b = a.replace('return-void', 'invoke-static {}, LBridge;->show()V\n return-void')
+        c = a.replace(ui.OLD_PROGRESS_LABEL, ui.NEW_PROGRESS_LABEL)
+        result = ui.merge_settings(a, b, c)
+        self.assertIn(ui.NEW_PROGRESS_LABEL, result)
+        self.assertIn('LBridge;->show()', result)
+        self.assertNotIn(ui.OLD_PROGRESS_LABEL, result)
+        with self.assertRaisesRegex(ValueError, 'exceeds'):
+            ui.merge_settings(a, b, c.replace('return-void', 'throw v0'))
+
+    def test_progress_gate_modes_balance_groups_and_preserve_join_registers(self):
+        prefix = '.method public render()V\n .registers 8\n'
+        region = '    invoke-static {}, LFixture;->progress()V\n'
+        original = prefix + region + '    return-void\n.end method'
+        restore = '    const/4 v3, 0x6\n    const/16 v4, 0x30\n    const/4 v6, 0x1\n'
+        patched = ui.guarded_region(original, len(prefix), len(prefix) + len(region), 'p0', 'v5', 'test', restore)
+        lines = [line.strip() for line in patched.splitlines() if line.strip()]
+        labels = {line: i for i, line in enumerate(lines) if line.startswith(':')}
+        for mode in (0, 1, 2, 3):
+            regs, groups, draws, pos = {}, 0, 0, 0
+            while pos < len(lines):
+                line = lines[pos]
+                if '->startReplaceGroup' in line:
+                    groups += 1
+                elif '->endReplaceGroup' in line:
+                    groups -= 1
+                elif line == 'move-result v0':
+                    regs['v0'] = mode
+                elif line == 'add-int/lit8 v0, v0, -0x2':
+                    regs['v0'] -= 2
+                elif line == 'if-eqz v0, :own_progress_test' and regs['v0'] == 0:
+                    pos = labels[':own_progress_test']
+                    continue
+                elif line.startswith(('const/4 ', 'const/16 ')):
+                    reg, value = line.split(' ', 1)[1].split(', ')
+                    regs[reg] = int(value, 16)
+                elif 'LFixture;->progress()V' in line:
+                    draws += 1
+                self.assertGreaterEqual(groups, 0)
+                pos += 1
+            self.assertEqual(groups, 0)
+            self.assertEqual(draws, int(mode != 2))
+            self.assertEqual((regs['v3'], regs['v4'], regs['v6']), (6, 48, 1))
+        self.assertEqual(patched.count('.registers 8'), 1)
+        with self.assertRaisesRegex(ValueError, 'already exists'):
+            ui.guarded_region(patched, len(prefix), len(prefix) + 1, 'p0', 'v5', 'test')
+
+    def test_readback_detects_changed_instruction_and_field_annotation(self):
+        text = '.class public LFixture;\n.super Ljava/lang/Object;\n.field public x:I\n' + '.method public run()I\n .registers 1\n const/4 v0, 1\n return v0\n.end method\n'
+        expected = {'Fixture.smali': text}
+        ui.verify_readback(expected, dict(expected))
+        for candidate in (text.replace('const/4 v0, 1', 'const/4 v0, 2'), text.replace('x:I', 'x:J')):
+            with self.assertRaisesRegex(ValueError, 'body changed'):
+                ui.verify_readback(expected, {'Fixture.smali': candidate})
+        with self.assertRaisesRegex(ValueError, 'class set'):
+            ui.verify_readback(expected, {})
+
+    def test_non_target_new_method_and_field_must_survive(self):
+        text = '.class public LFixture;\n.super Ljava/lang/Object;\n.field public mute:Z\n.method public toggleMute()V\n .registers 1\n return-void\n.end method'
+        original = {'Fixture.smali': text}
+        result = ui.check_preservation(original, original, [])
+        self.assertEqual(result['upstreamMethodsOutsideMigrationPreserved'], 1)
+        for candidate in (text.replace('mute:Z', 'mute:I'), text.replace('return-void', 'throw p0')):
+            with self.assertRaises(ValueError):
+                ui.check_preservation(original, {'Fixture.smali': candidate}, [])
+
+    def test_pure_helper_allowlist_is_exact(self):
+        self.assertEqual(len(ui.OWN_HELPERS), 30)
+        self.assertIn(ui.P + 'CaptionViewport$Watcher.smali', ui.OWN_HELPERS)
+        self.assertIn(ui.P + 'MpvNativeAudioPanel.smali', ui.OWN_HELPERS)
+        with self.assertRaisesRegex(ValueError, 'helper class set'):
+            ui.merge_trees({}, {'LExtra.smali': ''}, {})
+
+    def test_legacy_layout_methods_forward_false_with_existing_parameter_flags(self):
+        targets = ''.join('.method public static final ' + target + '\n .registers 5\n return p0\n.end method\n'
+                          for target, *_ in ui.LEGACY_LAYOUT.values())
+        result, rows = ui.add_legacy_layout(targets)
+        self.assertEqual(len(rows), 2)
+        self.assertTrue(result.startswith(targets))
+        for old, (target, move, value, ret) in ui.LEGACY_LAYOUT.items():
+            body = ui.methods(result)[old].group()
+            self.assertIn('const/4 v1, 0x0', body)
+            self.assertIn('and-int/lit8 v3, p2, 0xe', body)
+            self.assertIn('or-int/lit8 v3, v3, 0x30', body)
+            self.assertIn(ui.WINDOW_OWNER + '->' + target, body)
+            self.assertIn(ret + ' v0', body)
+        with self.assertRaisesRegex(ValueError, 'target set changed'):
+            ui.add_legacy_layout(result)
+        with self.assertRaisesRegex(ValueError, 'target set changed'):
+            ui.add_legacy_layout('')
+
+    def test_conflict_anchor_missing_fails_without_partial_patch(self):
+        for patch in (ui.classic_progress, ui.cinema_progress):
+            with self.assertRaises(ValueError):
+                patch('.method public missing()V\n.registers 0\nreturn-void\n.end method')
+
+
+if __name__ == '__main__':
+    unittest.main()

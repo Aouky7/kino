@@ -1,0 +1,161 @@
+{
+  "schemaVersion": 1,
+  "status": "PASS_ENGINEERING_CANDIDATE",
+  "verifiedAt": "2026-12-08T08:21:50.470278+00:00",
+  "package": "com.koreplay.ownapp",
+  "versionName": "1.6.0",
+  "versionCode": 10010,
+  "signerSha256": "dc00781f56d0d448d54a156594604a5866a254cd06b0a31bcf7164c2c504579d",
+  "versions": {
+    "host": "build.13 / 1.6.0 (10010)",
+    "ui": "1.0.27",
+    "media3": "1.0.7",
+    "mpv": "1.0.9"
+  },
+  "artifacts": {
+    "Kore-Own-build13-arm64.apk": {
+      "path": "/sdcard/Download/DSH-Go/kore/Kore-Own-build13-arm64.apk",
+      "sha256": "cec9b819715b10f1b5ab6618b6440525c8dbf4878fdbdd02cce79c628257c42c",
+      "bytes": 17139814
+    },
+    "ui-arm64-v8a-own-1.0.27.koreplugin": {
+      "path": "/sdcard/Download/DSH-Go/kore插件/ui-arm64-v8a-own-1.0.27.koreplugin",
+      "sha256": "df6f3955f8c35074b8e3b07fcc40675317fd444de18ed16892fcad3fed000c53",
+      "bytes": 6159940
+    },
+    "media3-arm64-v8a-own-1.0.7.koreplugin": {
+      "path": "/sdcard/Download/DSH-Go/kore插件/media3-arm64-v8a-own-1.0.7.koreplugin",
+      "sha256": "50ae7033fabdeedcc0715c695e7637a12bcf01c291971e778d08fce221d7552b",
+      "bytes": 14343772
+    },
+    "mpv-arm64-v8a-own-1.0.9.koreplugin": {
+      "path": "/sdcard/Download/DSH-Go/kore插件/mpv-arm64-v8a-own-1.0.9.koreplugin",
+      "sha256": "853eb5075f8d4cb4db211e2e4ef73110ad092eaf96d04f785f9fbbfd51f78401",
+      "bytes": 20754072
+    }
+  },
+  "buildRecord": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/out/upstream-build13-20261207/release13-fresh/build-record.json",
+  "finalAudit": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/out/upstream-build13-20261207/release13-fresh/final-audit.json",
+  "sourceFileCount": 350,
+  "sourceFreeze": {
+    "path": "/sdcard/Download/DSH-Go/kore-build13-20261208/build13-source-freeze.zip",
+    "sha256": "17c889844aaec9f53f71f501b47d9863c4c0cc6c8a16472eb90372f5ee2aa22a",
+    "bytes": 908302
+  },
+  "sourceScope": "Partial editable modules and migration/build/test inputs; pinned binaries, configured toolchain and private signing archive remain required.",
+  "backendTests": {
+    "count": 124,
+    "log": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/out/upstream-build13-20261207/all-backend-tests-fresh-20261208.log",
+    "sha256": "b573b05927698e40089affe427a1318bb974625c62992013eeb67bec6c65976b"
+  },
+  "regression": {
+    "status": "PASS",
+    "suites": 9,
+    "cases": 651,
+    "assertions": 3858,
+    "targets": 45,
+    "freshSuitesExecuted": true,
+    "resumed": false,
+    "exactDexBytesBound": true,
+    "candidateDexPatched": false,
+    "record": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/out/upstream-build13-20261207/release13-fresh/release13/reports/actual-dex-regression.json",
+    "sha256": "043d0f00959ea94348c5852f165df0be1dfd65c92af363c1f369c6d7a08c8956",
+    "perSuite": {
+      "compatibility": {
+        "status": "PASS",
+        "caseCount": 77,
+        "assertionCount": 252,
+        "targetOriginsVerified": true
+      },
+      "plugin_system": {
+        "status": "PASS",
+        "caseCount": 55,
+        "assertionCount": 110,
+        "targetOriginsVerified": true
+      },
+      "installer": {
+        "status": "PASS",
+        "caseCount": 65,
+        "assertionCount": 273,
+        "targetOriginsVerified": true
+      },
+      "runtime": {
+        "status": "PASS",
+        "caseCount": 49,
+        "assertionCount": 322,
+        "targetOriginsVerified": true
+      },
+      "bootstrap": {
+        "status": "PASS",
+        "caseCount": 136,
+        "assertionCount": 583,
+        "targetOriginsVerified": true
+      },
+      "manager": {
+        "status": "PASS",
+        "caseCount": 53,
+        "assertionCount": 1003,
+        "targetOriginsVerified": true
+      },
+      "downloader": {
+        "status": "PASS",
+        "caseCount": 55,
+        "assertionCount": 654,
+        "targetOriginsVerified": true
+      },
+      "models": {
+        "status": "PASS",
+        "caseCount": 34,
+        "assertionCount": 147,
+        "targetOriginsVerified": true
+      },
+      "screen": {
+        "status": "PASS",
+        "caseCount": 127,
+        "assertionCount": 514,
+        "targetOriginsVerified": true
+      }
+    },
+    "boundaries": [
+      "Common dependency bytecode remains the pinned Hotfix2 input; these are module comparisons, not a test of the complete new host dependency graph.",
+      "Both actual candidate DEX files are read unchanged. Existing DEX-to-JVM metadata/access repairs remain as documented by each frozen suite.",
+      "Screen singleton/coroutines are full-class origin/reflection checks; the fixture exercises headless skip paths, not Compose rendering.",
+      "Bootstrap version fixtures exercise RSA/version/key-rejection branches; real JNI, payload loading and Android/ART are outside these observations.",
+      "Installer and synthetic Bootstrap version fixtures use the known archived Own signing identity in memory; no private signing material is written."
+    ]
+  },
+  "staticChecks": {
+    "declaredProviderContractsChecked": 10,
+    "officialNativeAndResourceMembersIdentical": 663,
+    "resourceIdsPreserved": true,
+    "uiNonDexMembersIdentical": 27,
+    "media3AllMembersIdentical": 10,
+    "mpvContainerIdentical": true
+  },
+  "legacyLayoutReview": {
+    "status": "PASS_STATIC_REVIEW",
+    "exactUiDexBound": true,
+    "sha256": "00b4c9464279c5c49d418f7d1f71b89e52c61d7dad80e9dc69375d01a2c764f2",
+    "evidenceIds": [
+      "ev_419da7b0f5b6daba44497a1aef7a381bd6e8f222e677bfa23a3f2f532c7ffc73",
+      "ev_9e5a4ac4aa85a2c372d84b8d30ac9eb6f7e3996b2096b0dda62d91e871b5b608",
+      "ev_fcc0e5a349147b678ef8d8de3329a5d459fe02b21543daf921ea38fa5f72d3b3"
+    ]
+  },
+  "sourceModules": 11,
+  "screenRawSmaliClasses": 5,
+  "apkSignaturesVerified": [
+    2,
+    3
+  ],
+  "zipalignVerified": true,
+  "bundledPlugins": 0,
+  "startupSeeding": false,
+  "installedAutomatically": false,
+  "deviceTestsExecuted": false,
+  "userDataChanged": false,
+  "subtitleIssuePaused": true,
+  "replacesUserAcceptedBaseline": false,
+  "deliveryDirectory": "/sdcard/Download/DSH-Go/kore-build13-20261208",
+  "repositoryReports": "reports/build13-20261208/README.md"
+}

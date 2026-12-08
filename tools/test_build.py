@@ -80,7 +80,8 @@ class BuildTests(unittest.TestCase):
 
     def test_inventory_includes_host_java_smali_and_compile_stubs(self):
         paths = ['host/src/Compatibility.java', 'host/smali/Cache.smali',
-                 'host/compile-stubs/Boundary.java', 'host/tests/check.py']
+                 'host/compile-stubs/Boundary.java', 'host/tests/check.py',
+                 'native-recovery/recover_kore.py']
         for name in paths:
             path = self.root / name
             path.parent.mkdir(parents=True, exist_ok=True)
@@ -134,6 +135,21 @@ class BuildTests(unittest.TestCase):
         self.assertEqual(command['exitCode'], 9)
         self.assertEqual(Path(command['log']), out / 'mpv/logs/backend.log')
         self.assertIn('backend failed', Path(command['log']).read_text())
+
+    def test_release13_entry_and_version_record(self):
+        with patch.object(build, 'load_settings', return_value=self.settings), patch.object(
+                build, 'preflight', return_value={}) as preflight, patch('builtins.print'):
+            self.assertEqual(build.main(['check', 'release13']), 0)
+            preflight.assert_called_once_with(self.settings, ['release13'])
+        self.settings['tools'] = {'java': Path('/usr/bin/java')}
+        backend = SimpleNamespace(build=lambda ctx: {'versionsChangedFromPinnedOwnInputs': True})
+        with patch.object(build, 'preflight', return_value={}), patch.object(
+                build.importlib, 'import_module', return_value=backend):
+            record = build.execute(self.settings, ['release13'], self.root / 'build/work', self.root / 'out/result')
+        self.assertEqual(record['status'], 'passed')
+        self.assertTrue(record['versionsIncremented'])
+        self.assertFalse(record['installedAutomatically'])
+        self.assertFalse(record['deviceTestsExecuted'])
 
     def test_command_log_labels_cannot_escape_work(self):
         self.settings['tools'] = {'java': Path('/usr/bin/java')}

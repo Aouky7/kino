@@ -1,0 +1,135 @@
+{
+  "schemaVersion": 1,
+  "snapshot": "build.13 engineering delivery, 2026-12-08",
+  "verifiedAt": "2026-12-08T08:21:50.470278+00:00",
+  "previousPublishedCommit": "6585183",
+  "sourceInventoryUnchanged": true,
+  "localBuildArtifactHashesRechecked": true,
+  "deliveryCopyChecksAtRepositoryCuration": {
+    "Kore-Own-build13-arm64.apk": "HISTORICAL_PATH_NOT_PRESENT_AT_REPOSITORY_CURATION",
+    "ui-arm64-v8a-own-1.0.27.koreplugin": "HISTORICAL_PATH_NOT_PRESENT_AT_REPOSITORY_CURATION",
+    "media3-arm64-v8a-own-1.0.7.koreplugin": "HISTORICAL_PATH_NOT_PRESENT_AT_REPOSITORY_CURATION",
+    "mpv-arm64-v8a-own-1.0.9.koreplugin": "HISTORICAL_PATH_NOT_PRESENT_AT_REPOSITORY_CURATION"
+  },
+  "files": {
+    "final-audit.json": {
+      "sha256": "14925050599ca38af0aba8dbe68078058b78139a2c680077827ec5263bf3058b",
+      "bytes": 4197,
+      "kind": "verbatim",
+      "originalInputs": [
+        {
+          "path": "out/upstream-build13-20261207/release13-fresh/final-audit.json",
+          "sha256": "14925050599ca38af0aba8dbe68078058b78139a2c680077827ec5263bf3058b",
+          "bytes": 4197
+        }
+      ]
+    },
+    "delivery-record.json": {
+      "sha256": "89e056ff26534793530dc635f20ee9868348e4543172d41a04a1f60a0960bfd0",
+      "bytes": 4368,
+      "kind": "verbatim",
+      "originalInputs": [
+        {
+          "path": "out/upstream-build13-20261207/release13-fresh/delivery-record.json",
+          "sha256": "89e056ff26534793530dc635f20ee9868348e4543172d41a04a1f60a0960bfd0",
+          "bytes": 4368
+        }
+      ]
+    },
+    "completion-record.json": {
+      "sha256": "afd7574b138dd3a44de26f8ccfb5eab1d08e2ab6e46f666f49240342356dc909",
+      "bytes": 1237,
+      "kind": "verbatim",
+      "originalInputs": [
+        {
+          "path": "out/upstream-build13-20261207/release13-fresh/completion-record.json",
+          "sha256": "afd7574b138dd3a44de26f8ccfb5eab1d08e2ab6e46f666f49240342356dc909",
+          "bytes": 1237
+        }
+      ]
+    },
+    "bootstrap-version-aware.json": {
+      "sha256": "ea7a3db88900cb0ee474135b27b0b9fdcfe91fa693f1181e289bbde9473297d3",
+      "bytes": 8645,
+      "kind": "verbatim",
+      "originalInputs": [
+        {
+          "path": "out/upstream-build13-20261207/regression/rev-kore-host13-regression-dfbtfmdz/bootstrap-version-aware.json",
+          "sha256": "ea7a3db88900cb0ee474135b27b0b9fdcfe91fa693f1181e289bbde9473297d3",
+          "bytes": 8645
+        }
+      ]
+    },
+    "legacy-layout-review.json": {
+      "sha256": "c839cf9ec59a8ba69dbf73f15efd8da4742109680c39a0d58f072d7475fff124",
+      "bytes": 10311,
+      "kind": "verbatim",
+      "originalInputs": [
+        {
+          "path": "out/upstream-build13-20261207/ui13/legacy-layout-review.json",
+          "sha256": "c839cf9ec59a8ba69dbf73f15efd8da4742109680c39a0d58f072d7475fff124",
+          "bytes": 10311
+        }
+      ]
+    },
+    "legacy-layout-fresh-review.json": {
+      "sha256": "00b4c9464279c5c49d418f7d1f71b89e52c61d7dad80e9dc69375d01a2c764f2",
+      "bytes": 7131,
+      "kind": "verbatim",
+      "originalInputs": [
+        {
+          "path": "out/upstream-build13-20261207/ui13/legacy-layout-fresh-review.json",
+          "sha256": "00b4c9464279c5c49d418f7d1f71b89e52c61d7dad80e9dc69375d01a2c764f2",
+          "bytes": 7131
+        }
+      ]
+    },
+    "apk-parser-crosscheck.json": {
+      "sha256": "cf083caed4e487553d6bbf19891265f0a9f3cf0d94964547ca0e92f6f12d1f95",
+      "bytes": 1749,
+      "kind": "verbatim",
+      "originalInputs": [
+        {
+          "path": "out/upstream-build13-20261207/apk-parser-crosscheck.json",
+          "sha256": "cf083caed4e487553d6bbf19891265f0a9f3cf0d94964547ca0e92f6f12d1f95",
+          "bytes": 1749
+        }
+      ]
+    },
+    "regression-summary.json": {
+      "sha256": "ad9e90f669ec8627bd1d33bea4a9a396d816de87fbae9fa77b6d88b048fef82f",
+      "bytes": 25447,
+      "kind": "derived",
+      "originalInputs": [
+        {
+          "path": "out/upstream-build13-20261207/release13-fresh/release13/reports/actual-dex-regression.json",
+          "sha256": "043d0f00959ea94348c5852f165df0be1dfd65c92af363c1f369c6d7a08c8956",
+          "bytes": 72105
+        },
+        {
+          "path": "out/upstream-build13-20261207/regression/rev-kore-host13-regression-dfbtfmdz/bootstrap-version-aware.json",
+          "sha256": "ea7a3db88900cb0ee474135b27b0b9fdcfe91fa693f1181e289bbde9473297d3",
+          "bytes": 8645
+        },
+        {
+          "path": "out/upstream-build13-20261207/release13-fresh/build-record.json",
+          "sha256": "e2b3b002162c296fdcb2b6d3b9809ae452ccfc96227e531cbd042e3dbd352ce7",
+          "bytes": 112070
+        }
+      ]
+    },
+    "source-inventory.json": {
+      "sha256": "dae90500e6c1cae53e8bbaf33cc59a164ea02ca9510de240b074d6538c0136c7",
+      "bytes": 46474,
+      "kind": "derived",
+      "originalInputs": [
+        {
+          "path": "out/upstream-build13-20261207/release13-fresh/build-record.json",
+          "sha256": "e2b3b002162c296fdcb2b6d3b9809ae452ccfc96227e531cbd042e3dbd352ce7",
+          "bytes": 112070
+        }
+      ]
+    }
+  },
+  "scope": "Verbatim copies retain original timestamps, paths, observations and limits. Derived files identify original inputs. Binaries, raw logs and private signing material are not published."
+}

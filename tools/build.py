@@ -115,6 +115,7 @@ def source_inventory(root):
     result = {}
     skip = {'out', 'build', 'reports', 'evidence', '__pycache__', '.git', '.agents', 'node_modules'}
     sources = list(root.glob('*.py')) + list(root.glob('*.in'))
+    sources.append(root / 'native-recovery/recover_kore.py')
     for directory in ('tools', 'host', 'mpv-channel'):
         sources.extend((root / directory).rglob('*'))
     for path in sorted(set(sources)):
@@ -205,6 +206,7 @@ def execute(settings, targets, work, out):
             try:
                 backend = importlib.import_module('build_' + target)
                 result.update(backend.build(ctx), status='passed')
+                record['versionsIncremented'] |= bool(result.get('versionsChangedFromPinnedOwnInputs'))
             except Exception as exc:
                 result.update(status='failed', error=str(exc))
                 raise
@@ -229,7 +231,7 @@ def execute(settings, targets, work, out):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('command', choices=('check', 'build'))
-    parser.add_argument('target', choices=('host', 'ui', 'mpv', 'all'))
+    parser.add_argument('target', choices=('host', 'ui', 'mpv', 'all', 'release13'))
     parser.add_argument('--config', type=Path, help='Local path-only overrides; hashes remain pinned')
     parser.add_argument('--work', type=Path, help='New temporary build root')
     parser.add_argument('--out', type=Path, help='New artifact/report root')

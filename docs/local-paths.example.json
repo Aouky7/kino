@@ -5,7 +5,19 @@
     "host_snapshot": "/absolute/path/rebuild-inputs-hotfix2.zip",
     "ui_base": "/absolute/path/ui-1.0.25.koreplugin",
     "ui": "/absolute/path/ui-1.0.26.koreplugin",
-    "mpv": "/absolute/path/mpv-1.0.9.koreplugin"
+    "mpv": "/absolute/path/mpv-1.0.9.koreplugin",
+    "host_original": "/absolute/path/KORE-1201.rar",
+    "host_upstream": "/absolute/path/Koreplay-mobile-universal-v1.0.10.apk",
+    "ui_upstream": "/absolute/path/ui-arm64-v8a-v1.0.12.koreplugin",
+    "media3_upstream": "/absolute/path/media3-arm64-v8a-v1.0.6.koreplugin",
+    "media3_base": "/absolute/path/media3-arm64-v8a-own-1.0.6.koreplugin",
+    "provider_ijk": "/absolute/path/ijk-arm64-v8a-own-1.0.3.koreplugin",
+    "provider_java": "/absolute/path/java-arm64-v8a-own-1.0.2.koreplugin",
+    "provider_node": "/absolute/path/node-arm64-v8a-own-1.0.2.koreplugin",
+    "provider_nodeprojects": "/absolute/path/nodeprojects-arm64-v8a-own-1.0.2.koreplugin",
+    "provider_python": "/absolute/path/python-arm64-v8a-own-1.0.3.koreplugin",
+    "provider_quickjs": "/absolute/path/quickjs-arm64-v8a-own-1.0.2.koreplugin",
+    "provider_zhuiju": "/absolute/path/zhuiju-arm64-v8a-own-1.0.7.koreplugin"
   },
   "archive": "/absolute/path/private-signing-archive"
 }

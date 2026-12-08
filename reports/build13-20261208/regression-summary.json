@@ -1,0 +1,304 @@
+{
+  "schemaVersion": 1,
+  "status": "PASS",
+  "sourceReport": {
+    "path": "out/upstream-build13-20261207/release13-fresh/release13/reports/actual-dex-regression.json",
+    "sha256": "043d0f00959ea94348c5852f165df0be1dfd65c92af363c1f369c6d7a08c8956",
+    "bytes": 72105
+  },
+  "buildReport": {
+    "path": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/out/upstream-build13-20261207/release13-fresh/release13/dex/host13/host13-build.json",
+    "sha256": "6bb2276c367a5879014a622550b2c576cc992bb7ac458c16bcedfd3207be7690"
+  },
+  "inputs": {
+    "candidatePrimary": {
+      "path": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/out/upstream-build13-20261207/release13-fresh/release13/dex/host13/classes.dex",
+      "sha256": "8086da781b788c62a1458b8b094f6820f70fa5f94a7c990280a8b0315af070b6"
+    },
+    "candidateSecondary": {
+      "path": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/out/upstream-build13-20261207/release13-fresh/release13/dex/host13/classes2.dex",
+      "sha256": "c334febf1eef976c3befeadcbd9af151b37715225ed19b8a474b3336f083ba67"
+    },
+    "referencePrimary": {
+      "path": "/tmp/rev-kore-host13-regression-dfbtfmdz/reference-classes.dex",
+      "sha256": "0108c099252d322f5fc647c92b0bad1e3d9f840dbe3d3fb4754804b730c50d8d"
+    },
+    "referenceSecondary": {
+      "path": "/tmp/rev-kore-host13-regression-dfbtfmdz/reference-classes2.dex",
+      "sha256": "9acf693b318dce9a5f499a38c3d969b02351fa7ff1db306d297d6484bc9ddbbc"
+    }
+  },
+  "referenceApk": {
+    "path": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/mpv-channel/out/open-plugins/host/Kore-Own-Open-Hotfix2-arm64-20261205-120535-529249.apk",
+    "sha256": "9828a8c5a9bdbde42c76e844aeb1ac3cd9c5186ed65ecf192fe8cbc5136f89e5"
+  },
+  "sourceHashes": {
+    "host/tests/bootstrap_check.py": "849541cf405f7578088a55b348efc17ffb8065e977aea4d8f0c01d182e2311c0",
+    "host/tests/compatibility_check.py": "b982cd16e7bbe7cbfbb658fe7320edf34b72625588c442fea352714702e0d64d",
+    "host/tests/plugin_system_check.py": "489b823a5cf3e3cc542e7b3c26f5e4cb2e0c778824e7f3c7d6d4fa9aa62ceee3",
+    "host/tests/installer_check.py": "0394b62726a9c4810cfe5b892f207564985dff1fff79a776fac47861fdc93ade",
+    "host/tests/runtime_check.py": "275a53115f25591eb40b23c96f93e397bff8261a92660b014f8265ae069b7b83",
+    "host/tests/models_check.py": "29556ba276cb9c609b9d10a613b9ecc1b81fbcebc3143c6011c3dfdfce1f7f34",
+    "host/tests/manager_check.py": "f223de870e5e8c32b4393a7035531e045ffd0097367430a6bd185f704feb227b",
+    "host/tests/downloader_check.py": "439c1d8a10292529de5f515f9aabbbdde47a806855c9b999bc1230dec05df0c1",
+    "host/tests/screen_check.py": "1476ed6c8846b4028df4b28ba3d3782fe808da74fd15b38c0a5500572601992c",
+    "host/tests/jvm/CompatibilityHarness.java": "37487cbfab79fd87ab67916122098726df0d0a0db8deea1caa08bbeede466dcd",
+    "host/tests/jvm/FrameFix.java": "0c45a5eb4e9a4b0667268906a3655f2e8ea1def9f9069a623861c0a665b4ce81",
+    "host/tests/jvm/PluginSystemHarness.java": "9096d1c8c16bf84a95bccbbd1f5f16506026b12464cfdbe0fb8e8d88a672b0c5",
+    "host/tests/jvm/InstallerHarness.java": "9c99c2b98dbd7d3593aacd428d72ca1ffc339f7ca2a9950a6362ca981bc08e1f",
+    "host/tests/jvm/RuntimeHarness.java": "c24f09e417042006452d34e52b335f0a338fa530841f47967f8f0ffee5c607bd",
+    "host/tests/jvm/BootstrapHarness.java": "c142ee3e28841cacb46a9466597da3d72dac470c58c98ad20abd0909a68dc985",
+    "host/tests/jvm/ManagerHarness.java": "2d62c0eff21ce657deb1f01fc92b70a04dea860281ea0fb0631b5d3be8989a47",
+    "host/tests/jvm/DownloaderHarness.java": "e8187bc51dff0011997c61bdf7bf341b983003dd3928c8d0917d4c220647645c",
+    "host/tests/jvm/ModelsHarness.java": "e54364c7b027c867e8cb8ac0d4a3be0ba21bff038478933f7be8ae1efd2da1a2",
+    "host/tests/jvm/ScreenHarness.java": "1c253c65cea5f167440268e1763d5a33eb8c08bc030b73d7523426f20e5ca69a",
+    "host/tests/bootstrap-fixtures/boundaries.py": "210d9a5296ecb4dbae75ad642b80fa11ed6042c93b7daa470be27f5dc5798f74",
+    "host/tests/bootstrap-fixtures/RestoreMarker.java": "6ae9301f25f96dc7cfd98b5c5365e4f577100635d555a317cc444e6c82e95082",
+    "host/tests/bootstrap-fixtures/mutate_dex_index.py": "217c2aa4c90160d88332c5a62bfaed9b685d2bb5378c7e6d90f5018cb0bbe5b2",
+    "host/tests/manager-fixtures/boundaries.py": "67cd8b5c1376fc63a31886480d73529f559eb545f84eb4d572947c24d69f0f68",
+    "host/tests/manager-fixtures/mutate_default_loading.py": "9faee2e8edabd9ff681b1d8fdc1300e9c4a1d8798636221483252f4bd569e613",
+    "host/tests/downloader-fixtures/mutate_limit.py": "3ab2a9e77d2f96f53947f2f3270766e14f272f78cb08cf44cd7213f3676a90b7",
+    "host/tests/models-fixtures/mutate_getter.py": "7ccb409dde78f3686097f17f9d4f9efec6902616f068484efaf5fb6cbe902fd9",
+    "host/tests/screen-fixtures/ShapeBoundaries.java": "2981a8843d9fbd4b0882436032073c6a6329d10ac47a80941dfbbe1acc7d6616",
+    "host/tests/screen-fixtures/jvm_adapter.py": "be4e45879e421503f772ffe105da88ac0653eb040a3517903f2bd1b835bf34cf",
+    "host/tests/screen-fixtures/boundaries.py": "84f1559c1e3dfb16aa125e4ac10c2eb56b2dd87d54e94614f5e1e0b993361d41",
+    "host/tests/screen-fixtures/mutate_format.py": "a098d39ab6b9242baceae8a8a245c2aa732dc72438317e39eda916a25ea3fcf9",
+    "host/tests/jvm/org/json/JSONObject.java": "94983fa086a189d16e9ec0d999314f1e6712e84fbb34942fccfdd6ec576cccac",
+    "host/tests/jvm/org/json/JSONArray.java": "d10d9e15363b2eef4088cf3828a71ecca4bc0f7b58581e5972c9823a596f4a85",
+    "host/tests/jvm/org/json/JSONException.java": "44ee29bd6930673302aaccf7a8ae5e36ef4fe0d5aac269c160a5ed9ed3e08539",
+    "tools/build.py": "bb0bf07abf492641fca3ec1ce780e3adece6d87a3f6f39fbd236ec1c260ba408",
+    "tools/regress_host13.py": "13e97bdcdbf1f4df83f28b8e7203ab1061660b7ecddf923fe991e9cd8f842133",
+    "tools/test_regress_host13.py": "4cf1d685ea133e14c833140f979ccf4a271c36e4deae5e3ca58abf56f217dbfe"
+  },
+  "freshSuitesExecuted": true,
+  "resumed": false,
+  "candidateDexPatched": false,
+  "passedSuiteCount": 9,
+  "failedSuiteCount": 0,
+  "targetCount": 45,
+  "caseCount": 651,
+  "assertionCount": 3858,
+  "inputsUnchanged": true,
+  "frozenSourcesUnchanged": true,
+  "suites": {
+    "compatibility": {
+      "status": "PASS",
+      "caseCount": 77,
+      "assertionCount": 252,
+      "targetOriginsVerified": true,
+      "originalRunnerExitCode": 0,
+      "boundaries": [
+        "Both target classes are selected from each actual DEX; no compatibility Java source is compiled by this test.",
+        "Common dependency bytecode comes from the pinned issued APK, sliced to checkApi/validatePair method closures.",
+        "org.json is a JSR-353-backed test adapter, not Android org.json; malformed JSON messages describe that adapter.",
+        "Kotlin stdlib class visibility is opened in a separate test copy for R8 multifile references.",
+        "dex2jar classes use ASM COMPUTE_MAXS and Java 5 class format; JVM verification remains enabled.",
+        "NPE messages are normalized; explicit validation and compression messages are compared exactly.",
+        "No Android startup, native identity, signing, user plugin payload, device execution or concurrency scheduling is exercised."
+      ],
+      "retainedArchive": {
+        "path": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/out/upstream-build13-20261207/regression/rev-kore-host13-regression-dfbtfmdz/compatibility-work.tar.gz",
+        "sha256": "9a629da6867c3fcf373dd6156af5fab1b4c2cd340780304605ab567064e029bd",
+        "bytes": 1728603
+      }
+    },
+    "plugin_system": {
+      "status": "PASS",
+      "caseCount": 55,
+      "assertionCount": 110,
+      "targetOriginsVerified": true,
+      "originalRunnerExitCode": 0,
+      "boundaries": [
+        "Loader and all four Catalog classes are selected from each input DEX; no production Java is compiled by this test.",
+        "Every target class CodeSource must be the matching actual.jar; harness and boundary class sets are checked for shadowing.",
+        "Installer.validate is a programmable boundary with call recording, validated metadata/byte arrays and controlled Exception/LinkageError; no real authentication, signatures or payload decryption is exercised.",
+        "Android Context, Process and Build are controlled JVM boundaries, not Android device execution.",
+        "InstalledPlugin file field/getters, PluginGroup/Spec/ManagerState accessors, Compose icons and MobileExtensions failures are explicit presentation boundaries.",
+        "OpenPlayers registration and failures are programmable boundaries; this suite tests Loader delegation, not actual player registration semantics.",
+        "org.json is the shared JSR-353 adapter, not Android org.json; explicit validation messages are compared exactly.",
+        "dex2jar uses ASM COMPUTE_MAXS and Java 5 class format with JVM verification enabled.",
+        "Cache invalidation and returned collection identity are sequential JVM observations; no device startup, native execution or concurrency scheduling is claimed."
+      ],
+      "retainedArchive": {
+        "path": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/out/upstream-build13-20261207/regression/rev-kore-host13-regression-dfbtfmdz/plugin_system-work.tar.gz",
+        "sha256": "44345cac34918476f1eacf75d2b09d1d6d9eddaa841ab9f5e4b04ab34077d4c2",
+        "bytes": 127979
+      }
+    },
+    "installer": {
+      "status": "PASS",
+      "caseCount": 65,
+      "assertionCount": 273,
+      "targetOriginsVerified": true,
+      "originalRunnerExitCode": 0,
+      "boundaries": [
+        "Three Installer targets execute each input primary DEX; no production Java is compiled. Their CodeSource is checked and dependency/harness shadowing is rejected.",
+        "Common Compat/Loader/Players methods and synthetic helpers are fixed real issued bytecode, not candidate host2 dependencies.",
+        "Manifest fixtures are signed in Python using the expressly authorized archived owner key. Key/password are never exported, printed, copied or included in reports/fixtures.",
+        "Original certificate SHA pin, X.509 parsing, JCA RSA verification, ZIP enumeration, payload stream digest and filesystem operations execute unchanged target bytecode.",
+        "Android Context/ContentResolver/Build/Process/Log and NativeIdentity JNI are controlled boundaries; host verification, token and payload-key results are programmable.",
+        "Synthetic payload is not AES-GCM encrypted and member bytes are not decrypted or validated here; Bootstrap/native startup and member verification are outside this suite.",
+        "Token hit/miss cases explicitly exercise the original cached-token branch; ordinary validation cases use real JCA verification.",
+        "Install validates incoming then other installed packages, moves with REPLACE_EXISTING and cleans incoming on failures; this test does not assume atomic replacement or backup rollback.",
+        "Package-size exact/+1 cases stream real 256 MiB input through original copy/count logic with a zero preamble and a signed ZIP tail; only the small tail is held in memory. Harness finally removes these case-local large files after observing state.",
+        "Manifest +1 streams 8 MiB + 1 expanded bytes; a nonempty target directory exercises real Files.move failure and marker preservation, independently of the post-move Log boundary failure.",
+        "org.json is the existing JSR-353 boundary adapter; JVM file/provider messages have temporary paths normalized. No Android/device/concurrency execution is claimed."
+      ],
+      "retainedArchive": {
+        "path": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/out/upstream-build13-20261207/regression/rev-kore-host13-regression-dfbtfmdz/installer-work.tar.gz",
+        "sha256": "410d938145669b1ffe8818837d538751be2026058e4ba829a1e50b2293ef6a07",
+        "bytes": 3665996
+      }
+    },
+    "runtime": {
+      "status": "PASS",
+      "caseCount": 49,
+      "assertionCount": 322,
+      "targetOriginsVerified": true,
+      "originalRunnerExitCode": 0,
+      "boundaries": [
+        "Both complete runtime targets execute each actual input primary DEX; production Java is not compiled by this runner.",
+        "Issued MobileUiPlugin/MobileExtension interfaces and one exact synthetic Function0 are fixed common bytecode, separate from targets.",
+        "Each case uses a fresh parentless URLClassLoader. Every target and common class CodeSource is checked; harness/common/Kotlin/JSON shadowing is rejected.",
+        "Class.forName initialization, declared no-arg constructor lookup/invocation and interface casts execute on the JVM. Kotlin Lazy uses the pinned external stdlib, not APK-extracted Kotlin; only class visibility is opened by the existing FrameFix test copy.",
+        "Bootstrap capability/extension IDs, ReleaseIntegrity entry/require, Registry staging/merge and Android Log/MainActivity are explicit programmable boundaries.",
+        "Registry observations establish runtime entry ordering and merge delegation, not production ExtensionRegistry semantics.",
+        "Direct register VMError is distinguished from Constructor.newInstance InvocationTargetException wrapping, including wrapped VMError.",
+        "Bounded daemon-thread probes check monitor release after errors; this is not concurrency stress or Android execution.",
+        "No real plugin package, authentication, signature, native/JNI execution, decryption, member verification, DEX injection or user data is exercised.",
+        "JVM-generated exception messages are omitted; ordered wrapper/cause class names and controlled fixture events are compared exactly."
+      ],
+      "retainedArchive": {
+        "path": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/out/upstream-build13-20261207/regression/rev-kore-host13-regression-dfbtfmdz/runtime-work.tar.gz",
+        "sha256": "30f0bef4e882b3a1a81f37d3bc3c47cfcc1ff70617c2a24f053d317827c1a943",
+        "bytes": 1688816
+      }
+    },
+    "bootstrap": {
+      "status": "PASS",
+      "caseCount": 136,
+      "assertionCount": 583,
+      "targetOriginsVerified": true,
+      "originalRunnerExitCode": 1,
+      "boundaries": [
+        "All five complete actual input DEX classes execute after smali/dex2jar/ASM conversion. Production Java is never compiled.",
+        "Issued synthetic forwarding, IA marker and IOException throw helper remain fixed separate actual bytecode. A test-only ASM pass restores the renamed empty IA marker from dex2jar to the original CapabilityBootstrap-IA name after asserting it has no fields or methods; executable target bodies are not patched.",
+        "Every case has a fresh parentless URLClassLoader; exact canonical CodeSource is checked for every target and fixed helper. Harness and dependency target shadowing is rejected.",
+        "File I/O, ZIP content/CRC/alignment, JCA hashes and issued public-certificate signature verification, Java reflection and exception chains use real JVM implementations.",
+        "Android Context/AssetManager/clock/log/process/looper and dalvik loaders are explicit programmable JVM boundaries. Process.killProcess only records a fixture call.",
+        "NativeIdentity authentication/key/token/decrypt and OpenPluginLoader/PluginCompatibility/OptionalFfmpegPreloader are controlled boundaries, not production implementations.",
+        "Synthetic encrypted bytes and a deterministic synthetic plaintext ZIP cross the decrypt boundary. All ten JNI arguments are independently checked; real target hash/classification/ZIP packing/native-file validation/cache publication then execute. This does not exercise actual payload decryption.",
+        "Install scenarios cover the installed fast return and listed authentication/manifest/signature/package/key rejection paths; successful post-authentication core loading/native preload and Android installation remain unexecuted.",
+        "Token wipe assertions inspect the actual returned fixture array; the cache HMAC/token algorithm itself is not under test.",
+        "JSON uses the existing read-only JSR-353 boundary adapter; this is not Android org.json conformance.",
+        "No private signing key or user plugin is read. Authentic issued manifest/signature bytes are copied unchanged solely for public signature-verification branches.",
+        "No Android/ART hidden-API enforcement, actual DEX injection, JNI/native crypto, real encrypted plugin, native preload or device behavior is validated.",
+        "directMethods records explicit target reflection entrypoints; it is not instruction/branch coverage. Unexecuted methods and significant boundaries remain listed."
+      ],
+      "retainedArchive": {
+        "path": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/out/upstream-build13-20261207/regression/rev-kore-host13-regression-dfbtfmdz/bootstrap-work.tar.gz",
+        "sha256": "4f3bb3b2db80cd39207fd75160509fff3f14f17b2db6305240fc140f5e63121a",
+        "bytes": 12109972
+      },
+      "originalLegacyStatus": "FAIL",
+      "effectiveResult": "Signed 10010 fixture replay and four version branch probes; see bootstrap-version-aware.json"
+    },
+    "manager": {
+      "status": "PASS",
+      "caseCount": 53,
+      "assertionCount": 1003,
+      "targetOriginsVerified": true,
+      "originalRunnerExitCode": 0,
+      "boundaries": [
+        "All fifteen complete targets are selected from each actual classes2.dex, assembled and converted; production Java is never compiled by this runner.",
+        "Six fixed common classes come from the issued primary/secondary DEX: InstalledPlugin, operation/progress models, two original R8 callbacks and original illegal-label throw helper.",
+        "Fresh parentless URLClassLoader per scenario; every target, common class, Kotlin and coroutine origin is checked. Target/common shadowing is rejected in every runtime classpath member.",
+        "Pinned external Kotlin stdlib 2.2.10 (visibility-opened test copy) and coroutines-core-jvm 1.10.2 execute real StateFlow/CAS, launch/Job, withContext(IO), suspension, continuation resume and cancellation. These are not the APK-extracted libraries.",
+        "Android Application/Context/cache and Uri equality/fromFile, lifecycle ViewModel/scope are explicit fixtures. The scope uses a deterministic queue dispatcher, not Android Main or Compose runtime.",
+        "Installer list/install/uninstall execute controlled IO requests; installed data uses the full issued model. Downloader suspends using real CancellableContinuationImpl and emits the original callback. HTTP, package verification, signing, authentication, native identity and device storage are outside these observations.",
+        "Catalog title/remember/failures and Bootstrap pluginFailures are programmable boundaries; manager delegation/ordering is covered, not those dependencies production behavior.",
+        "Compile-only nested InstalledPlugin declaration is removed before execution, then common CodeSource is required. No fixture replaces any manager target.",
+        "Real IO threads rendezvous on bounded requests, while a deterministic lifecycle dispatcher makes the suspended manager state observable; this is bounded scheduling coverage rather than concurrency stress or device acceptance."
+      ],
+      "retainedArchive": {
+        "path": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/out/upstream-build13-20261207/regression/rev-kore-host13-regression-dfbtfmdz/manager-work.tar.gz",
+        "sha256": "7d233584771ab7c91506483ebd74dff85db1593847f3c7de4f06ea6b5ecf1d4b",
+        "bytes": 5739796
+      }
+    },
+    "downloader": {
+      "status": "PASS",
+      "caseCount": 55,
+      "assertionCount": 654,
+      "targetOriginsVerified": true,
+      "originalRunnerExitCode": 0,
+      "boundaries": [
+        "All six complete target classes are selected from each actual DEX; this runner never compiles production Java.",
+        "Shipped OkHttp/Okio classes and their original R8 helper closure are selected from the fixed APK and converted without replacing their method bodies.",
+        "Each scenario runs in a fresh parentless URLClassLoader; target, HTTP common and real Kotlin/coroutine origins are checked, and target/common shadowing is rejected.",
+        "Pinned real external Kotlin stdlib 2.2.10 (visibility-opened test copy) and coroutines-core-jvm 1.10.2 execute actual continuation, Job, cancellation, CompletableDeferred and NonCancellable suspension/resume; they are not APK-extracted runtime libraries.",
+        "A programmable Call.Factory/Call and ResponseBody/BufferedSource provide callbacks and stream failures without sockets. URL parsing, Request/Response/MediaType and downloader callback bytecode are shipped classes.",
+        "Real host temporary files and file streams execute; device storage, Android/ART, DNS, TLS, redirects and real transport scheduling are not exercised.",
+        "Progress uses real System.nanoTime; assertions require initial/final and valid ordering rather than assuming an exact number of timing-dependent intermediate callbacks."
+      ],
+      "retainedArchive": {
+        "path": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/out/upstream-build13-20261207/regression/rev-kore-host13-regression-dfbtfmdz/downloader-work.tar.gz",
+        "sha256": "7cdcb0b8bd43d5d7fb03e455897bcc6977ad092732b1beb443d01e126eedc4df",
+        "bytes": 7434625
+      }
+    },
+    "models": {
+      "status": "PASS",
+      "caseCount": 34,
+      "assertionCount": 147,
+      "targetOriginsVerified": true,
+      "originalRunnerExitCode": 0,
+      "boundaries": [
+        "Two complete model targets execute each side actual DEX; no production Java compiled.",
+        "Constructors are statically checked for parameter 1/2/3 getClass and three original-reference stores.",
+        "Object.<init> location is recorded, not required identical; multi-null execution alone does not prove check order.",
+        "Issued complete Catalog bytecode constructs real side-specific models; InstalledPlugin, State, platform and ImageVector are controlled boundaries.",
+        "Original Screen getter call descriptors and unchanged canonical Smali of Screen/enums/WhenMappings are static checks, not Compose execution.",
+        "No Android/ART, rendering, real plugin authentication, network, signing or installation is exercised."
+      ],
+      "retainedArchive": {
+        "path": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/out/upstream-build13-20261207/regression/rev-kore-host13-regression-dfbtfmdz/models-work.tar.gz",
+        "sha256": "05dffc06a54340f77d9df4627ac46a5c7de23bfdff380a52a8c8fd33068eb8ec",
+        "bytes": 186496
+      }
+    },
+    "screen": {
+      "status": "PASS",
+      "caseCount": 127,
+      "assertionCount": 514,
+      "targetOriginsVerified": true,
+      "originalRunnerExitCode": 0,
+      "boundaries": [
+        "Complete five target classes are converted from each actual DEX pair; no production Java is compiled and no target method is sliced.",
+        "Only the contradictory abstract+final WhenMappings InnerClasses flags are changed after FrameFix; exact offsets and byte preservation are recorded.",
+        "Non-target type shapes preserve the issued DEX class/interface inheritance; only declared State/Composer/keyboard interface calls have executable proxy boundaries.",
+        "ManagerState, InstalledPlugin and Spec are explicit controlled data boundaries; PluginOperation and PluginStatus execute each actual side DEX.",
+        "Kotlin and coroutines are pinned real libraries; an isolated stdlib copy exposes only StringsKt__StringsKt class access for R8 direct calls, preserving every method body and all other library bytes. Android API jar supplies types only. Composer false/throw cases are headless skip paths.",
+        "Primary singleton and both coroutines are loaded/reflected completely with actual origins, but their initializers/bodies are not behavior-covered.",
+        "No Material rendering, Snapshot recomposition, Android/ART, real clipboard, UI lifecycle, network, plugin authentication or installation is exercised."
+      ],
+      "retainedArchive": {
+        "path": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/out/upstream-build13-20261207/regression/rev-kore-host13-regression-dfbtfmdz/screen-work.tar.gz",
+        "sha256": "4f3b22e13d9d148c9b6d379b172c1934006eb4ed5549bbae638614649c45a105",
+        "bytes": 2109210
+      }
+    }
+  },
+  "boundaries": [
+    "Common dependency bytecode remains the pinned Hotfix2 input; these are module comparisons, not a test of the complete new host dependency graph.",
+    "Both actual candidate DEX files are read unchanged. Existing DEX-to-JVM metadata/access repairs remain as documented by each frozen suite.",
+    "Screen singleton/coroutines are full-class origin/reflection checks; the fixture exercises headless skip paths, not Compose rendering.",
+    "Bootstrap version fixtures exercise RSA/version/key-rejection branches; real JNI, payload loading and Android/ART are outside these observations.",
+    "Installer and synthetic Bootstrap version fixtures use the known archived Own signing identity in memory; no private signing material is written."
+  ],
+  "deviceTestsExecuted": false,
+  "bootstrapVersionAwareReport": {
+    "path": "bootstrap-version-aware.json",
+    "sha256": "ea7a3db88900cb0ee474135b27b0b9fdcfe91fa693f1181e289bbde9473297d3"
+  }
+}

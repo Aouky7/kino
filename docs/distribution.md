@@ -19,6 +19,6 @@
 
 ## 当前变更
 
-- 本体仍为 [Hotfix2](<../LATEST.json>)，用户已确认仅本体可启动。
-- 本轮原生音频同步面板发布为独立 UI 1.0.23，见 [实现与构建说明](<../mpv-channel/native-panel/README.md>)。
-- 当前组合为本体 Hotfix2、UI 1.0.23、**MPV 1.0.8**。用户已确认本地视频返回打开后恢复记忆进度，见 [用户验收](<../mpv-channel/local-resume/reports/user-acceptance.json>)、[修复与验证](<../mpv-channel/local-resume/README.md>)。MPV 1.0.7 保留为回退材料；本体和 UI 不变，仅替换过 MPV 载荷 DEX，native、资源、音频写入通道、用户数据、字幕和其他播放引擎保持。
+- 已验收本体仍为 [Hotfix2](<../LATEST.json>)，用户已确认仅本体可启动。build.13 更新另列为工程候选，配套宿主 `1.6.0 / 10010`、Own UI `1.0.27`、Media3 `1.0.7` 与保持原样的 MPV `1.0.9`，见[新版迁移与分发](<build13.md>)；专项实机验收挂起。
+- 原生音频同步面板首轮发布为独立 UI 1.0.23，见 [实现与构建说明](<../mpv-channel/native-panel/README.md>)。
+- 历史验收组合为本体 Hotfix2、UI 1.0.23、**MPV 1.0.8**。用户已确认本地视频返回打开后恢复记忆进度，见 [用户验收](<../mpv-channel/local-resume/reports/user-acceptance.json>)、[修复与验证](<../mpv-channel/local-resume/README.md>)。MPV 1.0.7 保留为回退材料；该轮本体和 UI 不变，仅替换过 MPV 载荷 DEX，native、资源、音频写入通道、用户数据、字幕和其他播放引擎保持。

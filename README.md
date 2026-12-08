@@ -1,12 +1,13 @@
 # Kore Own
 
-基于固定 Koreplay 1.6.0 / 10009 的自有签名改造工程，保存可编辑实现、定向补丁、构建脚本、测试与验收记录。当前已建立宿主、UI、MPV 的统一构建入口；完整业务源码和 native 源码仍未恢复。
+基于 Koreplay 的自有签名改造工程，保存可编辑实现、定向补丁、构建脚本、测试与验收记录。当前更新目标为官方 **build.13 / 1.6.0 / 10010**，使用同一入口的 `release13` 成套构建；原 Hotfix2 工程与用户验收记录保留。完整业务源码和 native 源码仍未恢复。新版范围和复现见 [build.13 说明](<docs/build13.md>)。
 
 ## 当前状态
 
 | 范围 | 当前记录 |
 | --- | --- |
-| 宿主基线 | **Hotfix2**；包名 `com.koreplay.ownapp`，版本 `1.6.0` / `10009`，保持自有签名 |
+| 本轮工程候选 | **build.13 / 10010**；UI **1.0.27**、Media3 **1.0.7**、MPV **1.0.9**；[迁移与构建](<docs/build13.md>)、[精确验证记录](<docs/build13-validation.json>) |
+| 用户验收基线 | **Hotfix2**；包名 `com.koreplay.ownapp`，版本 `1.6.0` / `10009`，保持自有签名 |
 | 分发方式 | 本体与插件独立分发；宿主零内嵌插件，启动不播种、不补装、不覆盖插件 |
 | 已验收插件组合 | UI **1.0.23** + MPV **1.0.8**；本地文件返回后续播已有用户确认 |
 | 后续定向验收 | UI **1.0.26** 的全屏进度条修复获用户确认，仅覆盖该场景 |
@@ -14,12 +15,13 @@
 | 宿主继续源码化 | [源码模块](<host/README.md>)：兼容、播放器注册、发现与依赖、目录、安装器、UI / 扩展入口、能力引导、管理状态、下载器与管理数据模型十一个 Java Module 纳入统一宿主构建；职责与下一步见[本体模块图](<docs/host-modules.md>)，最新批次见[界面源码边界](<docs/screen-source.md>)和[界面验证](<docs/screen-validation.json>)，前序见[模型记录](<docs/models-validation.json>)，前序见[下载器记录](<docs/downloader-validation.json>)，启动修复见[启动类名记录](<docs/bootstrap-ia-fix-validation.json>)，管理批次见[管理状态记录](<docs/manager-validation.json>)，保留[能力引导记录](<docs/bootstrap-validation.json>)，保留[运行入口](<docs/runtime-validation.json>)、[安装器](<docs/installer-validation.json>)和[发现／目录](<docs/plugin-system-validation.json>)记录 |
 | 暂停问题 | MPV 原始大小非全屏字幕问题仍未解决，按用户要求暂停 |
 
-版本身份以 [LATEST.json](<LATEST.json>) 为准，用户反馈与自动检查分别见[验收记录](<docs/acceptance.md>)。已验收组合是记录基线，不代表已替用户回退安装；工程重建沿用版本号，本次重建产物尚无新的实机验收。
+版本身份以 [LATEST.json](<LATEST.json>) 为准，用户反馈与自动检查分别见[验收记录](<docs/acceptance.md>)。已验收组合是记录基线，不代表已替用户回退安装；历史工程重建沿用其基线版本号，build.13 成套更新至宿主10010、UI1.0.27与Media3 1.0.7。新版尚无新的实机验收。
 
-本轮源码化累计接管 **11 个 Java Module、42 个 Java class、6 个 Smali class**；管理界面五类由当前 raw Smali 装配。67 项入口 / 后端测试及九套实际 DEX 回归 **647 场景 / 3842 断言**通过。范围、候选身份与下一步见[12 月 7 日成果汇总](<docs/host-source-progress-20261207.md>)。
+累计接管 **11 个 Java Module、42 个 Java class、6 个 Smali class**；管理界面五类由当前 raw Smali 装配。最新 build.13 已从干净目录完整重建并交付：124 项工具测试、针对本轮实际 DEX 重新执行的九套回归 **651 场景 / 3858 断言**、签名和资源/合同回读均通过，350 份构建源码输入已快照。精确身份及边界见[新版验证记录](<docs/build13-validation.json>)；先前 Hotfix2 的 67 项测试及 647 / 3842 回归仍见[12 月 7 日成果汇总](<docs/host-source-progress-20261207.md>)。
 
 ## 从这里开始
 
+- **本次更新**：[12 月 8 日成果汇总](<docs/daily-summary-2026-12-08.md>)、[build.13 构建与已知限制](<docs/build13.md>)、[本轮精简报告索引](<reports/build13-20261208/README.md>)。
 - **构建与源码边界**：[P2-D 构建说明](<docs/p2d-build.md>)、[固定输入清单](<tools/build-inputs.json>)、[精简验证记录](<docs/p2d-validation.json>)。
 - **开发与进度**：[本体模块图](<docs/host-modules.md>)、[文档导航](<docs/README.md>)、[播放器模块导航](<mpv-channel/README.md>)、[P2 计划](<docs/p2-plan.md>)。
 - **使用与验收**：[固定分发约定](<docs/distribution.md>)、[安装说明](<mpv-channel/open-plugins/INSTALL.md>)、[回滚说明](<docs/rollback.md>)。
@@ -30,15 +32,15 @@
 在项目根目录运行：
 
 ```bash
-python3 -B tools/build.py check all
-python3 -B tools/build.py build all
+python3 -B tools/build.py check release13
+python3 -B tools/build.py build release13
 ```
 
-只修改一个目标时，使用 `build host`、`build ui` 或 `build mpv`。先准备[锁定的输入、工具链和签名归档](<docs/p2d-build.md#固定输入与工具链>)；本地路径可通过未跟踪的 `local-paths.json` 覆盖。已有机器的配置示例见[仓库维护说明](<docs/repository.md#本地路径配置>)。
+`release13` 重建当前新宿主、core、兼容 UI 并重封配套 Media3，MPV1.0.9保持原容器。`build host`、`build ui`、`build mpv` 和 `build all` 保留旧三目标的工程复现行为。先准备[锁定的输入、工具链和签名归档](<docs/build13.md#当前构建入口>)；本地路径可通过未跟踪的 `local-paths.json` 覆盖。已有机器的配置示例见[仓库维护说明](<docs/repository.md#本地路径配置>)。
 
 构建中间文件默认位于 `/tmp/rev-kore-p2d/`，产物及完整命令日志位于 `out/p2d/`。构建不会自动安装或导入插件，也不修改用户数据。
 
-入口及后端测试：
+入口及后端测试（当前完整命令包含历史生成夹具，先恢复[测试前提](<docs/build13.md#复现前提与已知限制>)）：
 
 ```bash
 python3 -B -m unittest discover -s tools -p 'test_*.py' -v
@@ -48,11 +50,11 @@ python3 -B -m unittest discover -s tools -p 'test_*.py' -v
 
 | 位置 | 用途 |
 | --- | --- |
-| `tools/` | 统一构建入口、三个目标后端、固定输入清单及入口测试 |
+| `tools/` | 统一构建入口、各目标后端、固定输入清单及入口测试 |
 | [host/](<host/README.md>) | 宿主源码模块构建说明、兼容 Java/Smali、编译 ABI 夹具与实际 DEX 差分测试 |
 | [mpv-channel/](<mpv-channel/README.md>) | MPV 适配器、宿主桥、UI 定向补丁、插件合同及相关检查 |
 | [docs/](<docs/README.md>) | 当前计划、构建说明、验收、分发、回滚及历史导航 |
-| `reports/` | 第一阶段保留的精简构建和验收记录 |
+| `reports/` | 各阶段精简记录；最新 [build.13 报告索引](<reports/build13-20261208/README.md>)包含回归、源码冻结、独立审阅和交付证据 |
 | `public/` | 公开签名证书；不含签名私钥 |
 | `contract-analysis/`、`native-recovery/` | 历史研究材料和复现依据 |
 | 根目录 Python 脚本、`NativeIdentity.java.in` | 第一阶段及历史构建链；保留原路径供现有后端复用 |

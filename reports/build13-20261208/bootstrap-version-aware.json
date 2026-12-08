@@ -1,0 +1,197 @@
+{
+  "status": "PASS",
+  "caseCount": 136,
+  "assertionCount": 583,
+  "validationMode": "Actual candidate DEX; full replay with signed 10010 fixture plus four explicit version acceptance/rejection probes",
+  "rawLegacyStatus": "FAIL",
+  "rawDifferentialMatch": false,
+  "versionAwareDifferentialMatch": true,
+  "referenceExpectationsMatch": true,
+  "targetOriginsVerified": true,
+  "targetClassOrigins": {
+    "reference": {
+      "com.github.tvbox.osc.mobile.bootstrap.CapabilityBootstrap": "/tmp/rev-kore-host13-regression-dfbtfmdz/bootstrap/reference/actual.jar",
+      "com.github.tvbox.osc.mobile.bootstrap.CapabilityBootstrap$CountingStream": "/tmp/rev-kore-host13-regression-dfbtfmdz/bootstrap/reference/actual.jar",
+      "com.github.tvbox.osc.mobile.bootstrap.CapabilityBootstrap$Entry": "/tmp/rev-kore-host13-regression-dfbtfmdz/bootstrap/reference/actual.jar",
+      "com.github.tvbox.osc.mobile.bootstrap.CapabilityBootstrap$PackWriter": "/tmp/rev-kore-host13-regression-dfbtfmdz/bootstrap/reference/actual.jar",
+      "com.github.tvbox.osc.mobile.bootstrap.CapabilityBootstrap$Staged": "/tmp/rev-kore-host13-regression-dfbtfmdz/bootstrap/reference/actual.jar"
+    },
+    "candidate": {
+      "com.github.tvbox.osc.mobile.bootstrap.CapabilityBootstrap": "/tmp/rev-kore-host13-regression-dfbtfmdz/bootstrap/candidate/actual.jar",
+      "com.github.tvbox.osc.mobile.bootstrap.CapabilityBootstrap$CountingStream": "/tmp/rev-kore-host13-regression-dfbtfmdz/bootstrap/candidate/actual.jar",
+      "com.github.tvbox.osc.mobile.bootstrap.CapabilityBootstrap$Entry": "/tmp/rev-kore-host13-regression-dfbtfmdz/bootstrap/candidate/actual.jar",
+      "com.github.tvbox.osc.mobile.bootstrap.CapabilityBootstrap$PackWriter": "/tmp/rev-kore-host13-regression-dfbtfmdz/bootstrap/candidate/actual.jar",
+      "com.github.tvbox.osc.mobile.bootstrap.CapabilityBootstrap$Staged": "/tmp/rev-kore-host13-regression-dfbtfmdz/bootstrap/candidate/actual.jar"
+    }
+  },
+  "rawLegacyFailures": [
+    {
+      "case": "install-key-mismatch",
+      "kind": "differential",
+      "reference": {
+        "name": "install-key-mismatch",
+        "actual": {
+          "status": [
+            "java.lang.SecurityException"
+          ],
+          "nativeCalls": [
+            "verify",
+            "keyId"
+          ],
+          "installed": false,
+          "capabilities": [
+            "host"
+          ],
+          "keyWiped": true
+        },
+        "expected": {
+          "status": [
+            "java.lang.SecurityException"
+          ],
+          "nativeCalls": [
+            "verify",
+            "keyId"
+          ],
+          "installed": false,
+          "capabilities": [
+            "host"
+          ],
+          "keyWiped": true
+        }
+      },
+      "candidate": {
+        "name": "install-key-mismatch",
+        "actual": {
+          "status": [
+            "java.lang.SecurityException"
+          ],
+          "nativeCalls": [
+            "verify",
+            "keyId"
+          ],
+          "installed": false,
+          "capabilities": [],
+          "keyWiped": true
+        },
+        "expected": {
+          "status": [
+            "java.lang.SecurityException"
+          ],
+          "nativeCalls": [
+            "verify",
+            "keyId"
+          ],
+          "installed": false,
+          "capabilities": [
+            "host"
+          ],
+          "keyWiped": true
+        }
+      }
+    }
+  ],
+  "versionObservations": [
+    {
+      "side": "reference",
+      "fixtureVersion": 10009,
+      "origin": "/tmp/rev-kore-host13-regression-dfbtfmdz/bootstrap/reference/actual.jar",
+      "actual": {
+        "error": "java.lang.SecurityException",
+        "message": "Plugin key version unavailable",
+        "capabilities": [
+          "host"
+        ],
+        "keyWiped": true
+      }
+    },
+    {
+      "side": "reference",
+      "fixtureVersion": 10010,
+      "origin": "/tmp/rev-kore-host13-regression-dfbtfmdz/bootstrap/reference/actual.jar",
+      "actual": {
+        "error": "java.lang.SecurityException",
+        "message": "Wrong capability version",
+        "capabilities": [],
+        "keyWiped": true
+      }
+    },
+    {
+      "side": "candidate",
+      "fixtureVersion": 10009,
+      "origin": "/tmp/rev-kore-host13-regression-dfbtfmdz/bootstrap/candidate/actual.jar",
+      "actual": {
+        "error": "java.lang.SecurityException",
+        "message": "Wrong capability version",
+        "capabilities": [],
+        "keyWiped": true
+      }
+    },
+    {
+      "side": "candidate",
+      "fixtureVersion": 10010,
+      "origin": "/tmp/rev-kore-host13-regression-dfbtfmdz/bootstrap/candidate/actual.jar",
+      "actual": {
+        "error": "java.lang.SecurityException",
+        "message": "Plugin key version unavailable",
+        "capabilities": [
+          "host"
+        ],
+        "keyWiped": true
+      }
+    }
+  ],
+  "fixtureSigning": {
+    "ownKeyUsedForSyntheticInputOnly": true,
+    "privateMaterialWritten": false,
+    "versions": {
+      "10009": {
+        "manifestSha256": "ff5a4dffd2ffb35d160606029442c99977dc47ea8db5ff6e6c0f73062cb8f936",
+        "signatureSha256": "99fb144de9e273a5997d52dceb287547ed2cd19b27102f6ff25f85e5fb558c36",
+        "rsaVerified": true
+      },
+      "10010": {
+        "manifestSha256": "cc3dda4953d63f26386d362fd89c224d87bb9af6dc8e141c59afc2f528225149",
+        "signatureSha256": "ac0a7b0e7365d0b7e0b94672a97810f901e768e1ec330caf96eaaf2d4794ba84",
+        "rsaVerified": true
+      }
+    }
+  },
+  "candidateDexPatched": false,
+  "boundaries": [
+    "All five complete actual input DEX classes execute after smali/dex2jar/ASM conversion. Production Java is never compiled.",
+    "Issued synthetic forwarding, IA marker and IOException throw helper remain fixed separate actual bytecode. A test-only ASM pass restores the renamed empty IA marker from dex2jar to the original CapabilityBootstrap-IA name after asserting it has no fields or methods; executable target bodies are not patched.",
+    "Every case has a fresh parentless URLClassLoader; exact canonical CodeSource is checked for every target and fixed helper. Harness and dependency target shadowing is rejected.",
+    "File I/O, ZIP content/CRC/alignment, JCA hashes and issued public-certificate signature verification, Java reflection and exception chains use real JVM implementations.",
+    "Android Context/AssetManager/clock/log/process/looper and dalvik loaders are explicit programmable JVM boundaries. Process.killProcess only records a fixture call.",
+    "NativeIdentity authentication/key/token/decrypt and OpenPluginLoader/PluginCompatibility/OptionalFfmpegPreloader are controlled boundaries, not production implementations.",
+    "Synthetic encrypted bytes and a deterministic synthetic plaintext ZIP cross the decrypt boundary. All ten JNI arguments are independently checked; real target hash/classification/ZIP packing/native-file validation/cache publication then execute. This does not exercise actual payload decryption.",
+    "Install scenarios cover the installed fast return and listed authentication/manifest/signature/package/key rejection paths; successful post-authentication core loading/native preload and Android installation remain unexecuted.",
+    "Token wipe assertions inspect the actual returned fixture array; the cache HMAC/token algorithm itself is not under test.",
+    "JSON uses the existing read-only JSR-353 boundary adapter; this is not Android org.json conformance.",
+    "No private signing key or user plugin is read. Authentic issued manifest/signature bytes are copied unchanged solely for public signature-verification branches.",
+    "No Android/ART hidden-API enforcement, actual DEX injection, JNI/native crypto, real encrypted plugin, native preload or device behavior is validated.",
+    "directMethods records explicit target reflection entrypoints; it is not instruction/branch coverage. Unexecuted methods and significant boundaries remain listed."
+  ],
+  "commands": [
+    {
+      "label": "candidate-10010-jvm",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-host13-regression-dfbtfmdz/bootstrap/logs/candidate-10010-jvm.log"
+    },
+    {
+      "label": "version-probe-javac",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-host13-regression-dfbtfmdz/bootstrap/logs/version-probe-javac.log"
+    },
+    {
+      "label": "version-probe-reference",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-host13-regression-dfbtfmdz/bootstrap/logs/version-probe-reference.log"
+    },
+    {
+      "label": "version-probe-candidate",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-host13-regression-dfbtfmdz/bootstrap/logs/version-probe-candidate.log"
+    }
+  ]
+}

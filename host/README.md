@@ -1,5 +1,7 @@
 # 宿主源码模块
 
+build.13 接入继续使用以下累计源码，统一入口选择 `release13`；`host` 保留原 Hotfix2 复现行为。新版版本约束、core/UI 三方迁移与回归绑定见 [build.13 说明](<../docs/build13.md>)。设备专项保持挂起。
+
 本目录承载逐块恢复的宿主实现。当前 **插件兼容校验、播放器注册、开放插件发现与依赖、目录展示、安装与包认证、UI 运行入口、扩展运行入口、能力引导、插件管理状态与协程、插件下载器、管理数据模型** 十一个 Java Module 及缓存 Smali 纳入统一 `host` 目标，并替换固定宿主中的对应类；累计 31 份 Java 文件、42 个 Java class 和 6 个 Smali class；新增管理界面五完整类由当前 raw Smali 装配，原始 Kotlin / Compose Gradle 工程仍待恢复。职责与迁移顺序见[本体模块图](<../docs/host-modules.md>)。运行时沿用一个实现，不叠加另一套校验器。
 
 这是部分宿主源码重建：`CapabilityBootstrap` 主类及四个缓存 / 打包模型已恢复 Java；其调用的 `NativeIdentity` / JNI、七个 R8 回调类与 IA marker、其余业务代码、主 DEX 十个 Java 源码类和一个 Screen Smali 源码类之外的实现、core、native 库和资源仍来自锁定的二进制基线。包名 `com.koreplay.ownapp`、自有签名、用户数据位置、本体与插件独立分发保持。
