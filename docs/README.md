@@ -11,6 +11,7 @@
 | [E1 路径配置贯通](<source-e1.md>) / [交叉核验](<../reports/source-e1-20261208/validation.json>) | 默认与非默认各九套 651/3858 通过，非默认完整签包通过；独立于旧冻结基线 |
 | [S1-1 收藏闭环源码化与 release13 验收](<../out/source-s1-20261208/implementation/s1-1-implementation.md>) / [最终摘要](<../out/source-s1-20261208/verification/final-summary.md>) | 2 个 core 源码 owner、4 个收藏 wrapper；release13 core/hash 绑定、70 场景差分、SQLite 合成探针、5 个负控及 143 项工具测试 |
 | [S1-2 历史 JSON 与播放位置源码接管](<source-s1-2.md>) | 两个 history owner、3 个 facade wrapper；fresh release13 41 场景/792 断言、6 个负控；APK 与 10 个独立插件认证回读、分离交付均通过 |
+| [12 月 9 日日报](<daily-summary-2026-12-09.md>) / [S1-2 验证归档](<../reports/source-s1-20261209/README.md>) | 完成/待办两块；源码归档、173 项工具测试、历史/收藏回归、最终容器与交付摘要 |
 | [E3 第二环境恢复清单](<source-e3-recovery.md>) | 固定材料、清单外运行时依赖、恢复步骤与完成条件；公开材料盘点完成，第二环境构建待执行 |
 | [12 月 8 日成果汇总](<daily-summary-2026-12-08.md>) / [本轮精简报告](<../reports/build13-20261208/README.md>) | 自上次上传以来的 build.13 功能与工程变更、精确证据来源、复现前提 |
 | [build.13 集成与独立分发](<build13.md>) / [历史验证记录](<build13-validation.json>) | 历史 release13 重建记录、宿主10010/UI1.0.27/Media3 1.0.7、124项旧基线测试与fresh九套651/3858；本轮最终增量结果见 S1-1 报告 |

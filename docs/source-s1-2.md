@@ -2,6 +2,8 @@
 
 更新：2026-12-09。状态：**S1-2 完成；fresh release13 构建、回归、认证回读与独立交付均通过。**
 
+本页以下 `out/` 链接指本地完整原始材料；GitHub 上直接查看[精简验证归档](<../reports/source-s1-20261209/README.md>)、[最终容器核验](<../reports/source-s1-20261209/final-container-verification.json>)与[验证及交付摘要](<../reports/source-s1-20261209/validation.json>)。本次代码提交为 `66b4933`；对应构建绑定的 382 份代码输入摘要在归档中保存。
+
 本批在 S1-1 收藏基线之上恢复历史 JSON 读写实现，保持当前续播和数据合同。实际生产目标为 [VodRecord](<../core-src/java/com/github/tvbox/osc/cache/VodRecord.java>)、[VodHistoryStore](<../core-src/java/com/github/tvbox/osc/cache/VodHistoryStore.java>) 两个完整 Java owner，以及 `RoomDataManger` 的三个静态转发方法：`getVodInfo`、`saveHistory`、`removeSameNameVodRecords`。
 
 ## 接管与保持

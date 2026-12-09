@@ -8,8 +8,8 @@
 
 - 当前工作树：`/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel`。
 - 本地分支：`sync/daily-20261206`；远端主分支：[`Aouky7/kore-own/main`](https://github.com/Aouky7/kore-own/tree/main)。
-- 最近已上传提交：[`48c40d30502e6ef1cfe19e0204d394b4e4228463`](https://github.com/Aouky7/kore-own/commit/48c40d30502e6ef1cfe19e0204d394b4e4228463)，承接 `6585183`。
-- 上轮整理开始时 `HEAD` 和本地 `origin/main` 一致；本批源码、构建脚本、测试、报告与交接文档现已整理为待上传变更。APK、插件、私有签名材料和完整构建输出继续留在 Git 外。
+- 前次上传基线：[`48c40d3`](https://github.com/Aouky7/kore-own/commit/48c40d30502e6ef1cfe19e0204d394b4e4228463)。本次源码归档提交 `66b4933`，配套日报与精简报告整理提交另见 `git log`；推送后用 `git ls-remote origin refs/heads/main` 与本地 `HEAD` 核对，避免把历史提交当作最新远端。
+- 本次上传收录 E1/E2 工具收尾、收藏与历史四个 core Java owner、实际 DEX 测试、构建门禁和维护文档；[S1-2 仓库验证归档](<../reports/source-s1-20261209/README.md>)可直接浏览。APK、插件、私有签名材料和完整构建输出继续留在 Git 外。
 
 新会话先做以下三步，完成后才选择任务：
 

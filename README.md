@@ -23,7 +23,7 @@
 ## 从这里开始
 
 - **新会话接手 / 未完工程**：[会话交接](<docs/HANDOFF.md>)，包含真实缺口、建议下一批、暂停与条件任务；继续项目时先读这里。
-- **本次工程批次**：[源码化路线](<docs/source-roadmap.md>)、[S1-1 实施与 release13 验收](<out/source-s1-20261208/implementation/s1-1-implementation.md>)、[最终验证摘要](<out/source-s1-20261208/verification/final-summary.md>)。
+- **本次工程批次**：[12 月 9 日日报](<docs/daily-summary-2026-12-09.md>)、[S1-2 实施与验证](<docs/source-s1-2.md>)、[仓库内验证归档](<reports/source-s1-20261209/README.md>)、[源码化路线](<docs/source-roadmap.md>)。
 - **构建与源码边界**：[P2-D 构建说明](<docs/p2d-build.md>)、[固定输入清单](<tools/build-inputs.json>)、[精简验证记录](<docs/p2d-validation.json>)。
 - **开发与进度**：[本体模块图](<docs/host-modules.md>)、[文档导航](<docs/README.md>)、[播放器模块导航](<mpv-channel/README.md>)、[P2 计划](<docs/p2-plan.md>)。
 - **使用与验收**：[固定分发约定](<docs/distribution.md>)、[安装说明](<mpv-channel/open-plugins/INSTALL.md>)、[回滚说明](<docs/rollback.md>)。
