@@ -64,6 +64,71 @@ class Host13RegressionTests(unittest.TestCase):
         manifest['libraries']['kotlin']['sha256'] = '0' * 64
         self.assertNotEqual(gate.dependency_snapshot(expanded), before)
 
+    def test_snapshot_binds_consumed_resolved_paths_for_resume(self):
+        settings = gate.settings_module.load_settings()
+        before = gate.dependency_snapshot(settings)
+        for group, name in (('inputs', 'host'), ('tools', 'java'), ('tools', 'android'),
+                            ('libraries', 'kotlin'), ('libraries', 'coroutines')):
+            moved = copy.deepcopy(settings)
+            moved[group][name] = Path('/relocated') / group / name
+            with self.subTest(group=group, name=name):
+                self.assertNotEqual(gate.dependency_snapshot(moved), before)
+        for name in ('archive', 'dex2jarLibraries'):
+            moved = copy.deepcopy(settings)
+            moved[name] = Path('/relocated') / name
+            with self.subTest(name=name):
+                self.assertNotEqual(gate.dependency_snapshot(moved), before)
+        unrelated = copy.deepcopy(settings)
+        unrelated['inputs']['ui'] = Path('/other-target/ui.koreplugin')
+        self.assertEqual(gate.dependency_snapshot(unrelated), before)
+
+    def test_extra_consumed_dependencies_are_hashed_before_and_after_suites(self):
+        settings = gate.settings_module.load_settings()
+        with TemporaryDirectory(prefix='host13-extra-dependency-test-') as directory:
+            for group, name in (('tools', 'android'), ('libraries', 'coroutines')):
+                path = Path(directory) / name
+                path.write_bytes(name.encode())
+                settings[group][name] = path
+                settings['manifest'][group][name]['sha256'] = gate.sha(path)
+            with patch.object(gate, 'dependencies', return_value={}):
+                checked = gate.regression_dependencies(settings)
+                self.assertEqual(checked['tools/android']['path'], str(settings['tools']['android']))
+                for group, name in (('tools', 'android'), ('libraries', 'coroutines')):
+                    path = settings[group][name]
+                    content = path.read_bytes()
+                    path.write_bytes(b'changed')
+                    with self.subTest(group=group), self.assertRaisesRegex(ValueError, 'SHA-256 mismatch'):
+                        gate.regression_dependencies(settings)
+                    path.write_bytes(content)
+
+    def test_suite_reports_must_consume_the_parent_paths_and_bytes(self):
+        checked = {'inputs/host': dict(path='/selected/host.apk', sha256='pinned'),
+                   'libraries/coroutines': dict(path='/selected/coroutines.jar', sha256='library')}
+        gate.verify_suite_dependencies(dict(inputsAndTools=checked), checked)
+        for changed in ({}, {'inputs/host': dict(path='/default/host.apk', sha256='pinned')},
+                        {'inputs/host': dict(path='/selected/host.apk', sha256='changed')},
+                        {'unknown': dict(path='/unknown', sha256='pinned')}):
+            with self.subTest(dependencies=changed), self.assertRaisesRegex(ValueError, 'different dependency'):
+                gate.verify_suite_dependencies(dict(inputsAndTools=changed), checked)
+
+    def test_runner_loads_explicit_path_config_before_dependency_validation(self):
+        with TemporaryDirectory(prefix='host13-config-test-') as directory:
+            root = Path(directory)
+            config = root / 'paths.json'
+            config.write_text(gate.json.dumps({'inputs': {'host': str(root / 'moved.apk')},
+                                               'tools': {'java': str(root / 'java')}}))
+
+            def check(settings):
+                self.assertEqual(settings['inputs']['host'], root / 'moved.apk')
+                self.assertEqual(settings['tools']['java'], root / 'java')
+                raise ValueError('selected paths observed')
+
+            with patch.object(gate, 'dependencies', side_effect=check), self.assertRaisesRegex(
+                    ValueError, 'selected paths observed'):
+                gate.main(['--config', str(config), '--candidate-dir', str(root / 'candidate'),
+                           '--work', '/tmp/rev-kore-host13-regression-' + root.name,
+                           '--out', str(gate.OUT / root.name)])
+
     @staticmethod
     def build_report(pins=gate.PINS):
         return dict(status='PASS', versionCode=10010, applicationId='com.koreplay.ownapp',

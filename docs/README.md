@@ -6,8 +6,14 @@
 
 | 文档 | 内容 |
 | --- | --- |
+| [会话交接与未完工程](<HANDOFF.md>) | 新会话接手入口、构建复现缺口、后续源码接管及暂停/条件任务；继续项目时先读 |
+| [后续开发计划：源码化与可复现构建](<source-roadmap.md>) | 主控规划、并行代理执行、任务依赖与集中集成；源码接管顺序和完成标准 |
+| [E1 路径配置贯通](<source-e1.md>) / [交叉核验](<../reports/source-e1-20261208/validation.json>) | 默认与非默认各九套 651/3858 通过，非默认完整签包通过；独立于旧冻结基线 |
+| [S1-1 收藏闭环源码化与 release13 验收](<../out/source-s1-20261208/implementation/s1-1-implementation.md>) / [最终摘要](<../out/source-s1-20261208/verification/final-summary.md>) | 2 个 core 源码 owner、4 个收藏 wrapper；release13 core/hash 绑定、70 场景差分、SQLite 合成探针、5 个负控及 143 项工具测试 |
+| [S1-2 历史 JSON 与播放位置源码接管](<source-s1-2.md>) | 两个 history owner、3 个 facade wrapper；fresh release13 41 场景/792 断言、6 个负控；APK 与 10 个独立插件认证回读、分离交付均通过 |
+| [E3 第二环境恢复清单](<source-e3-recovery.md>) | 固定材料、清单外运行时依赖、恢复步骤与完成条件；公开材料盘点完成，第二环境构建待执行 |
 | [12 月 8 日成果汇总](<daily-summary-2026-12-08.md>) / [本轮精简报告](<../reports/build13-20261208/README.md>) | 自上次上传以来的 build.13 功能与工程变更、精确证据来源、复现前提 |
-| [build.13 集成与独立分发](<build13.md>) / [验证记录](<build13-validation.json>) | `release13` 完整重建、新宿主10010/UI1.0.27/Media3 1.0.7、124项测试与fresh九套651/3858、分离交付和设备挂起边界 |
+| [build.13 集成与独立分发](<build13.md>) / [历史验证记录](<build13-validation.json>) | 历史 release13 重建记录、宿主10010/UI1.0.27/Media3 1.0.7、124项旧基线测试与fresh九套651/3858；本轮最终增量结果见 S1-1 报告 |
 | [统一构建与源码边界](<p2d-build.md>) | 原宿主 / UI / MPV 目标的复现入口、锁定输入、工具链与验证范围 |
 | [P2-D 验证记录](<p2d-validation.json>) | 三目标工程重建的产物身份、测试结果和设备验证边界 |
 | [宿主源码化成果汇总（12 月 7 日）](<host-source-progress-20261207.md>) | 累计十一个 Java 模块、42 Java 类和6 Smali 类、九套实际 DEX 回归、最新候选身份与下一步 |

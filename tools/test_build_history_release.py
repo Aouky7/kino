@@ -1,0 +1,418 @@
+#!/usr/bin/env python3
+"""Focused release gate tests; fixtures are byte identities, never claimed as DEX execution."""
+import copy
+import json
+from pathlib import Path
+import tempfile
+from types import SimpleNamespace
+import unittest
+from unittest.mock import patch
+import zipfile
+
+import build_release13 as release
+from package_build13 import sha
+
+
+class HistoryReleaseTests(unittest.TestCase):
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory(prefix='rev-kore-history-release-test-')
+        self.addCleanup(self.temporary.cleanup)
+        self.root = Path(self.temporary.name)
+        self.core = b'final candidate core fixture'
+        self.candidate = self.file('out/final/classes.dex', self.core)
+        self.reference = self.file('out/reference.dex', b'route reference fixture')
+        self.history_reference = self.file('out/history-reference.dex', b'history reference fixture')
+        self.addCleanup(patch.stopall)
+        patch.object(release.patch_core13, 'S1_BASELINE_SHA', sha(self.reference.read_bytes())).start()
+        patch.object(release, 'HISTORY_BASELINE_SHA', sha(self.history_reference.read_bytes())).start()
+        self.runner = self.file('host/tests/core_history_check.py', b'# frozen fixture runner\n')
+        self.file('host/tests/core_collect_check.py', b'# collection fixture runner\n')
+        self.tool = self.file('external/tool', b'pinned tool fixture')
+        self.library_dir = self.root / 'external/jars'
+        self.file('external/jars/asm.jar', b'library fixture')
+        self.host_dex = {name: self.file('out/host/' + name + '.dex', name.encode())
+                         for name in ('primary', 'secondary')}
+        self.sources = {'host/tests/core_history_check.py': release.driver.sha(self.runner)}
+        patch.object(release.patch_core13, 'source_snapshot', return_value=self.sources).start()
+        self.core_report = self.source_report()
+        self.behavior = self.behavior_report()
+
+    def file(self, name, data):
+        path = self.root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
+        return path
+
+    def canonical_baseline(self, reference_sha, count):
+        return dict(status='PASS', frozenReference=dict(sha256=reference_sha, classCount=count),
+                    ownerSetEqual=True, canonicalChangedOwners=[],
+                    canonicalizer=dict(referenceOwnerAggregateSha256='canonical-identity',
+                                       rebuiltOwnerAggregateSha256='canonical-identity'),
+                    dexFacts=dict(symbolsEqual=True, referencesEqual=True, budgetEqual=True))
+
+    def source_stage(self, owners, wrappers, unchanged):
+        return dict(status='PASS', completeSourceOwners=sorted(owners),
+                    facadeOwner=release.CACHE + 'RoomDataManger;', wrapperMethods=sorted(wrappers),
+                    allFixedOwnersPreserved=True, facadeDeclarationsAndMetadataPreserved=True,
+                    facadeUnchangedMethodCount=unchanged, modelAbiPreserved=True,
+                    compilation=dict(owners=sorted(owners), sourceOwnerCount=2, compileOnlyStubsExcluded=True),
+                    sourceReferences=dict(status='PASS', missingReferences=[]))
+
+    def source_report(self):
+        report = dict(status='PASS', artifact=str(self.candidate), dexSha256=sha(self.core),
+                      referenceArtifact=str(self.reference), referenceDexSha256=release.patch_core13.S1_BASELINE_SHA,
+                      historyReferenceArtifact=str(self.history_reference),
+                      historyReferenceDexSha256=release.HISTORY_BASELINE_SHA,
+                      fullSmaliReadbackMatches=True, sourceSha256=self.sources,
+                      tools={'java': dict(path=str(self.tool), sha256=release.driver.sha(self.tool))},
+                      collectionSource=self.source_stage(release.COLLECTION_OWNERS, release.COLLECTION_WRAPPERS, 11),
+                      historySource=self.source_stage(release.HISTORY_OWNERS, release.HISTORY_WRAPPERS, 12),
+                      routeOnlyBaseline=self.canonical_baseline(release.patch_core13.S1_BASELINE_SHA, 510))
+        report['historySource']['sourceReferences']['providers'] = {
+            name: dict(path=str(path), sha256=release.driver.sha(path)) for name, path in self.host_dex.items()}
+        baseline = self.canonical_baseline(release.HISTORY_BASELINE_SHA, 511)
+        baseline.update(preHistoryRebuild=dict(classCount=511, sha256='layout-may-differ'),
+                        comparedExistingClassCount=511, nonTargetOwnerCount=509, finalClassCount=512,
+                        allowedChangedExistingOwners=[release.CACHE + 'VodRecord;', release.CACHE + 'RoomDataManger;'],
+                        actualChangedExistingOwners=[release.CACHE + 'RoomDataManger;'],
+                        allowedAddedOwners=[release.CACHE + 'VodHistoryStore;'],
+                        actualAddedOwners=[release.CACHE + 'VodHistoryStore;'],
+                        facadeDeclarationsAndMetadataPreserved=True, facadeUnchangedMethodCount=12,
+                        modelAbiPreserved=True, allFixedOwnersPreserved=True)
+        report['historyBaseline'] = baseline
+        return report
+
+    def origins(self, owners, side):
+        jar = self.root / 'runtime' / (side + '.jar')
+        jar.parent.mkdir(parents=True, exist_ok=True)
+        origin = {}
+        with zipfile.ZipFile(jar, 'w') as archive:
+            for owner in sorted(owners):
+                data = b'class-identity:' + owner.encode()
+                archive.writestr(owner + '.class', data)
+                smali = self.file('runtime/' + side + '/' + owner + '.smali',
+                                  ('.class public L' + owner + ';\n.super Ljava/lang/Object;\n' +
+                                   ('' if owner.endswith('RoomDataManger$3') else
+                                    '.method public <init>()V\n    .registers 1\n.end method\n')).encode())
+                declarations = [match.group().splitlines()[0]
+                                for match in release.patch_core13.methods(smali.read_text()).values()]
+                origin[owner] = dict(fullClassUntrimmed=True, methodDeclarations=declarations,
+                                     smaliPath=str(smali), smaliSha256=release.driver.sha(smali),
+                                     classBytecodeSha256=sha(data))
+        return dict(jar=str(jar), owners=sorted(owners), origin=origin, actualJarSha256=release.driver.sha(jar),
+                    selectedDexSha256='selected-fixture-identity')
+
+    def behavior_report(self):
+        targets = {release.CACHE[1:] + name for name in ('RoomDataManger', 'VodRecord', 'VodRecordDao')}
+        return dict(status='PASS', calibrationOnly=False,
+                    referenceCore=dict(path=str(self.history_reference), sha256=release.HISTORY_BASELINE_SHA),
+                    candidateCore=dict(path=str(self.candidate), sha256=sha(self.core)), caseCount=8, stepCount=12,
+                    independentExpected=dict(status='PASS'), differential=dict(status='PASS'),
+                    nonTargetPreservation=dict(status='PASS', comparedClassCount=511,
+                        changedExistingOwners=[release.CACHE[1:] + 'RoomDataManger'],
+                        candidateAddedOwners=[release.CACHE[1:] + 'VodHistoryStore']),
+                    sqliteProbes=dict(status='PASS', evidenceType='SQLite SQL-contract probe', actualDaoImplExecuted=False),
+                    negativeControls=dict(status='PASS', count=6, allDetected=True, names=sorted(release.HISTORY_NEGATIVES)),
+                    negativeControlResults=[dict(name=name, detected=True) for name in sorted(release.HISTORY_NEGATIVES)],
+                    actualCoreOrigins=dict(reference=self.origins(targets, 'reference'),
+                        candidate=self.origins(targets | {release.CACHE[1:] + 'VodHistoryStore'}, 'candidate')),
+                    sourceHashes=self.sources,
+                    inputsAndTools={'tools/java': dict(path=str(self.tool), sha256=release.driver.sha(self.tool))},
+                    historySource=dict(dynamicCandidateDexSha256=sha(self.core), dynamicCandidateUnmodified=True),
+                    historyBaseline=dict(status='PASS'), boundaries=['Fixture gate unit test; no actual DEX replay'])
+
+    def verify_source(self, report=None):
+        return release.verify_core_source(report or self.core_report, self.core, self.root, self.host_dex)
+
+    def verify_behavior(self, report=None):
+        return release.verify_history_regression(report or self.behavior, self.core_report, self.core, self.root)
+
+    def test_exact_sources_both_baselines_and_current_host_providers_pass(self):
+        result = self.verify_source()
+        self.assertEqual(set(result['completeSourceOwners']), release.COLLECTION_OWNERS | release.HISTORY_OWNERS)
+        self.assertEqual(len(result['historyWrappers']), 3)
+        self.assertEqual(set(result['wrapperMethods']), release.COLLECTION_WRAPPERS)
+        self.assertFalse(result['coreBehaviorTestsExecuted'])
+
+    def test_wrong_baseline_or_noncanonical_prehistory_fails(self):
+        for change in ('sha', 'canonical', 'symbols', 'owners', 'fixed-count', 'extra-owner'):
+            report = copy.deepcopy(self.core_report)
+            baseline = report['historyBaseline']
+            if change == 'sha':
+                baseline['frozenReference']['sha256'] = 'wrong'
+            elif change == 'canonical':
+                baseline['canonicalizer']['rebuiltOwnerAggregateSha256'] = 'changed'
+            elif change == 'symbols':
+                baseline['dexFacts']['symbolsEqual'] = False
+            elif change == 'owners':
+                baseline['ownerSetEqual'] = False
+            elif change == 'fixed-count':
+                baseline['nonTargetOwnerCount'] = 508
+            else:
+                baseline['actualChangedExistingOwners'].append(release.CACHE + 'VodCollectStore;')
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                self.verify_source(report)
+
+    def test_source_owner_stub_wrapper_and_declaration_drift_fail(self):
+        changes = [(['historySource', 'compilation', 'compileOnlyStubsExcluded'], False),
+                   (['historySource', 'compilation', 'owners'], sorted(release.HISTORY_OWNERS) + ['Lstub;']),
+                   (['historySource', 'wrapperMethods'], sorted(release.HISTORY_WRAPPERS)[:-1]),
+                   (['historySource', 'facadeUnchangedMethodCount'], 11),
+                   (['historySource', 'modelAbiPreserved'], False),
+                   (['collectionSource', 'wrapperMethods'], []),
+                   (['fullSmaliReadbackMatches'], False)]
+        for keys, value in changes:
+            report = copy.deepcopy(self.core_report)
+            row = report
+            for key in keys[:-1]:
+                row = row[key]
+            row[keys[-1]] = value
+            with self.subTest(keys=keys), self.assertRaises(ValueError):
+                self.verify_source(report)
+
+    def test_changed_reference_tool_source_and_host_provider_fail(self):
+        for key in ('reference', 'history-reference', 'tool', 'provider', 'source'):
+            with self.subTest(key=key):
+                report = copy.deepcopy(self.core_report)
+                if key == 'reference':
+                    report['referenceDexSha256'] = 'wrong'
+                elif key == 'history-reference':
+                    report['historyReferenceDexSha256'] = 'wrong'
+                elif key == 'tool':
+                    report['tools']['java']['sha256'] = 'wrong'
+                elif key == 'provider':
+                    report['historySource']['sourceReferences']['providers']['secondary']['sha256'] = 'wrong'
+                else:
+                    report['sourceSha256'] = {}
+                with self.assertRaises(ValueError):
+                    self.verify_source(report)
+
+    def test_final_history_behavior_report_passes(self):
+        result = self.verify_behavior()
+        self.assertEqual(result['candidateCoreSha256'], sha(self.core))
+        self.assertEqual(result['negativeControlsDetected'], 6)
+        self.assertFalse(result['deviceTestsExecuted'])
+
+    def test_history_status_candidate_projection_and_negative_controls_fail(self):
+        changes = [(['status'], 'CALIBRATION'), (['calibrationOnly'], True),
+                   (['candidateCore', 'sha256'], 'prehistory-sha'),
+                   (['historySource', 'dynamicCandidateUnmodified'], False),
+                   (['negativeControls', 'allDetected'], False),
+                   (['negativeControlResults'], []),
+                   (['sqliteProbes', 'actualDaoImplExecuted'], True)]
+        for keys, value in changes:
+            report = copy.deepcopy(self.behavior)
+            row = report
+            for key in keys[:-1]:
+                row = row[key]
+            row[keys[-1]] = value
+            with self.subTest(keys=keys), self.assertRaises(ValueError):
+                self.verify_behavior(report)
+
+    def test_trimmed_or_missing_target_and_changed_class_identity_fail(self):
+        for change in ('trimmed', 'missing', 'class-sha', 'smali-sha'):
+            report = copy.deepcopy(self.behavior)
+            origin = report['actualCoreOrigins']['candidate']
+            owner = release.CACHE[1:] + 'VodHistoryStore'
+            if change == 'trimmed':
+                origin['origin'][owner]['fullClassUntrimmed'] = False
+            elif change == 'missing':
+                origin['owners'].remove(owner)
+                del origin['origin'][owner]
+            elif change == 'class-sha':
+                origin['origin'][owner]['classBytecodeSha256'] = 'wrong'
+            else:
+                origin['origin'][owner]['smaliSha256'] = 'wrong'
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                self.verify_behavior(report)
+
+    def test_zero_method_origin_is_valid_but_declarations_must_match_smali(self):
+        owner = release.CACHE[1:] + 'RoomDataManger$3'
+        report = {'actualCoreOrigins': {side: self.origins({owner}, 'empty-' + side)
+                                       for side in ('reference', 'candidate')}}
+        required = {side: {owner} for side in ('reference', 'candidate')}
+        release.verify_target_origins(report, required)
+        report['actualCoreOrigins']['candidate']['origin'][owner]['methodDeclarations'] = ['.method public fake()V']
+        with self.assertRaisesRegex(ValueError, 'method declarations differ'):
+            release.verify_target_origins(report, required)
+        report['actualCoreOrigins']['candidate']['origin'][owner]['methodDeclarations'] = None
+        with self.assertRaisesRegex(ValueError, 'full-class evidence differs'):
+            release.verify_target_origins(report, required)
+
+    def test_history_harness_and_tool_hashes_are_checked(self):
+        report = copy.deepcopy(self.behavior)
+        report['sourceHashes'] = {'host/tests/core_history_check.py': 'changed'}
+        with self.assertRaisesRegex(ValueError, 'harness source changed'):
+            self.verify_behavior(report)
+        report = copy.deepcopy(self.behavior)
+        report['inputsAndTools']['tools/java']['sha256'] = 'changed'
+        with self.assertRaisesRegex(ValueError, 'tool identity changed'):
+            self.verify_behavior(report)
+
+    def test_history_cli_uses_final_candidate_config_and_preserves_failure_evidence(self):
+        out, work = self.root / 'out/release', self.root / 'build/release'
+        config = self.file('out/release/reports/regression-paths.json', b'{}')
+        commands = []
+
+        def run(args, label):
+            commands.append((args, label))
+            self.assertEqual(Path(args[args.index('--candidate-core') + 1]), self.candidate)
+            self.assertEqual(Path(args[args.index('--reference-core') + 1]), self.history_reference)
+            self.assertEqual(args[args.index('--config') + 1], config.resolve())
+            target_work = Path(args[args.index('--work') + 1])
+            target_work.mkdir(parents=True)
+            (target_work / 'diagnostic.log').write_text('actual runner failure evidence')
+            raise RuntimeError('fixture runner failed')
+
+        ctx = SimpleNamespace(root=self.root, out=out, work=work, run=run)
+        with self.assertRaisesRegex(RuntimeError, 'fixture runner failed'):
+            release.run_history_regression(ctx, self.core_report, self.core)
+        self.assertEqual(commands[0][1], 'release13-history-regression')
+        self.assertEqual((out / 'history-regression-evidence/diagnostic.log').read_text(),
+                         'actual runner failure evidence')
+
+    def collection_report(self):
+        report = copy.deepcopy(self.behavior)
+        report['referenceCore'] = dict(path=str(self.reference), sha256=release.patch_core13.S1_BASELINE_SHA)
+        report['historyReferenceDexSha256'] = release.HISTORY_BASELINE_SHA
+        report['historySource']['staticProjectionOnly'] = True
+        report['negativeControls'] = [dict(name=name, detected=True) for name in (
+            'duplicate-refresh-time', 'false-key-wide-delete', 'false-clear-all',
+            'null-coalesced-to-empty', 'name-pic-swapped')]
+        common = {release.CACHE[1:] + name for name in ('RoomDataManger', 'VodCollect', 'VodCollectDao')}
+        common |= {release.CACHE[1:] + 'RoomDataManger$' + str(index) for index in range(1, 5)}
+        common |= {release.CACHE[1:] + '$$ExternalSynthetic$kp$' + name for name in (
+            '113ec91f8c0326b50903821e102e6c9f', 'c63fa0ff873f0af69e07720813413a61')}
+        report['actualCoreOrigins'] = dict(reference=self.origins(common, 'collect-reference'),
+            candidate=self.origins(common | {release.CACHE[1:] + 'VodCollectStore'}, 'collect-candidate'))
+        return report
+
+    def test_collection_cli_uses_history_reference_but_executes_final_candidate(self):
+        report = self.collection_report()
+        out, work = self.root / 'out/collect-release', self.root / 'build/collect-release'
+        config = self.file('out/collect-release/reports/regression-paths.json', b'{}')
+        commands = []
+
+        def run(args, label):
+            commands.append((args, label))
+            self.assertEqual(Path(args[args.index('--reference-core') + 1]), self.reference)
+            self.assertEqual(Path(args[args.index('--history-reference') + 1]), self.history_reference)
+            self.assertEqual(Path(args[args.index('--candidate-core') + 1]), self.candidate)
+            self.assertEqual(Path(args[args.index('--config') + 1]), config)
+            target = Path(args[args.index('--report') + 1])
+            target.write_text(json.dumps(report))
+
+        ctx = SimpleNamespace(root=self.root, out=out, work=work, run=run)
+        bound = release.run_core_regression(ctx, self.core_report, self.core)
+        self.assertEqual(commands[0][1], 'release13-core-regression')
+        self.assertEqual(bound['candidateCoreSha256'], sha(self.core))
+        self.assertEqual(bound['negativeControlsDetected'], 5)
+        report['historySource']['staticProjectionOnly'] = False
+        with self.assertRaisesRegex(ValueError, 'unmodified final candidate'):
+            release.run_core_regression(ctx, self.core_report, self.core)
+
+    def test_history_cli_accepts_bound_report_after_successful_runner(self):
+        out, work = self.root / 'out/history-success', self.root / 'build/history-success'
+        self.file('out/history-success/reports/regression-paths.json', b'{}')
+
+        def run(args, label):
+            self.assertEqual(label, 'release13-history-regression')
+            Path(args[args.index('--report') + 1]).write_text(json.dumps(self.behavior))
+
+        bound = release.run_history_regression(SimpleNamespace(root=self.root, out=out, work=work, run=run),
+                                                self.core_report, self.core)
+        self.assertEqual(bound['candidateCoreSha256'], sha(self.core))
+        self.assertTrue(Path(bound['report']).is_file())
+
+    def test_build_passes_actual_host_dex_to_core_and_binds_both_final_regressions(self):
+        out, work = self.root / 'out/mock-release', self.root / 'build/mock-release'
+        work.mkdir(parents=True)
+        events = []
+
+        def context(settings, component_work, component_out):
+            return SimpleNamespace(root=self.root, work=component_work, out=component_out, commands=[])
+
+        def host(ctx, prepared):
+            events.append('host')
+            (ctx.out / 'classes.dex').write_bytes(b'primary')
+            (ctx.out / 'classes2.dex').write_bytes(b'secondary')
+            return {'commands': []}
+
+        def core(ctx, prepared, *, host_dex):
+            events.append('core')
+            self.assertEqual(host_dex, {'primary': out / 'dex/host13/classes.dex',
+                                       'secondary': out / 'dex/host13/classes2.dex'})
+            self.assertEqual(host_dex['secondary'].read_bytes(), b'secondary')
+            return self.core, copy.deepcopy(self.core_report)
+
+        def source(report, blob, root, host_dex):
+            self.assertEqual(blob, self.core)
+            self.assertEqual(report['artifact'], str(out / 'dex/core13/classes.dex'))
+            self.assertEqual(root, self.root)
+            self.assertEqual(host_dex['primary'], out / 'dex/host13/classes.dex')
+            return {'coreDexSha256': sha(blob)}
+
+        def regression(ctx, report, blob):
+            self.assertEqual(Path(report['artifact']).read_bytes(), self.core)
+            self.assertEqual(blob, self.core)
+            return {'candidateCoreSha256': sha(blob)}
+
+        ctx = SimpleNamespace(root=self.root, work=work, out=out, tools={'java': self.tool}, libraries={},
+                              inputs={}, archive=self.root / 'archive', dex2jarLibraries=self.library_dir,
+                              manifest={}, commands=[])
+        with patch.object(release.driver, 'Context', side_effect=context), patch.object(
+                release.prepare_build13, 'prepare', return_value={}), patch.object(
+                release.build_host13, 'build_dex', side_effect=host), patch.object(
+                release.patch_core13, 'build_dex', side_effect=core), patch.object(
+                release.patch_ui13, 'build_dex', return_value=(b'ui', {'commands': []})), patch.object(
+                release, 'verify_core_source', side_effect=source), patch.object(
+                release, 'run_regression', return_value=({}, {'suiteCount': 9})), patch.object(
+                release, 'run_core_regression', side_effect=regression), patch.object(
+                release, 'run_history_regression', side_effect=regression), patch.object(
+                release.package_build13, 'package_release', return_value={
+                    'dexSha256': {'core': sha(self.core)}, 'authentication': {'finalHostAndCore': True}}):
+            result = release.build(ctx)
+        self.assertEqual(events, ['host', 'core'])
+        self.assertEqual(result['sourceCoreClasses'], 4)
+        self.assertEqual(result['coreCollectionWrapperMethods'], 4)
+        self.assertEqual(result['coreHistoryWrapperMethods'], 3)
+        self.assertEqual(result['historyRegression']['candidateCoreSha256'], sha(self.core))
+        self.assertEqual(result['coreRegression']['candidateCoreSha256'], sha(self.core))
+        self.assertTrue(result['coreSource']['authenticatedContainerReadback'])
+        self.assertFalse(result['wholeRoomDataMangerSourceRestored'])
+
+    def test_source_tool_snapshot_detects_mutation_and_library_addition(self):
+        ctx = SimpleNamespace(root=self.root, tools={'java': self.tool}, libraries={}, dex2jarLibraries=self.library_dir)
+        snapshot = release.regression_snapshot(ctx)
+        release.verify_regression_snapshot(snapshot, self.root)
+        self.file('external/jars/extra.jar', b'extra')
+        with self.assertRaisesRegex(ValueError, 'inventory changed'):
+            release.verify_regression_snapshot(snapshot, self.root)
+        snapshot = release.regression_snapshot(ctx)
+        self.tool.write_bytes(b'changed tool')
+        with self.assertRaisesRegex(ValueError, 'tool identity changed'):
+            release.verify_regression_snapshot(snapshot, self.root)
+        snapshot = release.regression_snapshot(ctx)
+        self.runner.write_text('# changed source\n')
+        with self.assertRaisesRegex(ValueError, 'source snapshot changed'):
+            release.verify_regression_snapshot(snapshot, self.root)
+
+    def test_collection_history_source_and_authenticated_package_must_share_core_sha(self):
+        result = dict(dexSha256={'core': sha(self.core)}, authentication={'finalHostAndCore': True})
+        source = dict(coreDexSha256=sha(self.core))
+        collection, history = (dict(candidateCoreSha256=sha(self.core)) for _ in range(2))
+        release.verify_packaged_core(result, source, collection, history)
+        for row, key in ((collection, 'candidateCoreSha256'), (history, 'candidateCoreSha256'),
+                         (source, 'coreDexSha256')):
+            old = row[key]
+            row[key] = 'prehistory-sha'
+            with self.assertRaisesRegex(ValueError, 'collection/history-tested bytes'):
+                release.verify_packaged_core(result, source, collection, history)
+            row[key] = old
+        result['authentication']['finalHostAndCore'] = False
+        with self.assertRaises(ValueError):
+            release.verify_packaged_core(result, source, collection, history)
+
+
+if __name__ == '__main__':
+    unittest.main()

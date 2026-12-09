@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Merge six verified Own routing methods into the authenticated build.13 core.
+"""Build core13 from pinned routing methods and the S1 collection/history Java owners.
 
-No APK/plugin packaging, signing, installed-app access, or manifest edits occur.
-The upstream DEX supplies every class and declaration. Only identity literals and
-six method bodies differ; unrelated upstream additions and removals survive.
+The fixed upstream core retains Room, UI contracts and all metadata; only the
+reviewed collection/history wrappers and their model/store owners are overlaid.
+Packaging and signing stay with the caller.
 """
 from __future__ import annotations
 
@@ -11,10 +11,12 @@ import argparse
 from collections import Counter
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import struct
 import sys
+import zipfile
 
 sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parents[1]
@@ -42,6 +44,33 @@ EXPECTED_METHODS = {
 }
 METHOD = re.compile(r'^\.method [^\n]+\n.*?^\.end method$', re.M | re.S)
 TRACK_CLASSES = [PREFIX + 'player/' + name + '.smali' for name in ('TrackInfo', 'TrackInfoBean')]
+MODEL = PREFIX + 'cache/VodCollect.smali'
+STORE = PREFIX + 'cache/VodCollectStore.smali'
+HISTORY_MODEL = PREFIX + 'cache/VodRecord.smali'
+HISTORY_STORE = PREFIX + 'cache/VodHistoryStore.smali'
+FACADE = PREFIX + 'cache/RoomDataManger.smali'
+COLLECT_METHODS = {
+    'insertVodCollect(Ljava/lang/String;Lcom/github/tvbox/osc/bean/VodInfo;)V': 2,
+    'deleteVodCollect(I)V': 1,
+    'deleteVodCollect(Ljava/lang/String;Lcom/github/tvbox/osc/bean/VodInfo;)V': 2,
+    'deleteVodCollectAll()V': 0,
+}
+HISTORY_METHODS = {
+    'getVodInfo(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lcom/github/tvbox/osc/bean/VodInfo;': 3,
+    'saveHistory(Lcom/github/tvbox/osc/cache/VodRecordDao;Ljava/lang/String;Ljava/lang/String;Lcom/github/tvbox/osc/bean/VodInfo;)V': 4,
+    'removeSameNameVodRecords(Lcom/github/tvbox/osc/cache/VodRecordDao;Ljava/lang/String;Ljava/lang/String;Lcom/github/tvbox/osc/bean/VodInfo;)V': 4,
+}
+COLLECTION_JAVA_SOURCES = {name: 'core-src/java/' + name[:-6] + '.java' for name in (MODEL, STORE)}
+HISTORY_JAVA_SOURCES = {name: 'core-src/java/' + name[:-6] + '.java' for name in (HISTORY_MODEL, HISTORY_STORE)}
+JAVA_SOURCES = {**COLLECTION_JAVA_SOURCES, **HISTORY_JAVA_SOURCES}
+COMPILE_STUBS = tuple('core-src/compile-stubs/' + path for path in (
+    PREFIX + 'bean/VodInfo.java', PREFIX + 'cache/VodCollectDao.java', PREFIX + 'cache/VodRecordDao.java',
+    PREFIX + 'cache/RoomDataManger.java', PREFIX + 'cache/RoomDataManger$2.java',
+    PREFIX + 'cache/RoomDataManger$4.java', PREFIX + 'data/AppDataBase.java',
+    PREFIX + 'data/AppDataManager.java', 'com/google/gson/Gson.java', 'com/google/gson/reflect/TypeToken.java',
+    'com/orhanobut/hawk/Hawk.java', 'android/text/TextUtils.java', 'androidx/lifecycle/LiveData.java'))
+S1_BASELINE_SHA = '2241016d0f1f30e6273110ce8f2abb54c1dc541cdef4a79c1961048b8bc8bced'
+S1_HISTORY_BASELINE_SHA = 'bfcceff1e375e4bb59495a303718ba5df75ef09613ab1a3fa34af5d70fff3e4b'
 
 
 def require(ok, message):
@@ -144,7 +173,447 @@ def checked_inputs(inputs_dir):
     return result, {'path': str(record_path), 'sha256': digest(record_path.read_bytes())}
 
 
-def build_dex(ctx, inputs_dir):
+def source_snapshot(root):
+    expected = set(JAVA_SOURCES.values()) | set(COMPILE_STUBS)
+    actual = {p.relative_to(root).as_posix() for p in (root / 'core-src').rglob('*.java')}
+    require(actual == expected, 'Core Java/stub input set differs: ' + repr(sorted(actual ^ expected)))
+    paths = expected | {'tools/patch_core13.py', 'tools/build.py', 'tools/build_host13.py',
+                        'rewrite_dex.py', 'binary_patch.py', 'mpv-channel/package_subtitles.py',
+                        'verify_dex_order.py'}
+    return {name: digest((root / name).read_bytes()) for name in sorted(paths)}
+
+
+def compile_sources(ctx, work, sources, model_owner, store_owner, label):
+    root, java = Path(ctx.root), work / ('java-' + label)
+    classes, stubs, model_classes = java / 'classes', java / 'stub-classes', java / 'model-classes'
+    classes.mkdir(parents=True)
+    stubs.mkdir()
+    model_classes.mkdir()
+    common = [ctx.tools['javac'], '-source', '8', '-target', '8', '-g:none', '-encoding', 'UTF-8']
+    android = ctx.tools['android']
+    model_sources = [root / JAVA_SOURCES[name] for name in (MODEL, HISTORY_MODEL)]
+    ctx.run([*common, '-bootclasspath', android, '-d', model_classes, *model_sources],
+            'core13-javac-' + label + '-model-classpath')
+    ctx.run([*common, '-bootclasspath', android, '-d', classes, root / sources[model_owner]],
+            'core13-javac-' + label + '-model')
+    stub_files = [root / name for name in COMPILE_STUBS]
+    ctx.run([*common, '-bootclasspath', android, '-classpath', model_classes, '-d', stubs, *stub_files],
+            'core13-javac-' + label + '-stubs')
+    ctx.run([*common, '-bootclasspath', android, '-classpath', os.pathsep.join((str(classes), str(stubs), str(model_classes))),
+             '-d', classes, root / sources[store_owner]], 'core13-javac-' + label + '-store')
+    files = sorted(classes.rglob('*.class'))
+    expected_owners = {p.relative_to(classes).with_suffix('.smali').as_posix() for p in files}
+    require(expected_owners == {name.removeprefix('core-src/java/')[:-5] + '.smali' for name in sources.values()},
+            'Core javac emitted an extra or missing ' + label + ' owner')
+    stub_owners = {p.relative_to(stubs).with_suffix('.java').as_posix() for p in stubs.rglob('*.class')}
+    require(stub_owners == {name.removeprefix('core-src/compile-stubs/') for name in COMPILE_STUBS},
+            'Compile-only core stub class set differs')
+    jars = []
+    for folder, name in ((classes, label + '-source.jar'), (stubs, label + '-compile-stubs.jar')):
+        jar = java / name
+        with zipfile.ZipFile(jar, 'w', compression=zipfile.ZIP_DEFLATED) as archive:
+            for path in sorted(folder.rglob('*.class')):
+                info = zipfile.ZipInfo(path.relative_to(folder).as_posix(), (1980, 1, 1, 0, 0, 0))
+                info.compress_type = zipfile.ZIP_DEFLATED
+                archive.writestr(info, path.read_bytes())
+        jars.append(jar)
+    dex_dir = work / (label + '-source-dex')
+    dex_dir.mkdir()
+    ctx.run([ctx.tools['d8'], '--min-api', '26', '--lib', android, '--classpath', jars[1],
+             '--output', dex_dir, jars[0]], 'core13-d8-' + label + '-sources')
+    require({p.name for p in dex_dir.iterdir()} == {'classes.dex'}, 'Core source D8 emitted unexpected files')
+    dex = (dex_dir / 'classes.dex').read_bytes()
+    tree = work / (label + '-source-smali')
+    ctx.run([ctx.tools['baksmali'], 'disassemble', '-a', '26', '-j', '2', '-o', tree, dex_dir / 'classes.dex'],
+            'core13-disassemble-' + label + '-sources')
+    result = read_tree(tree)
+    expected_smali = {name.removeprefix('core-src/java/')[:-5] + '.smali' for name in sources.values()}
+    require(result.keys() == expected_smali, 'Core D8 contains a stub, nested or unrelated ' + label + ' owner')
+    return result, dex_facts(dex, 'core-' + label + '-source'), {
+        'owners': sorted('L' + name[:-6] + ';' for name in result),
+        'sourceDexSha256': digest(dex), 'sourceJarSha256': digest(jars[0].read_bytes()),
+        'compileStubJarSha256': digest(jars[1].read_bytes()),
+        'classSha256': {p.relative_to(classes).as_posix(): digest(p.read_bytes()) for p in files},
+        'compileOnlyStubsExcluded': True, 'sourceOwnerCount': len(sources),
+    }
+
+
+def compile_collect(ctx, work):
+    return compile_sources(ctx, work, COLLECTION_JAVA_SOURCES, MODEL, STORE, 'collection')
+
+
+def compile_history(ctx, work):
+    return compile_sources(ctx, work, HISTORY_JAVA_SOURCES, HISTORY_MODEL, HISTORY_STORE, 'history')
+
+
+def stage_collect(baseline, compiled):
+    require(STORE not in baseline and {MODEL, FACADE} <= baseline.keys(), 'Collection owner set changed')
+    model = compiled[MODEL]
+    require('.annotation ' not in model and '.annotation ' not in baseline[MODEL],
+            'Unexpected model annotation requires a reviewed metadata contract')
+    old_source = re.findall(r'^\.source .*$', baseline[MODEL], re.M)
+    require(old_source == ['.source "SourceFile"'], 'Original model SourceFile contract changed')
+    model = re.sub(r'^\.source .*\n', '', model, flags=re.M)
+    model = model.replace('.super Ljava/lang/Object;\n', '.super Ljava/lang/Object;\n' + old_source[0] + '\n', 1)
+    require(re.findall(r'^\.source .*$', model, re.M) == old_source, 'Model SourceFile restoration failed')
+    store = compiled[STORE]
+    expected = set(COLLECT_METHODS) | {'<init>()V'}
+    require(methods(store).keys() == expected, 'Collection Store method set differs')
+    require(re.findall(r'^\.class (.*)$', store, re.M) == ['public final L' + STORE[:-6] + ';']
+            and not re.search(r'^\.field |^\.annotation ', store, re.M), 'Store class shell differs')
+    require(methods(store)['<init>()V'].group().splitlines()[0] == '.method private constructor <init>()V',
+            'Store constructor differs')
+    for identity in COLLECT_METHODS:
+        require(methods(store)[identity].group().splitlines()[0] == '.method public static ' + identity,
+                'Store public static method differs: ' + identity)
+    before = methods(baseline[FACADE])
+    require(set(COLLECT_METHODS) <= before.keys() and len(before) == 15, 'Collection facade declaration set changed')
+    wrappers = {}
+    for identity, count in COLLECT_METHODS.items():
+        header = before[identity].group().splitlines()[0]
+        require(header == '.method public static ' + identity, 'Collection wrapper declaration differs')
+        registers = ', '.join('p' + str(i) for i in range(count))
+        wrappers[identity] = (header + '\n    .registers ' + str(count) + '\n\n'
+                              '    invoke-static {' + registers + '}, L' + STORE[:-6] + ';->' + identity +
+                              '\n\n    return-void\n.end method')
+    facade = METHOD.sub(lambda m: wrappers.get(m.group().splitlines()[0].split()[-1], m.group()), baseline[FACADE])
+    require(METHOD.sub('', facade) == METHOD.sub('', baseline[FACADE]), 'Facade shell/metadata changed')
+    require(all(methods(facade)[name].group() == body.group() for name, body in before.items()
+                if name not in COLLECT_METHODS), 'Facade history, transaction or synthetic body changed')
+    staged = dict(baseline, **{MODEL: model, STORE: store, FACADE: facade})
+    return staged, {'completeSourceOwners': sorted('L' + n[:-6] + ';' for n in COLLECTION_JAVA_SOURCES),
+                    'facadeOwner': 'L' + FACADE[:-6] + ';', 'wrapperMethods': sorted(COLLECT_METHODS),
+                    'facadeUnchangedMethodCount': len(before) - len(COLLECT_METHODS),
+                    'facadeDeclarationsAndMetadataPreserved': True,
+                    'modelSourceFileRestored': old_source[0], 'wholeFacadeSourceRestored': False}
+
+
+def stage_history(prehistory, compiled):
+    require(HISTORY_MODEL in prehistory and FACADE in prehistory and HISTORY_STORE not in prehistory,
+            'History owner set differs')
+    original, model_source = prehistory[HISTORY_MODEL], compiled[HISTORY_MODEL]
+    def class_shell(text):
+        return (re.findall(r'^\.class [^\n]+$', text, re.M),
+                re.findall(r'^\.super [^\n]+$', text, re.M),
+                sorted(re.findall(r'^\.implements [^\n]+$', text, re.M)))
+    require(class_shell(original) == class_shell(model_source), 'VodRecord class ABI differs')
+    require(sorted(re.findall(r'^\.field [^\n]+$', original, re.M)) ==
+            sorted(re.findall(r'^\.field [^\n]+$', model_source, re.M)), 'VodRecord field ABI differs')
+    old_methods, source_methods = methods(original), methods(model_source)
+    require(old_methods.keys() == source_methods.keys() and len(old_methods) == 3,
+            'VodRecord method ABI differs')
+    require(all(old_methods[name].group().splitlines()[0] == source_methods[name].group().splitlines()[0]
+                for name in old_methods), 'VodRecord method declarations differ')
+    # Keep the frozen class/field annotations and SourceFile metadata; replace only compiled method bodies.
+    model = METHOD.sub(lambda match: source_methods[match.group().splitlines()[0].split()[-1]].group(), original)
+    require(methods(model).keys() == old_methods.keys(), 'VodRecord source overlay changed declarations')
+
+    store = compiled[HISTORY_STORE]
+    expected = set(HISTORY_METHODS) | {'<init>()V'}
+    require(re.findall(r'^\.class (.*)$', store, re.M) == ['public final L' + HISTORY_STORE[:-6] + ';']
+            and not re.search(r'^\.field |^\.annotation ', store, re.M), 'History Store class shell differs')
+    store_methods = methods(store)
+    require(store_methods.keys() == expected, 'History Store method set differs')
+    require(store_methods['<init>()V'].group().splitlines()[0] == '.method private constructor <init>()V',
+            'History Store constructor differs')
+    for identity in HISTORY_METHODS:
+        require(store_methods[identity].group().splitlines()[0] == '.method public static ' + identity,
+                'History Store public method differs: ' + identity)
+
+    facade = prehistory[FACADE]
+    before = methods(facade)
+    require(set(HISTORY_METHODS) <= before.keys() and len(before) == 15,
+            'History facade declaration set differs')
+    wrappers = {}
+    for identity, count in HISTORY_METHODS.items():
+        header = before[identity].group().splitlines()[0]
+        require(header == '.method public static ' + identity, 'History wrapper declaration differs: ' + identity)
+        registers = ', '.join('p' + str(index) for index in range(count))
+        if identity.startswith('getVodInfo('):
+            wrappers[identity] = (header + '\n    .registers ' + str(count) + '\n\n'
+                                  '    invoke-static {' + registers + '}, L' + HISTORY_STORE[:-6] + ';->' + identity +
+                                  '\n\n    move-result-object p0\n\n    return-object p0\n.end method')
+        else:
+            wrappers[identity] = (header + '\n    .registers ' + str(count) + '\n\n'
+                                  '    invoke-static {' + registers + '}, L' + HISTORY_STORE[:-6] + ';->' + identity +
+                                  '\n\n    return-void\n.end method')
+    facade = METHOD.sub(lambda match: wrappers.get(match.group().splitlines()[0].split()[-1], match.group()), facade)
+    require(METHOD.sub('', facade) == METHOD.sub('', prehistory[FACADE]),
+            'History facade shell/metadata changed')
+    require(all(methods(facade)[name].group() == body.group() for name, body in before.items()
+                if name not in HISTORY_METHODS), 'Non-history facade body changed')
+    staged = dict(prehistory, **{HISTORY_MODEL: model, HISTORY_STORE: store, FACADE: facade})
+    return staged, {'completeSourceOwners': sorted('L' + name[:-6] + ';' for name in HISTORY_JAVA_SOURCES),
+                    'facadeOwner': 'L' + FACADE[:-6] + ';', 'wrapperMethods': sorted(HISTORY_METHODS),
+                    'facadeUnchangedMethodCount': len(before) - len(HISTORY_METHODS),
+                    'facadeDeclarationsAndMetadataPreserved': True, 'modelAbiPreserved': True,
+                    'wholeFacadeSourceRestored': False}
+
+
+def classfile_declarations(data):
+    """Read only JVM declaration IDs for the few referenced Android boot classes."""
+    require(data[:4] == b'\xca\xfe\xba\xbe', 'Boot class file magic differs')
+    position = 8
+    def take(fmt):
+        nonlocal position
+        values = struct.unpack_from('>' + fmt, data, position)
+        position += struct.calcsize('>' + fmt)
+        return values
+    count, = take('H')
+    pool, index = [None] * count, 1
+    while index < count:
+        tag, = take('B')
+        if tag == 1:
+            length, = take('H')
+            pool[index] = data[position:position + length].decode('utf-8', errors='replace')
+            position += length
+        elif tag in (7, 8, 16, 19, 20):
+            pool[index], = take('H')
+        elif tag in (3, 4, 9, 10, 11, 12, 17, 18):
+            take('I')
+        elif tag in (5, 6):
+            take('Q'); index += 1
+        elif tag == 15:
+            take('BH')
+        else:
+            raise ValueError('Unexpected boot class constant tag: ' + str(tag))
+        index += 1
+    _, this, parent = take('HHH')
+    owner = 'L' + pool[pool[this]] + ';'
+    parents = ['L' + pool[pool[parent]] + ';'] if parent else []
+    interfaces, = take('H')
+    parents += ['L' + pool[pool[take('H')[0]]] + ';' for _ in range(interfaces)]
+    members = set()
+    for kind in ('F', 'M'):
+        size, = take('H')
+        for _ in range(size):
+            _, name, descriptor, attributes = take('HHHH')
+            members.add(kind + '|' + owner + '->' + pool[name] + (':' if kind == 'F' else '') + pool[descriptor])
+            for _ in range(attributes):
+                _, length = take('HI')
+                position += length
+    require(position <= len(data), 'Boot class declaration bounds differ')
+    return owner, parents, members
+
+
+def verify_source_references(references, facts, android_jar, host_dex):
+    """Resolve source dependencies without joining same-name classes across DEXes."""
+    require(host_dex is not None and set(host_dex) == {'primary', 'secondary'},
+            'Both current host DEX providers are required')
+    inventories = {'candidate-core': facts}
+    providers = {}
+    for name, path in sorted(host_dex.items()):
+        path = Path(path).resolve()
+        require(path.is_file(), 'Current host DEX provider is missing: ' + name)
+        blob = path.read_bytes()
+        inventories[name] = dex_facts(blob, 'host-provider-' + name)
+        providers[name] = {'path': str(path), 'sha256': digest(blob),
+                          'classCount': sum(row.startswith('C|') for row in inventories[name]['symbols'])}
+
+    definitions = {}
+    for provider, inventory in inventories.items():
+        for row in inventory['symbols']:
+            pieces = row.split('|')
+            if pieces[0] == 'C':
+                definitions.setdefault(pieces[1], []).append({
+                    'provider': provider, 'parents': list(filter(None, [pieces[3], *pieces[4].split(',')])),
+                    'members': set()})
+        for row in inventory['symbols']:
+            pieces = row.split('|')
+            if pieces[0] in ('M', 'F'):
+                owner = pieces[1].split('->', 1)[0]
+                matches = [entry for entry in definitions.get(owner, []) if entry['provider'] == provider]
+                require(len(matches) == 1, 'Invalid source-reference member declaration: ' + row)
+                matches[0]['members'].add('|'.join(pieces[:2]))
+
+    duplicates = {owner: sorted(entry['provider'] for entry in entries)
+                  for owner, entries in sorted(definitions.items()) if len(entries) > 1}
+    boot, checked = set(), []
+    with zipfile.ZipFile(android_jar) as archive:
+        def ensure(owner):
+            if owner not in definitions:
+                require(owner.startswith(('Ljava/', 'Ljavax/', 'Landroid/', 'Ldalvik/')),
+                        'New core reference owner is not defined by candidate/host/android provider: ' + owner)
+                path = owner[1:-1] + '.class'
+                require(path in archive.namelist(),
+                        'New core boot class absent from configured android.jar: ' + owner)
+                actual, bases, declared = classfile_declarations(archive.read(path))
+                require(actual == owner, 'Boot declaration owner differs')
+                definitions[owner] = [{'provider': 'android.jar', 'parents': bases, 'members': declared}]
+                boot.add(owner)
+            entries = definitions[owner]
+            require(len(entries) == 1,
+                    'Ambiguous touched class provider: ' + owner + ' (' +
+                    ','.join(sorted(entry['provider'] for entry in entries)) + ')')
+            return entries[0]
+
+        for reference in sorted(references):
+            kind, target = reference.split('|', 1)
+            if kind == 'C':
+                if target in {'V', 'Z', 'B', 'S', 'C', 'I', 'J', 'F', 'D'}:
+                    checked.append({'reference': reference, 'resolvedBy': 'primitive'})
+                    continue
+                declaration = ensure(target)
+                checked.append({'reference': reference, 'resolvedBy': target,
+                                'provider': declaration['provider']})
+                continue
+            require(kind in ('M', 'F'), 'Unexpected source reference kind: ' + kind)
+            owner, member = target.split('->', 1)
+            pending, seen, resolved = [owner], set(), None
+            while pending:
+                current = pending.pop()
+                if current in seen:
+                    continue
+                seen.add(current)
+                declaration = ensure(current)
+                if kind + '|' + current + '->' + member in declaration['members']:
+                    resolved = current
+                    break
+                if not member.startswith('<init>('):
+                    pending.extend(declaration['parents'])
+            require(resolved is not None, 'Unresolved new core member reference: ' + reference)
+            checked.append({'reference': reference, 'resolvedBy': resolved,
+                            'provider': declaration['provider']})
+    return {'status': 'PASS', 'checkedReferenceCount': len(checked), 'references': checked,
+            'bootDeclarationsRead': sorted(boot), 'providers': providers,
+            'unreachedDuplicateProviders': duplicates, 'missingReferences': []}
+
+
+def compare_route_baseline(ctx, rebuilt_blob, rebuilt_tree, work):
+    reference_path = Path(ctx.root) / 'out/source-e1-20261208/release13-final/release13/dex/core13/classes.dex'
+    require(reference_path.is_file() and digest(reference_path.read_bytes()) == S1_BASELINE_SHA,
+            'Frozen S1-0 core reference path or SHA differs')
+    reference_blob = reference_path.read_bytes()
+    reference_tree_path = work / 'frozen-s1-reference-smali'
+    ctx.run([ctx.tools['baksmali'], 'disassemble', '-a', '26', '-j', '2', '-o', reference_tree_path,
+             reference_path], 'core13-disassemble-frozen-s1-reference')
+    reference_tree = read_tree(reference_tree_path)
+    from build_host13 import canonical_smali
+
+    def canonical_tree(tree):
+        canonical = {owner: canonical_smali(text) for owner, text in tree.items()}
+        rows = {owner: text_sha(json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(',', ':')))
+                for owner, value in sorted(canonical.items())}
+        aggregate = text_sha(json.dumps(rows, sort_keys=True, separators=(',', ':')))
+        return canonical, rows, aggregate
+
+    reference_canonical, reference_rows, reference_aggregate = canonical_tree(reference_tree)
+    rebuilt_canonical, rebuilt_rows, rebuilt_aggregate = canonical_tree(rebuilt_tree)
+    owner_set_equal = reference_tree.keys() == rebuilt_tree.keys()
+    mismatches, changed = [], []
+    if owner_set_equal:
+        for owner in sorted(reference_tree):
+            if reference_canonical[owner] == rebuilt_canonical[owner]:
+                continue
+            changed.append(owner)
+            left, right = reference_canonical[owner], rebuilt_canonical[owner]
+            left_methods, right_methods = {row[0]: row for row in left['methods']}, {row[0]: row for row in right['methods']}
+            method_differences = []
+            for identity in sorted(left_methods.keys() | right_methods.keys()):
+                old, new = left_methods.get(identity), right_methods.get(identity)
+                if old != new:
+                    method_differences.append({'declaration': identity,
+                        'referenceCanonical': old, 'rebuiltCanonical': new})
+            mismatches.append({'owner': owner, 'referenceSha256': reference_rows[owner],
+                               'rebuiltSha256': rebuilt_rows[owner],
+                               'classRowsEqual': left['class'] == right['class'],
+                               'classAnnotationsEqual': left['annotations'] == right['annotations'],
+                               'fieldDeclarationsAndAnnotationsEqual': left['fields'] == right['fields'],
+                               'methodDifferences': method_differences})
+    reference_facts = dex_facts(reference_blob, 'frozen-s1-core')
+    rebuilt_facts = dex_facts(rebuilt_blob, 'reassembled-route-only-core')
+    budget_at = {'types': 64, 'protos': 72, 'fields': 80, 'methods': 88, 'classes': 96}
+    budgets = lambda data: {name: struct.unpack_from('<I', data, offset)[0]
+                            for name, offset in budget_at.items()}
+    symbol_added = sorted(rebuilt_facts['symbols'] - reference_facts['symbols'])
+    symbol_removed = sorted(reference_facts['symbols'] - rebuilt_facts['symbols'])
+    reference_added = sorted(rebuilt_facts['references'] - reference_facts['references'])
+    reference_removed = sorted(reference_facts['references'] - rebuilt_facts['references'])
+    result = {
+        'status': 'PASS' if owner_set_equal and not changed and not symbol_added and not symbol_removed
+                  and not reference_added and not reference_removed and budgets(reference_blob) == budgets(rebuilt_blob) else 'FAIL',
+        'frozenReference': {'path': str(reference_path), 'sha256': digest(reference_blob),
+                            'classCount': len(reference_tree)},
+        'routeOnlyRebuild': {'sha256': digest(rebuilt_blob), 'classCount': len(rebuilt_tree)},
+        'canonicalizer': {'source': 'tools/build_host13.py:canonical_smali',
+                          'excluded': ['comments', 'whitespace-only layout', '.line', '.local', '.end local',
+                                       '.restart local', '.source', '.prologue', '.epilogue',
+                                       'unannotated .param debug names/register-only records'],
+                          'preserved': ['class/member declarations and flags', 'annotations and annotated parameter registers',
+                                        'labels, registers, instructions, strings, catches and executable directives'],
+                          'referenceOwnerAggregateSha256': reference_aggregate,
+                          'rebuiltOwnerAggregateSha256': rebuilt_aggregate,
+                          'perOwnerSha256': {'reference': reference_rows, 'rebuilt': rebuilt_rows}},
+        'ownerSetEqual': owner_set_equal, 'referenceOnlyOwners': sorted(reference_tree.keys() - rebuilt_tree.keys()),
+        'rebuiltOnlyOwners': sorted(rebuilt_tree.keys() - reference_tree.keys()),
+        'canonicalChangedOwners': changed, 'canonicalDifferences': mismatches,
+        'dexFacts': {'symbolsEqual': not symbol_added and not symbol_removed,
+                     'symbolAdded': symbol_added, 'symbolRemoved': symbol_removed,
+                     'referencesEqual': not reference_added and not reference_removed,
+                     'referencesAdded': reference_added, 'referencesRemoved': reference_removed,
+                     'budgetEqual': budgets(reference_blob) == budgets(rebuilt_blob),
+                     'referenceBudget': budgets(reference_blob), 'rebuiltBudget': budgets(rebuilt_blob)},
+    }
+    return reference_blob, result
+
+
+def compare_history_baseline(ctx, rebuilt_blob, rebuilt_tree, work):
+    reference_path = Path(ctx.root) / 'out/source-s1-20261208/release13-final/release13/dex/core13/classes.dex'
+    require(reference_path.is_file() and digest(reference_path.read_bytes()) == S1_HISTORY_BASELINE_SHA,
+            'Frozen S1-1 history reference path or SHA differs')
+    reference_blob = reference_path.read_bytes()
+    reference_tree_path = work / 'frozen-s1-history-reference-smali'
+    ctx.run([ctx.tools['baksmali'], 'disassemble', '-a', '26', '-j', '2', '-o', reference_tree_path,
+             reference_path], 'core13-disassemble-frozen-s1-history-reference')
+    reference_tree = read_tree(reference_tree_path)
+    from build_host13 import canonical_smali
+
+    def canonical_tree(tree):
+        canonical = {owner: canonical_smali(text) for owner, text in tree.items()}
+        rows = {owner: text_sha(json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(',', ':')))
+                for owner, value in sorted(canonical.items())}
+        aggregate = text_sha(json.dumps(rows, sort_keys=True, separators=(',', ':')))
+        return canonical, rows, aggregate
+
+    reference_canonical, reference_rows, reference_aggregate = canonical_tree(reference_tree)
+    rebuilt_canonical, rebuilt_rows, rebuilt_aggregate = canonical_tree(rebuilt_tree)
+    owner_set_equal = reference_tree.keys() == rebuilt_tree.keys()
+    changed = sorted(owner for owner in reference_tree.keys() & rebuilt_tree.keys()
+                     if reference_canonical[owner] != rebuilt_canonical[owner])
+    reference_facts = dex_facts(reference_blob, 'frozen-s1-history-core')
+    rebuilt_facts = dex_facts(rebuilt_blob, 'reassembled-pre-history-core')
+    budget_at = {'types': 64, 'protos': 72, 'fields': 80, 'methods': 88, 'classes': 96}
+    budgets = lambda data: {name: struct.unpack_from('<I', data, offset)[0] for name, offset in budget_at.items()}
+    symbol_added = sorted(rebuilt_facts['symbols'] - reference_facts['symbols'])
+    symbol_removed = sorted(reference_facts['symbols'] - rebuilt_facts['symbols'])
+    reference_added = sorted(rebuilt_facts['references'] - reference_facts['references'])
+    reference_removed = sorted(reference_facts['references'] - rebuilt_facts['references'])
+    budget_equal = budgets(reference_blob) == budgets(rebuilt_blob)
+    result = {
+        'status': 'PASS' if owner_set_equal and not changed and not symbol_added and not symbol_removed
+                  and not reference_added and not reference_removed and budget_equal else 'FAIL',
+        'frozenReference': {'path': str(reference_path), 'sha256': digest(reference_blob),
+                            'classCount': len(reference_tree)},
+        'preHistoryRebuild': {'sha256': digest(rebuilt_blob), 'classCount': len(rebuilt_tree)},
+        'canonicalizer': {'source': 'tools/build_host13.py:canonical_smali',
+                          'referenceOwnerAggregateSha256': reference_aggregate,
+                          'rebuiltOwnerAggregateSha256': rebuilt_aggregate,
+                          'perOwnerSha256': {'reference': reference_rows, 'rebuilt': rebuilt_rows}},
+        'ownerSetEqual': owner_set_equal, 'canonicalChangedOwners': changed,
+        'dexFacts': {'symbolsEqual': not symbol_added and not symbol_removed,
+                     'symbolAdded': symbol_added, 'symbolRemoved': symbol_removed,
+                     'referencesEqual': not reference_added and not reference_removed,
+                     'referencesAdded': reference_added, 'referencesRemoved': reference_removed,
+                     'budgetEqual': budget_equal,
+                     'referenceBudget': budgets(reference_blob), 'rebuiltBudget': budgets(rebuilt_blob)},
+    }
+    report_path = Path(ctx.out) / 'history-baseline.json'
+    report_path.write_text(json.dumps(result, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+    require(result['status'] == 'PASS', 'Pre-history canonical/DEX baseline differs from frozen S1-1; see ' + str(report_path))
+    return reference_path, result
+
+
+def build_dex(ctx, inputs_dir, *, host_dex=None):
     """Return (DEX bytes, report); ctx.work is this component's exclusive directory."""
     inputs_dir, work = Path(inputs_dir).resolve(), Path(ctx.work).resolve()
     inputs, preparation = checked_inputs(inputs_dir)
@@ -155,13 +624,16 @@ def build_dex(ctx, inputs_dir):
     signer_path = Path(ctx.archive) / 'signer-public.json'
     signer = json.loads(signer_path.read_text(encoding='utf-8'))['certificate_sha256']
     patch_smali('', signer)
-    source_paths = [Path(__file__).resolve(), ROOT / 'rewrite_dex.py', ROOT / 'binary_patch.py',
-                    ROOT / 'mpv-channel/package_subtitles.py', ROOT / 'verify_dex_order.py']
-    source_hashes = {str(p.relative_to(ROOT)): digest(p.read_bytes()) for p in source_paths}
-    tools = {name: {'path': str(ctx.tools[name]), 'sha256': digest(Path(ctx.tools[name]).read_bytes())}
-             for name in ('smali', 'baksmali')}
-    for name, row in tools.items():
-        require(row['sha256'] == ctx.manifest['tools'][name]['sha256'], 'Pinned core tool changed: ' + name)
+    source_hashes = source_snapshot(Path(ctx.root))
+    tools = {}
+    for group, names in (('tools', ('java', 'javac', 'd8', 'android', 'smali', 'baksmali')),
+                         ('libraries', ('d8', 'smali', 'baksmali', 'dexlib2'))):
+        for name in names:
+            path = Path(getattr(ctx, group)[name])
+            value = digest(path.read_bytes())
+            require(value == ctx.manifest[group][name]['sha256'], 'Pinned core dependency changed: ' + group + '/' + name)
+            tools[group + '/' + name] = {'path': str(path), 'sha256': value}
+    manifest_sha = text_sha(json.dumps(ctx.manifest, sort_keys=True))
     work.mkdir(parents=True, exist_ok=True)
     start_command = len(ctx.commands)
     trees, identity_counts = {}, {}
@@ -171,7 +643,40 @@ def build_dex(ctx, inputs_dir):
                 'core13-disassemble-' + branch, expected=0)
         trees[branch], identity_counts[branch] = normalize_tree(read_tree(tree), signer)
     original, own, upstream = (trees[name] for name in INPUT_SHA)
-    merged, changed = merge_trees(original, own, upstream)
+    baseline, changed = merge_trees(original, own, upstream)
+    routing_tree = work / 'routing-smali'
+    for name, text in baseline.items():
+        path = routing_tree / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding='utf-8')
+    baseline_dex = work / 'routing-baseline.dex'
+    ctx.run([ctx.tools['smali'], 'assemble', '-a', '26', '-j', '2', '-o', baseline_dex, routing_tree],
+            'core13-verify-s1-reference')
+    baseline_blob = baseline_dex.read_bytes()
+    reference_blob, route_comparison = compare_route_baseline(ctx, baseline_blob, baseline, work)
+    route_report_path = Path(ctx.out) / 'route-only-baseline.json'
+    route_report_path.write_text(json.dumps(route_comparison, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+    require(route_comparison['status'] == 'PASS',
+            'Route-only baseline differs from frozen S1-0 core; see ' + str(route_report_path))
+    collection_compiled, collection_module_facts, collection_compilation = compile_collect(ctx, work)
+    prehistory, collection = stage_collect(baseline, collection_compiled)
+    prehistory_stage = work / 'prehistory-smali'
+    for name, text in prehistory.items():
+        path = prehistory_stage / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding='utf-8')
+    prehistory_dex = work / 'prehistory.dex'
+    ctx.run([ctx.tools['smali'], 'assemble', '-a', '26', '-j', '2', '-o', prehistory_dex, prehistory_stage],
+            'core13-assemble-pre-history', expected=0)
+    prehistory_readback = work / 'prehistory-readback-smali'
+    ctx.run([ctx.tools['baksmali'], 'disassemble', '-a', '26', '-j', '2', '-o', prehistory_readback, prehistory_dex],
+            'core13-readback-pre-history', expected=0)
+    prehistory_actual = read_tree(prehistory_readback)
+    verify_readback(prehistory, prehistory_actual)
+    history_reference, history_baseline = compare_history_baseline(ctx, prehistory_dex.read_bytes(),
+                                                                    prehistory_actual, work)
+    history_compiled, history_module_facts, history_compilation = compile_history(ctx, work)
+    merged, history = stage_history(prehistory, history_compiled)
     staged = work / 'merged-smali'
     for name, text in merged.items():
         path = staged / name
@@ -181,7 +686,19 @@ def build_dex(ctx, inputs_dir):
             'core13-assemble', expected=0)
     blob = output.read_bytes()
     before, after = dex_facts(inputs['upstream'].read_bytes(), 'upstream-core'), dex_facts(blob, 'own-core13')
-    require(before['symbols'] == after['symbols'], 'Core13 changed an upstream DEX declaration')
+    collect_store_owner, history_store_owner = 'L' + STORE[:-6] + ';', 'L' + HISTORY_STORE[:-6] + ';'
+    store_symbols = set()
+    for owner, signatures in ((collect_store_owner, COLLECT_METHODS), (history_store_owner, HISTORY_METHODS)):
+        store_symbols.update({'C|' + owner + '|17|Ljava/lang/Object;|',
+                              'M|' + owner + '-><init>()V|65538',
+                              *('M|' + owner + '->' + name + '|9' for name in signatures)})
+    require(after['symbols'] == before['symbols'] | store_symbols,
+            'Core13 changed an upstream declaration or emitted an unreviewed Store member')
+    baseline_facts = dex_facts(baseline_blob, 'pre-S1-core')
+    source_references = verify_source_references(collection_module_facts['references'] |
+                                                history_module_facts['references'] |
+                                                (after['references'] - baseline_facts['references']),
+                                                after, ctx.tools['android'], host_dex)
     budget = {name: struct.unpack_from('<I', blob, offset)[0] for name, offset in
               (('types', 64), ('protos', 72), ('fields', 80), ('methods', 88), ('classes', 96))}
     require(all(count <= 65536 for count in budget.values()), 'Core13 exceeds DEX identifier budget')
@@ -190,13 +707,34 @@ def build_dex(ctx, inputs_dir):
             'core13-readback', expected=0)
     actual = read_tree(readback)
     verify_readback(merged, actual)
-    for path, expected in source_hashes.items():
-        require(digest((ROOT / path).read_bytes()) == expected, 'Core build source changed: ' + path)
+    require(source_snapshot(Path(ctx.root)) == source_hashes, 'Core build source/stub input changed during compilation')
+    require(text_sha(json.dumps(ctx.manifest, sort_keys=True)) == manifest_sha, 'Core build manifest changed')
+    for row in tools.values():
+        require(digest(Path(row['path']).read_bytes()) == row['sha256'], 'Core compiler dependency changed during build')
     checked_inputs(inputs_dir)
+    all_stores = {STORE, HISTORY_STORE}
+    fixed = baseline.keys() - {MODEL, HISTORY_MODEL, FACADE}
+    require(actual.keys() == baseline.keys() | all_stores, 'Core source overlay changed the owner set')
+    require(all(actual[name] == baseline[name] for name in fixed), 'Core source overlay changed a fixed owner')
     upstream_changed = sorted(name for name in original.keys() & upstream.keys() if original[name] != upstream[name])
     upstream_added = sorted(upstream.keys() - original.keys())
-    preserved = upstream_changed + upstream_added
-    require(all(actual[name] == upstream[name] for name in preserved), 'Core lost an upstream change')
+    preserved = [name for name in upstream_changed + upstream_added
+                 if name not in {MODEL, HISTORY_MODEL, FACADE}]
+    require(all(actual[name] == upstream[name] for name in preserved), 'Core lost an upstream change outside S1 targets')
+    collection.update(status='PASS', compilation=collection_compilation,
+                      referenceDexSha256=digest(baseline_blob), sourceReferences=source_references,
+                      modelAbiPreserved=True, fixedOwnerCount=len(fixed), allFixedOwnersPreserved=True,
+                      wrapperMethodSha256={name: text_sha(methods(actual[FACADE])[name].group())
+                                           for name in COLLECT_METHODS},
+                      preservedFacadeMethodSha256={name: text_sha(body.group()) for name, body in methods(actual[FACADE]).items()
+                                                   if name not in COLLECT_METHODS | HISTORY_METHODS},
+                      completeSourceClassSha256={name: text_sha(actual[name]) for name in COLLECTION_JAVA_SOURCES})
+    history.update(status='PASS', compilation=history_compilation,
+                   sourceReferences=source_references, modelAbiPreserved=True,
+                   fixedOwnerCount=len(fixed), allFixedOwnersPreserved=True,
+                   wrapperMethodSha256={name: text_sha(methods(actual[FACADE])[name].group())
+                                        for name in HISTORY_METHODS},
+                   completeSourceClassSha256={name: text_sha(actual[name]) for name in HISTORY_JAVA_SOURCES})
     required = {
         PREFIX + 'cache/VodCollectDao.smali': ['observeAll()Landroidx/lifecycle/LiveData;',
             'observeSaved(Ljava/lang/String;Ljava/lang/String;)Landroidx/lifecycle/LiveData;'],
@@ -218,12 +756,38 @@ def build_dex(ctx, inputs_dir):
                             'candidateMethodSha256': text_sha(current[identity].group()),
                             'bodyMatchesOwn': current[identity].group() == versions['own'][identity].group(),
                             'upstreamMethodWasUnchanged': versions['original'][identity].group() == versions['upstream'][identity].group()})
+    reference_output = Path(ctx.out) / 'reference-core.dex'
+    require(not reference_output.exists(), 'Frozen S1-0 core reference output exists')
+    reference_output.parent.mkdir(parents=True, exist_ok=True)
+    reference_output.write_bytes(reference_blob)
     report = {
         'status': 'PASS', 'artifact': str(output), 'dexSha256': digest(blob), 'bytes': len(blob),
+        'referenceArtifact': str(reference_output), 'referenceDexSha256': digest(reference_blob),
+        'historyReferenceArtifact': str(history_reference),
+        'historyReferenceDexSha256': S1_HISTORY_BASELINE_SHA,
+        'routeOnlyBaseline': route_comparison, 'routeOnlyBaselineReport': str(route_report_path),
+        'historyBaseline': {**history_baseline,
+            'preHistoryRebuild': history_baseline['preHistoryRebuild'],
+            'comparedExistingClassCount': len(prehistory_actual),
+            'nonTargetOwnerCount': len(prehistory_actual) - 2,
+            'finalClassCount': len(actual),
+            'allowedChangedExistingOwners': sorted(('L' + HISTORY_MODEL[:-6] + ';', 'L' + FACADE[:-6] + ';')),
+            'actualChangedExistingOwners': sorted('L' + name[:-6] + ';' for name in prehistory_actual
+                                                  if actual.get(name) != prehistory_actual[name]),
+            'allowedAddedOwners': ['L' + HISTORY_STORE[:-6] + ';'],
+            'actualAddedOwners': sorted('L' + name[:-6] + ';' for name in actual.keys() - prehistory_actual.keys()),
+            'facadeDeclarationsAndMetadataPreserved': history['facadeDeclarationsAndMetadataPreserved'],
+            'facadeUnchangedMethodCount': history['facadeUnchangedMethodCount'],
+            'modelAbiPreserved': history['modelAbiPreserved'],
+            'allFixedOwnersPreserved': history['allFixedOwnersPreserved']},
+        'historySource': history,
+        'routeOnlyBaseline': route_comparison, 'routeOnlyBaselineReport': str(route_report_path),
         'inputDexSha256': INPUT_SHA, 'preparation': preparation, 'signerSha256': signer,
-        'sourceSha256': source_hashes, 'tools': tools, 'identityLiteralChanges': identity_counts,
+        'sourceSha256': source_hashes, 'manifestCanonicalSha256': manifest_sha,
+        'tools': tools, 'identityLiteralChanges': identity_counts, 'collectionSource': collection,
         'methodMigrations': changes, 'migratedMethodCount': len(changes),
-        'changedClassCount': len(changed), 'ownOnlyClasses': [],
+        'changedClassCount': sum(actual[name] != upstream[name] for name in upstream),
+        'ownOnlyClasses': [collect_store_owner, history_store_owner],
         'classCounts': {**{name: len(tree) for name, tree in trees.items()}, 'candidate': len(actual)},
         'upstreamAddedClasses': upstream_added, 'upstreamRemovedClasses': sorted(original.keys() - upstream.keys()),
         'upstreamChangedClasses': upstream_changed,
@@ -231,12 +795,17 @@ def build_dex(ctx, inputs_dir):
         'trackClasses': {name: {'sha256': text_sha(actual[name]), 'allThreeInputsAndCandidateEqual': True} for name in TRACK_CLASSES},
         'requiredUpstreamInterfaces': required,
         'budget': budget, 'allUpstreamDeclarationsPreserved': True,
-        'allUpstreamBodiesOutsideSixMethodsPreserved': True, 'fullSmaliReadbackMatches': True,
+        'allowedNewDeclarations': sorted(store_symbols),
+        'allUpstreamBodiesOutsideReviewedTargetsPreserved': True, 'fullSmaliReadbackMatches': True,
         'introducedReferences': sorted(after['references'] - before['references']),
         'removedReferences': sorted(before['references'] - after['references']),
         'commands': [dict(row) for row in ctx.commands[start_command:]],
-        'deviceTestsExecuted': False, 'privateSigningKeysRead': False,
-        'limitations': ['Static DEX assembly/readback only; no Android/ART playback or device test.',
+        'deviceTestsExecuted': False, 'privateSigningKeysRead': False, 'coreBehaviorTestsExecuted': False,
+        'limitations': ['Compilation, ABI/reference and full Smali readback gates only; independent core behavior/SQLite tests are separate.',
+            'VodCollect, VodCollectStore, VodRecord and VodHistoryStore are complete Java source owners; four collection and three history facade methods forward to Stores.',
+            'Original transaction entry points, Room/DAO, history Gson/name helpers and all UI code stay fixed.',
+            'Both sourceReferences fields describe the same union of source and introduced references, not disjoint per-module totals.',
+            'Helper forwarding adds an exception stack frame; exception types and propagation require differential checks.',
             'Core Room observers return LiveData; UI Flow adapters are outside this module.',
             'TrackInfo and TrackInfoBean are unchanged in all three inputs; UI track selection is a separate migration.',
             'Manifest exports/imports and external MPV/OpenPlayers provider closure are integrated by the packaging stage.'],
@@ -250,6 +819,8 @@ def main(argv=None):
     parser.add_argument('--work', type=Path, required=True)
     parser.add_argument('--report', type=Path, required=True)
     parser.add_argument('--config', type=Path)
+    parser.add_argument('--host-primary', type=Path, required=True)
+    parser.add_argument('--host-secondary', type=Path, required=True)
     args = parser.parse_args(argv)
     work, report_path = args.work.resolve(), args.report.resolve()
     require(work.parent == Path('/tmp').resolve() and work.name.startswith('rev-kore-core13-'),
@@ -260,7 +831,10 @@ def main(argv=None):
     import build as driver
     settings = driver.load_settings(args.config)
     ctx = driver.Context(settings, work, work / 'unused-output')
-    _, report = build_dex(ctx, args.inputs)
+    ctx.out.mkdir(parents=True, exist_ok=True)
+    _, report = build_dex(ctx, args.inputs,
+                           host_dex={'primary': args.host_primary.resolve(),
+                                     'secondary': args.host_secondary.resolve()})
     report_path.parent.mkdir(parents=True, exist_ok=True)
     report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     print(json.dumps({key: report[key] for key in ('status', 'artifact', 'dexSha256', 'migratedMethodCount', 'budget')}, indent=2))

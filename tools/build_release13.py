@@ -13,6 +13,7 @@ from pathlib import Path
 import shutil
 import sys
 import tempfile
+import zipfile
 
 import build as driver
 import build_host13
@@ -20,6 +21,28 @@ import patch_core13
 import patch_ui13
 import prepare_build13
 import package_build13
+
+
+CACHE = 'Lcom/github/tvbox/osc/cache/'
+HISTORY_BASELINE_SHA = 'bfcceff1e375e4bb59495a303718ba5df75ef09613ab1a3fa34af5d70fff3e4b'
+COLLECTION_OWNERS = {CACHE + name + ';' for name in ('VodCollect', 'VodCollectStore')}
+HISTORY_OWNERS = {CACHE + name + ';' for name in ('VodRecord', 'VodHistoryStore')}
+HISTORY_WRAPPERS = {
+    'getVodInfo(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lcom/github/tvbox/osc/bean/VodInfo;',
+    'saveHistory(Lcom/github/tvbox/osc/cache/VodRecordDao;Ljava/lang/String;Ljava/lang/String;Lcom/github/tvbox/osc/bean/VodInfo;)V',
+    'removeSameNameVodRecords(Lcom/github/tvbox/osc/cache/VodRecordDao;Ljava/lang/String;Ljava/lang/String;Lcom/github/tvbox/osc/bean/VodInfo;)V',
+}
+HISTORY_NEGATIVES = {
+    'history-drop-playback-json-field', 'history-ignore-history-merge',
+    'history-collapse-api-source-vod-key', 'history-delete-same-name-across-source',
+    'history-propagate-caught-json-error', 'history-null-to-empty',
+}
+COLLECTION_WRAPPERS = {
+    'insertVodCollect(Ljava/lang/String;Lcom/github/tvbox/osc/bean/VodInfo;)V',
+    'deleteVodCollect(I)V',
+    'deleteVodCollect(Ljava/lang/String;Lcom/github/tvbox/osc/bean/VodInfo;)V',
+    'deleteVodCollectAll()V',
+}
 
 
 def require(value, message):
@@ -51,6 +74,12 @@ def verify_regression(report, dex, root):
 
 
 def run_regression(ctx, candidate, dex):
+    config = ctx.out / 'reports/regression-paths.json'
+    config.parent.mkdir(parents=True, exist_ok=True)
+    paths = {group: {name: str(path) for name, path in getattr(ctx, group).items()}
+             for group in ('inputs', 'tools', 'libraries')}
+    paths.update(archive=str(ctx.archive), dex2jarLibraries=str(ctx.dex2jarLibraries))
+    config.write_text(json.dumps(paths, indent=2) + '\n', encoding='utf-8')
     with tempfile.TemporaryDirectory(prefix='rev-kore-host13-regression-', dir='/tmp') as directory:
         work = Path(directory).resolve()
         require(work.parent == Path('/tmp') and work.name.startswith('rev-kore-host13-regression-')
@@ -58,12 +87,301 @@ def run_regression(ctx, candidate, dex):
         work.rmdir()
         output = package_build13.BASE / 'regression' / work.name
         ctx.run([sys.executable, '-B', ctx.root / 'tools/regress_host13.py',
-                 '--candidate-dir', candidate, '--work', work, '--out', output], 'release13-regression')
+                 '--candidate-dir', candidate, '--work', work, '--out', output,
+                 '--config', config], 'release13-regression')
         report = json.loads((output / 'summary.json').read_text())
         result = verify_regression(report, dex, ctx.root)
         result.update(freshSuitesExecuted=True, reusedObservationsForIdenticalDex=False,
                       evidenceDirectory=str(output))
         return report, result
+
+
+def verify_canonical_baseline(baseline, reference_sha, class_count, label):
+    canonical = baseline.get('canonicalizer', {})
+    require(baseline.get('status') == 'PASS'
+            and baseline.get('frozenReference', {}).get('sha256') == reference_sha
+            and baseline.get('frozenReference', {}).get('classCount') == class_count
+            and baseline.get('ownerSetEqual') is True
+            and baseline.get('canonicalChangedOwners') == []
+            and canonical.get('referenceOwnerAggregateSha256')
+            and canonical['referenceOwnerAggregateSha256'] == canonical.get('rebuiltOwnerAggregateSha256')
+            and all(baseline.get('dexFacts', {}).get(name) is True
+                    for name in ('symbolsEqual', 'referencesEqual', 'budgetEqual')),
+            label + ' canonical/DEX baseline differs from the frozen reference')
+
+
+def verify_file_records(records, label):
+    require(records, label + ' identity records are empty')
+    for name, row in records.items():
+        path = Path(row['path'])
+        require(path.is_file() and driver.sha(path) == row['sha256'], label + ' identity changed: ' + name)
+
+
+def regression_snapshot(ctx):
+    records = {group + '/' + name: {'path': str(path), 'sha256': driver.sha(path)}
+               for group in ('tools', 'libraries') for name, path in getattr(ctx, group).items()}
+    records.update({'dex2jar/' + path.name: {'path': str(path), 'sha256': driver.sha(path)}
+                    for path in sorted(ctx.dex2jarLibraries.glob('*.jar'))})
+    return {'sourceHashes': driver.source_inventory(ctx.root), 'tools': records,
+            'dex2jarDirectory': str(ctx.dex2jarLibraries),
+            'dex2jarJarNames': sorted(p.name for p in ctx.dex2jarLibraries.glob('*.jar'))}
+
+
+def verify_regression_snapshot(snapshot, root):
+    require(snapshot['sourceHashes'] == driver.source_inventory(root),
+            'Core regression source snapshot changed')
+    require(sorted(p.name for p in Path(snapshot['dex2jarDirectory']).glob('*.jar')) == snapshot['dex2jarJarNames'],
+            'Core regression dex2jar library inventory changed')
+    verify_file_records(snapshot['tools'], 'Core regression tool')
+
+
+def verify_core_source(report, core, root, host_dex=None):
+    core_sha = package_build13.sha(core)
+    require(report.get('status') == 'PASS' and report.get('dexSha256') == core_sha,
+            'Core source report differs from the exact release-consumed bytes')
+    collection = report['collectionSource']
+    require(collection.get('status') == 'PASS' and set(collection.get('completeSourceOwners', [])) == COLLECTION_OWNERS
+            and set(collection.get('wrapperMethods', [])) == COLLECTION_WRAPPERS
+            and collection.get('allFixedOwnersPreserved') is True
+            and collection.get('facadeDeclarationsAndMetadataPreserved') is True
+            and collection.get('facadeUnchangedMethodCount') == 11
+            and collection.get('modelAbiPreserved') is True
+            and set(collection['compilation'].get('owners', [])) == COLLECTION_OWNERS
+            and collection['compilation'].get('sourceOwnerCount') == 2
+            and collection['compilation'].get('compileOnlyStubsExcluded') is True
+            and collection['sourceReferences'].get('status') == 'PASS',
+            'Core collection source/ABI/reference preservation gate did not pass')
+    verify_canonical_baseline(report['routeOnlyBaseline'], patch_core13.S1_BASELINE_SHA, 510, 'Route-only')
+    verify_canonical_baseline(report['historyBaseline'], HISTORY_BASELINE_SHA, 511, 'Pre-history')
+    history = report['historySource']
+    require(history.get('status') == 'PASS' and set(history.get('completeSourceOwners', [])) == HISTORY_OWNERS
+            and history.get('facadeOwner') == CACHE + 'RoomDataManger;'
+            and set(history.get('wrapperMethods', [])) == HISTORY_WRAPPERS
+            and history.get('facadeUnchangedMethodCount') == 12
+            and history.get('facadeDeclarationsAndMetadataPreserved') is True
+            and history.get('modelAbiPreserved') is True
+            and set(history['compilation'].get('owners', [])) == HISTORY_OWNERS
+            and history['compilation'].get('sourceOwnerCount') == 2
+            and history['compilation'].get('compileOnlyStubsExcluded') is True
+            and history['sourceReferences'].get('status') == 'PASS'
+            and history['sourceReferences'].get('missingReferences', []) == [],
+            'Core history source/ABI/reference preservation gate did not pass')
+    baseline = report['historyBaseline']
+    require(baseline.get('preHistoryRebuild', {}).get('classCount') == 511
+            and baseline.get('comparedExistingClassCount') == 511
+            and baseline.get('nonTargetOwnerCount') == 509
+            and baseline.get('finalClassCount') == 512
+            and set(baseline.get('allowedChangedExistingOwners', [])) ==
+                {CACHE + 'VodRecord;', CACHE + 'RoomDataManger;'}
+            and CACHE + 'RoomDataManger;' in baseline.get('actualChangedExistingOwners', [])
+            and set(baseline.get('actualChangedExistingOwners', [])) <=
+                {CACHE + 'VodRecord;', CACHE + 'RoomDataManger;'}
+            and set(baseline.get('allowedAddedOwners', [])) == {CACHE + 'VodHistoryStore;'}
+            and set(baseline.get('actualAddedOwners', [])) == {CACHE + 'VodHistoryStore;'}
+            and baseline.get('facadeDeclarationsAndMetadataPreserved') is True
+            and baseline.get('facadeUnchangedMethodCount') == 12
+            and baseline.get('modelAbiPreserved') is True
+            and baseline.get('allFixedOwnersPreserved') is True,
+            'History baseline owner/method/non-target delta differs from the frozen contract')
+    require(report.get('fullSmaliReadbackMatches') is True,
+            'Core full Smali readback differs from assembled owners')
+    require(report['sourceSha256'] == patch_core13.source_snapshot(Path(root)),
+            'Core source or compile stub changed before packaging')
+    reference = Path(report['referenceArtifact'])
+    require(reference.is_file() and package_build13.sha(reference.read_bytes()) == patch_core13.S1_BASELINE_SHA
+            == report['referenceDexSha256'], 'Core reference bytes differ from S1-0')
+    history_reference = Path(report['historyReferenceArtifact'])
+    require(history_reference.is_file() and package_build13.sha(history_reference.read_bytes()) == HISTORY_BASELINE_SHA
+            == report['historyReferenceDexSha256'], 'Core history reference bytes differ from S1-1')
+    verify_file_records(report['tools'], 'Core compiler tool')
+    if host_dex is not None:
+        providers = history['sourceReferences'].get('providers', {})
+        require(set(host_dex) == set(providers) == {'primary', 'secondary'},
+                'History source references must bind both actual host DEX providers')
+        for name, path in host_dex.items():
+            require(Path(providers[name]['path']).resolve() == Path(path).resolve()
+                    and providers[name]['sha256'] == driver.sha(path),
+                    'History source host DEX provider changed: ' + name)
+    return {'status': 'PASS', 'coreDexSha256': core_sha,
+            'sourceSha256': dict(report['sourceSha256']), 'tools': report['tools'],
+            'completeSourceOwners': sorted(COLLECTION_OWNERS | HISTORY_OWNERS),
+            'collectionOwners': sorted(COLLECTION_OWNERS), 'collectionWrappers': sorted(COLLECTION_WRAPPERS),
+            'wrapperMethods': sorted(COLLECTION_WRAPPERS),
+            'historyOwners': sorted(HISTORY_OWNERS), 'historyWrappers': sorted(HISTORY_WRAPPERS),
+            'historyBaseline': baseline, 'historyReferenceDexSha256': HISTORY_BASELINE_SHA,
+            'exactReleaseBytesVerified': True, 'coreBehaviorTestsExecuted': False}
+
+
+def verify_target_origins(report, required_owners):
+    for side in ('reference', 'candidate'):
+        origin = report['actualCoreOrigins'][side]
+        owners = origin['owners']
+        require(len(owners) == len(set(owners)) and required_owners[side] <= set(owners)
+                and set(owners) == set(origin['origin']),
+                'Core target origin owner set differs: ' + side)
+        jar = Path(origin['jar'])
+        require(jar.is_file() and driver.sha(jar) == origin['actualJarSha256'],
+                'Core target origin JAR changed: ' + side)
+        with zipfile.ZipFile(jar) as archive:
+            for owner, row in origin['origin'].items():
+                smali = Path(row['smaliPath'])
+                require(row.get('fullClassUntrimmed') is True
+                        and isinstance(row.get('methodDeclarations'), list)
+                        and smali.is_file() and driver.sha(smali) == row['smaliSha256']
+                        and package_build13.sha(archive.read(owner + '.class')) == row['classBytecodeSha256'],
+                        'Core target origin/full-class evidence differs: ' + side + '/' + owner)
+                declarations = [match.group().splitlines()[0]
+                                for match in patch_core13.methods(smali.read_text()).values()]
+                require(row['methodDeclarations'] == declarations,
+                        'Core target method declarations differ: ' + side + '/' + owner)
+
+
+def run_core_regression(ctx, core_report, core):
+    runner = ctx.root / 'host/tests/core_collect_check.py'
+    require(runner.is_file(), 'Independent core collection runner is missing')
+    report_path = ctx.out / 'reports/actual-core-regression.json'
+    work = ctx.work / 'core-collect-regression'
+    evidence = ctx.out / 'core-regression-evidence'
+    config = ctx.out / 'reports/regression-paths.json'
+    candidate = Path(core_report['artifact'])
+    require(candidate.is_file() and package_build13.sha(candidate.read_bytes()) == package_build13.sha(core),
+            'Core regression candidate file differs from release bytes')
+    try:
+        ctx.run([sys.executable, '-B', runner, '--reference-core', core_report['referenceArtifact'],
+                 '--candidate-core', candidate, '--work', work, '--report', report_path,
+                 '--history-reference', core_report['historyReferenceArtifact'],
+                 '--config', config], 'release13-core-regression')
+    finally:
+        if work.is_dir():
+            shutil.copytree(work, evidence)
+    report = json.loads(report_path.read_text())
+    require(report.get('status') == 'PASS' and report.get('calibrationOnly') is False,
+            'Core regression is failed or calibration-only')
+    require(report['referenceCore']['sha256'] == core_report['referenceDexSha256']
+            and report['candidateCore']['sha256'] == package_build13.sha(core), 'Core regression input SHA differs')
+    for name in ('independentExpected', 'differential', 'nonTargetPreservation', 'sqliteProbes'):
+        require(report[name].get('status') == 'PASS', 'Core regression gate did not pass: ' + name)
+    require(report.get('caseCount', 0) > 0 and report.get('stepCount', 0) > 0, 'Core regression is empty')
+    expected_negatives = {'duplicate-refresh-time', 'false-key-wide-delete', 'false-clear-all', 'null-coalesced-to-empty', 'name-pic-swapped'}
+    negatives = report['negativeControls']
+    require({row['name'] for row in negatives} == expected_negatives and len(negatives) == 5
+            and all(row['detected'] is True for row in negatives), 'Core negative controls did not detect semantic changes')
+    require(report.get('historyReferenceDexSha256') == HISTORY_BASELINE_SHA
+            and report.get('historyBaseline', {}).get('status') == 'PASS'
+            and report.get('historySource', {}).get('dynamicCandidateDexSha256') == package_build13.sha(core)
+            and report.get('historySource', {}).get('dynamicCandidateUnmodified') is True
+            and report.get('historySource', {}).get('staticProjectionOnly') is True,
+            'Collection history projection is not bound to unmodified final candidate bytes')
+    common = {CACHE[1:] + name for name in ('RoomDataManger', 'VodCollect', 'VodCollectDao')}
+    common |= {CACHE[1:] + 'RoomDataManger$' + str(index) for index in range(1, 5)}
+    common |= {CACHE[1:] + '$$ExternalSynthetic$kp$' + name for name in
+               ('113ec91f8c0326b50903821e102e6c9f', 'c63fa0ff873f0af69e07720813413a61')}
+    verify_target_origins(report, {'reference': common, 'candidate': common | {CACHE[1:] + 'VodCollectStore'}})
+    report.update(evidenceDirectory=str(evidence), originalWorkDirectory=str(work),
+                  evidenceCopyPreservesOriginalRuntimePaths=True)
+    report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n')
+    return {'status': 'PASS', 'candidateCoreSha256': report['candidateCore']['sha256'],
+            'caseCount': report['caseCount'], 'stepCount': report['stepCount'],
+            'independentExpected': True, 'differential': True, 'targetOriginsVerified': True,
+            'negativeControlsDetected': len(negatives), 'sqliteEvidence': report['sqliteProbes']['evidenceType'],
+            'actualDaoImplExecuted': report['sqliteProbes']['actualDaoImplExecuted'],
+            'report': str(report_path), 'evidenceDirectory': str(evidence),
+            'deviceTestsExecuted': False, 'boundaries': report['boundaries']}
+
+
+def verify_history_regression(report, core_report, core, root):
+    core_sha = package_build13.sha(core)
+    require(report.get('status') == 'PASS' and report.get('calibrationOnly') is False
+            and report['referenceCore']['sha256'] == core_report['historyReferenceDexSha256'] == HISTORY_BASELINE_SHA
+            and report['candidateCore']['sha256'] == core_sha,
+            'History regression reference/candidate identity or status differs')
+    for name in ('independentExpected', 'differential', 'nonTargetPreservation', 'sqliteProbes'):
+        require(report[name].get('status') == 'PASS', 'History regression gate did not pass: ' + name)
+    require(report.get('caseCount', 0) > 0 and report.get('stepCount', 0) > 0,
+            'History regression is empty')
+    negatives = report['negativeControls']
+    results = report['negativeControlResults']
+    require(negatives.get('status') == 'PASS' and negatives.get('allDetected') is True
+            and negatives.get('count') == len(HISTORY_NEGATIVES)
+            and len(negatives.get('names', [])) == len(HISTORY_NEGATIVES)
+            and set(negatives['names']) == HISTORY_NEGATIVES
+            and len(results) == len(HISTORY_NEGATIVES)
+            and {row['name'] for row in results} == HISTORY_NEGATIVES
+            and all(row.get('detected') is True for row in results),
+            'History negative controls did not detect all frozen semantic changes')
+    source = report['historySource']
+    require(source.get('dynamicCandidateDexSha256') == core_sha
+            and source.get('dynamicCandidateUnmodified') is True
+            and report['historyBaseline'].get('status') == 'PASS',
+            'History behavior did not execute the unmodified final candidate')
+    preserved = report['nonTargetPreservation']
+    require(preserved.get('comparedClassCount') == 511
+            and set(preserved.get('changedExistingOwners', [])) <=
+                {CACHE[1:] + 'VodRecord', CACHE[1:] + 'RoomDataManger'}
+            and set(preserved.get('candidateAddedOwners', [])) == {CACHE[1:] + 'VodHistoryStore'},
+            'History regression non-target owner scope differs')
+    targets = {CACHE[1:] + name for name in ('RoomDataManger', 'VodRecord', 'VodRecordDao')}
+    verify_target_origins(report, {'reference': targets,
+                                   'candidate': targets | {CACHE[1:] + 'VodHistoryStore'}})
+    hashes = report['sourceHashes']
+    require('host/tests/core_history_check.py' in hashes and hashes,
+            'History regression has no bound runner source')
+    for name, digest in hashes.items():
+        path = Path(root) / name
+        require(path.is_file() and driver.sha(path) == digest, 'History harness source changed: ' + name)
+    inputs = report['inputsAndTools']
+    require(inputs, 'History regression tool identity evidence is empty')
+    for name, row in inputs.items():
+        path = Path(row['path'])
+        if path.is_dir():
+            jars = sorted(path.glob('*.jar'))
+            aggregate = package_build13.sha(b''.join(p.name.encode() + b'\0' + bytes.fromhex(driver.sha(p)) for p in jars))
+            require(len(jars) == row['jarCount'] and aggregate == row['sha256'],
+                    'History regression library set changed: ' + name)
+        else:
+            require(path.is_file() and driver.sha(path) == row['sha256'],
+                    'History regression tool identity changed: ' + name)
+    require(report['sqliteProbes'].get('evidenceType') == 'SQLite SQL-contract probe'
+            and report['sqliteProbes'].get('actualDaoImplExecuted') is False,
+            'History SQLite evidence boundary differs')
+    return {'status': 'PASS', 'candidateCoreSha256': core_sha, 'referenceCoreSha256': HISTORY_BASELINE_SHA,
+            'caseCount': report['caseCount'], 'stepCount': report['stepCount'],
+            'independentExpected': True, 'differential': True, 'targetOriginsVerified': True,
+            'negativeControlsDetected': len(results), 'sourceHashes': hashes, 'inputsAndTools': inputs,
+            'sqliteEvidence': report['sqliteProbes']['evidenceType'], 'actualDaoImplExecuted': False,
+            'deviceTestsExecuted': False, 'boundaries': report['boundaries']}
+
+
+def run_history_regression(ctx, core_report, core):
+    runner = ctx.root / 'host/tests/core_history_check.py'
+    require(runner.is_file(), 'Independent core history runner is missing')
+    report_path = ctx.out / 'reports/actual-history-regression.json'
+    work, evidence = ctx.work / 'core-history-regression', ctx.out / 'history-regression-evidence'
+    config = (ctx.out / 'reports/regression-paths.json').resolve()
+    candidate = Path(core_report['artifact'])
+    require(candidate.is_file() and driver.sha(candidate) == package_build13.sha(core),
+            'History regression candidate file differs from release bytes')
+    try:
+        ctx.run([sys.executable, '-B', runner, '--reference-core', core_report['historyReferenceArtifact'],
+                 '--candidate-core', candidate, '--work', work, '--report', report_path,
+                 '--config', config], 'release13-history-regression')
+    finally:
+        if work.is_dir():
+            shutil.copytree(work, evidence)
+    report = json.loads(report_path.read_text())
+    result = verify_history_regression(report, core_report, core, ctx.root)
+    result.update(report=str(report_path), evidenceDirectory=str(evidence))
+    report.update(evidenceDirectory=str(evidence), originalWorkDirectory=str(work),
+                  evidenceCopyPreservesOriginalRuntimePaths=True)
+    report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n')
+    return result
+
+
+def verify_packaged_core(result, core_source, collection, history):
+    require(result['dexSha256']['core'] == core_source['coreDexSha256']
+            == collection['candidateCoreSha256'] == history['candidateCoreSha256']
+            and result['authentication']['finalHostAndCore'] is True,
+            'Packaged/readback core differs from source-built collection/history-tested bytes')
 
 
 def build(ctx):
@@ -116,14 +434,32 @@ def build(ctx):
             return blob, report
 
     _, host = run_component('host13', lambda child: build_host13.build_dex(child, prepared))
-    core, _ = run_component('core13', lambda child: patch_core13.build_dex(child, prepared))
+    host_dex = {'primary': ctx.out / 'dex/host13/classes.dex',
+                'secondary': ctx.out / 'dex/host13/classes2.dex'}
+    core, core_report = run_component('core13', lambda child: patch_core13.build_dex(child, prepared, host_dex=host_dex))
+    core_source = verify_core_source(core_report, core, ctx.root, host_dex)
     ui, _ = run_component('ui13', lambda child: patch_ui13.build_dex(child, prepared))
-    dex = {'primary': (ctx.out / 'dex/host13/classes.dex').read_bytes(),
-           'secondary': (ctx.out / 'dex/host13/classes2.dex').read_bytes(), 'core': core, 'ui': ui}
+    dex = {**{name: path.read_bytes() for name, path in host_dex.items()}, 'core': core, 'ui': ui}
     regression_report, regression = run_regression(ctx, ctx.out / 'dex/host13', dex)
     (reports / 'actual-dex-regression.json').write_text(json.dumps(regression_report, ensure_ascii=False, indent=2) + '\n')
+    snapshot = regression_snapshot(ctx)
+    core_regression = run_core_regression(ctx, core_report, core)
+    history_regression = run_history_regression(ctx, core_report, core)
+    verify_regression_snapshot(snapshot, ctx.root)
+    verify_core_source(core_report, core, ctx.root, host_dex)
     result = package_build13.package_release(ctx, dex)
-    result.update(regression=regression, currentSourceRebuilt=True,
-                  sourceModules=11, screenRawSmaliClasses=5,
+    verify_packaged_core(result, core_source, core_regression, history_regression)
+    verify_core_source(core_report, core, ctx.root, host_dex)
+    verify_regression_snapshot(snapshot, ctx.root)
+    core_regression.update(releaseSnapshot=snapshot)
+    history_regression.update(releaseSnapshot=snapshot)
+    core_source.update(coreBehaviorTestsExecuted=True, coreHistoryBehaviorTestsExecuted=True,
+                       packagedCoreBytesIdentical=True, authenticatedContainerReadback=True)
+    result.update(regression=regression, coreRegression=core_regression,
+                  historyRegression=history_regression, coreSource=core_source,
+                  currentSourceRebuilt=True, sourceModules=11,
+                  sourceModuleCountScope='Existing host module groups; source core owners are counted separately.',
+                  sourceCoreClasses=4, coreCollectionWrapperMethods=4, coreHistoryWrapperMethods=3,
+                  wholeRoomDataMangerSourceRestored=False, screenRawSmaliClasses=5,
                   versionsChangedFromPinnedOwnInputs=True)
     return result

@@ -2,7 +2,9 @@
 """Focused checks for pinning, fail-fast behavior and build isolation."""
 import copy
 import json
+import os
 from pathlib import Path
+import shutil
 import sys
 import tempfile
 from types import SimpleNamespace
@@ -81,6 +83,7 @@ class BuildTests(unittest.TestCase):
     def test_inventory_includes_host_java_smali_and_compile_stubs(self):
         paths = ['host/src/Compatibility.java', 'host/smali/Cache.smali',
                  'host/compile-stubs/Boundary.java', 'host/tests/check.py',
+                 'core-src/java/com/github/tvbox/osc/cache/VodCollect.java',
                  'native-recovery/recover_kore.py']
         for name in paths:
             path = self.root / name
@@ -150,6 +153,17 @@ class BuildTests(unittest.TestCase):
         self.assertTrue(record['versionsIncremented'])
         self.assertFalse(record['installedAutomatically'])
         self.assertFalse(record['deviceTestsExecuted'])
+
+    def test_context_prefers_jdk_bin_before_tool_bin_and_inherited_path(self):
+        self.settings['tools'] = {'java': Path('/usr/bin/java')}
+        work = self.root / 'work'
+        ctx = build.Context(self.settings, work, self.root / 'out')
+        java_bin = Path('/usr/bin/java').resolve().parent.parent / 'bin'
+        entries = ctx.env['PATH'].split(__import__('os').pathsep)
+        self.assertEqual(entries[0], str(java_bin))
+        self.assertEqual(entries[1], str(work / 'tool-bin'))
+        self.assertEqual(entries[2:], __import__('os').environ.get('PATH', '').split(__import__('os').pathsep))
+        self.assertEqual(__import__('shutil').which('java', path=ctx.env['PATH']), str(java_bin / 'java'))
 
     def test_command_log_labels_cannot_escape_work(self):
         self.settings['tools'] = {'java': Path('/usr/bin/java')}

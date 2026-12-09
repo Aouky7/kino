@@ -43,13 +43,26 @@ class RegressionBindingTests(unittest.TestCase):
         commands = []
         candidate = self.root / 'candidate'
 
+        expected_paths = dict(inputs={'host': str(self.root / 'moved/host.apk')},
+                              tools={'java': str(self.root / 'moved/java')},
+                              libraries={'kotlin': str(self.root / 'moved/kotlin.jar')},
+                              archive=str(self.root / 'archive'), dex2jarLibraries=str(self.root / 'moved/lib'))
+
         def run(arguments, label):
             commands.append((arguments, label))
+            self.assertIn('--config', arguments)
+            config = Path(arguments[arguments.index('--config') + 1])
+            self.assertEqual(release.json.loads(config.read_text()), expected_paths)
+            self.assertTrue(config.is_absolute())
             output = Path(arguments[arguments.index('--out') + 1])
             output.mkdir(parents=True)
             (output / 'summary.json').write_text(release.json.dumps(self.report))
 
-        ctx = SimpleNamespace(root=self.root, run=run)
+        ctx = SimpleNamespace(root=self.root, out=self.root / 'release-output', run=run,
+                              **{group: {name: Path(path) for name, path in expected_paths[group].items()}
+                                 for group in ('inputs', 'tools', 'libraries')},
+                              archive=Path(expected_paths['archive']),
+                              dex2jarLibraries=Path(expected_paths['dex2jarLibraries']))
         with patch.object(release.package_build13, 'BASE', self.root / 'out'):
             report, bound = release.run_regression(ctx, candidate, self.dex)
         self.assertEqual(len(commands), 1)

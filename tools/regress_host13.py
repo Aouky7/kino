@@ -57,11 +57,23 @@ def dependency_snapshot(settings):
     names = dict(inputs=('host',), tools=('java', 'javac', 'bash', 'smali', 'baksmali', 'dex2jar', 'android'),
                  libraries=('json', 'kotlin', 'smali', 'baksmali', 'dexlib2', 'coroutines'))
     spec = settings['manifest']
-    result = {group: {name: {key: value for key, value in spec[group][name].items() if key != 'targets'}
+    result = {group: {name: dict({key: value for key, value in spec[group][name].items() if key != 'targets'},
+                                path=str(settings[group][name]))
                       for name in selected} for group, selected in names.items()}
-    result.update(archive=spec['archive'], signerSha256=spec['signerSha256'],
-                  dex2jarLibraries=spec['dex2jarLibraries'])
+    result.update(archive=str(settings['archive']), signerSha256=spec['signerSha256'],
+                  dex2jarLibraries=dict(spec['dex2jarLibraries'], path=str(settings['dex2jarLibraries'])))
     return result
+
+
+def regression_dependencies(settings):
+    checked = dependencies(settings)
+    for group, name in (('tools', 'android'), ('libraries', 'coroutines')):
+        path = settings[group][name]
+        require(path.is_file(), 'Missing ' + group + '/' + name + ': ' + str(path))
+        digest = sha(path)
+        require(digest == settings['manifest'][group][name]['sha256'], 'SHA-256 mismatch: ' + group + '/' + name)
+        checked[group + '/' + name] = dict(path=str(path), sha256=digest)
+    return checked
 
 
 def candidate_pins(candidate, build_report):
@@ -108,6 +120,12 @@ def result_gate(name, exit_code, result, expected_sha):
     require(result.get('caseCount', 0) > 0 and result.get('assertionCount', 0) > 0, name + ': empty result')
     if name != 'compatibility':
         require(result.get('targetOriginsVerified') is True, name + ': target origins not verified')
+
+
+def verify_suite_dependencies(result, checked):
+    require(bool(result.get('inputsAndTools')) and all(
+        checked.get(key) == value for key, value in result['inputsAndTools'].items()),
+        'Suite consumed different dependency paths or bytes')
 
 
 def legacy_bootstrap_difference(before, after):
@@ -314,6 +332,7 @@ def archive_work(work, out, name):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--candidate-dir', type=Path, default=CANDIDATE)
+    parser.add_argument('--config', type=Path, help='Local path-only overrides; hashes remain pinned')
     parser.add_argument('--work', type=Path, default=Path('/tmp/rev-kore-host13-regression-run1'))
     parser.add_argument('--out', type=Path, default=OUT / 'run1')
     parser.add_argument('--resume', action='store_true', help='Verify and reuse completed results after an interrupted run')
@@ -323,8 +342,9 @@ def main(argv=None):
     require(out.is_relative_to(OUT.resolve()) and out != OUT.resolve(), 'Use a run subdirectory under regression/')
     require((work.is_dir() and (out / 'summary.json').is_file()) if args.resume else (not work.exists() and not out.exists()),
             'Resume needs an existing checkpoint; a new run needs fresh directories')
-    settings = settings_module.load_settings()
-    tools_checked = dependencies(settings)
+    config = args.config.resolve() if args.config else None
+    settings = settings_module.load_settings(config)
+    tools_checked = regression_dependencies(settings)
     require(sha(settings['inputs']['host']) == HOST_SHA, 'Reference dependency APK changed')
     build_report_path = candidate / 'host13-build.json'
     build_report = json.loads(build_report_path.read_text())
@@ -344,6 +364,7 @@ def main(argv=None):
     verify_inputs(inputs, pins)
     report = dict(status='RUNNING', inputs={k: dict(path=str(p), sha256=sha(p)) for k, p in inputs.items()},
                   buildReport=dict(path=str(build_report_path), sha256=sha(build_report_path)),
+                  pathConfig=dict(path=str(config), sha256=sha(config)) if config else None,
                   referenceApk=dict(path=str(settings['inputs']['host']), sha256=HOST_SHA),
                   sourceHashes=snapshot, dependencySnapshot=consumed, tools=tools_checked, suites={}, candidateDexPatched=False,
                   manifestObservations=[dict(path=str(settings['manifestPath']), sha256=sha(settings['manifestPath']))],
@@ -394,6 +415,7 @@ def main(argv=None):
                 archived = prior['archive']
                 require(sha(Path(archived['path'])) == archived['sha256'], 'Prior work archive changed: ' + name)
                 raw = json.loads(path.read_text())
+                verify_suite_dependencies(raw, tools_checked)
                 expected = pins['candidatePrimary' if name in PRIMARY else 'candidateSecondary']
                 if name == 'bootstrap':
                     adapted = json.loads((out / 'bootstrap-version-aware.json').read_text())
@@ -423,6 +445,8 @@ def main(argv=None):
             require(all(placement['reference'][o]['member'] == ('classes.dex' if split == 'Primary' else 'classes2.dex') for o in module.TARGETS if name != 'screen'), 'Reference suite target split drift')
             command = [sys.executable, '-B', TESTS / (name + '_check.py'), '--reference-dex', reference,
                        '--candidate-dex', actual, '--work', suite_work, '--report', path]
+            if config:
+                command += ['--config', config]
             if name == 'screen':
                 singleton = module.PRIMARY[0]
                 member = placement['candidate'][singleton]['member']
@@ -440,6 +464,7 @@ def main(argv=None):
                 row['exitCode'] = process.returncode
                 raw = json.loads(path.read_text()) if path.exists() else {}
                 require(raw.get('referenceDexSha256') == sha(reference) and raw.get('candidateDexSha256') == sha(actual), 'Runner report does not bind actual input SHA')
+                verify_suite_dependencies(raw, tools_checked)
                 if name == 'bootstrap':
                     result = bootstrap_version_aware(settings, suite_work, out, raw, process.returncode)
                     row['legacyReportStatus'] = raw.get('status')
@@ -467,9 +492,9 @@ def main(argv=None):
                 row['archive'] = archive_work(suite_work, out, name)
                 verify_inputs(inputs, pins)
                 require(source_hashes() == snapshot, 'Regression sources changed while running')
-                current_settings = settings_module.load_settings()
+                current_settings = settings_module.load_settings(config)
                 require(dependency_snapshot(current_settings) == consumed, 'Consumed dependency configuration changed while running')
-                require(dependencies(current_settings) == tools_checked, 'Pinned dependency files changed while running')
+                require(regression_dependencies(current_settings) == tools_checked, 'Pinned dependency files changed while running')
                 save(out / 'summary.json', report)
             print(json.dumps({k: row[k] for k in ('status', 'caseCount', 'assertionCount', 'error') if k in row} | {'suite': name}), flush=True)
         passed = [name for name, row in report['suites'].items() if row['status'] == 'PASS']

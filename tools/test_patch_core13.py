@@ -3,6 +3,8 @@
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
+import zipfile
 
 import patch_core13 as core
 
@@ -81,6 +83,70 @@ class CoreMigrationTests(unittest.TestCase):
         self.assertIn('.class public Lcom/koreplay/mobile/Example;', patched['Example.smali'])
         self.assertIn('"com.koreplay.ownapp"', patched['Example.smali'])
         self.assertEqual(counts['package'], 1)
+
+
+class SourceReferenceTests(unittest.TestCase):
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory(prefix='rev-kore-reference-test-')
+        self.addCleanup(self.temporary.cleanup)
+        self.root = Path(self.temporary.name)
+        self.android = self.root / 'android.jar'
+        with zipfile.ZipFile(self.android, 'w'):
+            pass
+        self.host = {name: self.root / (name + '.dex') for name in ('primary', 'secondary')}
+        for name, path in self.host.items():
+            path.write_bytes(name.encode())
+        self.symbols = {name: set() for name in ('core', 'primary', 'secondary')}
+
+    def check(self, references):
+        def facts(blob, label):
+            return {'symbols': self.symbols[blob.decode()]}
+        with patch.object(core, 'dex_facts', side_effect=facts):
+            return core.verify_source_references(references, {'symbols': self.symbols['core']},
+                                                 self.android, self.host)
+
+    def test_unreached_duplicate_does_not_block_real_member(self):
+        duplicate = 'C|LDuplicate;|1|Ljava/lang/Object;|'
+        self.symbols['core'] = {duplicate, 'C|LUsed;|1|Ljava/lang/Object;|', 'M|LUsed;->run()V|9'}
+        self.symbols['primary'] = {duplicate}
+        report = self.check({'M|LUsed;->run()V', 'C|I'})
+        self.assertEqual(report['status'], 'PASS')
+        self.assertEqual(report['unreachedDuplicateProviders'], {'LDuplicate;': ['candidate-core', 'primary']})
+        self.assertEqual(report['references'][-1]['provider'], 'candidate-core')
+
+    def test_touched_duplicate_is_ambiguous_even_with_identical_shell(self):
+        duplicate = 'C|LDuplicate;|1|Ljava/lang/Object;|'
+        self.symbols['core'] = {duplicate, 'M|LDuplicate;->first()V|9'}
+        self.symbols['secondary'] = {duplicate, 'M|LDuplicate;->second()V|9'}
+        for reference in ('C|LDuplicate;', 'M|LDuplicate;->first()V', 'M|LDuplicate;->second()V'):
+            with self.subTest(reference=reference), self.assertRaisesRegex(ValueError, 'Ambiguous touched'):
+                self.check({reference})
+
+    def test_inherited_member_resolves_to_its_exact_parent_provider(self):
+        self.symbols['core'] = {'C|LChild;|1|LParent;|'}
+        self.symbols['primary'] = {'C|LParent;|1|Ljava/lang/Object;|', 'M|LParent;->run()V|1'}
+        report = self.check({'M|LChild;->run()V'})
+        self.assertEqual(report['references'], [{'reference': 'M|LChild;->run()V',
+                          'resolvedBy': 'LParent;', 'provider': 'primary'}])
+
+    def test_constructor_is_not_inherited(self):
+        self.symbols['core'] = {'C|LChild;|1|LParent;|'}
+        self.symbols['primary'] = {'C|LParent;|1|Ljava/lang/Object;|', 'M|LParent;-><init>()V|65537'}
+        with self.assertRaisesRegex(ValueError, 'Unresolved new core member'):
+            self.check({'M|LChild;-><init>()V'})
+
+    def test_missing_external_class_and_member_fail(self):
+        self.symbols['core'] = {'C|LChild;|1||'}
+        for reference in ('C|LMissing;', 'M|LChild;->missing()V'):
+            with self.subTest(reference=reference), self.assertRaises(ValueError):
+                self.check({reference})
+
+    def test_duplicate_reached_only_through_parent_also_fails(self):
+        self.symbols['core'] = {'C|LChild;|1|LParent;|'}
+        self.symbols['primary'] = {'C|LParent;|1||', 'M|LParent;->run()V|1'}
+        self.symbols['secondary'] = {'C|LParent;|1||'}
+        with self.assertRaisesRegex(ValueError, 'Ambiguous touched'):
+            self.check({'M|LChild;->run()V'})
 
 
 if __name__ == '__main__':

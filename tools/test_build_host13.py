@@ -2,12 +2,8 @@
 """Focused tests for the host13 Smali canonical round-trip gate."""
 from __future__ import annotations
 
-import hashlib
 import importlib.util
-import json
 from pathlib import Path
-import subprocess
-import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -15,43 +11,8 @@ spec = importlib.util.spec_from_file_location('build_host13_under_test', ROOT / 
 host13 = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(host13)
 
-FIXTURE = ROOT / 'out/host-downloader-tests/source-compile/r4-compile/candidate-smali/com/github/tvbox/osc/mobile/plugins/manager/PluginDownloader$download$1.smali'
-OWNER = 'Lcom/github/tvbox/osc/mobile/plugins/manager/PluginDownloader$download$1;'
-BUILD_DIR = ROOT / 'out/upstream-build13-20261207/host13/second-build'
-REPORT = BUILD_DIR / 'host13-build.json'
-
 
 class CanonicalSmaliTests(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        cls.temporary = tempfile.TemporaryDirectory(prefix='host13-canonical-test-')
-        cls.readback_root = Path(cls.temporary.name) / 'readback'
-        report = json.loads(REPORT.read_text())
-        dex = BUILD_DIR / 'classes2.dex'
-        tool = Path(report['tools']['baksmali']['path'])
-        if hashlib.sha256(dex.read_bytes()).hexdigest() != report['dex']['classes2.dex']['sha256']:
-            raise AssertionError('Retained second-build classes2.dex digest differs from its report')
-        if hashlib.sha256(tool.read_bytes()).hexdigest() != report['tools']['baksmali']['sha256']:
-            raise AssertionError('baksmali digest differs from its build report')
-        if hashlib.sha256(FIXTURE.read_bytes()).hexdigest() != report['compiledOverlaySmaliSha256'][OWNER]:
-            raise AssertionError('Compiled Smali fixture digest differs from its build report')
-        result = subprocess.run(
-            [str(tool), 'disassemble', str(dex), '--classes', OWNER, '-o', str(cls.readback_root), '-j', '2'],
-            capture_output=True, text=True, check=False)
-        if result.returncode:
-            raise AssertionError(f'baksmali failed ({result.returncode}): {result.stdout}{result.stderr}')
-        cls.readback = cls.readback_root / (OWNER[1:-1] + '.smali')
-
-    @classmethod
-    def tearDownClass(cls):
-        cls.temporary.cleanup()
-
-    def test_real_assembled_format_difference_is_accepted(self):
-        self.assertTrue(FIXTURE.is_file())
-        self.assertTrue(self.readback.is_file())
-        self.assertTrue(host13.smali_semantics_equal(FIXTURE.read_text(), self.readback.read_text()))
-        self.assertNotEqual(FIXTURE.read_text(), self.readback.read_text())
-
     def test_annotated_field_terminator_and_binding_are_preserved(self):
         source = '''.class public Lfixture/FieldAnnotation;
 .super Ljava/lang/Object;

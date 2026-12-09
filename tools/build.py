@@ -116,7 +116,7 @@ def source_inventory(root):
     skip = {'out', 'build', 'reports', 'evidence', '__pycache__', '.git', '.agents', 'node_modules'}
     sources = list(root.glob('*.py')) + list(root.glob('*.in'))
     sources.append(root / 'native-recovery/recover_kore.py')
-    for directory in ('tools', 'host', 'mpv-channel'):
+    for directory in ('tools', 'host', 'core-src', 'mpv-channel'):
         sources.extend((root / directory).rglob('*'))
     for path in sorted(set(sources)):
         relative = path.relative_to(root)
@@ -159,9 +159,11 @@ class Context:
         for name, path in self.tools.items():
             if name not in {'android', 'dex2jar'}:
                 (tool_bin / name).symlink_to(path)
-        self.env = dict(os.environ, PATH=str(tool_bin) + os.pathsep + os.environ.get('PATH', ''),
+        java_home = self.tools['java'].resolve().parent.parent
+        java_bin = java_home / 'bin'
+        self.env = dict(os.environ, PATH=os.pathsep.join((str(java_bin), str(tool_bin), os.environ.get('PATH', ''))),
                         PYTHONDONTWRITEBYTECODE='1', TMPDIR=str(work / 'tmp'),
-                        JAVA_HOME=str(self.tools['java'].resolve().parent.parent),
+                        JAVA_HOME=str(java_home),
                         JAVA_TOOL_OPTIONS='-Djava.io.tmpdir="' + str(work / 'tmp') + '"')
         self.env.pop('_JAVA_OPTIONS', None)
         self.env.pop('JDK_JAVA_OPTIONS', None)

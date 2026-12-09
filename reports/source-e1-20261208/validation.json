@@ -1,0 +1,108 @@
+{
+  "schemaVersion": 1,
+  "batch": "E1",
+  "status": "PASS",
+  "baseCommit": "48c40d30502e6ef1cfe19e0204d394b4e4228463",
+  "completedAt": "2026-12-08T10:58:42.315663+00:00",
+  "buildRecord": {
+    "path": "out/source-e1-20261208/release13-final/build-record.json",
+    "sha256": "fdf149cdc922b53d21d2262237d078c14cd38dda2f571c0f6538ab1a25e234e1",
+    "status": "passed",
+    "sourceCount": 350
+  },
+  "changedSourceSha256": {
+    "tools/build_release13.py": "10a6761eab4bcb23fb0262c4bf91879b6116249b1ab4929d729069ed284b53c5",
+    "tools/regress_host13.py": "b714247d1304227a1e586f0a75ccfe024a2689f36c586b4a6007f3fe1ae204f2",
+    "tools/test_build_release13.py": "cc3f61551415392c7021a2abb5d9b3212aba2b05cfeadfb265a698b25c5a0697",
+    "tools/test_regress_host13.py": "364414f75f14354984ac416e0f8315925a05434eba632c309f42ee9f4306cfc3"
+  },
+  "toolUnitTests": {
+    "passed": 128,
+    "log": "out/source-e1-20261208/all-tools-final.log",
+    "sha256": "c0285a03de0b7e66a62b6437a82e7149801fa566005e191aee62f6892fc000f1"
+  },
+  "actualDexRegressions": {
+    "relocated": {
+      "status": "PASS",
+      "report": "out/source-e1-20261208/release13-final/release13/reports/actual-dex-regression.json",
+      "sha256": "6313d1637c4b265611dc360f818704db493ebbc7044f4dfdc2652fb5ea072e90",
+      "suiteCount": 9,
+      "caseCount": 651,
+      "assertionCount": 3858,
+      "targetCount": 45,
+      "allChildDependencyPathsAndDigestsMatch": true,
+      "childConfigForwardingVerified": true,
+      "workArchivesVerified": true
+    },
+    "default": {
+      "status": "PASS",
+      "report": "out/upstream-build13-20261207/regression/e1-default-20261208/summary.json",
+      "sha256": "1188aefe6cc694f1374b7257251a8e7a9da8abe95e4089aaa0cf77331642bbfc",
+      "suiteCount": 9,
+      "caseCount": 651,
+      "assertionCount": 3858,
+      "targetCount": 45,
+      "allChildDependencyPathsAndDigestsMatch": true,
+      "childConfigForwardingVerified": true,
+      "workArchivesVerified": true
+    }
+  },
+  "artifacts": {
+    "Kore-Own-build13-arm64.apk": {
+      "path": "out/source-e1-20261208/release13-final/release13/Kore-Own-build13-arm64.apk",
+      "bytes": 17139814,
+      "sha256": "f9b3c0d7d158085e83de7b2c0962c5796830a54e7ef1e7733765c4ccc68e4ad0"
+    },
+    "ui-arm64-v8a-own-1.0.27.koreplugin": {
+      "path": "out/source-e1-20261208/release13-final/release13/ui-arm64-v8a-own-1.0.27.koreplugin",
+      "bytes": 6159951,
+      "sha256": "b6b53e545ee740512727fb74ffb212d6e9eea1a8b90c3e905647a1b150739189"
+    },
+    "media3-arm64-v8a-own-1.0.7.koreplugin": {
+      "path": "out/source-e1-20261208/release13-final/release13/media3-arm64-v8a-own-1.0.7.koreplugin",
+      "bytes": 14343773,
+      "sha256": "0716dd13dee414938426874d6e22e1025311b91f44e7158fd2e174ccfb2be266"
+    },
+    "mpv-arm64-v8a-own-1.0.9.koreplugin": {
+      "path": "out/source-e1-20261208/release13-final/release13/mpv-arm64-v8a-own-1.0.9.koreplugin",
+      "bytes": 20754072,
+      "sha256": "853eb5075f8d4cb4db211e2e4ef73110ad092eaf96d04f785f9fbbfd51f78401"
+    }
+  },
+  "resumeNegativeChecks": {
+    "scope": "Synthetic interrupted-checkpoint CLI checks; no completed suite results reused",
+    "cases": [
+      {
+        "changed": "archive",
+        "checkpoint": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/out/upstream-build13-20261207/regression/rev-kore-host13-regression-e1-negative-fy67c1qf/summary.json",
+        "log": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/out/source-e1-20261208/resume-negative-archive.log",
+        "exitCode": 1,
+        "expectedError": "Consumed dependency configuration changed",
+        "suiteStarted": false,
+        "checkpointUnchanged": true
+      },
+      {
+        "changed": "libraries/coroutines",
+        "checkpoint": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/out/upstream-build13-20261207/regression/rev-kore-host13-regression-e1-negative-9tsmj2c3/summary.json",
+        "log": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/out/source-e1-20261208/resume-negative-libraries-coroutines.log",
+        "exitCode": 1,
+        "expectedError": "Checkpoint input/tool/build identity differs",
+        "suiteStarted": false,
+        "checkpointUnchanged": true
+      }
+    ],
+    "status": "PASS"
+  },
+  "privateSigningMaterialCopied": false,
+  "installedAutomatically": false,
+  "deviceTestsExecuted": false,
+  "boundaries": [
+    "Common dependency bytecode remains the pinned Hotfix2 input; these are module comparisons, not a test of the complete new host dependency graph.",
+    "Both actual candidate DEX files are read unchanged. Existing DEX-to-JVM metadata/access repairs remain as documented by each frozen suite.",
+    "Screen singleton/coroutines are full-class origin/reflection checks; the fixture exercises headless skip paths, not Compose rendering.",
+    "Bootstrap version fixtures exercise RSA/version/key-rejection branches; real JNI, payload loading and Android/ART are outside these observations.",
+    "Installer and synthetic Bootstrap version fixtures use the known archived Own signing identity in memory; no private signing material is written.",
+    "Alternate locations on the existing configured proot; not a second environment.",
+    "E1 snapshot predates E2 and subsequent source changes; preserved as an independent batch."
+  ]
+}
