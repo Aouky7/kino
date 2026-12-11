@@ -8,6 +8,7 @@ packaging; reports are bound to those bytes and unchanged harness sources.
 from __future__ import annotations
 
 import gc
+import hashlib
 import json
 from pathlib import Path
 import shutil
@@ -25,7 +26,23 @@ import package_build13
 
 CACHE = 'Lcom/github/tvbox/osc/cache/'
 HISTORY_BASELINE_SHA = 'bfcceff1e375e4bb59495a303718ba5df75ef09613ab1a3fa34af5d70fff3e4b'
+SOURCE_BEAN_BASELINE_SHA = patch_core13.S1_SOURCE_BEAN_BASELINE_SHA
 COLLECTION_OWNERS = {CACHE + name + ';' for name in ('VodCollect', 'VodCollectStore')}
+SOURCE_BEAN_OWNERS = {'Lcom/github/tvbox/osc/bean/SourceBean;'}
+SOURCE_BEAN_INTERNAL = 'com/github/tvbox/osc/bean/SourceBean'
+SOURCE_BEAN_NEGATIVES = {
+    'sourcebean-null-string-not-safe', 'sourcebean-timeout-no-lower-clamp',
+    'sourcebean-timeout-no-upper-clamp', 'sourcebean-timeout-zero-default',
+    'sourcebean-push-agent-fallback', 'sourcebean-searchable-nonzero',
+}
+SOURCE_BEAN_RUNNER_SOURCES = (
+    'host/tests/core_sourcebean_check.py',
+    'host/tests/core_sourcebean_jvm/SourceBeanHarness.java',
+    'host/tests/jvm/FrameFix.java',
+    'host/tests/compatibility_check.py',
+    'host/tests/core_collect_check.py',
+    'tools/build.py',
+)
 HISTORY_OWNERS = {CACHE + name + ';' for name in ('VodRecord', 'VodHistoryStore')}
 HISTORY_WRAPPERS = {
     'getVodInfo(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lcom/github/tvbox/osc/bean/VodInfo;',
@@ -42,6 +59,12 @@ COLLECTION_WRAPPERS = {
     'deleteVodCollect(I)V',
     'deleteVodCollect(Ljava/lang/String;Lcom/github/tvbox/osc/bean/VodInfo;)V',
     'deleteVodCollectAll()V',
+}
+SOURCELINE_OWNERS = {'L' + name[:-6] + ';' for name in patch_ui13.LINE_STORE_OWNERS}
+SOURCELINE_VIEWMODEL_METHODS = set(patch_ui13.LINE_STORE_METHODS)
+SOURCELINE_MUTANTS = {
+    'store-read-key-changed', 'store-write-key-changed', 'store-drop-write',
+    'codec-build-fallback-removed', 'codec-url-skips-tab-split',
 }
 
 
@@ -108,6 +131,35 @@ def verify_canonical_baseline(baseline, reference_sha, class_count, label):
             and all(baseline.get('dexFacts', {}).get(name) is True
                     for name in ('symbolsEqual', 'referencesEqual', 'budgetEqual')),
             label + ' canonical/DEX baseline differs from the frozen reference')
+
+
+def retain_component_log(ctx, component, index, row):
+    source = Path(row['log'])
+    require(source.is_file(), 'Component command log missing after command: ' + str(source))
+    logs = Path(ctx.work) / 'logs'
+    logs.mkdir(parents=True, exist_ok=True)
+    target = logs / (component + '-' + str(index) + '-' + row['label'] + '.log')
+    if source.resolve() != target.resolve():
+        shutil.copy2(source, target)
+    return dict(row, log=str(target))
+
+
+def retain_component_logs(ctx, child, component):
+    run = child.run
+
+    def run_and_retain(args, label, expected=0, env=None):
+        try:
+            output = run(args, label, expected, env)
+        except BaseException:
+            if child.commands:
+                index = len(child.commands) - 1
+                child.commands[index] = retain_component_log(ctx, component, index, child.commands[index])
+            raise
+        index = len(child.commands) - 1
+        child.commands[index] = retain_component_log(ctx, component, index, child.commands[index])
+        return output
+
+    child.run = run_and_retain
 
 
 def verify_file_records(records, label):
@@ -183,6 +235,41 @@ def verify_core_source(report, core, root, host_dex=None):
             and baseline.get('modelAbiPreserved') is True
             and baseline.get('allFixedOwnersPreserved') is True,
             'History baseline owner/method/non-target delta differs from the frozen contract')
+    sourcebean_baseline = report['sourceBeanBaseline']
+    verify_canonical_baseline(sourcebean_baseline, SOURCE_BEAN_BASELINE_SHA, 512, 'SourceBean')
+    require(sourcebean_baseline.get('preSourceBeanRebuild', {}).get('classCount') == 512
+            and sourcebean_baseline.get('comparedExistingClassCount') == 512
+            and sourcebean_baseline.get('nonTargetOwnerCount') == 511
+            and sourcebean_baseline.get('finalClassCount') == 512
+            and set(sourcebean_baseline.get('allowedChangedExistingOwners', [])) == SOURCE_BEAN_OWNERS
+            and set(sourcebean_baseline.get('actualChangedExistingOwners', [])) == SOURCE_BEAN_OWNERS
+            and sourcebean_baseline.get('allowedAddedOwners') == []
+            and sourcebean_baseline.get('actualAddedOwners') == []
+            and sourcebean_baseline.get('modelAbiPreserved') is True
+            and sourcebean_baseline.get('fieldCount') == 22
+            and sourcebean_baseline.get('methodCount') == 42
+            and sourcebean_baseline.get('classAndFieldMetadataPreserved') is True
+            and sourcebean_baseline.get('fieldOrderPreserved') is True
+            and sourcebean_baseline.get('allFixedOwnersPreserved') is True,
+            'SourceBean baseline owner/ABI/non-target delta differs from the frozen contract')
+    sourcebean = report['sourceBeanSource']
+    require(sourcebean.get('status') == 'PASS'
+            and set(sourcebean.get('completeSourceOwners', [])) == SOURCE_BEAN_OWNERS
+            and sourcebean.get('ownerChangedOnly') is True
+            and sourcebean.get('modelAbiPreserved') is True
+            and sourcebean.get('compilation', {}).get('owners') == sorted(SOURCE_BEAN_OWNERS)
+            and sourcebean.get('compilation', {}).get('sourceOwnerCount') == 1
+            and sourcebean.get('compilation', {}).get('compileOnlyStubsExcluded') is True
+            and sourcebean.get('sourceReferences', {}).get('status') == 'PASS'
+            and sourcebean.get('sourceReferences', {}).get('missingReferences') == []
+            and sourcebean.get('sourceBeanReferenceDexSha256') == SOURCE_BEAN_BASELINE_SHA,
+            'SourceBean source/ABI/reference gate did not pass')
+    sourcebean_reference = Path(report.get('sourceBeanReferenceArtifact', ''))
+    require(sourcebean_reference.is_file()
+            and package_build13.sha(sourcebean_reference.read_bytes()) == SOURCE_BEAN_BASELINE_SHA
+            and report.get('sourceBeanReferenceDexSha256') == SOURCE_BEAN_BASELINE_SHA
+            and Path(sourcebean.get('sourceBeanReferenceArtifact', '')).resolve() == sourcebean_reference.resolve(),
+            'SourceBean reference artifact differs from the frozen baseline')
     require(report.get('fullSmaliReadbackMatches') is True,
             'Core full Smali readback differs from assembled owners')
     require(report['sourceSha256'] == patch_core13.source_snapshot(Path(root)),
@@ -204,12 +291,16 @@ def verify_core_source(report, core, root, host_dex=None):
                     'History source host DEX provider changed: ' + name)
     return {'status': 'PASS', 'coreDexSha256': core_sha,
             'sourceSha256': dict(report['sourceSha256']), 'tools': report['tools'],
-            'completeSourceOwners': sorted(COLLECTION_OWNERS | HISTORY_OWNERS),
+            'completeSourceOwners': sorted(COLLECTION_OWNERS | HISTORY_OWNERS | SOURCE_BEAN_OWNERS),
             'collectionOwners': sorted(COLLECTION_OWNERS), 'collectionWrappers': sorted(COLLECTION_WRAPPERS),
             'wrapperMethods': sorted(COLLECTION_WRAPPERS),
             'historyOwners': sorted(HISTORY_OWNERS), 'historyWrappers': sorted(HISTORY_WRAPPERS),
             'historyBaseline': baseline, 'historyReferenceDexSha256': HISTORY_BASELINE_SHA,
-            'exactReleaseBytesVerified': True, 'coreBehaviorTestsExecuted': False}
+            'sourceBeanOwners': sorted(SOURCE_BEAN_OWNERS),
+             'sourceBeanReferenceArtifact': str(sourcebean_reference),
+             'sourceBeanReferenceDexSha256': SOURCE_BEAN_BASELINE_SHA,
+             'sourceBeanBaseline': sourcebean_baseline, 'sourceBeanSource': sourcebean,
+             'exactReleaseBytesVerified': True, 'coreBehaviorTestsExecuted': False}
 
 
 def verify_target_origins(report, required_owners):
@@ -377,11 +468,248 @@ def run_history_regression(ctx, core_report, core):
     return result
 
 
-def verify_packaged_core(result, core_source, collection, history):
+def verify_sourcebean_regression(report, core_report, core, root):
+    core_sha = package_build13.sha(core)
+    candidate = Path(core_report['artifact']).resolve()
+    reference = Path(core_report['sourceBeanReferenceArtifact']).resolve()
+    require(report.get('status') == 'PASS' and report.get('calibrationOnly') is False,
+            'SourceBean behavior replay is failed or calibration-only')
+    require(report.get('referenceCore', {}).get('path') and
+            Path(report['referenceCore']['path']).resolve() == reference and
+            report['referenceCore'].get('sha256') == SOURCE_BEAN_BASELINE_SHA and
+            package_build13.sha(reference.read_bytes()) == SOURCE_BEAN_BASELINE_SHA,
+            'SourceBean behavior reference differs from the frozen pre-source baseline')
+    require(report.get('candidateCore', {}).get('path') and
+            Path(report['candidateCore']['path']).resolve() == candidate and
+            report['candidateCore'].get('sha256') == core_sha and
+            package_build13.sha(candidate.read_bytes()) == core_sha,
+            'SourceBean behavior candidate differs from the release-consumed core bytes')
+    baseline = report.get('sourceBeanBaseline', {})
+    require(baseline.get('status') == 'PASS' and baseline.get('owner') == SOURCE_BEAN_INTERNAL
+            and baseline.get('referenceClassCount') == baseline.get('candidateClassCount') == 512
+            and baseline.get('comparedClassCount') == 512 and baseline.get('nonTargetOwnerCount') == 511
+            and baseline.get('changedExistingOwners') == [SOURCE_BEAN_INTERNAL]
+            and baseline.get('candidateAddedOwners') == [] and baseline.get('modelAbiPreserved') is True
+            and baseline.get('fieldCount') == 22 and baseline.get('methodCount') == 42,
+            'SourceBean actual-DEX owner/ABI delta differs from the frozen contract')
+    require(report.get('independentExpected', {}).get('status') == 'PASS'
+            and report['independentExpected'].get('failures') == []
+            and report.get('differential', {}).get('status') == 'PASS'
+            and report['differential'].get('differences') == [],
+            'SourceBean actual-bytecode behavior oracle or differential failed')
+    case_count, step_count = report.get('caseCount', 0), report.get('stepCount', 0)
+    require(case_count > 0 and step_count == case_count,
+            'SourceBean actual-DEX behavior replay is empty or incomplete')
+    negatives = report.get('negativeControls', {})
+    rows = report.get('negativeControlResults', [])
+    require(negatives.get('status') == 'PASS' and negatives.get('count') == len(SOURCE_BEAN_NEGATIVES)
+            and negatives.get('allDetected') is True
+            and set(negatives.get('names', [])) == SOURCE_BEAN_NEGATIVES
+            and {row.get('name') for row in rows} == SOURCE_BEAN_NEGATIVES and len(rows) == len(SOURCE_BEAN_NEGATIVES)
+            and all(row.get('detected') is True and row.get('candidateDexMutated') is False
+                    and row.get('sourceCoreSha256') == SOURCE_BEAN_BASELINE_SHA for row in rows),
+            'SourceBean actual-bytecode negative controls did not detect every mutation')
+    source = report.get('sourceBeanSource', {})
+    require(source.get('dynamicCandidateDexSha256') == core_sha and source.get('dynamicCandidateUnmodified') is True
+            and source.get('completeDexReplay') is True and source.get('staticProjectionOnly') is False,
+            'SourceBean behavior was not replayed from the unmodified complete candidate DEX')
+    require(report.get('deviceTestsExecuted') is False and report.get('networkExecuted') is False
+            and report.get('androidArtExecuted') is False,
+            'SourceBean runner crossed its device/network/runtime boundary')
+    require(set(report.get('sourceHashes', {})) == set(SOURCE_BEAN_RUNNER_SOURCES),
+            'SourceBean runner source inventory is incomplete')
+    for name, digest in report['sourceHashes'].items():
+        path = Path(root) / name
+        require(path.is_file() and driver.sha(path) == digest,
+                'SourceBean runner source changed: ' + name)
+    verify_target_origins(report, {'reference': {SOURCE_BEAN_INTERNAL}, 'candidate': {SOURCE_BEAN_INTERNAL}})
+    origins = report['actualCoreOrigins']
+    for side in ('reference', 'candidate'):
+        expected_sha = SOURCE_BEAN_BASELINE_SHA if side == 'reference' else core_sha
+        require(origins[side].get('fullDexSha256') == expected_sha
+                and origins[side].get('completeDexReplay') is True,
+                'SourceBean ' + side + ' origin did not use complete exact DEX bytes')
+    gson = report.get('actualGson', {})
+    gson_path = Path(gson.get('path', ''))
+    require(gson_path.is_file() and driver.sha(gson_path) == gson.get('sha256'),
+            'SourceBean runner Gson artifact changed')
+    observations = report.get('behaviorObservations', {})
+    require(set(observations) == {'reference', 'candidate'}, 'SourceBean observations omit a replay side')
+    for side, row in observations.items():
+        observation_path = Path(row.get('observations', ''))
+        require(observation_path.is_file() and driver.sha(observation_path) == row.get('observationsSha256')
+                and len(row.get('normalized', [])) == case_count
+                and row.get('targetCodeSource') == str(Path(origins[side]['jar']).resolve())
+                and row.get('gsonCodeSource') == str(gson_path.resolve())
+                and row.get('isolatedPlatformParent') is True,
+                'SourceBean ' + side + ' behavior observation provenance differs')
+    for name, row in report.get('inputsAndTools', {}).items():
+        path = Path(row['path'])
+        if path.is_file():
+            require(driver.sha(path) == row['sha256'], 'SourceBean runner input/tool changed: ' + name)
+        else:
+            jars = sorted(path.glob('*.jar'))
+            digest = hashlib.sha256(
+                b''.join(item.name.encode() + b'\0' + bytes.fromhex(driver.sha(item)) for item in jars)).hexdigest()
+            require(path.is_dir() and len(jars) == row.get('jarCount') and digest == row['sha256'],
+                    'SourceBean runner library inventory changed: ' + name)
+    commands = report.get('commands', [])
+    require(commands and all(row.get('exitCode') == 0 and row.get('timedOut') is False
+                             and Path(row['log']).is_file() for row in commands),
+            'SourceBean runner command evidence is incomplete')
+    return {'status': 'PASS', 'candidateCoreSha256': core_sha, 'referenceCoreSha256': SOURCE_BEAN_BASELINE_SHA,
+            'caseCount': case_count, 'stepCount': step_count, 'independentExpected': True, 'differential': True,
+            'completeDexReplay': True, 'negativeControlsDetected': len(rows),
+            'targetOriginsVerified': True, 'observationsBoundToExactDex': True,
+            'deviceTestsExecuted': False, 'networkExecuted': False}
+
+
+def run_sourcebean_regression(ctx, core_report, core):
+    runner = ctx.root / 'host/tests/core_sourcebean_check.py'
+    require(runner.is_file(), 'Independent SourceBean behavior runner is missing')
+    report_path = ctx.out / 'reports/actual-sourcebean-regression.json'
+    config = ctx.out / 'reports/regression-paths.json'
+    candidate = Path(core_report['artifact'])
+    require(candidate.is_file() and package_build13.sha(candidate.read_bytes()) == package_build13.sha(core),
+            'SourceBean behavior candidate file differs from release bytes')
+    require(Path(core_report['sourceBeanReferenceArtifact']).is_file(), 'Frozen SourceBean behavior reference is missing')
+    with tempfile.TemporaryDirectory(prefix='rev-kore-sourcebean-final-', dir='/tmp') as directory:
+        work = Path(directory).resolve()
+        require(work.parent == Path('/tmp') and work.name.startswith('rev-kore-sourcebean-')
+                and not any(work.iterdir()), 'SourceBean replay work path differs from the allocated empty directory')
+        work.rmdir()
+        evidence = ctx.out / 'sourcebean-regression-evidence' / work.name
+        try:
+            ctx.run([sys.executable, '-B', runner,
+                     '--reference-core', core_report['sourceBeanReferenceArtifact'],
+                     '--candidate-core', candidate, '--work', work, '--report', report_path,
+                     '--config', config], 'release13-sourcebean-regression')
+        finally:
+            if work.is_dir():
+                evidence.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copytree(work, evidence)
+        report = json.loads(report_path.read_text())
+        result = verify_sourcebean_regression(report, core_report, core, ctx.root)
+        result.update(report=str(report_path), evidenceDirectory=str(evidence))
+        report.update(evidenceDirectory=str(evidence), originalWorkDirectory=str(work),
+                      evidenceCopyPreservesOriginalRuntimePaths=True)
+        report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n')
+    return result
+
+
+def verify_ui_source(report, ui, root):
+    """Gate the source-config seam: the three owners exist only here, two methods delegate."""
+    require(report.get('status') == 'PASS', 'UI source build did not pass')
+    require(package_build13.sha(ui) == report['dexSha256'], 'UI bytes differ from the reported build')
+    store = report.get('lineStore', {})
+    require(store.get('preferenceKey') == 'api_line_list', 'Source-config preference key changed')
+    require(set(store.get('owners', [])) == set(patch_ui13.LINE_STORE_OWNERS),
+            'Source-config owner set differs from the staged seam')
+    require(store.get('viewModelMethodsDelegating') == len(patch_ui13.LINE_STORE_METHODS),
+            'ViewModel does not delegate both source-config methods')
+    require({row['method'] for row in store.get('methodMigrations', [])} == SOURCELINE_VIEWMODEL_METHODS
+            and all(row['resolution'] == 'source-owner-delegation' for row in store['methodMigrations']),
+            'Source-config ViewModel migration set differs')
+    for name in patch_ui13.LINE_STORE_JAVA:
+        digest = report['sourceSha256'].get(name)
+        require(digest is not None and package_build13.sha((Path(root) / name).read_bytes()) == digest,
+                'Source-config Java input changed: ' + name)
+    require(report['sourceSha256'].get(patch_ui13.HAWK_STUB) ==
+            package_build13.sha((Path(root) / patch_ui13.HAWK_STUB).read_bytes()),
+            'Source-config compile stub changed')
+    reference = Path(store.get('preLineStoreDex', ''))
+    require(reference.is_file() and package_build13.sha(reference.read_bytes()) == store.get('preLineStoreDexSha256'),
+            'Pre-line-store reference DEX is missing or changed')
+    counts = report['classCounts']
+    require(counts['candidate'] == counts['upstream'] + len(patch_ui13.OWN_HELPERS) + len(patch_ui13.LINE_STORE_OWNERS),
+            'UI class count is not upstream plus the reviewed helper and source-config owners')
+    allowed = patch_ui13.allowed_added_owners()
+    require(all(row.split('|', 2)[1].split('->', 1)[0] in allowed for row in report['addedDeclarations']),
+            'UI added a declaration outside the reviewed owner set')
+    require(all(value <= 65536 for value in report['budget'].values()), 'UI DEX budget exceeded')
+    return {'status': 'PASS', 'uiDexSha256': report['dexSha256'],
+            'uiDexPath': report['artifact'],
+            'sourceConfigOwners': sorted(SOURCELINE_OWNERS),
+            'viewModelDelegatingMethods': sorted(SOURCELINE_VIEWMODEL_METHODS),
+            'preferenceKey': 'api_line_list',
+            'preLineStoreDex': str(reference),
+            'preLineStoreDexSha256': store['preLineStoreDexSha256'],
+            'classCounts': counts, 'sourceJavaInputs': list(patch_ui13.LINE_STORE_JAVA),
+            'deviceTestsExecuted': False}
+
+
+def verify_sourceline_regression(report, ui_source, ui, root):
+    """Reject a stale or unbound source-config replay."""
+    require(report.get('status') == 'PASS', 'Source-config replay is not PASS')
+    require(report['candidateUi']['sha256'] == package_build13.sha(ui) == ui_source['uiDexSha256'],
+            'Source-config replay candidate differs from the built UI DEX')
+    require(report['referenceUi']['sha256'] == ui_source['preLineStoreDexSha256'],
+            'Source-config replay reference differs from the pre-line-store DEX')
+    # The runner reports dotted class names; the build tracks type descriptors.
+    reported = {'L' + name.replace('.', '/') + ';' for name in report.get('sourceOwners', [])}
+    require(reported == SOURCELINE_OWNERS, 'Source-config replay owner set differs')
+    require(report.get('behaviourChecks', 0) >= 20, 'Source-config replay executed too few checks')
+    gates = report.get('structuralGates', {})
+    require(set(gates.get('candidateViewModelDelegates', [])) == SOURCELINE_VIEWMODEL_METHODS,
+            'Source-config replay did not observe both delegations')
+    require(gates.get('candidateViewModelOnlyTwoMethodsChanged') is True
+            and gates.get('referenceViewModelInlinePreferencePreserved') is True,
+            'Source-config structural gate did not hold')
+    controls = report.get('negativeControls', {})
+    require(controls.get('count') == len(SOURCELINE_MUTANTS) and controls.get('allDetected') is True,
+            'Source-config negative controls are incomplete')
+    require({row['name'] for row in controls.get('results', [])} == SOURCELINE_MUTANTS,
+            'Source-config negative control names differ')
+    require(all(row['detected'] for row in controls['results']), 'A source-config mutant escaped')
+    for name, row in report.get('inventory', {}).items():
+        require(Path(row['path']).is_file() and package_build13.sha(Path(row['path']).read_bytes()) == row['sha256'],
+                'Source-config replay tool changed: ' + name)
+    for boundary in ('deviceTestsExecuted', 'androidArtExecuted', 'networkExecuted'):
+        require(report.get(boundary) is False, 'Source-config replay crossed its boundary: ' + boundary)
+    return {'status': 'PASS', 'behaviourChecks': report['behaviourChecks'],
+            'negativeControlsDetected': controls['count'], 'candidateUiSha256': report['candidateUi']['sha256'],
+            'referenceUiSha256': report['referenceUi']['sha256'], 'structuralGates': gates,
+            'deviceTestsExecuted': False, 'androidArtExecuted': False, 'networkExecuted': False}
+
+
+def run_sourceline_regression(ctx, ui_source, ui):
+    runner = ctx.root / 'host/tests/core_sourceline_check.py'
+    require(runner.is_file(), 'Independent source-config behavior runner is missing')
+    report_path = ctx.out / 'reports/actual-sourceline-regression.json'
+    config = ctx.out / 'reports/regression-paths.json'
+    candidate = Path(ui_source['uiDexPath'])
+    require(candidate.is_file() and package_build13.sha(candidate.read_bytes()) == package_build13.sha(ui)
+            == ui_source['uiDexSha256'], 'Source-config candidate differs from UI bytes')
+    reference = Path(ui_source['preLineStoreDex'])
+    require(reference.is_file(), 'Pre-line-store reference DEX is missing before replay')
+    with tempfile.TemporaryDirectory(prefix='rev-kore-sourceline-', dir='/tmp') as directory:
+        work = Path(directory).resolve()
+        require(work.parent == Path('/tmp') and work.name.startswith('rev-kore-sourceline-')
+                and not any(work.iterdir()), 'Source-config work path differs from the allocated empty directory')
+        work.rmdir()
+        evidence = ctx.out / 'sourceline-regression-evidence' / work.name
+        try:
+            ctx.run([sys.executable, '-B', runner,
+                     '--candidate-ui', ui_source['uiDexPath'], '--reference-ui', reference,
+                     '--work', work, '--report', report_path, '--config', config],
+                    'release13-sourceline-regression')
+        finally:
+            if work.is_dir():
+                evidence.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copytree(work, evidence)
+        report = json.loads(report_path.read_text())
+        result = verify_sourceline_regression(report, ui_source, ui, ctx.root)
+        result.update(report=str(report_path), evidenceDirectory=str(evidence))
+        report.update(evidenceDirectory=str(evidence), originalWorkDirectory=str(work))
+        report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n')
+    return result
+
+
+def verify_packaged_core(result, core_source, collection, history, sourcebean):
     require(result['dexSha256']['core'] == core_source['coreDexSha256']
             == collection['candidateCoreSha256'] == history['candidateCoreSha256']
-            and result['authentication']['finalHostAndCore'] is True,
-            'Packaged/readback core differs from source-built collection/history-tested bytes')
+            == sourcebean['candidateCoreSha256'] and result['authentication']['finalHostAndCore'] is True,
+            'Packaged/readback core differs from source-built and independently behavior-tested bytes')
 
 
 def build(ctx):
@@ -398,6 +726,7 @@ def build(ctx):
         component_out.mkdir(parents=True)
         with tempfile.TemporaryDirectory(prefix=name + '-', dir=ctx.work) as temporary:
             child = driver.Context(settings, Path(temporary) / 'work', component_out)
+            retain_component_logs(ctx, child, name)
             try:
                 value = action(child)
                 if isinstance(value, tuple):
@@ -420,7 +749,8 @@ def build(ctx):
                     require(source.is_file(), 'Component command log missing before cleanup: ' + str(source))
                     label = name + '-' + str(index) + '-' + row['label']
                     log = ctx.work / 'logs' / (label + '.log')
-                    shutil.copy2(source, log)
+                    if source.resolve() != log.resolve():
+                        shutil.copy2(source, log)
                     ctx.commands.append(dict(row, label=label, log=str(log)))
                     retained.append(dict(row, label=label, log=str(ctx.out / 'logs' / log.name)))
             report['commands'] = retained
@@ -438,28 +768,39 @@ def build(ctx):
                 'secondary': ctx.out / 'dex/host13/classes2.dex'}
     core, core_report = run_component('core13', lambda child: patch_core13.build_dex(child, prepared, host_dex=host_dex))
     core_source = verify_core_source(core_report, core, ctx.root, host_dex)
-    ui, _ = run_component('ui13', lambda child: patch_ui13.build_dex(child, prepared))
+    ui, ui_report = run_component('ui13', lambda child: patch_ui13.build_dex(child, prepared))
+    ui_source = verify_ui_source(ui_report, ui, ctx.root)
     dex = {**{name: path.read_bytes() for name, path in host_dex.items()}, 'core': core, 'ui': ui}
     regression_report, regression = run_regression(ctx, ctx.out / 'dex/host13', dex)
     (reports / 'actual-dex-regression.json').write_text(json.dumps(regression_report, ensure_ascii=False, indent=2) + '\n')
     snapshot = regression_snapshot(ctx)
     core_regression = run_core_regression(ctx, core_report, core)
     history_regression = run_history_regression(ctx, core_report, core)
+    sourcebean_regression = run_sourcebean_regression(ctx, core_report, core)
+    sourceline_regression = run_sourceline_regression(ctx, ui_source, ui)
     verify_regression_snapshot(snapshot, ctx.root)
     verify_core_source(core_report, core, ctx.root, host_dex)
+    verify_ui_source(ui_report, ui, ctx.root)
     result = package_build13.package_release(ctx, dex)
-    verify_packaged_core(result, core_source, core_regression, history_regression)
+    verify_packaged_core(result, core_source, core_regression, history_regression, sourcebean_regression)
+    require(result['dexSha256']['ui'] == ui_source['uiDexSha256'],
+            'Packaged UI DEX differs from the source-built and behavior-tested bytes')
+    require(result['authentication']['finalUiAndMedia3'] is True, 'Packaged UI authentication failed')
     verify_core_source(core_report, core, ctx.root, host_dex)
+    verify_ui_source(ui_report, ui, ctx.root)
     verify_regression_snapshot(snapshot, ctx.root)
     core_regression.update(releaseSnapshot=snapshot)
     history_regression.update(releaseSnapshot=snapshot)
     core_source.update(coreBehaviorTestsExecuted=True, coreHistoryBehaviorTestsExecuted=True,
+                       coreSourceBeanBehaviorTestsExecuted=True,
                        packagedCoreBytesIdentical=True, authenticatedContainerReadback=True)
     result.update(regression=regression, coreRegression=core_regression,
-                  historyRegression=history_regression, coreSource=core_source,
+                  historyRegression=history_regression, sourceBeanRegression=sourcebean_regression,
+                  sourceLineRegression=sourceline_regression,
+                  coreSource=core_source, uiSource=ui_source,
                   currentSourceRebuilt=True, sourceModules=11,
                   sourceModuleCountScope='Existing host module groups; source core owners are counted separately.',
-                  sourceCoreClasses=4, coreCollectionWrapperMethods=4, coreHistoryWrapperMethods=3,
+                  sourceCoreClasses=5, coreCollectionWrapperMethods=4, coreHistoryWrapperMethods=3,
                   wholeRoomDataMangerSourceRestored=False, screenRawSmaliClasses=5,
                   versionsChangedFromPinnedOwnInputs=True)
     return result

@@ -16,6 +16,45 @@ HERE = Path(__file__).resolve().parents[1] / 'host/tests'
 sys.path.insert(0, str(HERE))
 import core_collect_check as core
 import core_collect_sqlite as sql
+import core_history_contract as history_contract
+
+SOURCE_FIELDS = [('api','Ljava/lang/String;'),('categories','Ljava/util/ArrayList;'),
+ ('category','Ljava/lang/String;'),('changeable','I'),('clickSelector','Ljava/lang/String;'),
+ ('ext','Ljava/lang/String;'),('filterable','I'),('genre','Ljava/lang/String;'),
+ ('header','Ljava/lang/String;'),('hide','I'),('indexs','I'),('jar','Ljava/lang/String;'),
+ ('key','Ljava/lang/String;'),('name','Ljava/lang/String;'),('playerType','I'),
+ ('playerUrl','Ljava/lang/String;'),('push','I'),('quickSearch','I'),('searchable','I'),
+ ('style','Ljava/lang/String;'),('timeout','I'),('type','I')]
+SOURCE_GETTERS = [('getApi','()Ljava/lang/String;'),('getCategories','()Ljava/util/ArrayList;'),
+ ('getCategory','()Ljava/lang/String;'),('getClickSelector','()Ljava/lang/String;'),
+ ('getExt','()Ljava/lang/String;'),('getGenre','()Ljava/lang/String;'),('getHeader','()Ljava/lang/String;'),
+ ('getHide','()I'),('getIndexs','()I'),('getJar','()Ljava/lang/String;'),
+ ('getKey','()Ljava/lang/String;'),('getName','()Ljava/lang/String;'),('getPlayTimeoutSeconds','()I'),
+ ('getPlayerUrl','()Ljava/lang/String;'),('getStyle','()Ljava/lang/String;'),('getType','()I'),
+ ('isPush','()Z'),('isSearchable','()Z')]
+SOURCE_SETTERS = [('setApi','Ljava/lang/String;'),('setCategories','Ljava/util/ArrayList;'),
+ ('setCategory','Ljava/lang/String;'),('setChangeable','I'),('setClickSelector','Ljava/lang/String;'),
+ ('setExt','Ljava/lang/String;'),('setFilterable','I'),('setGenre','Ljava/lang/String;'),
+ ('setHeader','Ljava/lang/String;'),('setHide','I'),('setIndexs','I'),('setJar','Ljava/lang/String;'),
+ ('setKey','Ljava/lang/String;'),('setName','Ljava/lang/String;'),('setPlayerType','I'),
+ ('setPlayerUrl','Ljava/lang/String;'),('setPush','I'),('setQuickSearch','I'),('setSearchable','I'),
+ ('setStyle','Ljava/lang/String;'),('setTimeout','I'),('setType','I')]
+
+
+def sourcebean_smali(hide_value='0x0'):
+ owner = core.SOURCE_BEAN
+ text = '.class public L' + owner + ';\n.super Ljava/lang/Object;\n'
+ text += ''.join('.field public ' + name + ':' + kind + '\n' for name,kind in SOURCE_FIELDS)
+ methods = [('<init>()V','constructor','    return-void')]
+ methods += [(name + descriptor,'public','    const/4 v0, 0x0\n    return-void') for name,descriptor in SOURCE_GETTERS]
+ methods += [('safeString(Ljava/lang/String;)Ljava/lang/String;','public final','    const-string v0, ""\n    return-object v0')]
+ methods += [(name + '(' + kind + ')V','public','    return-void') for name,kind in SOURCE_SETTERS]
+ for signature,flags,body in methods:
+  access = 'public constructor' if flags == 'constructor' else flags
+  if signature == 'getHide()I': body = '    const/4 v0, ' + hide_value + '\n    return v0'
+  text += '.method ' + access + ' ' + signature + '\n    .registers 1\n' + body + '\n.end method\n'
+ return text
+
 
 DDL = [
  'CREATE TABLE IF NOT EXISTS `cache` (`key` TEXT NOT NULL, `data` BLOB, PRIMARY KEY(`key`))',
@@ -42,9 +81,9 @@ def static_trees():
   wrappers.append(fake_method(s, body='    invoke-static {' + registers + '}, L' + core.STORE + ';->' + s + '\n    return-void'))
  helper = '.class public final L' + core.STORE + ';\n.super Ljava/lang/Object;\n' + fake_method('<init>()V', 'private constructor')
  helper += ''.join(fake_method(s) for s in sorted(core.WRAPPERS))
- return {core.FACADE: old, core.MODEL: model, 'Other': '.class LOther;\n'}, {
+ return {core.FACADE: old, core.MODEL: model, 'Other': '.class LOther;\n', core.SOURCE_BEAN: sourcebean_smali()}, {
      core.FACADE: facade + ''.join(wrappers) + fake_method('unchanged()V'), core.MODEL: model,
-     core.STORE: helper, 'Other': '.class LOther;\n'}
+     core.STORE: helper, 'Other': '.class LOther;\n', core.SOURCE_BEAN: sourcebean_smali('0x1')}
 
 
 def history_trees():
@@ -129,7 +168,38 @@ class CoreCollectTests(unittest.TestCase):
   for owner, value in mutations:
    with self.subTest(owner=owner), self.assertRaises(ValueError):
     core.static_gate(before, dict(after, **{owner: value}))
+ def test_sourcebean_body_delta_passes_but_abi_and_other_owner_drift_fail(self):
+  before, after = static_trees()
+  result = core.static_gate(before, after)
+  self.assertIn(core.SOURCE_BEAN, result['changedExistingOwners'])
+  self.assertEqual(core.sourcebean_abi(before[core.SOURCE_BEAN]), core.sourcebean_abi(after[core.SOURCE_BEAN]))
+  source = after[core.SOURCE_BEAN]
+  nl = chr(10)
+  mutations = [source.replace('api:Ljava/lang/String;', 'api:I', 1),
+               source.replace('getHide()I', 'getHide()J', 1),
+               source.replace('.class public L', '.class final L', 1),
+               source.replace('.super Ljava/lang/Object;' + nl, '.super Ljava/lang/Object;' + nl + '.annotation runtime LDrift;' + nl + '.end annotation' + nl, 1),
+               source + '.field public extra:I' + nl, source + fake_method('extra()V')]
+  for value in mutations:
+   with self.subTest(value=value[:80]), self.assertRaises(ValueError):
+    core.static_gate(before, dict(after, **{core.SOURCE_BEAN: value}))
+  with self.assertRaisesRegex(ValueError, 'Non-target class changed'):
+   core.static_gate(before, dict(after, Other=after['Other'] + '.field public drift:I' + nl))
+  with self.assertRaisesRegex(ValueError, 'owner addition'):
+   core.static_gate(before, dict(after, Unexpected='.class LUnexpected;' + nl))
+
+ def test_history_contract_reports_sourcebean_body_delta_and_rejects_abi_drift(self):
+  _, history_reference, candidate = history_trees()
+  final = dict(candidate, **{core.SOURCE_BEAN: sourcebean_smali('0x2')})
+  report = history_contract.static_gate(history_reference, final)
+  self.assertTrue(report['sourceBeanOwnerChanged'])
+  self.assertTrue(report['sourceBeanAbiPreserved'])
+  broken = dict(final, **{core.SOURCE_BEAN: final[core.SOURCE_BEAN].replace('api:Ljava/lang/String;', 'api:I', 1)})
+  with self.assertRaisesRegex(ValueError, 'SourceBean ABI/metadata changed'):
+   history_contract.static_gate(history_reference, broken)
+
  def test_missing_helper_and_unexpected_owner_fail(self):
+
   before, after = static_trees()
   after.pop(core.STORE)
   with self.assertRaises(ValueError): core.static_gate(before, after)
@@ -176,11 +246,20 @@ class CoreCollectTests(unittest.TestCase):
   before, history, candidate = history_trees()
   untouched = copy.deepcopy(candidate)
   with self.assertRaises(ValueError): core.static_gate(before, candidate)
+  mutated = dict(candidate, **{core.SOURCE_BEAN: sourcebean_smali('0x2')})
+  mutated_projection, mutated_result = core.history_static_projection(before, history, mutated)
+  self.assertEqual(mutated_projection[core.SOURCE_BEAN], mutated[core.SOURCE_BEAN])
+  self.assertNotEqual(mutated_projection[core.SOURCE_BEAN], history[core.SOURCE_BEAN])
+  self.assertTrue(mutated_result['sourceBeanOwnerChanged'])
+  self.assertEqual(core.static_gate(before, mutated_projection)['status'], 'PASS')
   projected, result = core.history_static_projection(before, history, candidate)
   self.assertEqual(result['status'], 'PASS')
   self.assertEqual(result['comparedExistingClassCount'], 511)
   self.assertEqual(result['nonTargetOwnerCount'], 509)
   self.assertEqual(result['facadeUnchangedMethodCount'], 12)
+  self.assertFalse(result['sourceBeanOwnerChanged'])
+  self.assertTrue(result['sourceBeanAbiPreserved'])
+  self.assertNotIn(core.SOURCE_BEAN, result['changedExistingOwners'])
   self.assertEqual(projected, history)
   self.assertIsNot(projected, candidate)
   self.assertEqual(candidate, untouched)

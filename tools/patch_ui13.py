@@ -11,6 +11,7 @@ from collections import Counter
 import json
 from pathlib import Path
 import re
+import shutil
 import struct
 import sys
 import zipfile
@@ -274,6 +275,93 @@ def check_preservation(upstream, merged, migrations):
 
 WINDOW_LAYOUT = 'com/github/tvbox/osc/mobile/ui/adaptive/WindowLayoutKt.smali'
 WINDOW_OWNER = 'L' + WINDOW_LAYOUT[:-6] + ';'
+
+# Source-config seam: the preference adapter and codec are compiled from editable Java and
+# staged as new owners; the ViewModel keeps its call structure and refresh() side effect.
+VIEWMODEL = 'com/github/tvbox/osc/mobile/data/ApiConfigViewModel.smali'
+LINE_STORE_OWNERS = (
+    'com/github/tvbox/osc/mobile/data/ApiLineStore.smali',
+    'com/koreplay/sourceconfig/ApiLine.smali',
+    'com/koreplay/sourceconfig/ApiLineCodec.smali',
+)
+LINE_STORE_JAVA = (
+    'source-config/java/com/koreplay/sourceconfig/ApiLine.java',
+    'source-config/java/com/koreplay/sourceconfig/ApiLineCodec.java',
+    'ui-src/java/com/github/tvbox/osc/mobile/data/ApiLineStore.java',
+)
+HAWK_STUB = 'ui-src/compile-stubs/com/orhanobut/hawk/Hawk.java'
+LINE_STORE_METHODS = {
+    'readLines()Ljava/util/List;':
+        '.method public final readLines()Ljava/util/List;\n'
+        '    .registers 2\n'
+        '    invoke-static {}, Lcom/github/tvbox/osc/mobile/data/ApiLineStore;->readLines()Ljava/util/List;\n'
+        '    move-result-object v0\n'
+        '    return-object v0\n.end method',
+    'writeLines(Lkotlin/jvm/functions/Function1;)V':
+        '.method public final writeLines(Lkotlin/jvm/functions/Function1;)V\n'
+        '    .registers 3\n'
+        '    invoke-static {p1}, Lcom/github/tvbox/osc/mobile/data/ApiLineStore;->apply(Lkotlin/jvm/functions/Function1;)V\n'
+        '    invoke-virtual {p0}, Lcom/github/tvbox/osc/mobile/data/ApiConfigViewModel;->refresh()V\n'
+        '    return-void\n.end method',
+}
+
+
+def allowed_added_owners():
+    """Owners whose declarations may legitimately appear on top of upstream."""
+    return ({'L' + name[:-6] + ';' for name in OWN_HELPERS | set(ADDED_FIELDS) | set(LINE_STORE_OWNERS)}
+            | {WINDOW_OWNER})
+
+
+def compile_line_store(ctx, work):
+    """Compile the source-config owners from Java; never hand-written smali."""
+    java = work / 'java-linestore'
+    classes, stubs, dex_dir = java / 'classes', java / 'stubs', java / 'dex'
+    for path in (classes, stubs, dex_dir):
+        path.mkdir(parents=True, exist_ok=False)
+    kotlin, android = str(ctx.libraries['kotlin']), ctx.tools['android']
+    common = [ctx.tools['javac'], '-source', '8', '-target', '8', '-g:none', '-encoding', 'UTF-8']
+    ctx.run([*common, '-bootclasspath', android, '-d', stubs, ROOT / HAWK_STUB], 'ui13-javac-linestore-stubs')
+    ctx.run([*common, '-bootclasspath', android, '-classpath', kotlin + ':' + str(stubs), '-d', classes,
+             *[ROOT / name for name in LINE_STORE_JAVA]], 'ui13-javac-linestore')
+    emitted = sorted(p.relative_to(classes).with_suffix('.smali').as_posix() for p in classes.rglob('*.class'))
+    require(emitted == sorted(LINE_STORE_OWNERS), 'Line-store javac owner set differs: ' + repr(emitted))
+    jar = java / 'linestore.jar'
+    with zipfile.ZipFile(jar, 'w', compression=zipfile.ZIP_DEFLATED) as archive:
+        for path in sorted(classes.rglob('*.class')):
+            info = zipfile.ZipInfo(path.relative_to(classes).as_posix(), (1980, 1, 1, 0, 0, 0))
+            info.compress_type = zipfile.ZIP_DEFLATED
+            archive.writestr(info, path.read_bytes())
+    ctx.run([ctx.tools['d8'], '--min-api', '26', '--lib', android, '--classpath', kotlin,
+             '--classpath', str(stubs), '--output', dex_dir, jar], 'ui13-d8-linestore')
+    tree = java / 'smali'
+    ctx.run([ctx.tools['baksmali'], 'disassemble', '-a', '26', '-j', '2', '-o', tree, dex_dir / 'classes.dex'],
+            'ui13-disassemble-linestore')
+    compiled = read_tree(tree)
+    require(sorted(compiled) == sorted(LINE_STORE_OWNERS), 'Line-store D8 owner set differs: ' + repr(sorted(compiled)))
+    return compiled, {'owners': sorted(LINE_STORE_OWNERS), 'javaSources': list(LINE_STORE_JAVA),
+                      'hawkStub': HAWK_STUB, 'dexSha256': digest((dex_dir / 'classes.dex').read_bytes())}
+
+
+def stage_line_store(merged, compiled):
+    """Insert the compiled owners and route the two ViewModel methods through them."""
+    require(VIEWMODEL in merged, 'UI ViewModel missing before line-store staging')
+    current, replacement, rows = methods(merged[VIEWMODEL]), {}, []
+    for identity, body in LINE_STORE_METHODS.items():
+        require(identity in current, 'Line-store target method missing: ' + identity)
+        require(current[identity].group().splitlines()[0] == body.splitlines()[0],
+                'Line-store target declaration changed: ' + identity)
+        replacement[identity] = body
+        rows.append({'class': VIEWMODEL, 'method': identity, 'target': 'ApiLineStore',
+                     'resolution': 'source-owner-delegation',
+                     'mergedCanonicalSha256': text_sha(canonical_method(body))})
+    require(len(rows) == len(LINE_STORE_METHODS), 'Line-store migration set is incomplete')
+    merged[VIEWMODEL] = METHOD.sub(
+        lambda m: replacement.get(m.group().splitlines()[0].split()[-1], m.group()), merged[VIEWMODEL])
+    for name in LINE_STORE_OWNERS:
+        require(name not in merged, 'Line-store owner collides with an existing class: ' + name)
+        merged[name] = compiled[name]
+    return rows
+
 LEGACY_LAYOUT = {
     'bottomNavClearance-8Feqmps(FLandroidx/compose/runtime/Composer;I)F':
         ('bottomNavClearance--orJrPs(FZLandroidx/compose/runtime/Composer;II)F', 'move', 'move-result', 'return'),
@@ -327,7 +415,7 @@ def build_dex(ctx, inputs_dir):
     signer = json.loads((Path(ctx.archive) / 'signer-public.json').read_text())['certificate_sha256']
     patch_smali('', signer)
     source_names = ('tools/patch_ui13.py', 'tools/patch_core13.py', 'rewrite_dex.py', 'binary_patch.py',
-                    'mpv-channel/package_subtitles.py', 'verify_dex_order.py')
+                    'mpv-channel/package_subtitles.py', 'verify_dex_order.py', *LINE_STORE_JAVA, HAWK_STUB)
     source_sha = {n: digest((ROOT / n).read_bytes()) for n in source_names}
     tools = {n: {'path': str(ctx.tools[n]), 'sha256': digest(Path(ctx.tools[n]).read_bytes())} for n in ('smali', 'baksmali')}
     for name, row in tools.items():
@@ -342,6 +430,20 @@ def build_dex(ctx, inputs_dir):
     merged, migrations = merge_trees(trees['original'], trees['own'], trees['upstream'])
     merged[WINDOW_LAYOUT], legacy_layout = add_legacy_layout(merged[WINDOW_LAYOUT])
     migrations.extend(legacy_layout)
+    # Freeze the pre-line-store tree so the replay has a reference produced by this build.
+    pre_stage = work / 'pre-linestore-smali'
+    for name, text in merged.items():
+        path = pre_stage / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding='utf-8')
+    pre_dex = work / 'pre-linestore.dex'
+    ctx.run([ctx.tools['smali'], 'assemble', '-a', '26', '-j', '2', '-o', pre_dex, pre_stage],
+            'ui13-assemble-pre-linestore', expected=0)
+    retained_pre = ctx.out / 'pre-linestore.dex'
+    shutil.copy2(pre_dex, retained_pre)
+    compiled_store, line_store = compile_line_store(ctx, work)
+    line_store_migrations = stage_line_store(merged, compiled_store)
+    migrations.extend(line_store_migrations)
     preservation = check_preservation(trees['upstream'], merged, migrations)
     staged = work / 'merged-smali'
     for name, text in merged.items():
@@ -353,8 +455,8 @@ def build_dex(ctx, inputs_dir):
     before, after = dex_facts(inputs['upstream'].read_bytes(), 'upstream-ui13'), dex_facts(blob, 'own-ui13')
     require(before['symbols'] <= after['symbols'], 'UI13 lost upstream declarations')
     added = after['symbols'] - before['symbols']
-    allowed_owners = {'L' + n[:-6] + ';' for n in OWN_HELPERS | set(ADDED_FIELDS)} | {WINDOW_OWNER}
-    require(all(row.split('|', 2)[1].split('->', 1)[0] in allowed_owners for row in added), 'Unexpected added UI declaration owner')
+    require(all(row.split('|', 2)[1].split('->', 1)[0] in allowed_added_owners() for row in added),
+            'Unexpected added UI declaration owner')
     budget = {name: struct.unpack_from('<I', blob, offset)[0] for name, offset in
               (('types', 64), ('protos', 72), ('fields', 80), ('methods', 88), ('classes', 96))}
     require(all(value <= 65536 for value in budget.values()), 'UI13 exceeds DEX identifier budget')
@@ -383,6 +485,11 @@ def build_dex(ctx, inputs_dir):
         'status': 'PASS', 'artifact': str(output), 'dexSha256': digest(blob), 'bytes': len(blob),
         'inputDexSha256': INPUT_SHA, 'preparation': preparation, 'sourceSha256': source_sha, 'tools': tools,
         'identityLiteralChanges': counts, 'methodMigrations': migrations, 'ownHelperClasses': sorted(OWN_HELPERS),
+        'lineStore': dict(line_store, methodMigrations=line_store_migrations,
+                          viewModelMethodsDelegating=len(line_store_migrations),
+                          preferenceKey='api_line_list',
+                          preLineStoreDex=str(retained_pre),
+                          preLineStoreDexSha256=digest(retained_pre.read_bytes())),
         'ownAddedFields': ADDED_FIELDS, 'classCounts': {**{b: len(t) for b, t in trees.items()}, 'candidate': len(actual)},
         'upstreamAddedClasses': sorted(upstream.keys() - original.keys()),
         'upstreamRemovedClasses': sorted(original.keys() - upstream.keys()),

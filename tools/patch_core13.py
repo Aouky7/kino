@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Build core13 from pinned routing methods and the S1 collection/history Java owners.
+"""Build core13 from pinned routing and the reviewed source-owned core models.
 
-The fixed upstream core retains Room, UI contracts and all metadata; only the
-reviewed collection/history wrappers and their model/store owners are overlaid.
+The fixed upstream core retains Room, UI contracts and metadata; only the
+reviewed collection/history seams and SourceBean model are overlaid.
 Packaging and signing stay with the caller.
 """
 from __future__ import annotations
@@ -62,7 +62,9 @@ HISTORY_METHODS = {
 }
 COLLECTION_JAVA_SOURCES = {name: 'core-src/java/' + name[:-6] + '.java' for name in (MODEL, STORE)}
 HISTORY_JAVA_SOURCES = {name: 'core-src/java/' + name[:-6] + '.java' for name in (HISTORY_MODEL, HISTORY_STORE)}
-JAVA_SOURCES = {**COLLECTION_JAVA_SOURCES, **HISTORY_JAVA_SOURCES}
+SOURCE_BEAN = PREFIX + 'bean/SourceBean.smali'
+SOURCE_BEAN_JAVA_SOURCES = {SOURCE_BEAN: 'core-src/java/' + SOURCE_BEAN[:-6] + '.java'}
+JAVA_SOURCES = {**COLLECTION_JAVA_SOURCES, **HISTORY_JAVA_SOURCES, **SOURCE_BEAN_JAVA_SOURCES}
 COMPILE_STUBS = tuple('core-src/compile-stubs/' + path for path in (
     PREFIX + 'bean/VodInfo.java', PREFIX + 'cache/VodCollectDao.java', PREFIX + 'cache/VodRecordDao.java',
     PREFIX + 'cache/RoomDataManger.java', PREFIX + 'cache/RoomDataManger$2.java',
@@ -71,6 +73,7 @@ COMPILE_STUBS = tuple('core-src/compile-stubs/' + path for path in (
     'com/orhanobut/hawk/Hawk.java', 'android/text/TextUtils.java', 'androidx/lifecycle/LiveData.java'))
 S1_BASELINE_SHA = '2241016d0f1f30e6273110ce8f2abb54c1dc541cdef4a79c1961048b8bc8bced'
 S1_HISTORY_BASELINE_SHA = 'bfcceff1e375e4bb59495a303718ba5df75ef09613ab1a3fa34af5d70fff3e4b'
+S1_SOURCE_BEAN_BASELINE_SHA = 'a6e1c2d6877cf711adcc4374e8600cffe4ef737a42f7881c53fb31c817eb2051'
 
 
 def require(ok, message):
@@ -244,6 +247,73 @@ def compile_collect(ctx, work):
 
 def compile_history(ctx, work):
     return compile_sources(ctx, work, HISTORY_JAVA_SOURCES, HISTORY_MODEL, HISTORY_STORE, 'history')
+
+
+def compile_sourcebean(ctx, work):
+    java = work / 'java-sourcebean'
+    classes = java / 'classes'
+    classes.mkdir(parents=True)
+    ctx.run([ctx.tools['javac'], '-source', '8', '-target', '8', '-g:none', '-encoding', 'UTF-8',
+             '-bootclasspath', ctx.tools['android'], '-d', classes,
+             Path(ctx.root) / SOURCE_BEAN_JAVA_SOURCES[SOURCE_BEAN]], 'core13-javac-sourcebean')
+    files = sorted(classes.rglob('*.class'))
+    require([path.relative_to(classes).as_posix() for path in files] == [SOURCE_BEAN[:-6] + '.class'],
+            'SourceBean javac emitted a nested, stub or unrelated owner')
+    jar = java / 'sourcebean-source.jar'
+    with zipfile.ZipFile(jar, 'w', compression=zipfile.ZIP_DEFLATED) as archive:
+        info = zipfile.ZipInfo(SOURCE_BEAN[:-6] + '.class', (1980, 1, 1, 0, 0, 0))
+        info.compress_type = zipfile.ZIP_DEFLATED
+        archive.writestr(info, files[0].read_bytes())
+    dex_dir = work / 'sourcebean-source-dex'
+    dex_dir.mkdir()
+    ctx.run([ctx.tools['d8'], '--min-api', '26', '--lib', ctx.tools['android'],
+             '--output', dex_dir, jar], 'core13-d8-sourcebean')
+    require({path.name for path in dex_dir.iterdir()} == {'classes.dex'}, 'SourceBean D8 output differs')
+    dex = (dex_dir / 'classes.dex').read_bytes()
+    tree = work / 'sourcebean-source-smali'
+    ctx.run([ctx.tools['baksmali'], 'disassemble', '-a', '26', '-j', '2', '-o', tree, dex_dir / 'classes.dex'],
+            'core13-disassemble-sourcebean')
+    compiled = read_tree(tree)
+    require(set(compiled) == {SOURCE_BEAN}, 'SourceBean D8 contains a nested, stub or unrelated owner')
+    return compiled, dex_facts(dex, 'core-sourcebean-source'), {
+        'owners': ['L' + SOURCE_BEAN[:-6] + ';'], 'sourceOwnerCount': 1,
+        'sourceDexSha256': digest(dex), 'sourceJarSha256': digest(jar.read_bytes()),
+        'classSha256': {SOURCE_BEAN[:-6] + '.class': digest(files[0].read_bytes())},
+        'compileOnlyStubsExcluded': True,
+    }
+
+
+def stage_sourcebean(baseline, compiled):
+    require(len(baseline) == 512 and SOURCE_BEAN in baseline and set(compiled) == {SOURCE_BEAN},
+            'SourceBean model-only owner set differs')
+    original, model_source = baseline[SOURCE_BEAN], compiled[SOURCE_BEAN]
+    old, new = methods(original), methods(model_source)
+    require(len(old) == len(new) == 42 and old.keys() == new.keys(), 'SourceBean method ABI differs')
+    require(len(re.findall(r'^\.field\b', original, re.M)) == 22
+            and re.findall(r'^\.field[^\n]*', original, re.M) == re.findall(r'^\.field[^\n]*', model_source, re.M),
+            'SourceBean field order/ABI differs')
+    require(all(old[name].group().splitlines()[0] == new[name].group().splitlines()[0] for name in old),
+            'SourceBean method declarations differ')
+    def shell(text):
+        return re.sub(r'^\.source[^\n]*\n?', '', METHOD.sub('', text), flags=re.M)
+    require(not re.search(r'^\.(?:annotation|implements)\b', original, re.M)
+            and re.findall(r'^\.class[^\n]*', model_source, re.M) == ['.class public L' + SOURCE_BEAN[:-6] + ';']
+            and re.findall(r'^\.super[^\n]*', model_source, re.M) == ['.super Ljava/lang/Object;']
+            and not re.search(r'^\.(?:annotation|implements)\b', model_source, re.M),
+            'SourceBean class shell/metadata differs')
+    original_shell = [line.strip() for line in shell(original).splitlines()
+                      if line.strip() and not line.lstrip().startswith('#')]
+    compiled_shell = [line.strip() for line in shell(model_source).splitlines()
+                      if line.strip() and not line.lstrip().startswith('#')]
+    require(original_shell == compiled_shell, 'SourceBean non-method declarations differ')
+    model = METHOD.sub(lambda match: new[match.group().splitlines()[0].split()[-1]].group(), original)
+    staged = dict(baseline, **{SOURCE_BEAN: model})
+    require(all(text == staged[name] for name, text in baseline.items() if name != SOURCE_BEAN),
+            'SourceBean staging changed a non-target owner')
+    return staged, {'completeSourceOwners': ['L' + SOURCE_BEAN[:-6] + ';'],
+                    'fieldCount': 22, 'methodCount': 42, 'modelAbiPreserved': True,
+                    'classAndFieldMetadataPreserved': True, 'fieldOrderPreserved': True,
+                    'allFixedOwnersPreserved': True}
 
 
 def stage_collect(baseline, compiled):
@@ -557,14 +627,13 @@ def compare_route_baseline(ctx, rebuilt_blob, rebuilt_tree, work):
     return reference_blob, result
 
 
-def compare_history_baseline(ctx, rebuilt_blob, rebuilt_tree, work):
-    reference_path = Path(ctx.root) / 'out/source-s1-20261208/release13-final/release13/dex/core13/classes.dex'
-    require(reference_path.is_file() and digest(reference_path.read_bytes()) == S1_HISTORY_BASELINE_SHA,
-            'Frozen S1-1 history reference path or SHA differs')
+def compare_model_baseline(ctx, rebuilt_blob, rebuilt_tree, work, reference_path, reference_sha, label, rebuild_key):
+    require(reference_path.is_file() and digest(reference_path.read_bytes()) == reference_sha,
+            'Frozen ' + label + ' reference path or SHA differs')
     reference_blob = reference_path.read_bytes()
-    reference_tree_path = work / 'frozen-s1-history-reference-smali'
+    reference_tree_path = work / ('frozen-s1-' + label + '-reference-smali')
     ctx.run([ctx.tools['baksmali'], 'disassemble', '-a', '26', '-j', '2', '-o', reference_tree_path,
-             reference_path], 'core13-disassemble-frozen-s1-history-reference')
+             reference_path], 'core13-disassemble-frozen-s1-' + label + '-reference')
     reference_tree = read_tree(reference_tree_path)
     from build_host13 import canonical_smali
 
@@ -580,8 +649,8 @@ def compare_history_baseline(ctx, rebuilt_blob, rebuilt_tree, work):
     owner_set_equal = reference_tree.keys() == rebuilt_tree.keys()
     changed = sorted(owner for owner in reference_tree.keys() & rebuilt_tree.keys()
                      if reference_canonical[owner] != rebuilt_canonical[owner])
-    reference_facts = dex_facts(reference_blob, 'frozen-s1-history-core')
-    rebuilt_facts = dex_facts(rebuilt_blob, 'reassembled-pre-history-core')
+    reference_facts = dex_facts(reference_blob, 'frozen-s1-' + label + '-core')
+    rebuilt_facts = dex_facts(rebuilt_blob, 'reassembled-pre-' + label + '-core')
     budget_at = {'types': 64, 'protos': 72, 'fields': 80, 'methods': 88, 'classes': 96}
     budgets = lambda data: {name: struct.unpack_from('<I', data, offset)[0] for name, offset in budget_at.items()}
     symbol_added = sorted(rebuilt_facts['symbols'] - reference_facts['symbols'])
@@ -594,7 +663,7 @@ def compare_history_baseline(ctx, rebuilt_blob, rebuilt_tree, work):
                   and not reference_added and not reference_removed and budget_equal else 'FAIL',
         'frozenReference': {'path': str(reference_path), 'sha256': digest(reference_blob),
                             'classCount': len(reference_tree)},
-        'preHistoryRebuild': {'sha256': digest(rebuilt_blob), 'classCount': len(rebuilt_tree)},
+        rebuild_key: {'sha256': digest(rebuilt_blob), 'classCount': len(rebuilt_tree)},
         'canonicalizer': {'source': 'tools/build_host13.py:canonical_smali',
                           'referenceOwnerAggregateSha256': reference_aggregate,
                           'rebuiltOwnerAggregateSha256': rebuilt_aggregate,
@@ -607,10 +676,23 @@ def compare_history_baseline(ctx, rebuilt_blob, rebuilt_tree, work):
                      'budgetEqual': budget_equal,
                      'referenceBudget': budgets(reference_blob), 'rebuiltBudget': budgets(rebuilt_blob)},
     }
-    report_path = Path(ctx.out) / 'history-baseline.json'
+    report_path = Path(ctx.out) / (label + '-baseline.json')
     report_path.write_text(json.dumps(result, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
-    require(result['status'] == 'PASS', 'Pre-history canonical/DEX baseline differs from frozen S1-1; see ' + str(report_path))
+    require(result['status'] == 'PASS', 'Pre-' + label + ' canonical/DEX baseline differs; see ' + str(report_path))
     return reference_path, result
+
+
+def compare_history_baseline(ctx, rebuilt_blob, rebuilt_tree, work):
+    reference = Path(ctx.root) / 'out/source-s1-20261208/release13-final/release13/dex/core13/classes.dex'
+    return compare_model_baseline(ctx, rebuilt_blob, rebuilt_tree, work, reference, S1_HISTORY_BASELINE_SHA,
+                                  'history', 'preHistoryRebuild')
+
+
+def compare_sourcebean_baseline(ctx, rebuilt_blob, rebuilt_tree, work):
+    reference = Path(ctx.root) / 'out/source-s1-history-20261209/release13-final-1/release13/dex/core13/classes.dex'
+    result = compare_model_baseline(ctx, rebuilt_blob, rebuilt_tree, work, reference, S1_SOURCE_BEAN_BASELINE_SHA,
+                                    'sourcebean', 'preSourceBeanRebuild')
+    return result
 
 
 def build_dex(ctx, inputs_dir, *, host_dex=None):
@@ -677,12 +759,29 @@ def build_dex(ctx, inputs_dir, *, host_dex=None):
                                                                     prehistory_actual, work)
     history_compiled, history_module_facts, history_compilation = compile_history(ctx, work)
     merged, history = stage_history(prehistory, history_compiled)
-    staged = work / 'merged-smali'
+    pre_sourcebean_stage = work / 'pre-sourcebean-smali'
     for name, text in merged.items():
-        path = staged / name
+        path = pre_sourcebean_stage / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text, encoding='utf-8')
-    ctx.run([ctx.tools['smali'], 'assemble', '-a', '26', '-j', '2', '-o', output, staged],
+    pre_sourcebean_dex = work / 'pre-sourcebean.dex'
+    ctx.run([ctx.tools['smali'], 'assemble', '-a', '26', '-j', '2', '-o', pre_sourcebean_dex,
+             pre_sourcebean_stage], 'core13-assemble-pre-sourcebean', expected=0)
+    pre_sourcebean_readback = work / 'pre-sourcebean-readback-smali'
+    ctx.run([ctx.tools['baksmali'], 'disassemble', '-a', '26', '-j', '2', '-o', pre_sourcebean_readback,
+             pre_sourcebean_dex], 'core13-readback-pre-sourcebean', expected=0)
+    pre_sourcebean_actual = read_tree(pre_sourcebean_readback)
+    verify_readback(merged, pre_sourcebean_actual)
+    sourcebean_reference, sourcebean_baseline = compare_sourcebean_baseline(
+        ctx, pre_sourcebean_dex.read_bytes(), pre_sourcebean_actual, work)
+    sourcebean_compiled, sourcebean_module_facts, sourcebean_compilation = compile_sourcebean(ctx, work)
+    staged, sourcebean = stage_sourcebean(merged, sourcebean_compiled)
+    staged_path = work / 'merged-sourcebean-smali'
+    for name, text in staged.items():
+        path = staged_path / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding='utf-8')
+    ctx.run([ctx.tools['smali'], 'assemble', '-a', '26', '-j', '2', '-o', output, staged_path],
             'core13-assemble', expected=0)
     blob = output.read_bytes()
     before, after = dex_facts(inputs['upstream'].read_bytes(), 'upstream-core'), dex_facts(blob, 'own-core13')
@@ -697,6 +796,7 @@ def build_dex(ctx, inputs_dir, *, host_dex=None):
     baseline_facts = dex_facts(baseline_blob, 'pre-S1-core')
     source_references = verify_source_references(collection_module_facts['references'] |
                                                 history_module_facts['references'] |
+                                                 sourcebean_module_facts['references'] |
                                                 (after['references'] - baseline_facts['references']),
                                                 after, ctx.tools['android'], host_dex)
     budget = {name: struct.unpack_from('<I', blob, offset)[0] for name, offset in
@@ -706,21 +806,36 @@ def build_dex(ctx, inputs_dir, *, host_dex=None):
     ctx.run([ctx.tools['baksmali'], 'disassemble', '-a', '26', '-j', '2', '-o', readback, output],
             'core13-readback', expected=0)
     actual = read_tree(readback)
-    verify_readback(merged, actual)
+    verify_readback(staged, actual)
     require(source_snapshot(Path(ctx.root)) == source_hashes, 'Core build source/stub input changed during compilation')
     require(text_sha(json.dumps(ctx.manifest, sort_keys=True)) == manifest_sha, 'Core build manifest changed')
     for row in tools.values():
         require(digest(Path(row['path']).read_bytes()) == row['sha256'], 'Core compiler dependency changed during build')
     checked_inputs(inputs_dir)
     all_stores = {STORE, HISTORY_STORE}
-    fixed = baseline.keys() - {MODEL, HISTORY_MODEL, FACADE}
+    fixed = baseline.keys() - {MODEL, HISTORY_MODEL, FACADE, SOURCE_BEAN}
     require(actual.keys() == baseline.keys() | all_stores, 'Core source overlay changed the owner set')
     require(all(actual[name] == baseline[name] for name in fixed), 'Core source overlay changed a fixed owner')
+    require(actual[SOURCE_BEAN] != pre_sourcebean_actual[SOURCE_BEAN], 'SourceBean model owner was not rebuilt')
     upstream_changed = sorted(name for name in original.keys() & upstream.keys() if original[name] != upstream[name])
     upstream_added = sorted(upstream.keys() - original.keys())
     preserved = [name for name in upstream_changed + upstream_added
-                 if name not in {MODEL, HISTORY_MODEL, FACADE}]
-    require(all(actual[name] == upstream[name] for name in preserved), 'Core lost an upstream change outside S1 targets')
+                 if name not in {MODEL, HISTORY_MODEL, FACADE, SOURCE_BEAN}]
+    require(all(actual[name] == upstream[name] for name in preserved), 'Core lost an upstream change outside reviewed targets')
+    sourcebean_baseline.update(
+        status='PASS', comparedExistingClassCount=len(pre_sourcebean_actual),
+        nonTargetOwnerCount=len(pre_sourcebean_actual) - 1, finalClassCount=len(actual),
+        allowedChangedExistingOwners=['L' + SOURCE_BEAN[:-6] + ';'],
+        actualChangedExistingOwners=sorted('L' + name[:-6] + ';' for name in pre_sourcebean_actual
+                                           if actual.get(name) != pre_sourcebean_actual[name]),
+        allowedAddedOwners=[], actualAddedOwners=sorted('L' + name[:-6] + ';'
+                                                        for name in actual.keys() - pre_sourcebean_actual.keys()),
+        modelAbiPreserved=sourcebean['modelAbiPreserved'], fieldCount=sourcebean['fieldCount'],
+        methodCount=sourcebean['methodCount'], classAndFieldMetadataPreserved=sourcebean['classAndFieldMetadataPreserved'],
+        fieldOrderPreserved=sourcebean['fieldOrderPreserved'], allFixedOwnersPreserved=sourcebean['allFixedOwnersPreserved'])
+    require(sourcebean_baseline['actualChangedExistingOwners'] == ['L' + SOURCE_BEAN[:-6] + ';'],
+            'SourceBean changed-owner set differs from the frozen contract')
+    require(sourcebean_baseline['actualAddedOwners'] == [], 'SourceBean model-only build added an owner')
     collection.update(status='PASS', compilation=collection_compilation,
                       referenceDexSha256=digest(baseline_blob), sourceReferences=source_references,
                       modelAbiPreserved=True, fixedOwnerCount=len(fixed), allFixedOwnersPreserved=True,
@@ -735,6 +850,11 @@ def build_dex(ctx, inputs_dir, *, host_dex=None):
                    wrapperMethodSha256={name: text_sha(methods(actual[FACADE])[name].group())
                                         for name in HISTORY_METHODS},
                    completeSourceClassSha256={name: text_sha(actual[name]) for name in HISTORY_JAVA_SOURCES})
+    sourcebean.update(status='PASS', compilation=sourcebean_compilation, sourceReferences=source_references,
+                      modelAbiPreserved=True, fixedOwnerCount=len(fixed), allFixedOwnersPreserved=True,
+                      ownerChangedOnly=True, sourceBeanReferenceArtifact=str(sourcebean_reference),
+                      sourceBeanReferenceDexSha256=S1_SOURCE_BEAN_BASELINE_SHA,
+                      completeSourceClassSha256={name: text_sha(actual[name]) for name in SOURCE_BEAN_JAVA_SOURCES})
     required = {
         PREFIX + 'cache/VodCollectDao.smali': ['observeAll()Landroidx/lifecycle/LiveData;',
             'observeSaved(Ljava/lang/String;Ljava/lang/String;)Landroidx/lifecycle/LiveData;'],
@@ -765,6 +885,8 @@ def build_dex(ctx, inputs_dir, *, host_dex=None):
         'referenceArtifact': str(reference_output), 'referenceDexSha256': digest(reference_blob),
         'historyReferenceArtifact': str(history_reference),
         'historyReferenceDexSha256': S1_HISTORY_BASELINE_SHA,
+        'sourceBeanReferenceArtifact': str(sourcebean_reference),
+        'sourceBeanReferenceDexSha256': S1_SOURCE_BEAN_BASELINE_SHA,
         'routeOnlyBaseline': route_comparison, 'routeOnlyBaselineReport': str(route_report_path),
         'historyBaseline': {**history_baseline,
             'preHistoryRebuild': history_baseline['preHistoryRebuild'],
@@ -773,15 +895,16 @@ def build_dex(ctx, inputs_dir, *, host_dex=None):
             'finalClassCount': len(actual),
             'allowedChangedExistingOwners': sorted(('L' + HISTORY_MODEL[:-6] + ';', 'L' + FACADE[:-6] + ';')),
             'actualChangedExistingOwners': sorted('L' + name[:-6] + ';' for name in prehistory_actual
-                                                  if actual.get(name) != prehistory_actual[name]),
+                                                  if pre_sourcebean_actual.get(name) != prehistory_actual[name]),
             'allowedAddedOwners': ['L' + HISTORY_STORE[:-6] + ';'],
-            'actualAddedOwners': sorted('L' + name[:-6] + ';' for name in actual.keys() - prehistory_actual.keys()),
+            'actualAddedOwners': sorted('L' + name[:-6] + ';' for name in pre_sourcebean_actual.keys() - prehistory_actual.keys()),
             'facadeDeclarationsAndMetadataPreserved': history['facadeDeclarationsAndMetadataPreserved'],
             'facadeUnchangedMethodCount': history['facadeUnchangedMethodCount'],
             'modelAbiPreserved': history['modelAbiPreserved'],
             'allFixedOwnersPreserved': history['allFixedOwnersPreserved']},
         'historySource': history,
-        'routeOnlyBaseline': route_comparison, 'routeOnlyBaselineReport': str(route_report_path),
+        'sourceBeanBaseline': sourcebean_baseline,
+        'sourceBeanSource': sourcebean,
         'inputDexSha256': INPUT_SHA, 'preparation': preparation, 'signerSha256': signer,
         'sourceSha256': source_hashes, 'manifestCanonicalSha256': manifest_sha,
         'tools': tools, 'identityLiteralChanges': identity_counts, 'collectionSource': collection,

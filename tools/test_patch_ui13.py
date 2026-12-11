@@ -124,6 +124,54 @@ class UiMigrationTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 patch('.method public missing()V\n.registers 0\nreturn-void\n.end method')
 
+    VIEWMODEL_TEXT = (
+        '.class public final Lcom/github/tvbox/osc/mobile/data/ApiConfigViewModel;\n'
+        '.super Landroidx/lifecycle/ViewModel;\n\n'
+        '.method public final readLines()Ljava/util/List;\n    .registers 4\n'
+        '    const-string v0, "api_line_list"\n    return-object p0\n.end method\n\n'
+        '.method public final writeLines(Lkotlin/jvm/functions/Function1;)V\n    .registers 3\n'
+        '    return-void\n.end method\n\n'
+        '.method public final refresh()V\n    .registers 2\n    return-void\n.end method'
+    )
+    STORE_TEXT = {
+        name: '.class public final L' + name[:-6] + ';\n.super Ljava/lang/Object;\n'
+                    '.method public static readLines()Ljava/util/List;\n    .registers 1\n'
+                    '    invoke-static {}, LFixture;->x()V\n    return-void\n.end method\n'
+        for name in ui.LINE_STORE_OWNERS
+    }
+
+    def test_line_store_staging_routes_only_the_two_methods(self):
+        merged = {ui.VIEWMODEL: self.VIEWMODEL_TEXT}
+        rows = ui.stage_line_store(merged, dict(self.STORE_TEXT))
+        self.assertEqual([row['method'] for row in rows], sorted(ui.LINE_STORE_METHODS))
+        self.assertTrue(all(row['resolution'] == 'source-owner-delegation' for row in rows))
+        body = ui.methods(merged[ui.VIEWMODEL])
+        self.assertIn('ApiLineStore;->readLines()Ljava/util/List;', body['readLines()Ljava/util/List;'].group())
+        self.assertIn('ApiLineStore;->apply(Lkotlin/jvm/functions/Function1;)V',
+                      body['writeLines(Lkotlin/jvm/functions/Function1;)V'].group())
+        self.assertIn('ApiConfigViewModel;->refresh()V', body['writeLines(Lkotlin/jvm/functions/Function1;)V'].group())
+        # Refresh stays in the ViewModel; unrelated methods must not be touched.
+        self.assertIn('invoke-virtual {p0}, Lcom/github/tvbox/osc/mobile/data/ApiConfigViewModel;->refresh()V',
+                      body['writeLines(Lkotlin/jvm/functions/Function1;)V'].group())
+        self.assertEqual(body['refresh()V'].group(), ui.methods(self.VIEWMODEL_TEXT)['refresh()V'].group())
+        self.assertNotIn('api_line_list', merged[ui.VIEWMODEL])
+        for name in ui.LINE_STORE_OWNERS:
+            self.assertEqual(merged[name], self.STORE_TEXT[name])
+
+    def test_line_store_staging_rejects_drift_and_collisions(self):
+        with self.assertRaisesRegex(ValueError, 'target method missing'):
+            ui.stage_line_store({ui.VIEWMODEL: self.VIEWMODEL_TEXT.replace('readLines()', 'readAll()')},
+                                dict(self.STORE_TEXT))
+        with self.assertRaisesRegex(ValueError, 'declaration changed'):
+            ui.stage_line_store({ui.VIEWMODEL: self.VIEWMODEL_TEXT.replace(
+                '.method public final readLines()Ljava/util/List;',
+                '.method public readLines()Ljava/util/List;')}, dict(self.STORE_TEXT))
+        merged = {ui.VIEWMODEL: self.VIEWMODEL_TEXT, ui.LINE_STORE_OWNERS[0]: '.class LCollision;\n'}
+        with self.assertRaisesRegex(ValueError, 'collides'):
+            ui.stage_line_store(merged, dict(self.STORE_TEXT))
+        with self.assertRaisesRegex(ValueError, 'ViewModel missing'):
+            ui.stage_line_store({}, dict(self.STORE_TEXT))
+
 
 if __name__ == '__main__':
     unittest.main()

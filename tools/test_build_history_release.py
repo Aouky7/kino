@@ -22,9 +22,11 @@ class HistoryReleaseTests(unittest.TestCase):
         self.candidate = self.file('out/final/classes.dex', self.core)
         self.reference = self.file('out/reference.dex', b'route reference fixture')
         self.history_reference = self.file('out/history-reference.dex', b'history reference fixture')
+        self.sourcebean_reference = self.file('out/sourcebean-reference.dex', b'sourcebean reference fixture')
         self.addCleanup(patch.stopall)
         patch.object(release.patch_core13, 'S1_BASELINE_SHA', sha(self.reference.read_bytes())).start()
         patch.object(release, 'HISTORY_BASELINE_SHA', sha(self.history_reference.read_bytes())).start()
+        patch.object(release, 'SOURCE_BEAN_BASELINE_SHA', sha(self.sourcebean_reference.read_bytes())).start()
         self.runner = self.file('host/tests/core_history_check.py', b'# frozen fixture runner\n')
         self.file('host/tests/core_collect_check.py', b'# collection fixture runner\n')
         self.tool = self.file('external/tool', b'pinned tool fixture')
@@ -80,6 +82,24 @@ class HistoryReleaseTests(unittest.TestCase):
                         facadeDeclarationsAndMetadataPreserved=True, facadeUnchangedMethodCount=12,
                         modelAbiPreserved=True, allFixedOwnersPreserved=True)
         report['historyBaseline'] = baseline
+        sourcebean_baseline = self.canonical_baseline(release.SOURCE_BEAN_BASELINE_SHA, 512)
+        sourcebean_baseline.update(preSourceBeanRebuild=dict(classCount=512, sha256='layout-may-differ'),
+                                   comparedExistingClassCount=512, nonTargetOwnerCount=511, finalClassCount=512,
+                                   allowedChangedExistingOwners=sorted(release.SOURCE_BEAN_OWNERS),
+                                   actualChangedExistingOwners=sorted(release.SOURCE_BEAN_OWNERS),
+                                   allowedAddedOwners=[], actualAddedOwners=[], modelAbiPreserved=True,
+                                   fieldCount=22, methodCount=42, classAndFieldMetadataPreserved=True,
+                                   fieldOrderPreserved=True, allFixedOwnersPreserved=True)
+        sourcebean_source = dict(status='PASS', completeSourceOwners=sorted(release.SOURCE_BEAN_OWNERS),
+                                  ownerChangedOnly=True, modelAbiPreserved=True,
+                                  compilation=dict(owners=sorted(release.SOURCE_BEAN_OWNERS), sourceOwnerCount=1,
+                                                   compileOnlyStubsExcluded=True),
+                                  sourceReferences=dict(status='PASS', missingReferences=[]),
+                                  sourceBeanReferenceArtifact=str(self.sourcebean_reference),
+                                  sourceBeanReferenceDexSha256=release.SOURCE_BEAN_BASELINE_SHA)
+        report.update(sourceBeanReferenceArtifact=str(self.sourcebean_reference),
+                      sourceBeanReferenceDexSha256=release.SOURCE_BEAN_BASELINE_SHA,
+                      sourceBeanBaseline=sourcebean_baseline, sourceBeanSource=sourcebean_source)
         return report
 
     def origins(self, owners, side):
@@ -121,20 +141,122 @@ class HistoryReleaseTests(unittest.TestCase):
                     historySource=dict(dynamicCandidateDexSha256=sha(self.core), dynamicCandidateUnmodified=True),
                     historyBaseline=dict(status='PASS'), boundaries=['Fixture gate unit test; no actual DEX replay'])
 
+    def sourcebean_behavior_report(self):
+        owner = release.SOURCE_BEAN_INTERNAL
+        reference_origin = self.origins({owner}, 'sourcebean-reference')
+        candidate_origin = self.origins({owner}, 'sourcebean-candidate')
+        reference_origin.update(fullDexSha256=release.SOURCE_BEAN_BASELINE_SHA, completeDexReplay=True)
+        candidate_origin.update(fullDexSha256=sha(self.core), completeDexReplay=True)
+        gson = self.file('runtime/sourcebean-gson.jar', b'gson fixture')
+        case_count = 3
+        observations = {}
+        for side, origin in (('reference', reference_origin), ('candidate', candidate_origin)):
+            output = self.file('runtime/sourcebean-' + side + '-observations.json', b'[]\n')
+            observations[side] = dict(observations=str(output), observationsSha256=sha(output.read_bytes()),
+                normalized=[dict(name='case-' + str(index)) for index in range(case_count)],
+                targetCodeSource=str(Path(origin['jar']).resolve()), gsonCodeSource=str(gson.resolve()),
+                isolatedPlatformParent=True)
+        source_hashes = {}
+        for name in release.SOURCE_BEAN_RUNNER_SOURCES:
+            path = self.file(name, ('fixture source: ' + name + '\n').encode())
+            source_hashes[name] = release.driver.sha(path)
+        command_log = self.file('runtime/sourcebean-command.log', b'fixture command\n')
+        return dict(status='PASS', calibrationOnly=False,
+            referenceCore=dict(path=str(self.sourcebean_reference.resolve()), sha256=release.SOURCE_BEAN_BASELINE_SHA),
+            candidateCore=dict(path=str(self.candidate.resolve()), sha256=sha(self.core)),
+            sourceBeanBaseline=dict(status='PASS', owner=owner, referenceClassCount=512, candidateClassCount=512,
+                comparedClassCount=512, nonTargetOwnerCount=511, changedExistingOwners=[owner],
+                candidateAddedOwners=[], modelAbiPreserved=True, fieldCount=22, methodCount=42),
+            independentExpected=dict(status='PASS', failures=[]), differential=dict(status='PASS', differences=[]),
+            caseCount=case_count, stepCount=case_count,
+            negativeControls=dict(status='PASS', count=6, allDetected=True,
+                names=sorted(release.SOURCE_BEAN_NEGATIVES)),
+            negativeControlResults=[dict(name=name, detected=True, candidateDexMutated=False,
+                sourceCoreSha256=release.SOURCE_BEAN_BASELINE_SHA) for name in sorted(release.SOURCE_BEAN_NEGATIVES)],
+            sourceBeanSource=dict(dynamicCandidateDexSha256=sha(self.core), dynamicCandidateUnmodified=True,
+                completeDexReplay=True, staticProjectionOnly=False),
+            deviceTestsExecuted=False, networkExecuted=False, androidArtExecuted=False,
+            sourceHashes=source_hashes,
+            actualCoreOrigins=dict(reference=reference_origin, candidate=candidate_origin),
+            actualGson=dict(path=str(gson), sha256=sha(gson.read_bytes())), behaviorObservations=observations,
+            inputsAndTools={'tools/java': dict(path=str(self.tool), sha256=release.driver.sha(self.tool))},
+            commands=[dict(exitCode=0, timedOut=False, log=str(command_log))])
+
     def verify_source(self, report=None):
         return release.verify_core_source(report or self.core_report, self.core, self.root, self.host_dex)
 
     def verify_behavior(self, report=None):
         return release.verify_history_regression(report or self.behavior, self.core_report, self.core, self.root)
 
+    def verify_sourcebean_behavior(self, report=None):
+        return release.verify_sourcebean_regression(
+            report or self.sourcebean_behavior_report(), self.core_report, self.core, self.root)
+
+    def test_sourcebean_behavior_report_requires_fresh_exact_dex_and_all_controls(self):
+        report = self.sourcebean_behavior_report()
+        result = self.verify_sourcebean_behavior(report)
+        self.assertEqual(result['status'], 'PASS')
+        self.assertEqual(result['candidateCoreSha256'], sha(self.core))
+        self.assertEqual(result['negativeControlsDetected'], 6)
+        for change in ('calibration', 'candidate-sha', 'owner-delta', 'differential',
+                       'negative-control', 'projection-only', 'source-hash', 'origin', 'device'):
+            broken = copy.deepcopy(report)
+            if change == 'calibration':
+                broken['calibrationOnly'] = True
+                broken['status'] = 'CALIBRATION'
+            elif change == 'candidate-sha':
+                broken['candidateCore']['sha256'] = 'wrong'
+            elif change == 'owner-delta':
+                broken['sourceBeanBaseline']['changedExistingOwners'] = []
+            elif change == 'differential':
+                broken['differential']['status'] = 'FAIL'
+            elif change == 'negative-control':
+                broken['negativeControlResults'][0]['detected'] = False
+            elif change == 'projection-only':
+                broken['sourceBeanSource']['staticProjectionOnly'] = True
+            elif change == 'source-hash':
+                broken['sourceHashes'][release.SOURCE_BEAN_RUNNER_SOURCES[0]] = 'wrong'
+            elif change == 'origin':
+                broken['actualCoreOrigins']['candidate']['fullDexSha256'] = 'wrong'
+            else:
+                broken['deviceTestsExecuted'] = True
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                self.verify_sourcebean_behavior(broken)
+
     def test_exact_sources_both_baselines_and_current_host_providers_pass(self):
         result = self.verify_source()
-        self.assertEqual(set(result['completeSourceOwners']), release.COLLECTION_OWNERS | release.HISTORY_OWNERS)
+        self.assertEqual(set(result['completeSourceOwners']),
+                         release.COLLECTION_OWNERS | release.HISTORY_OWNERS | release.SOURCE_BEAN_OWNERS)
         self.assertEqual(len(result['historyWrappers']), 3)
         self.assertEqual(set(result['wrapperMethods']), release.COLLECTION_WRAPPERS)
         self.assertFalse(result['coreBehaviorTestsExecuted'])
 
-    def test_wrong_baseline_or_noncanonical_prehistory_fails(self):
+    def test_sourcebean_baseline_reference_abi_and_owner_gate_passes_and_rejects_drift(self):
+        result = self.verify_source()
+        self.assertEqual(result['sourceBeanOwners'], sorted(release.SOURCE_BEAN_OWNERS))
+        self.assertEqual(result['sourceBeanReferenceDexSha256'], release.SOURCE_BEAN_BASELINE_SHA)
+        for change in ('reference-sha', 'reference-artifact', 'field-count', 'method-count',
+                       'changed-owner', 'added-owner', 'source-owner', 'source-count'):
+            report = copy.deepcopy(self.core_report)
+            if change == 'reference-sha':
+                report['sourceBeanReferenceDexSha256'] = 'wrong'
+            elif change == 'reference-artifact':
+                report['sourceBeanReferenceArtifact'] = str(self.history_reference)
+            elif change == 'field-count':
+                report['sourceBeanBaseline']['fieldCount'] = 21
+            elif change == 'method-count':
+                report['sourceBeanBaseline']['methodCount'] = 41
+            elif change == 'changed-owner':
+                report['sourceBeanBaseline']['actualChangedExistingOwners'] = []
+            elif change == 'added-owner':
+                report['sourceBeanBaseline']['actualAddedOwners'] = ['Lstub;']
+            elif change == 'source-owner':
+                report['sourceBeanSource']['completeSourceOwners'] = []
+            else:
+                report['sourceBeanSource']['compilation']['sourceOwnerCount'] = 2
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                self.verify_source(report)
+
         for change in ('sha', 'canonical', 'symbols', 'owners', 'fixed-count', 'extra-owner'):
             report = copy.deepcopy(self.core_report)
             baseline = report['historyBaseline']
@@ -159,6 +281,7 @@ class HistoryReleaseTests(unittest.TestCase):
                    (['historySource', 'wrapperMethods'], sorted(release.HISTORY_WRAPPERS)[:-1]),
                    (['historySource', 'facadeUnchangedMethodCount'], 11),
                    (['historySource', 'modelAbiPreserved'], False),
+                   (['sourceBeanSource', 'sourceReferences', 'missingReferences'], ['Lstub;->missing()V']),
                    (['collectionSource', 'wrapperMethods'], []),
                    (['fullSmaliReadbackMatches'], False)]
         for keys, value in changes:
@@ -324,13 +447,41 @@ class HistoryReleaseTests(unittest.TestCase):
         self.assertEqual(bound['candidateCoreSha256'], sha(self.core))
         self.assertTrue(Path(bound['report']).is_file())
 
+    def test_sourcebean_cli_replays_bound_candidate_and_preserves_evidence(self):
+        out = self.root / 'out/sourcebean-success'
+        config = self.file('out/sourcebean-success/reports/regression-paths.json', b'{}')
+        report = self.sourcebean_behavior_report()
+        seen = []
+
+        def run(args, label):
+            args = list(map(str, args))
+            seen.append((args, label))
+            self.assertEqual(label, 'release13-sourcebean-regression')
+            self.assertEqual(Path(args[args.index('--reference-core') + 1]), self.sourcebean_reference)
+            self.assertEqual(Path(args[args.index('--candidate-core') + 1]), self.candidate)
+            self.assertEqual(Path(args[args.index('--config') + 1]), config)
+            work = Path(args[args.index('--work') + 1])
+            work.mkdir()
+            (work / 'replay-marker').write_text('retained')
+            Path(args[args.index('--report') + 1]).write_text(json.dumps(report))
+
+        ctx = SimpleNamespace(root=self.root, out=out, run=run)
+        result = release.run_sourcebean_regression(ctx, self.core_report, self.core)
+        self.assertEqual(len(seen), 1)
+        self.assertEqual(result['candidateCoreSha256'], sha(self.core))
+        self.assertTrue(Path(result['report']).is_file())
+        self.assertTrue((Path(result['evidenceDirectory']) / 'replay-marker').is_file())
+        saved = json.loads(Path(result['report']).read_text())
+        self.assertTrue(saved['evidenceCopyPreservesOriginalRuntimePaths'])
+
     def test_build_passes_actual_host_dex_to_core_and_binds_both_final_regressions(self):
         out, work = self.root / 'out/mock-release', self.root / 'build/mock-release'
         work.mkdir(parents=True)
         events = []
 
         def context(settings, component_work, component_out):
-            return SimpleNamespace(root=self.root, work=component_work, out=component_out, commands=[])
+            return SimpleNamespace(root=self.root, work=component_work, out=component_out,
+                                   commands=[], run=lambda *args, **kwargs: None)
 
         def host(ctx, prepared):
             events.append('host')
@@ -366,19 +517,25 @@ class HistoryReleaseTests(unittest.TestCase):
                 release.patch_core13, 'build_dex', side_effect=core), patch.object(
                 release.patch_ui13, 'build_dex', return_value=(b'ui', {'commands': []})), patch.object(
                 release, 'verify_core_source', side_effect=source), patch.object(
+                release, 'verify_ui_source', return_value={'uiDexSha256': sha(b'ui')}), patch.object(
                 release, 'run_regression', return_value=({}, {'suiteCount': 9})), patch.object(
                 release, 'run_core_regression', side_effect=regression), patch.object(
                 release, 'run_history_regression', side_effect=regression), patch.object(
+                 release, 'run_sourcebean_regression', side_effect=regression), patch.object(
+                release, 'run_sourceline_regression', return_value={'candidateUiSha256': sha(b'ui')}), patch.object(
                 release.package_build13, 'package_release', return_value={
-                    'dexSha256': {'core': sha(self.core)}, 'authentication': {'finalHostAndCore': True}}):
+                    'dexSha256': {'core': sha(self.core), 'ui': sha(b'ui')},
+                    'authentication': {'finalHostAndCore': True, 'finalUiAndMedia3': True}}):
             result = release.build(ctx)
         self.assertEqual(events, ['host', 'core'])
-        self.assertEqual(result['sourceCoreClasses'], 4)
+        self.assertEqual(result['sourceCoreClasses'], 5)
         self.assertEqual(result['coreCollectionWrapperMethods'], 4)
         self.assertEqual(result['coreHistoryWrapperMethods'], 3)
         self.assertEqual(result['historyRegression']['candidateCoreSha256'], sha(self.core))
         self.assertEqual(result['coreRegression']['candidateCoreSha256'], sha(self.core))
+        self.assertEqual(result['sourceBeanRegression']['candidateCoreSha256'], sha(self.core))
         self.assertTrue(result['coreSource']['authenticatedContainerReadback'])
+        self.assertTrue(result['coreSource']['coreSourceBeanBehaviorTestsExecuted'])
         self.assertFalse(result['wholeRoomDataMangerSourceRestored'])
 
     def test_source_tool_snapshot_detects_mutation_and_library_addition(self):
@@ -397,21 +554,21 @@ class HistoryReleaseTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'source snapshot changed'):
             release.verify_regression_snapshot(snapshot, self.root)
 
-    def test_collection_history_source_and_authenticated_package_must_share_core_sha(self):
+    def test_collection_history_sourcebean_and_authenticated_package_must_share_core_sha(self):
         result = dict(dexSha256={'core': sha(self.core)}, authentication={'finalHostAndCore': True})
         source = dict(coreDexSha256=sha(self.core))
-        collection, history = (dict(candidateCoreSha256=sha(self.core)) for _ in range(2))
-        release.verify_packaged_core(result, source, collection, history)
+        collection, history, sourcebean = (dict(candidateCoreSha256=sha(self.core)) for _ in range(3))
+        release.verify_packaged_core(result, source, collection, history, sourcebean)
         for row, key in ((collection, 'candidateCoreSha256'), (history, 'candidateCoreSha256'),
-                         (source, 'coreDexSha256')):
+                         (sourcebean, 'candidateCoreSha256'), (source, 'coreDexSha256')):
             old = row[key]
             row[key] = 'prehistory-sha'
-            with self.assertRaisesRegex(ValueError, 'collection/history-tested bytes'):
-                release.verify_packaged_core(result, source, collection, history)
+            with self.assertRaisesRegex(ValueError, 'independently behavior-tested bytes'):
+                release.verify_packaged_core(result, source, collection, history, sourcebean)
             row[key] = old
         result['authentication']['finalHostAndCore'] = False
         with self.assertRaises(ValueError):
-            release.verify_packaged_core(result, source, collection, history)
+            release.verify_packaged_core(result, source, collection, history, sourcebean)
 
 
 if __name__ == '__main__':

@@ -8,6 +8,7 @@ import core_history_sqlite as sql
 
 P = 'com/github/tvbox/osc/cache/'
 FACADE, MODEL, STORE = (P + n for n in ('RoomDataManger', 'VodRecord', 'VodHistoryStore'))
+SOURCE_BEAN = collect.SOURCE_BEAN
 NOW = '<observed-save-clock>'
 INJECTED = 'core.history.fixture.HistoryBridge$InjectedFailure'
 VIEW = ('id', 'name', 'playPosition', 'totalDuration', 'playFlag', 'playIndex',
@@ -29,8 +30,10 @@ def static_gate(before, after, calibration=False):
         return dict(status='PASS', comparedClassCount=len(before), changedExistingOwners=[],
                     candidateAddedOwners=[], nonTargetOwnerCount=509)
     require(set(after) == set(before) | {STORE}, 'History owner set differs')
-    fixed = set(before) - {FACADE, MODEL}
+    fixed = set(before) - {FACADE, MODEL, SOURCE_BEAN}
     require(all(before[n] == after[n] for n in fixed), 'History fixed owner changed')
+    require(collect.sourcebean_abi(before[SOURCE_BEAN]) == collect.sourcebean_abi(after[SOURCE_BEAN]),
+            'SourceBean ABI/metadata changed')
     for owner in (FACADE, MODEL):
         require(collect.history_declarations(before[owner]) == collect.history_declarations(after[owner]),
                 'History owner declarations/metadata changed: ' + owner)
@@ -60,8 +63,12 @@ def static_gate(before, after, calibration=False):
             'History Store class shell differs')
     require(all(helper[s].splitlines()[0] == '.method public static ' + s for s in collect.HISTORY_WRAPPERS),
             'History Store access differs')
+    changed = sorted(n for n in before if before[n] != after[n])
+    history_changed = [owner for owner in changed if owner != SOURCE_BEAN]
+    require(set(history_changed) <= {FACADE, MODEL}, 'Unexpected history changed owner')
     return dict(status='PASS', comparedClassCount=len(before), nonTargetOwnerCount=len(fixed),
-                changedExistingOwners=sorted(n for n in before if before[n] != after[n]),
+                changedExistingOwners=history_changed, sourceBeanOwnerChanged=SOURCE_BEAN in changed,
+                sourceBeanAbiPreserved=True, sourceBeanOwner=SOURCE_BEAN,
                 candidateAddedOwners=sorted(set(after) - set(before)),
                 facadeUnchangedMethodCount=12, modelAbiPreserved=True)
 

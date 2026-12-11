@@ -38,6 +38,7 @@ HISTORY_WRAPPERS = {
     'removeSameNameVodRecords(Lcom/github/tvbox/osc/cache/VodRecordDao;Ljava/lang/String;Ljava/lang/String;Lcom/github/tvbox/osc/bean/VodInfo;)V': 4,
 }
 FACADE, MODEL, STORE = (P + n for n in ('RoomDataManger', 'VodCollect', 'VodCollectStore'))
+SOURCE_BEAN = 'com/github/tvbox/osc/bean/SourceBean'
 RUNNABLES = tuple(P + '$$ExternalSynthetic$kp$' + n for n in (
     '113ec91f8c0326b50903821e102e6c9f', 'c63fa0ff873f0af69e07720813413a61'))
 COMMON = (FACADE, MODEL, P + 'VodCollectDao', *(FACADE + '$' + str(i) for i in range(1, 5)), *RUNNABLES)
@@ -69,6 +70,20 @@ def no_debug(text):
                      if not re.match(r'^\s*\.(?:line|source|local|end local|restart local|prologue|epilogue)\b', line))
 
 
+def sourcebean_abi(text):
+    shell = compat.METHODS.sub(lambda match: match.group().splitlines()[0], text)
+    declarations = [line.strip() for line in shell.splitlines()
+                    if re.match(r'^\s*\.(?:class|super|implements|field)\b', line)]
+    methods = [match.group().splitlines()[0] for match in compat.METHODS.finditer(text)]
+    require(len(declarations) == 24 and len(re.findall(r'^\.class\b', text, re.M)) == 1
+            and len(re.findall(r'^\.super\b', text, re.M)) == 1
+            and not re.search(r'^\.implements\b', text, re.M)
+            and len(re.findall(r'^\.field\b', text, re.M)) == 22
+            and len(methods) == 42 and not re.search(r'^\s*\.annotation\b', text, re.M),
+            'SourceBean field/method declaration count or metadata differs')
+    return '\n'.join([*declarations, *methods])
+
+
 def read_tree(tree):
     return {p.relative_to(tree).with_suffix('').as_posix(): p.read_text() for p in tree.rglob('*.smali')}
 
@@ -79,7 +94,9 @@ def static_gate(before, after, calibration=False):
     changed = []
     for owner, text in before.items():
         other = after[owner]
-        if owner == MODEL:
+        if owner == SOURCE_BEAN:
+            require(sourcebean_abi(text) == sourcebean_abi(other), 'SourceBean ABI/metadata drift')
+        elif owner == MODEL:
             old_abi = sorted(line.strip() for line in no_debug(declaration(text)).splitlines()
                              if line.strip() and not line.lstrip().startswith('#'))
             new_abi = sorted(line.strip() for line in no_debug(declaration(other)).splitlines()
@@ -177,6 +194,9 @@ def history_static_projection(collection_reference, history_reference, candidate
                     require(result and code[0] == invoke and code[2] == 'return-object' + result.group(1)
                             and int(result.group(1)[1:]) < (HISTORY_WRAPPERS[signature] if result.group(1)[0] == 'p' else total),
                             'History object wrapper skeleton drift: ' + signature)
+        elif owner == SOURCE_BEAN:
+            require(sourcebean_abi(text) == sourcebean_abi(other),
+                    'SourceBean ABI/metadata drift')
         else:
             require(text == other, 'History non-target class changed: ' + owner)
         if text != other:
@@ -200,10 +220,14 @@ def history_static_projection(collection_reference, history_reference, candidate
     projected[FACADE] = compat.METHODS.sub(
         lambda match: original[match.group().splitlines()[0].rsplit(' ', 1)[-1]]
         if match.group().splitlines()[0].rsplit(' ', 1)[-1] in HISTORY_WRAPPERS else match.group(), candidate[FACADE])
-    require(projected == history_reference, 'History static projection differs outside reviewed targets')
+    comparable = {owner: text for owner, text in projected.items() if owner != SOURCE_BEAN}
+    reference_comparable = {owner: text for owner, text in history_reference.items() if owner != SOURCE_BEAN}
+    require(comparable == reference_comparable, 'History static projection differs outside reviewed targets')
     return projected, dict(status='PASS', referenceDexSha256=HISTORY_REFERENCE_SHA,
                            comparedExistingClassCount=511, nonTargetOwnerCount=509, finalClassCount=512,
-                           changedExistingOwners=changed, candidateAddedOwners=[HISTORY_STORE],
+                           changedExistingOwners=[owner for owner in changed if owner != SOURCE_BEAN],
+                           sourceBeanOwnerChanged=SOURCE_BEAN in changed, sourceBeanAbiPreserved=True,
+                           sourceBeanOwner=SOURCE_BEAN, candidateAddedOwners=[HISTORY_STORE],
                            facadeUnchangedMethodCount=12, facadeDeclarationsAndMetadataPreserved=True,
                            modelAbiPreserved=True, allFixedOwnersPreserved=True)
 

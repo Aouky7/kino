@@ -85,6 +85,73 @@ class CoreMigrationTests(unittest.TestCase):
         self.assertEqual(counts['package'], 1)
 
 
+class SourceBeanStagingTests(unittest.TestCase):
+    FIELDS = (
+        ('api', 'Ljava/lang/String;'), ('categories', 'Ljava/util/ArrayList;'),
+        ('category', 'Ljava/lang/String;'), ('changeable', 'I'), ('clickSelector', 'Ljava/lang/String;'),
+        ('ext', 'Ljava/lang/String;'), ('filterable', 'I'), ('genre', 'Ljava/lang/String;'),
+        ('header', 'Ljava/lang/String;'), ('hide', 'I'), ('indexs', 'I'), ('jar', 'Ljava/lang/String;'),
+        ('key', 'Ljava/lang/String;'), ('name', 'Ljava/lang/String;'), ('playerType', 'I'),
+        ('playerUrl', 'Ljava/lang/String;'), ('push', 'I'), ('quickSearch', 'I'), ('searchable', 'I'),
+        ('style', 'Ljava/lang/String;'), ('timeout', 'I'), ('type', 'I'),
+    )
+
+    @classmethod
+    def sourcebean(cls, fields=None, methods=None, body='baseline', source='PinnedSourceBean.java'):
+        owner = core.SOURCE_BEAN[:-6]
+        fields = fields or cls.FIELDS
+        methods = methods or [f'probe{index}()V' for index in range(42)]
+        text = ('.source "' + source + '"\n.class public L' + owner + ';\n'
+                '.super Ljava/lang/Object;\n')
+        text += ''.join('.field public ' + name + ':' + descriptor + '\n' for name, descriptor in fields)
+        for index, signature in enumerate(methods):
+            text += ('.method public ' + signature + '\n    .registers 0\n'
+                     '    # ' + body + '-' + str(index) + '\n    return-void\n.end method\n')
+        return text
+
+    def baseline(self, sourcebean):
+        tree = {f'fixture/Owner{index}.smali': f'owner-{index}' for index in range(511)}
+        tree[core.SOURCE_BEAN] = sourcebean
+        return tree
+
+    def test_staging_replaces_only_method_bodies_and_preserves_source_and_fields(self):
+        original = self.sourcebean()
+        compiled = self.sourcebean(body='compiled', source='RecompiledSourceBean.java')
+        baseline = self.baseline(original)
+
+        staged, report = core.stage_sourcebean(baseline, {core.SOURCE_BEAN: compiled})
+
+        self.assertEqual(len(staged), 512)
+        self.assertEqual(staged['fixture/Owner17.smali'], baseline['fixture/Owner17.smali'])
+        self.assertIn('.source "PinnedSourceBean.java"', staged[core.SOURCE_BEAN])
+        self.assertEqual(
+            [line for line in original.splitlines() if line.startswith('.field ')],
+            [line for line in staged[core.SOURCE_BEAN].splitlines() if line.startswith('.field ')])
+        self.assertEqual({key: value.group() for key, value in core.methods(staged[core.SOURCE_BEAN]).items()},
+                         {key: value.group() for key, value in core.methods(compiled).items()})
+        self.assertEqual(report['fieldCount'], 22)
+        self.assertEqual(report['methodCount'], 42)
+        self.assertTrue(report['classAndFieldMetadataPreserved'])
+        self.assertTrue(report['fieldOrderPreserved'])
+        self.assertTrue(report['allFixedOwnersPreserved'])
+
+    def test_staging_rejects_field_order_and_method_declaration_drift(self):
+        original = self.sourcebean()
+        baseline = self.baseline(original)
+        changed_signature = [f'probe{index}()V' for index in range(42)]
+        changed_signature[0] = 'renamed()V'
+        changed_access = self.sourcebean().replace('.method public probe0()V',
+                                                   '.method private probe0()V', 1)
+        cases = (
+            (self.sourcebean(fields=tuple(reversed(self.FIELDS))), 'field order/ABI'),
+            (self.sourcebean(methods=changed_signature), 'method ABI'),
+            (changed_access, 'method declarations'),
+        )
+        for compiled, message in cases:
+            with self.subTest(message=message), self.assertRaisesRegex(ValueError, message):
+                core.stage_sourcebean(baseline, {core.SOURCE_BEAN: compiled})
+
+
 class SourceReferenceTests(unittest.TestCase):
     def setUp(self):
         self.temporary = tempfile.TemporaryDirectory(prefix='rev-kore-reference-test-')
