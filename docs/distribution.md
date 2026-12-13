@@ -20,6 +20,7 @@
 
 ## 当前变更
 
+- **S1-7b fresh release13 已完成分离交付（2026-12-13）：** 本体 `Kore-Own-build13-arm64.apk`（`com.koreplay.ownapp`，1.6.0/10010，SHA `75e2f1e138f2452de1abea535bf21f95dd3ba3785a3c4e3a0acd351d1da671d6`）放入 `kore/`；UI 1.0.27（`0ec58e2a…`）、Media3 1.0.7（`9181ab51…`）、MPV 1.0.9（`853eb507…`）按插件 ID 覆盖为本次构建产物，其余插件保持原文件。逐文件摘要与签名绑定见 [S1-7b 绑定记录](<../reports/source-s1-7b-20261213/release13-final-8-binding.json>)。该候选仍未进行 Android 实机验收。
 - **S1-2 fresh release13 已完成分离交付：** 本体 `Kore-Own-build13-arm64.apk`（`com.koreplay.ownapp`，1.6.0/10010，SHA `acbee40fbe8ceecf4a0c5189cf719a3b3a042516beb215f1789544b60479738d`）已放入 `kore/`；UI 1.0.27、Media3 1.0.7、MPV 1.0.9 和 IJK/Java/Node/NodeProjects/Python/QuickJS/Zhuiju 七个提供方已按插件 ID 放入 `kore插件/`。逐文件摘要见本批 [交付核验](<../out/source-s1-history-20261209/release13-final-1/delivery-verification.json>)。该候选仍未进行 Android 实机验收。
 - 原生音频同步面板首轮发布为独立 UI 1.0.23，见 [实现与构建说明](<../mpv-channel/native-panel/README.md>)。
 - 历史验收组合为本体 Hotfix2、UI 1.0.23、**MPV 1.0.8**。用户已确认本地视频返回打开后恢复记忆进度，见 [用户验收](<../mpv-channel/local-resume/reports/user-acceptance.json>)、[修复与验证](<../mpv-channel/local-resume/README.md>)。MPV 1.0.7 保留为回退材料；该轮本体和 UI 不变，仅替换过 MPV 载荷 DEX，native、资源、音频写入通道、用户数据、字幕和其他播放引擎保持。
