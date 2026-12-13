@@ -1,6 +1,6 @@
 # Kore Own：会话交接与未完工程
 
-更新：2026-12-09。E1、E2、S1-0、S1-1、S1-2 已完成；S1-2 独立源码、回归、release13 封包与本体/插件分离交付均已收敛。以下 build.13 原始冻结基线、源码接管范围和剩余边界继续保留。
+更新：2026-12-13。E1、E2、S1-0、S1-1、S1-2、S1-3 已完成；S1-4 搜索入口、调用点、模型、存储和外部依赖盘点/实现设计已完成。S1-4a `SourceVisibilityKt.visibleSources` 已完成：release13-final-2 完整重建通过，最终 UI DEX `12ea4443…` 与 `sourceVisibility` 绑定写入 build record，门禁与负控在该记录上 PASS；S1-4b 已完成：Core `getSearch` 源码接管、26 用例/104 断言行为回放、4 组真实字节码负控，以及 fresh release13 `release13-final-4` 全量构建（core `9fde403c…`、UI `5d202c5e…`、APK `f373e0be…`）。S1-5 已完成：UI `SearchViewModel` 5 个调度方法源码接管、75 用例/840 断言行为回放与 4 组负控、fresh release13 `release13-final-5` 全量构建（core `4729dc0c…`、UI `5fffde9d…`、APK `cdf6dcdd…`）。S1-6 Core 侧已完成：`SourceViewModel` 10 个方法与 `$17`/`$18`/`$18$1` 三个回调 owner（共 17 个方法）源码接管、51 用例/222 断言回放、12 组负控全部检出、fresh release13 `release13-final-6` 全量构建（core `56acdd6d…`、UI `c7074f0f…`、APK `cfe7e4e9…`）。S1-6b 已完成：UI `SearchViewModel` 搜索历史三个方法源码接管、10 用例/120 断言回放、4 组负控、fresh release13 `release13-final-7` 全量构建（core `56acdd6d…`、UI `9141ffa4…`、APK `02db9519…`）。S1-7b 已完成：UI `SearchViewModel.publishResult` 聚合回填源码接管、13 用例/870 断言回放、6 组负控全部检出、fresh release13 `release13-final-8` 全量构建（core `fd0398a4…`、UI `e3b82efc…`、APK `75e2f1e1…`）。S1-6 搜索闭环至此收尾；下一步其余偏好持久化、详情 fallback 与 S2/S3/P2-E 排期。
 
 ## 1. 接手入口
 
@@ -8,8 +8,8 @@
 
 - 当前工作树：`/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel`。
 - 本地分支：`sync/daily-20261206`；远端主分支：[`Aouky7/kore-own/main`](https://github.com/Aouky7/kore-own/tree/main)。
-- 前次上传基线：[`48c40d3`](https://github.com/Aouky7/kore-own/commit/48c40d30502e6ef1cfe19e0204d394b4e4228463)。本次源码归档提交 `66b4933`，配套日报与精简报告整理提交另见 `git log`；推送后用 `git ls-remote origin refs/heads/main` 与本地 `HEAD` 核对，避免把历史提交当作最新远端。
-- 本次上传收录 E1/E2 工具收尾、收藏与历史四个 core Java owner、实际 DEX 测试、构建门禁和维护文档；[S1-2 仓库验证归档](<../reports/source-s1-20261209/README.md>)可直接浏览。APK、插件、私有签名材料和完整构建输出继续留在 Git 外。
+- 最新上传代码提交：[`8c1dc6f`](https://github.com/Aouky7/kore-own/commit/8c1dc6f339c2b8181893afd940fb506400088187)；对应 [S1-3 源配置归档摘要](<../reports/source-s1-20261210/README.md>)，摘要/validation.json 已在当前工作树整理，但不在 `8c1dc6f` 的 Git tree 中；推送后曾核对 `origin/main` 与本地提交一致。
+- `8c1dc6f` 收录 E1/E2 工具收尾、收藏/历史与 SourceBean core owner、源配置 UI owner、实际 DEX 测试和构建门禁；APK、插件、私有签名材料和完整构建输出继续留在 Git 外。当前工作树另有 [S1-3 摘要](<../reports/source-s1-20261210/README.md>) 与 validation.json，供核对后随文档变更一并正式入库。
 
 新会话先做以下三步，完成后才选择任务：
 
@@ -22,9 +22,10 @@
 | 范围 | 当前事实 | 依据 |
 | --- | --- | --- |
 | 自有包与分发 | 包名 `com.koreplay.ownapp`，沿用归档签名；本体与插件独立分发，零内嵌插件、启动不播种 | [分发约定](<distribution.md>) |
-| 最新工程候选 | release13 / S1-2 final，宿主 `1.6.0 / 10010`、UI `1.0.27`、Media3 `1.0.7`、MPV `1.0.9`；完整重建、9 套宿主回归、收藏/历史行为差分、签名封包与独立插件回读均通过 | [S1-2 最终报告](<source-s1-2.md>)、[容器核验](<../out/source-s1-history-20261209/release13-final-1/release13/final-container-verification.json>)、[交付核验](<../out/source-s1-history-20261209/release13-final-1/delivery-verification.json>) |
+| 最新工程候选 | release13 / S1-7b final-8，宿主 `1.6.0 / 10010`、UI `1.0.27`、Media3 `1.0.7`、MPV `1.0.9`；完整重建、9 套宿主回归、收藏/历史/SourceBean/搜索/源配置/UI 可见源/UI 搜索调度/UI 搜索历史/UI 搜索聚合差分、签名封包与独立插件回读均通过；APK `75e2f1e1…`、core `fd0398a4…`、UI `e3b82efc…` | [S1-7b 记录](<../reports/source-s1-7b-20261213/README.md>)、[绑定记录](<../reports/source-s1-7b-20261213/release13-final-8-binding.json>) |
 | 宿主源码接管 | 十一个逻辑 Java Module，31 份 Java 文件编为 42 个 class，另有六个 Smali class，其中五个是管理界面；已接入新版构建 | [宿主说明](<../host/README.md>)、[模块图](<host-modules.md>) |
-| 工具与实际 DEX 检查 | 最终工具测试 173/173 通过；release13 fresh 九套宿主回归 651 场景 / 3858 断言、收藏 70/104、历史 41/792；签名 APK 与 10 个插件认证回读、分离交付均通过 | [S1-2 最终报告](<source-s1-2.md>)、[容器核验](<../out/source-s1-history-20261209/release13-final-1/release13/final-container-verification.json>)、[交付核验](<../out/source-s1-history-20261209/release13-final-1/delivery-verification.json>) |
+| 数据与业务源码接管 | S1-1 收藏、S1-2 历史、S1-3 SourceBean/源配置、S1-4b Core `getSearch`、S1-5 UI `SearchViewModel` 调度、S1-6 Core 搜索回调/解析链、S1-6b UI 搜索历史、S1-7b UI 搜索聚合回填已完成；详情 fallback 与其余偏好持久化仍来自固定 core/UI DEX | [S1-3 归档](<../reports/source-s1-20261210/README.md>)、[搜索盘点](<source-search-20261211.md>) |
+| 工具与实际 DEX 检查 | release13-final-3：173 项工具测试（沿用 S1-2 记录，未覆盖 S1-3 新增测试）；宿主 651/3858、收藏 70/104、历史 41 fixture/侧与 792 双侧断言合计、SourceBean 62/62、源配置 23 项；签名 APK 与 10 个插件认证回读、分离交付均通过。当前工作树在 S1-7b T4 完成后重新执行工具测试为 297 项通过（[日志](<../reports/source-s1-7b-20261213/tool-tests-current.log>)），并新增 UI 搜索调度 75 用例 / 840 断言 / 4 负控、UI 搜索历史 10 用例 / 120 断言 / 4 负控、UI 搜索聚合 13 用例 / 870 断言 / 6 负控 | [S1-3 归档](<../reports/source-s1-20261210/README.md>)、[S1-4a 记录](<../reports/source-s1-4a-20261211/README.md>)、[SourceBean 回归](<../out/source-s1-config-20261210/release13-final-3/release13/reports/actual-sourcebean-regression.json>)、[源配置回归](<../out/source-s1-config-20261210/release13-final-3/release13/reports/actual-sourceline-regression.json>) |
 | 已有用户反馈 | Hotfix2 仅本体启动；MPV1.0.8 本地重选续播；UI1.0.26 全屏进度条定向修复；画面比例/缩放本身正常 | [验收记录](<acceptance.md>)、[P2 记录](<p2-plan.md>) |
 | GitHub 整理 | 最新构建、测试、说明和精简证据共 46 个变更文件已上传；二进制和私有材料留在 Git 外 | [12 月 8 日汇总](<daily-summary-2026-12-08.md>) |
 
@@ -39,7 +40,7 @@
 | E1 | `release13` 路径配置贯通 | 已完成，独立审查通过 | 非默认完整签包、默认与非默认各九套 651/3858 通过，见[本批记录](<source-e1.md>) |
 | E2 | 工具测试去除历史生成目录依赖 | 已完成 | 自包含语义检查与可指定位置的真实 host13 DEX roundtrip 已分离，当前 checkout pair 通过；见 `out/source-e2-20261208/` 与 release13 记录 |
 | E3 | 跨机器环境恢复 | 材料与运行时清单已整理，第二环境待执行 | [恢复清单](<source-e3-recovery.md>)已区分同机路径、干净源码副本与独立环境；实际恢复另留记录 |
-| S1 | 数据与业务源码接管 | S1-0、S1-1、S1-2 已完成 | 收藏与历史闭环分别完成 4 个 core 源码 owner、7 个 facade wrapper；fresh release13 行为/SQLite/来源/封包差分通过；下一项另起批次 |
+| S1 | 数据与业务源码接管 | S1-0～S1-3 已完成；S1-4 盘点/设计完成；S1-4a 已完成（完整 release13 重建 + 最终 UI DEX 绑定 + 门禁通过）；S1-4b～S1-7b 均已完成（Core `getSearch`、UI 调度、Core 搜索回调/解析链、UI 搜索历史、UI 搜索聚合；各自绑定一次 fresh release13） | 搜索模型、UI 调度、Core `getSearch`、搜索历史与结果聚合均已源码接管并各绑定一次 fresh release13；详情 fallback 与其余偏好持久化仍来自固定 core/UI DEX |
 | S2 | 高层 Kotlin / Compose 工程 | 未恢复；现有管理页 raw Smali 已接管 | 需要持续编辑页面时优先选一页恢复，不重做已有 Smali 接管 |
 | S3 | native / JNI 的独立源码构建 | 未完成，仍复用固定库 | 独立长期批次；先锁定一个库及其来源、ABI、依赖和构建方案 |
 | P2-E | 自有品牌与界面统一 | 未启动 | 能力和发布方式稳定后做名称、图标、关于页及关键页面 |
@@ -48,7 +49,7 @@
 
 **完成结果：** 已实现最终解析配置的父子进程传递、执行前后真实依赖核验和报告一致性检查；非默认位置完整签包通过，默认与非默认各 fresh 九套 651 场景 / 3858 断言通过。archive 路径或协程库身份变化时续跑停止。实现与本批摘要以[E1 记录](<source-e1.md>)为准，下面保留的是修复前缺口及其验收标准。
 
-**当前推进：** E1、E2、S1-0、S1-1、S1-2 已收尾。下一批从源配置、搜索、详情、S2、S3 或用户明确需求选择；新批次继续保持源码、候选 DEX、行为证据和封包产物独立绑定。
+**当前推进：** E1、E2、S1-0、S1-1、S1-2、S1-3 已收尾；S1-4 搜索入口/调用/模型/存储/外部依赖盘点及实现设计已完成。S1-4a `SourceVisibilityKt.visibleSources` 已完成：release13-final-2 完整重建、最终 UI DEX `12ea4443…` 绑定、门禁 3 组用例/24 断言与负控通过（见 [S1-4a 记录](<../reports/source-s1-4a-20261211/README.md>)）；之后处理 S1-4b Core `SourceViewModel.getSearch`：T1 已完成，结构契约（66 方法 / 23 owner / 52 外部依赖）与 JVM doubles 行为回放（26 用例 / 104 断言 PASS、4 个真实字节码变异全部检出）均交付，T2 已按该契约完成最小 core owner 实现，T3 差分与负控、T4 fresh `release13-final-4` 全量构建与哈希绑定均已通过；S1-5 也已完成：`SearchViewModel` 5 个调度方法源码接管、75 用例 / 840 断言回放与 4 组负控、fresh `release13-final-5` 全量构建与哈希绑定（[S1-5 记录](<../reports/source-s1-5-20261212/README.md>)）。S1-6 Core 侧也已完成：搜索回调与 `json(...)`/`xml(...)` 解析链 17 个方法源码接管、51 用例 / 222 断言回放与 12 组负控、fresh `release13-final-6` 全量构建与哈希绑定（[S1-6 记录](<../reports/source-s1-6-20261212/README.md>)）。S1-6b UI 搜索历史也已完成：3 个方法源码接管、10 用例 / 120 断言与 4 组负控、fresh `release13-final-7` 全量构建与哈希绑定（[S1-6b 记录](<../reports/source-s1-7-20261212/README.md>)）。S1-7b UI 搜索聚合也已完成：`publishResult` 源码接管、13 用例 / 870 断言与 6 组负控、fresh `release13-final-8` 全量构建与哈希绑定（[S1-7b 记录](<../reports/source-s1-7b-20261213/README.md>)）。下一步其余偏好持久化、详情 fallback 与 S2/S3/P2-E 排期。host ApiConfig 和插件合同留在各自边界内。
 
 **完成标准：** 输入与工具搬到非默认位置后，fresh 九套实际 DEX 回归通过；报告能核对实际消费路径与摘要；默认路径模式仍可运行；配置/依赖变化使不匹配的续跑停止。生产源码或冻结测试变化后，另存新构建记录与实际 DEX 结果。
 
@@ -68,9 +69,9 @@
 
 ### S1：主要业务仍是固定代码
 
-**当前边界：** [模块图](<host-modules.md#本体总图>)中的源配置、搜索、详情、收藏和历史仍主要来自固定宿主/core；build.13 的 core 六方法迁移和 UI 定向补丁已有实现，不等于整套业务源码恢复。插件体系的已完成模块继续复用，原 Operation / Status、外部 helper 等保留实现也按边界记录。
+**当前边界：** [模块图](<host-modules.md#本体总图>)中的搜索、详情仍主要来自固定 core/UI DEX；S1-1/S1-2 已接管收藏与历史，S1-3 已接管 `SourceBean` 和 `api_line_list` 的 `ApiLine` / `ApiLineCodec` / `ApiLineStore`。S1-4 已完成搜索调用、模型、存储与依赖盘点；S1-4a `SourceVisibilityKt.visibleSources` 已完成：release13-final-2 完整重建把最终 UI DEX `12ea4443…` 绑定进 build record，门禁与负控通过；`SourceViewModel.getSearch` / `getDetailFallbackSearch` 已完成源码接管并绑定进 fresh `release13-final-4`，S1-6 又把回调 `$17`/`$18`/`$18$1` 与 `json(...)`/`xml(...)` 解析链、`absXml`、`postSearchResult`/`postEmptySearchResult` 接管并绑定进 `release13-final-6`；S1-6b 接着把 `SearchViewModel` 的 `searchHistory`/`deleteHistoryItem`/`clearHistory` 接管并绑定进 `release13-final-7`；`checkPush`/`checkThunder` 仍是冻结 smali，host `ApiConfig` 不接管。
 
-**完成结果：** 收藏与历史闭环已完成：`VodCollect`/`VodCollectStore`、`VodRecord`/`VodHistoryStore` 四个源码 owner，以及 `RoomDataManger` 四个收藏 wrapper、三个历史 wrapper。fresh release13 core SHA 为 `a6e1c2d6877cf711adcc4374e8600cffe4ef737a42f7881c53fb31c817eb2051`；宿主 651/3858、收藏 70/104、历史 41/792 均通过，最终 APK 与 10 个插件已分开核验并交付。Room DAO_Impl、Android Room/LiveData/Flow/Compose、设备与 ART 仍是边界。历史 GET 返回视图遗漏 `pic` 等一般字段是一项已记录的 P2 coverage limit，非当前候选缺陷。
+**已完成结果：** 收藏与历史闭环已完成：`VodCollect`/`VodCollectStore`、`VodRecord`/`VodHistoryStore` 四个源码 owner，以及 `RoomDataManger` 四个收藏 wrapper、三个历史 wrapper。S1-3 新增 `SourceBean`、`ApiLine`、`ApiLineCodec`、`ApiLineStore`；release13-final-3 core SHA 为 `586b2818813f2dfff6cab66f41a2ec4ea94c5d7a42c322a7541e59cbaa01cc74`，UI SHA 为 `dc87ceb90e92b8e213b16e535260be83bf2ae85eb61713b252e793c714d982eb`；宿主 651/3858、收藏 70/104、历史 41/792、SourceBean 62/62、源配置 23 项检查及负控通过。Room DAO_Impl、Android Room/LiveData/Flow/Compose、真实网络/Spider、设备与 ART 仍是边界。S1-4 搜索盘点及任务设计见[搜索设计](<source-search-20261211.md>)；S1-4a 已完成（完整 release13 重建、最终 UI DEX 绑定、门禁与负控通过），证据见 [S1-4a 记录](<../reports/source-s1-4a-20261211/README.md>)；S1-4b 已完成（`getSearch` 源码接管、差分与负控、`release13-final-4` 全量构建绑定），见 [S1-4b 记录](<../reports/source-s1-4b-20261211/README.md>)。
 
 **完成标准：** 选中的模块由当前可编辑源码进入 `release13`，实际产物类来源可核对；同一接口的回归覆盖行为与失败路径；非目标、数据格式、包身份和插件合同保持或有明确迁移记录。只把完成的这一模块计入接管范围。
 
@@ -114,7 +115,7 @@
 
 ## 5. 建议的下一轮
 
-用户随后反馈“当前功能都没什么问题”，主线确定为逐模块源码化；又要求后续由主控规划并行执行。E1、E2、S1-0、S1-1、S1-2 已完成，下一批从源配置、搜索、详情、S2、S3 或用户明确需求选择；E3 第二环境复现单列，S2 按页面需要穿插，S3 和 P2-E 各自独立推进。
+用户随后反馈“当前功能都没什么问题”，主线确定为逐模块源码化；又要求后续由主控规划并行执行。E1、E2、S1-0、S1-1、S1-2、S1-3 已完成；S1-4a 的 UI 可见源切片已交付；S1-4b 全部完成——T1 闭包/契约/行为回放、T2 Core `getSearch` 源码接管、T3 探针 DEX 差分与四组负控、T4 fresh release13 全量构建 `release13-final-4` PASS 并把最终 core `9fde403c…`、UI `5d202c5e…`、APK `f373e0be…` 与 runner 哈希绑定（[S1-4b 记录](<../reports/source-s1-4b-20261211/README.md>)、[绑定记录](<../reports/source-s1-4b-20261211/release13-final-4-binding.json>)）。S1-5 已完成：UI `SearchViewModel` 调度 seam 回放/源码/差分与 `release13-final-5` 全量构建（core `4729dc0c…`、UI `5fffde9d…`、APK `cdf6dcdd…`），见 [S1-5 记录](<../reports/source-s1-5-20261212/README.md>)。S1-6 Core 侧已完成：回调 `$17`/`$18`/`$18$1` 与 `json(...)`/`xml(...)` 解析链回放/源码/差分与 `release13-final-6` 全量构建（core `56acdd6d…`、UI `c7074f0f…`、APK `cfe7e4e9…`），见 [S1-6 记录](<../reports/source-s1-6-20261212/README.md>)。S1-6b UI 搜索历史也已完成并绑定 `release13-final-7`（core `56acdd6d…`、UI `9141ffa4…`、APK `02db9519…`），见 [S1-6b 记录](<../reports/source-s1-7-20261212/README.md>)。S1-7b UI 搜索聚合已完成并绑定 `release13-final-8`（core `fd0398a4…`、UI `e3b82efc…`、APK `75e2f1e1…`），见 [S1-7b 记录](<../reports/source-s1-7b-20261213/README.md>)。下一轮做其余偏好持久化与详情 fallback；E3 第二环境复现、S2/S3/P2-E 分别排期。
 
 新批次交付时记录：选定范围、修改源码、实际产物、必要测试与各自边界。保留原 build.13 冻结记录；新结果绑定新源码与 DEX，使用全新工作/产物目录。本体和插件继续分开交付，日常入口仍是[统一构建器](<../tools/build.py>)。
 
@@ -131,6 +132,61 @@
 继续 Kore Own 项目。工作目录：
 /root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel
 先读 docs/HANDOFF.md，核对 Git 状态并保留未提交文档。
-已上传基线 48c40d3；按交接表确认本轮只做一个小批次。
-字幕暂停、专项实机挂起；具体下一项按本次用户要求选择。
+已上传代码基线 `8c1dc6f`；S1-3 与 S1-4a 记录在当前工作树归档，先核对 Git 状态。S1-4a 已完成（release13-final-2、UI DEX `12ea4443…` 绑定）。S1-4b 已完成：T1 闭包 66 方法 / 23 owner / 52 外部依赖 + 26 用例 / 104 断言 + 4 组真实字节码变异全部检出；T2 `getSearch` 源码接管；T3 探针差分与负控；T4 fresh release13 `release13-final-4` PASS（core `9fde403c…`、UI `5d202c5e…`、APK `f373e0be…`），工具测试 242 项通过。见 [S1-4b 记录](<../reports/source-s1-4b-20261211/README.md>)。S1-5 已完成：`SearchViewModel` 5 个调度方法源码接管、75 用例 / 840 断言 + 4 组负控、fresh `release13-final-5` PASS（core `4729dc0c…`、UI `5fffde9d…`、APK `cdf6dcdd…`），工具测试 259 项通过，见 [S1-5 记录](<../reports/source-s1-5-20261212/README.md>)。S1-6 Core 侧已完成：4 owner / 17 方法源码接管、51 用例 / 222 断言 + 12 组负控、fresh `release13-final-6` PASS（core `56acdd6d…`、UI `c7074f0f…`、APK `cfe7e4e9…`），工具测试 265 项通过，见 [S1-6 记录](<../reports/source-s1-6-20261212/README.md>)。S1-7b UI 搜索聚合已完成：`publishResult` 源码接管、13 用例 / 870 断言 + 6 组负控、fresh `release13-final-8` PASS（core `fd0398a4…`、UI `e3b82efc…`、APK `75e2f1e1…`），工具测试 297 项通过，见 [S1-7b 记录](<../reports/source-s1-7b-20261213/README.md>)。下一步其余偏好持久化与详情 fallback。字幕暂停、专项实机挂起；不要把未执行的网络/设备/ART验证记为通过。
+```
+
+## 7. S1-5 完成记录（2026-12-12）
+
+UI `SearchViewModel` 调度 seam 已收尾，记录与绑定见 [S1-5 记录](<../reports/source-s1-5-20261212/README.md>)、[绑定记录](<../reports/source-s1-5-20261212/release13-final-5-binding.json>)：
+
+- **T1 回放器**：`host/tests/ui_search_scheduler_check.py` + `host/tests/ui_search_scheduler_jvm/`，8 个 owner / 5 方法 / 25 用例 × SDK 29·34·35 = 75 用例 / 840 断言。自检（reference 对自身）PASS，证明 Python 镜像与真实字节码语义一致。
+- **T2 源码**：`ui-src/.../SearchViewModel.java` 只实现 5 个迁移方法（`submitTask`、`takeNextTask`、`startNextTask`、`markFinished`、`finishIfDone`），`stage_search_view` 用 javac + d8 汇回 UI DEX，保留 78 个既有成员，编译期 stub 不进 DEX。
+- **T3 差分**：reference 链内 `pre-search-view.dex`（`da6da8b4…`）对 candidate `5fffde9d…` PASS，75 用例 / 840 断言，只有目标 owner 变化；四组真实字节码负控（`capacity-inverted`、`take-token-not-compared`、`mark-finished-adds`、`finish-keeps-searching`）全部检出。
+- **T4 全量构建**：fresh `release13-final-5` PASS——宿主九套回归 651/3858、收藏 70/104、历史 41、SourceBean 62、搜索 26/104、源配置 23、UI 可见源 3/24、UI 搜索调度 75/840，签名 v2+v3 与 `zipalign` 独立复核通过；core `4729dc0c…`、UI `5fffde9d…`、APK `cdf6dcdd…`（17,139,814 B）。
+- 拒收构建 `release13-gate-rejected-1`（16:37）在调度闸门被拒（`Scheduler owner/method inventory differs`）；留下的调度报告参考 DEX 为中间产物 `ed152bbd…`、候选 `64f6c568…`，与最终链不一致。对齐后 17:56 重跑通过；该目录产物已回收，只留报告与日志作证据，未写 build record。
+- 中间目录 `build/s1-5-stage/stage-work` 已在 T4 完成后回收；设备/网络/ART/Compose 验证仍属挂起边界，不得记为通过。
+
+搜索闭环已在第 8、9、10 节收尾（Core 侧 §8、UI 搜索历史 §9、UI 聚合回填 §10）；下一步其余偏好持久化与详情 fallback。
+
+## 8. S1-6 Core 侧完成记录（2026-12-12）
+
+Core 搜索回调与 `json(...)`/`xml(...)` 解析链已收尾，记录与绑定见 [S1-6 记录](<../reports/source-s1-6-20261212/README.md>)、[绑定记录](<../reports/source-s1-6-20261212/release13-final-6-binding.json>)：
+
+- **T1 回放器**：`host/tests/core_search_check.py` + `host/tests/core_search_jvm/`，4 个 owner / 17 个迁移方法 / 51 用例 / 222 断言；观察事件、请求参数与结果结构。Gson/XStream 用发放 APK `classes2.dex` 的真实副本，OkGo/OkHttp/LiveData/Handler/EventBus/Spider 为替身。
+- **T2 源码**：`core-src/java/com/github/tvbox/osc/viewmodel/SourceViewModel.java` 与 `$17`、`$18`、`$18$1` 三份回调源码；`compile_search` 三段 javac（model classpath / owner shape / 36 个 stub）+ d8 + 反汇编，`stage_search` 只拼接 17 个方法体，其余 96 个成员与类壳、字段、注解保持冻结 smali。
+- **T3 差分**：链内 pre-search core DEX 对最终 core `56acdd6d…` PASS——变化限定 4 个 owner / 15 个方法，`getDetailFallbackSearch` 与 `postSearchResult` 编译结果与冻结 smali 字节一致；DEX 事实 `symbolsEqual`/`referencesEqual`/`budgetEqual`。
+- **负控**：12 组真实字节码变异全部检出（`search-no-source-guard` 25、`json-search-channel-branch` 16、`search-wd-parameter-renamed` 14、`post-empty-search-channel` 14、`search-detail-flag-dropped` 11、`post-result-fallback-direct` 6、`search-empty-result-channel` 4、`dispatch-quick-flag` 3，其余四组各 1）。
+- **T4 全量构建**：fresh `release13-final-6` PASS——宿主九套回归 651/3858、收藏 70/104、历史 41/792、SourceBean 62、源配置 23 项、Core 搜索 51/222（12 负控）、UI 可见源 3/24、UI 搜索调度 75/840；工具测试 265 项；签名 v2+v3 与 `zipalign` 复核通过；core `56acdd6d…`（512 类，变化 10 类）、UI `c7074f0f…`、APK `cfe7e4e9…`（17,139,814 B）。
+- 拒收构建 `out/source-s1-6-20261212-rejected-1`：`release13-core-regression` 报 `Non-search method changed: absXml(...)`，是闸门基线分类漏了该迁移方法；两次构建的 core DEX 反汇编 `diff -rq` 为 0 差异。补进 `SEARCH_METHODS` 后重跑通过；该目录产物已回收，只留拒收报告与日志，未写 build record。
+- 剩余边界：`checkPush`/`checkThunder` 仍是冻结 smali；设备/ART、真实网络、插件爬虫与 Compose 渲染未执行；UI `SearchUiState` 聚合回填与搜索历史/偏好持久化留给 S1-6 后半段。
+
+## 9. S1-6b 完成记录（2026-12-13）
+
+UI `SearchViewModel` 搜索历史 seam 已收尾，记录与绑定见 [S1-6b 记录](<../reports/source-s1-7-20261212/README.md>)、[绑定记录](<../reports/source-s1-7-20261212/release13-final-7-binding.json>)：
+
+- **T1 回放器**：`host/tests/ui_search_history_check.py` + `host/tests/ui_search_history_jvm/`，5 个 owner / 3 个迁移方法 / 10 用例 / 120 断言；`Hawk`、`HistoryHelper`、`MutableStateFlow`、`CollectionsKt` 等 24 个替身，真实 DEX 字节码在隔离 JVM 里执行，自带独立 Python 语义模型自检。
+- **T2 源码**：`ui-src/.../SearchViewModel.java` 新增 `searchHistory`、`deleteHistoryItem`、`clearHistory`（缺省空表、删除后以 `0x7ff7f` 掩码回填、清空经 `HistoryHelper.clearSearchHistory()` 落库），`SEARCH_VIEW_METHODS` 扩到 8 个，编译 stub 不进 DEX。
+- **T3 差分**：链内 pre-search-view UI DEX `76ff6356…` 对 candidate `9141ffa4…` PASS，变化限定 `SearchViewModel` 一个 owner 的 3 个方法；四组真实字节码负控（`search-history-key` 6、`delete-history-mask` 2、`clear-history-mask` 1、`delete-null-check` 1）全部检出；5 个调度方法仍通过 75/840。
+- **T4 全量构建**：fresh `release13-final-7` PASS——宿主九套回归 651/3858、收藏 70/104、历史 41/792、SourceBean 62、Core 搜索 51/222、源配置 23 项、UI 可见源 3/24、UI 搜索调度 75/840、UI 搜索历史 10/120（4 负控）；工具测试 278 项；签名 v2+v3 与 `zipalign` 复核通过；core `56acdd6d…`（未变化）、UI `9141ffa4…`、APK `02db9519…`（17,139,814 B）。
+- 本批首个完整构建即通过，无拒收构建；`build/s1-7` 与 `/tmp/rev-kore-release13-s1-7` 中间目录在 T4 后回收。
+- 剩余边界：其余偏好项仍是冻结 DEX；设备/ART、真实 Hawk 存储、Compose 渲染未执行。
+
+## 10. S1-7b 完成记录（2026-12-13）
+
+UI `SearchViewModel.publishResult` 聚合回填 seam 已收尾，记录与绑定见 [S1-7b 记录](<../reports/source-s1-7b-20261213/README.md>)、[绑定记录](<../reports/source-s1-7b-20261213/release13-final-8-binding.json>)：
+
+- **T1 回放器**：`host/tests/ui_search_aggregate_check.py` + `host/tests/ui_search_aggregate_jvm/`，7 个 owner / 1 个迁移方法 / 13 用例 / 15 观察步 / 870 断言 / 29 字段；`AggregateFlow`（可注入一次 CAS 失败）、`TracingOrderMap` 观察比较器查询，真实 DEX 字节码在隔离 JVM 里执行，自带独立 Python 语义模型自检。
+- **T2 源码**：`ui-src/.../SearchViewModel.java` 的 `publishResult` 先按 `resultOrder` 登记序号，再在 `_state` 的 compare-and-set 重试循环里改写 `results`/`tabs`，按登记顺序扁平化 `aggregated`，经 `copy$default` 掩码 `0x7ff97` 发布；排序仍委托发放的 `sortedBy` 比较器（编译 stub 不进 DEX），`SearchUiState` 类本体不在本批。
+- **T3 差分**：链内 pre-search-view UI DEX `e96b81e1…` 对 candidate `1a9d1691…` PASS，变化限定 `SearchViewModel` 一个 owner（7 个 owner 子集内）；比较器方法摘要 `43c54521…` 两侧一致；6 组真实字节码负控（`tab-dedup-removed` 2、`aggregated-sort-neutralized` 5、`items-filter-removed` 2、`order-counter-read-only` 15、`empty-items-tab-guard-removed` 1、`copy-mask-widened` 14）全部检出。
+- **T4 全量构建**：fresh `release13-final-8` PASS——宿主九套回归 651/3858、收藏 70/104、历史 41/792、SourceBean 62、Core 搜索 51/222、源配置 23 项、UI 可见源 3/24、UI 搜索调度 75/840、UI 搜索历史 10/120、UI 搜索聚合 13/870（6 负控）；工具测试 297 项；签名 v2+v3 与 `zipalign` 复核通过；core `fd0398a4…`、UI `e3b82efc…`、APK `75e2f1e1…`（17,139,814 B）。
+- 拒收构建：`out/source-s1-7b-20261213/release13-gate-rejected-1/`（日志同名 `build-release13-final-8.log`）在聚合闸门以 `Aggregate bytecode negative controls did not detect every mutation` 拒收——九套回归当时已 PASS，但 `build_release13.py` 的 `SEARCH_AGGREGATE_NEGATIVES` 仍写 5 组而本批为 6 组；补齐第 6 组 `copy-mask-widened` 后重跑通过，该目录只留拒收报告与日志，未写 build record。
+- core 与上一批逐字节比对：同为 821,708 字节，仅 38 字节差异（`checksum`/`signature` 24 字节 + 6 处 debug 元数据），索引表计数与内容全同，本批未触碰 core。
+- 剩余边界：`SearchUiState` 类本体、其余偏好项仍是冻结 DEX；设备/ART、真实 Hawk 存储、Compose 渲染未执行。
+
+恢复用语：
+
+```text
+继续 Kore Own 项目。工作目录：
+/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel
+先读 docs/HANDOFF.md 第 10 节：S1-7b 已完成（release13-final-8，core `fd0398a4…`、UI `e3b82efc…`、APK `75e2f1e1…`，工具测试 297 项）。S1-6 搜索闭环已收尾；下一步其余偏好持久化、详情 fallback 与 S2/S3/P2-E 排期。字幕暂停、专项实机挂起；不要把未执行的网络/设备/ART验证记为通过。
 ```

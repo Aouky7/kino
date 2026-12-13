@@ -26,15 +26,15 @@ python3 -B tools/build.py build release13 \
 1. **路径配置已由 E1 贯通。** 当前[构建后端](<../tools/build_release13.py>)将最终解析路径写入持久配置，传给[回归器](<../tools/regress_host13.py>)及全部九套测试；实际消费路径和摘要在前后、报告与续跑时复核。默认路径及非默认位置各 fresh 九套 651 场景 / 3858 断言通过，非默认位置完整重封、签名和回读通过，见[E1 结果](<source-e1.md>)。替代位置仍在原 proot 环境；跨机器恢复另属 E3。
 2. **历史 build.13 基线曾有 124 项工具测试与生成夹具依赖。** E2 已把自包含语义测试与真实装配/回读检查分离；当前源码可由明确入口生成 roundtrip 夹具，当前 checkout pair 通过，primary 11/11、secondary 37/37 owner 完整回读，负向 mutation 被门禁拒绝。历史反编译树仍留在 Git 外；新克隆按 E2 入口准备真实装配材料。
 
-上述 E2 夹具限制已完成拆分；最终 release13 统一工具测试为 143/143 PASS，宿主九套实际回归为 651 场景 / 3858 断言，收藏 core 行为差分为 70 场景 / 104 步骤。E1、E2、S1-0、S1-1 各自绑定源码、报告与实际 DEX；历史 build.13 的 124 项结果仍作为旧基线保留。
+上述 E2 夹具限制已完成拆分；release13-final-3 统一门禁承接 173 项历史工具测试，fresh 宿主九套实际回归为 651 场景 / 3858 断言，收藏 70/104、历史 41/792、SourceBean 62/62、源配置 23 项检查均通过。S1-3 生产源码、报告与实际 DEX 绑定见[本批归档](<../reports/source-s1-20261210/README.md>)；历史 build.13 的 124 项结果仍作为旧基线保留。
 
 ## 接管范围
 
 | 层 | 本轮处理 |
 | --- | --- |
 | 宿主 | 十一个 Java 模块及 Screen 五个完整 raw Smali 类从当前源码进入新版两份 DEX；保留官方类分区、公开 ABI、MobileApp 与 VideoView 实现；更新 Bootstrap/ReleaseIntegrity 的 10010 版本约束 |
-| core | 以新版 510 类为基底，迁入播放器/直播路由的六个 Own 方法；S1-1 恢复 `VodCollect` 与 `VodCollectStore` 两个源码 owner，并接入四个收藏 wrapper；S1-2 再恢复 `VodRecord` 与 `VodHistoryStore` 两个历史 owner，并接入三个历史 wrapper。当前候选的 41 场景/792 断言、六项真实 DEX 负控已通过，fresh release13 最终集成状态见[本批报告](<source-s1-2.md>) |
-| UI | 以新版 8834 类为基底，保留新版预告片、评分、主题和静音/播放变化；迁入三十个 Own helper 及 MPV 音频、字幕、原生面板和解码设置；两个全屏实际渲染路径保留进度条条件 |
+| core | 以新版 510 类为基底，迁入播放器/直播路由的六个 Own 方法；S1-1 恢复 `VodCollect` 与 `VodCollectStore` 两个源码 owner，并接入四个收藏 wrapper；S1-2 再恢复 `VodRecord` 与 `VodHistoryStore` 两个历史 owner，并接入三个历史 wrapper；S1-3 恢复 `SourceBean`。当前候选 SourceBean 62/62、历史 41/792、收藏 70/104 均通过，fresh release13 最终集成状态见[S1-3 归档](<../reports/source-s1-20261210/README.md>)。搜索链已随后续批次源码化（Core `getSearch` 与 `json(...)`/`xml(...)` 解析链、UI `SearchViewModel` 调度/历史/聚合各有独立构建），详情 fallback 仍由固定 core/UI DEX 提供。
+| UI | 以新版 8834 类为基底，保留新版预告片、评分、主题和静音/播放变化；迁入三十个 Own helper 及 MPV 音频、字幕、原生面板和解码设置；S1-3 新增 `ApiLine` / `ApiLineCodec` / `ApiLineStore` 三个 Java owner并仅委派 `ApiConfigViewModel` 两个源配置方法；两个全屏实际渲染路径保留进度条条件。S1-4 首先恢复 `SourceVisibilityKt.visibleSources`，SearchViewModel 全调度另批。
 | 旧扩展兼容 | 新版 WindowLayout 多出 boolean 参数，为旧追剧插件补两个旧签名入口，以 false 转发新版方法；新版方法本身保持 |
 | Media3 | 采用 build.13 配套新版实际 DEX 与全部资源，补足旧版缺少的七个预告片缓存声明；UI 新增的第八项 first-frame 接口旧版已具备 |
 | MPV | 1.0.9 容器逐字节保持，不重新编译 native，不改变既有本地续播实现 |
@@ -63,4 +63,4 @@ Bootstrap 原 10009 输入在新 10010 宿主的版本分支发生预期差异�
 
 导入 UI 和 Media3 应成套安排，完成后再重开。版本由10009升到10010，旧宿主降级受 Android 安装版本规则约束；保留当前数据与备份，沿用[回滚说明](<rollback.md>)，不通过卸载清数据验证回退。本轮构建与交付不自动安装、不导入用户已装插件。
 
-本轮完整重建、fresh 九套回归、收藏与历史 core 行为差分、独立签名封包及容器回读均已通过。最终 APK 和 10 个独立插件已分别交付到[本体目录](/sdcard/Download/DSH-Go/kore/)与[插件目录](/sdcard/Download/DSH-Go/kore插件/)，只保留本批最新文件；core SHA 链为 `a6e1c2d6877cf711adcc4374e8600cffe4ef737a42f7881c53fb31c817eb2051`。本批 173 项工具测试、651/3858 宿主回归、70/104 收藏回归、41/792 历史回归及交付摘要见[S1-2 报告](<source-s1-2.md>)、[容器核验](<../out/source-s1-history-20261209/release13-final-1/release13/final-container-verification.json>)和[交付核验](<../out/source-s1-history-20261209/release13-final-1/delivery-verification.json>)。未自动安装或执行设备测试。
+本轮 S1-3 完整重建、fresh 九套回归、收藏/历史/SourceBean/源配置差分、独立签名封包及容器回读均已通过。最终 APK 和 10 个独立插件已分别交付到[本体目录](/sdcard/Download/DSH-Go/kore/)与[插件目录](/sdcard/Download/DSH-Go/kore插件/)；本批 core SHA `586b2818813f2dfff6cab66f41a2ec4ea94c5d7a42c322a7541e59cbaa01cc74`、UI SHA `dc87ceb90e92b8e213b16e535260be83bf2ae85eb61713b252e793c714d982eb`。SourceBean 62/62、源配置 23 项、宿主 651/3858、收藏 70/104、历史 41/792 及交付摘要见[S1-3 归档](<../reports/source-s1-20261210/README.md>)。S1-4 搜索盘点与边界见[搜索设计](<source-search-20261211.md>)；S1-4b 至 S1-7b 的搜索源码化已完成，最新工程候选（`release13-final-8`、APK `75e2f1e1…`）见 [LATEST.json](<../LATEST.json>) 与 [S1-7b 记录](<../reports/source-s1-7b-20261213/README.md>)。未自动安装或执行设备测试。

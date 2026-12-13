@@ -1,0 +1,67 @@
+{
+  "schemaVersion": 1,
+  "batch": "S1-3",
+  "date": "2026-12-11",
+  "gitCommit": "8c1dc6f339c2b8181893afd940fb506400088187",
+  "status": "PASS",
+  "scope": {
+    "coreOwners": [
+      "core-src/java/com/github/tvbox/osc/bean/SourceBean.java"
+    ],
+    "sourceConfigOwners": [
+      "source-config/java/com/koreplay/sourceconfig/ApiLine.java",
+      "source-config/java/com/koreplay/sourceconfig/ApiLineCodec.java",
+      "ui-src/java/com/github/tvbox/osc/mobile/data/ApiLineStore.java"
+    ],
+    "viewModelDelegations": [
+      "readLines()Ljava/util/List;",
+      "writeLines(Lkotlin/jvm/functions/Function1;)V"
+    ],
+    "preferenceKey": "api_line_list"
+  },
+  "build": {
+    "record": "out/source-s1-config-20261210/release13-final-3/build-record.json",
+    "apkSha256": "823885ec33bb305912cea48ca6f122ac81e65b3a27163c5a6e8abbba276b9c3e",
+    "apkBytes": 17139814,
+    "coreDexSha256": "586b2818813f2dfff6cab66f41a2ec4ea94c5d7a42c322a7541e59cbaa01cc74",
+    "uiDexSha256": "dc87ceb90e92b8e213b16e535260be83bf2ae85eb61713b252e793c714d982eb",
+    "apkV2V3": true,
+    "zipalign": true,
+    "authenticatedReadback": true
+  },
+  "regressions": {
+    "tools": {
+      "status": "INHERITED_PASS",
+      "count": 173,
+      "sourceBatch": "S1-2",
+      "recordDate": "2026-12-09",
+      "log": "out/source-s1-history-20261209/verification/tool-tests-current.log",
+      "record": "out/source-s1-history-20261209/verification/tool-tests-current.json",
+      "coversCurrentS1_3Sources": false
+    },
+    "host": {"status": "PASS", "cases": 651, "assertions": 3858, "suites": 9},
+    "collection": {"status": "PASS", "cases": 70, "steps": 104, "negativeControls": 5},
+    "history": {
+      "status": "PASS",
+      "fixtureCasesPerSide": 41,
+      "fixtureExecutions": 82,
+      "oracleAssertionsPerSide": 396,
+      "oracleAssertionsBothSides": 792,
+      "negativeControls": 6
+    },
+    "sourceBean": {"status": "PASS", "cases": 62, "steps": 62, "negativeControls": 6},
+    "sourceLine": {"status": "PASS", "behaviourChecks": 23, "negativeControls": 5}
+  },
+  "boundaries": [
+    "JVM and actual-Dex replay only",
+    "in-memory Hawk and SQLite SQL-contract substitutes",
+    "no Android/ART, real network, Spider/JNI, device install or Compose execution"
+  ],
+  "commitSourceCrosscheck": {
+    "core13SourceEntries": 25,
+    "ui13SourceEntries": 10,
+    "allMatchedCommit": true,
+    "buildStartedBeforeCommit": true
+  },
+  "nextBatch": "S1-4 search closure inventory and source implementation design"
+}

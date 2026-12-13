@@ -1,0 +1,2647 @@
+{
+  "status": "PASS",
+  "owners": [
+    "com/github/tvbox/osc/mobile/data/SearchViewModel",
+    "com/github/tvbox/osc/mobile/data/SearchViewModel$Companion",
+    "com/github/tvbox/osc/mobile/data/SearchViewModel$SearchTask",
+    "com/github/tvbox/osc/mobile/data/SearchUiState",
+    "com/github/tvbox/osc/mobile/data/SourceSearchEntry",
+    "com/github/tvbox/osc/mobile/data/TrendingState",
+    "com/github/tvbox/osc/mobile/data/SearchViewModel$publishResult$lambda$1$$inlined$sortedBy$1"
+  ],
+  "migratedMethods": [
+    "publishResult(Lcom/github/tvbox/osc/mobile/data/SearchViewModel$SearchTask;Ljava/util/List;)V"
+  ],
+  "comparatorMethod": "compare(Ljava/lang/Object;Ljava/lang/Object;)I",
+  "caseNames": [
+    "single-source",
+    "two-source-order",
+    "empty-items-no-tab",
+    "duplicate-key-single-tab",
+    "tabs-empty-add",
+    "tabs-present-no-add",
+    "results-retain-old-source",
+    "aggregated-skips-empty",
+    "three-source-shuffled",
+    "cas-retry-once",
+    "cas-identity-mismatch",
+    "other-fields-preserved",
+    "null-items-throws"
+  ],
+  "stepNames": [
+    "single-source#1",
+    "two-source-order#1",
+    "two-source-order#2",
+    "empty-items-no-tab#1",
+    "duplicate-key-single-tab#1",
+    "duplicate-key-single-tab#2",
+    "tabs-empty-add#1",
+    "tabs-present-no-add#1",
+    "results-retain-old-source#1",
+    "aggregated-skips-empty#1",
+    "three-source-shuffled#1",
+    "cas-retry-once#1",
+    "cas-identity-mismatch#1",
+    "other-fields-preserved#1",
+    "null-items-throws#1"
+  ],
+  "deviceTestsExecuted": false,
+  "networkExecuted": false,
+  "pluginExecuted": false,
+  "dispatcherExecuted": false,
+  "androidArtExecuted": false,
+  "boundaries": [
+    "Only publishResult, the sorting comparator and the four state data classes execute real DEX bytecode.",
+    "MutableStateFlow (value/compareAndSet with one injectable failure), the resultOrder HashMap and the carried SourceSearchEntry items are doubles.",
+    "Kotlin collection/comparison facades that are package private in kotlin-stdlib, plus the view-model scope/handler/OkGo/JsLoader stand-ins, are doubles.",
+    "No Android device, ART, app process, store, network, dispatcher, plugin or Compose rendering runs.",
+    "Class verification is off; only the aggregate publish path executes."
+  ],
+  "referenceDexSha256": "e96b81e1f1d02dfb2daaac11fa895c07d073c9da1638b8c158a9eab3f69ac95a",
+  "candidateDexSha256": "1a9d16911496d7ff76c4492799e9f7569957aa8f518d52c2b22948eb5a55978e",
+  "caseCount": 13,
+  "stepCount": 15,
+  "assertionCount": 870,
+  "checkedFields": 29,
+  "targetOwnerChanged": true,
+  "changedOwners": [
+    "com/github/tvbox/osc/mobile/data/SearchViewModel"
+  ],
+  "classCount": 7,
+  "referenceSelectedDexSha256": "531b66e62afa232f1628971f2968a433d6dbf0f7e9a9c3dcbdd219d52ff5f38f",
+  "candidateSelectedDexSha256": "6d1dae55268c38a2d0e13322ecba2535ab42093ea980c9eb1b43d9da47987e3f",
+  "referenceJarSha256": "9a9769a3b6e539802633218c66f79df1387c8ec966521dda94645783250998bf",
+  "candidateJarSha256": "a8916f75ca0b0f2d0f5c08f9314a6c51488154e66068a69ac38a5226b1b71fdf",
+  "referenceMethodSha256": {
+    "publishResult(Lcom/github/tvbox/osc/mobile/data/SearchViewModel$SearchTask;Ljava/util/List;)V": "9c0bbb831c7144e78bda760994315376c85b1c3265b8da1701a00f5a4bf6aad9"
+  },
+  "candidateMethodSha256": {
+    "publishResult(Lcom/github/tvbox/osc/mobile/data/SearchViewModel$SearchTask;Ljava/util/List;)V": "f70714dca6ea13a83f833d22882fbaa6bed3269ccce9fae7ad8790461896ccbf"
+  },
+  "referenceComparatorSha256": "43c5452187824ec95b283ea757c62eca41e2a6698407dc55ea8590dfd6127fdd",
+  "candidateComparatorSha256": "43c5452187824ec95b283ea757c62eca41e2a6698407dc55ea8590dfd6127fdd",
+  "observations": [
+    {
+      "name": "single-source#1",
+      "method": "publishResult(Lcom/github/tvbox/osc/mobile/data/SearchViewModel$SearchTask;Ljava/util/List;)V",
+      "taskKey": "s1",
+      "taskName": "源一",
+      "items": [
+        "s1:a",
+        "s1:b"
+      ],
+      "returned": null,
+      "thrown": null,
+      "statePublished": true,
+      "casAttempts": 1,
+      "casTrace": [
+        "ok"
+      ],
+      "orderCounter": 1,
+      "resultOrder": {
+        "s1": 0
+      },
+      "sortLookups": [],
+      "sortLookupCount": 0,
+      "state": {
+        "aggregated": [
+          "s1:a",
+          "s1:b"
+        ],
+        "blockedSources": [
+          "srcBlocked"
+        ],
+        "history": [
+          "h1",
+          "h2"
+        ],
+        "input": "iron",
+        "keyword": "iron",
+        "onlyDefaultSource": false,
+        "resultViewMode": 0,
+        "results": {
+          "s1": [
+            "源一",
+            false,
+            [
+              "s1:a",
+              "s1:b"
+            ]
+          ]
+        },
+        "searching": true,
+        "selectedTab": 1,
+        "showSuggestions": true,
+        "suggestions": [
+          "sug1"
+        ],
+        "suggestionsLoading": false,
+        "tabs": [
+          [
+            "s1",
+            "源一"
+          ]
+        ],
+        "trending": {
+          "error": false,
+          "groups": [],
+          "loading": false
+        },
+        "trendingCat": 3,
+        "trendingGroupKey": "kg",
+        "trendingSwitching": true,
+        "trendingViewMode": 0
+      },
+      "changed": {
+        "aggregated": {
+          "before": [],
+          "after": [
+            "s1:a",
+            "s1:b"
+          ]
+        },
+        "results": {
+          "before": {},
+          "after": {
+            "s1": [
+              "源一",
+              false,
+              [
+                "s1:a",
+                "s1:b"
+              ]
+            ]
+          }
+        },
+        "tabs": {
+          "before": [],
+          "after": [
+            [
+              "s1",
+              "源一"
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "two-source-order#1",
+      "method": "publishResult(Lcom/github/tvbox/osc/mobile/data/SearchViewModel$SearchTask;Ljava/util/List;)V",
+      "taskKey": "s1",
+      "taskName": "源一",
+      "items": [
+        "s1:a"
+      ],
+      "returned": null,
+      "thrown": null,
+      "statePublished": true,
+      "casAttempts": 1,
+      "casTrace": [
+        "ok"
+      ],
+      "orderCounter": 1,
+      "resultOrder": {
+        "s1": 0
+      },
+      "sortLookups": [],
+      "sortLookupCount": 0,
+      "state": {
+        "aggregated": [
+          "s1:a"
+        ],
+        "blockedSources": [
+          "srcBlocked"
+        ],
+        "history": [
+          "h1",
+          "h2"
+        ],
+        "input": "iron",
+        "keyword": "iron",
+        "onlyDefaultSource": false,
+        "resultViewMode": 0,
+        "results": {
+          "s1": [
+            "源一",
+            false,
+            [
+              "s1:a"
+            ]
+          ]
+        },
+        "searching": true,
+        "selectedTab": 1,
+        "showSuggestions": true,
+        "suggestions": [
+          "sug1"
+        ],
+        "suggestionsLoading": false,
+        "tabs": [
+          [
+            "s1",
+            "源一"
+          ]
+        ],
+        "trending": {
+          "error": false,
+          "groups": [],
+          "loading": false
+        },
+        "trendingCat": 3,
+        "trendingGroupKey": "kg",
+        "trendingSwitching": true,
+        "trendingViewMode": 0
+      },
+      "changed": {
+        "aggregated": {
+          "before": [],
+          "after": [
+            "s1:a"
+          ]
+        },
+        "results": {
+          "before": {},
+          "after": {
+            "s1": [
+              "源一",
+              false,
+              [
+                "s1:a"
+              ]
+            ]
+          }
+        },
+        "tabs": {
+          "before": [],
+          "after": [
+            [
+              "s1",
+              "源一"
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "two-source-order#2",
+      "method": "publishResult(Lcom/github/tvbox/osc/mobile/data/SearchViewModel$SearchTask;Ljava/util/List;)V",
+      "taskKey": "s2",
+      "taskName": "源二",
+      "items": [
+        "s2:b"
+      ],
+      "returned": null,
+      "thrown": null,
+      "statePublished": true,
+      "casAttempts": 1,
+      "casTrace": [
+        "ok"
+      ],
+      "orderCounter": 2,
+      "resultOrder": {
+        "s1": 0,
+        "s2": 1
+      },
+      "sortLookups": [
+        "s1",
+        "s2"
+      ],
+      "sortLookupCount": 2,
+      "state": {
+        "aggregated": [
+          "s1:a",
+          "s2:b"
+        ],
+        "blockedSources": [
+          "srcBlocked"
+        ],
+        "history": [
+          "h1",
+          "h2"
+        ],
+        "input": "iron",
+        "keyword": "iron",
+        "onlyDefaultSource": false,
+        "resultViewMode": 0,
+        "results": {
+          "s1": [
+            "源一",
+            false,
+            [
+              "s1:a"
+            ]
+          ],
+          "s2": [
+            "源二",
+            false,
+            [
+              "s2:b"
+            ]
+          ]
+        },
+        "searching": true,
+        "selectedTab": 1,
+        "showSuggestions": true,
+        "suggestions": [
+          "sug1"
+        ],
+        "suggestionsLoading": false,
+        "tabs": [
+          [
+            "s1",
+            "源一"
+          ],
+          [
+            "s2",
+            "源二"
+          ]
+        ],
+        "trending": {
+          "error": false,
+          "groups": [],
+          "loading": false
+        },
+        "trendingCat": 3,
+        "trendingGroupKey": "kg",
+        "trendingSwitching": true,
+        "trendingViewMode": 0
+      },
+      "changed": {
+        "aggregated": {
+          "before": [
+            "s1:a"
+          ],
+          "after": [
+            "s1:a",
+            "s2:b"
+          ]
+        },
+        "results": {
+          "before": {
+            "s1": [
+              "源一",
+              false,
+              [
+                "s1:a"
+              ]
+            ]
+          },
+          "after": {
+            "s1": [
+              "源一",
+              false,
+              [
+                "s1:a"
+              ]
+            ],
+            "s2": [
+              "源二",
+              false,
+              [
+                "s2:b"
+              ]
+            ]
+          }
+        },
+        "tabs": {
+          "before": [
+            [
+              "s1",
+              "源一"
+            ]
+          ],
+          "after": [
+            [
+              "s1",
+              "源一"
+            ],
+            [
+              "s2",
+              "源二"
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "empty-items-no-tab#1",
+      "method": "publishResult(Lcom/github/tvbox/osc/mobile/data/SearchViewModel$SearchTask;Ljava/util/List;)V",
+      "taskKey": "s3",
+      "taskName": "源三",
+      "items": [],
+      "returned": null,
+      "thrown": null,
+      "statePublished": true,
+      "casAttempts": 1,
+      "casTrace": [
+        "ok"
+      ],
+      "orderCounter": 1,
+      "resultOrder": {
+        "s3": 0
+      },
+      "sortLookups": [],
+      "sortLookupCount": 0,
+      "state": {
+        "aggregated": [],
+        "blockedSources": [
+          "srcBlocked"
+        ],
+        "history": [
+          "h1",
+          "h2"
+        ],
+        "input": "iron",
+        "keyword": "iron",
+        "onlyDefaultSource": false,
+        "resultViewMode": 0,
+        "results": {
+          "s3": [
+            "源三",
+            false,
+            []
+          ]
+        },
+        "searching": true,
+        "selectedTab": 1,
+        "showSuggestions": true,
+        "suggestions": [
+          "sug1"
+        ],
+        "suggestionsLoading": false,
+        "tabs": [],
+        "trending": {
+          "error": false,
+          "groups": [],
+          "loading": false
+        },
+        "trendingCat": 3,
+        "trendingGroupKey": "kg",
+        "trendingSwitching": true,
+        "trendingViewMode": 0
+      },
+      "changed": {
+        "results": {
+          "before": {},
+          "after": {
+            "s3": [
+              "源三",
+              false,
+              []
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "duplicate-key-single-tab#1",
+      "method": "publishResult(Lcom/github/tvbox/osc/mobile/data/SearchViewModel$SearchTask;Ljava/util/List;)V",
+      "taskKey": "s1",
+      "taskName": "源一",
+      "items": [
+        "s1:a"
+      ],
+      "returned": null,
+      "thrown": null,
+      "statePublished": true,
+      "casAttempts": 1,
+      "casTrace": [
+        "ok"
+      ],
+      "orderCounter": 1,
+      "resultOrder": {
+        "s1": 0
+      },
+      "sortLookups": [],
+      "sortLookupCount": 0,
+      "state": {
+        "aggregated": [
+          "s1:a"
+        ],
+        "blockedSources": [
+          "srcBlocked"
+        ],
+        "history": [
+          "h1",
+          "h2"
+        ],
+        "input": "iron",
+        "keyword": "iron",
+        "onlyDefaultSource": false,
+        "resultViewMode": 0,
+        "results": {
+          "s1": [
+            "源一",
+            false,
+            [
+              "s1:a"
+            ]
+          ]
+        },
+        "searching": true,
+        "selectedTab": 1,
+        "showSuggestions": true,
+        "suggestions": [
+          "sug1"
+        ],
+        "suggestionsLoading": false,
+        "tabs": [
+          [
+            "s1",
+            "源一"
+          ]
+        ],
+        "trending": {
+          "error": false,
+          "groups": [],
+          "loading": false
+        },
+        "trendingCat": 3,
+        "trendingGroupKey": "kg",
+        "trendingSwitching": true,
+        "trendingViewMode": 0
+      },
+      "changed": {
+        "aggregated": {
+          "before": [],
+          "after": [
+            "s1:a"
+          ]
+        },
+        "results": {
+          "before": {},
+          "after": {
+            "s1": [
+              "源一",
+              false,
+              [
+                "s1:a"
+              ]
+            ]
+          }
+        },
+        "tabs": {
+          "before": [],
+          "after": [
+            [
+              "s1",
+              "源一"
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "duplicate-key-single-tab#2",
+      "method": "publishResult(Lcom/github/tvbox/osc/mobile/data/SearchViewModel$SearchTask;Ljava/util/List;)V",
+      "taskKey": "s1",
+      "taskName": "源一",
+      "items": [
+        "s1:b"
+      ],
+      "returned": null,
+      "thrown": null,
+      "statePublished": true,
+      "casAttempts": 1,
+      "casTrace": [
+        "ok"
+      ],
+      "orderCounter": 2,
+      "resultOrder": {
+        "s1": 1
+      },
+      "sortLookups": [],
+      "sortLookupCount": 0,
+      "state": {
+        "aggregated": [
+          "s1:b"
+        ],
+        "blockedSources": [
+          "srcBlocked"
+        ],
+        "history": [
+          "h1",
+          "h2"
+        ],
+        "input": "iron",
+        "keyword": "iron",
+        "onlyDefaultSource": false,
+        "resultViewMode": 0,
+        "results": {
+          "s1": [
+            "源一",
+            false,
+            [
+              "s1:b"
+            ]
+          ]
+        },
+        "searching": true,
+        "selectedTab": 1,
+        "showSuggestions": true,
+        "suggestions": [
+          "sug1"
+        ],
+        "suggestionsLoading": false,
+        "tabs": [
+          [
+            "s1",
+            "源一"
+          ]
+        ],
+        "trending": {
+          "error": false,
+          "groups": [],
+          "loading": false
+        },
+        "trendingCat": 3,
+        "trendingGroupKey": "kg",
+        "trendingSwitching": true,
+        "trendingViewMode": 0
+      },
+      "changed": {
+        "aggregated": {
+          "before": [
+            "s1:a"
+          ],
+          "after": [
+            "s1:b"
+          ]
+        },
+        "results": {
+          "before": {
+            "s1": [
+              "源一",
+              false,
+              [
+                "s1:a"
+              ]
+            ]
+          },
+          "after": {
+            "s1": [
+              "源一",
+              false,
+              [
+                "s1:b"
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "tabs-empty-add#1",
+      "method": "publishResult(Lcom/github/tvbox/osc/mobile/data/SearchViewModel$SearchTask;Ljava/util/List;)V",
+      "taskKey": "s2",
+      "taskName": "源二",
+      "items": [
+        "s2:b"
+      ],
+      "returned": null,
+      "thrown": null,
+      "statePublished": true,
+      "casAttempts": 1,
+      "casTrace": [
+        "ok"
+      ],
+      "orderCounter": 1,
+      "resultOrder": {
+        "s2": 0
+      },
+      "sortLookups": [],
+      "sortLookupCount": 0,
+      "state": {
+        "aggregated": [
+          "s2:b"
+        ],
+        "blockedSources": [
+          "srcBlocked"
+        ],
+        "history": [
+          "h1",
+          "h2"
+        ],
+        "input": "iron",
+        "keyword": "iron",
+        "onlyDefaultSource": false,
+        "resultViewMode": 0,
+        "results": {
+          "s0": [
+            "源零",
+            false,
+            []
+          ],
+          "s2": [
+            "源二",
+            false,
+            [
+              "s2:b"
+            ]
+          ]
+        },
+        "searching": true,
+        "selectedTab": 1,
+        "showSuggestions": true,
+        "suggestions": [
+          "sug1"
+        ],
+        "suggestionsLoading": false,
+        "tabs": [
+          [
+            "s2",
+            "源二"
+          ]
+        ],
+        "trending": {
+          "error": false,
+          "groups": [],
+          "loading": false
+        },
+        "trendingCat": 3,
+        "trendingGroupKey": "kg",
+        "trendingSwitching": true,
+        "trendingViewMode": 0
+      },
+      "changed": {
+        "aggregated": {
+          "before": [],
+          "after": [
+            "s2:b"
+          ]
+        },
+        "results": {
+          "before": {
+            "s0": [
+              "源零",
+              false,
+              []
+            ]
+          },
+          "after": {
+            "s0": [
+              "源零",
+              false,
+              []
+            ],
+            "s2": [
+              "源二",
+              false,
+              [
+                "s2:b"
+              ]
+            ]
+          }
+        },
+        "tabs": {
+          "before": [],
+          "after": [
+            [
+              "s2",
+              "源二"
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "tabs-present-no-add#1",
+      "method": "publishResult(Lcom/github/tvbox/osc/mobile/data/SearchViewModel$SearchTask;Ljava/util/List;)V",
+      "taskKey": "s1",
+      "taskName": "源一",
+      "items": [
+        "s1:a2"
+      ],
+      "returned": null,
+      "thrown": null,
+      "statePublished": true,
+      "casAttempts": 1,
+      "casTrace": [
+        "ok"
+      ],
+      "orderCounter": 1,
+      "resultOrder": {
+        "s1": 0
+      },
+      "sortLookups": [],
+      "sortLookupCount": 0,
+      "state": {
+        "aggregated": [
+          "s1:a2"
+        ],
+        "blockedSources": [
+          "srcBlocked"
+        ],
+        "history": [
+          "h1",
+          "h2"
+        ],
+        "input": "iron",
+        "keyword": "iron",
+        "onlyDefaultSource": false,
+        "resultViewMode": 0,
+        "results": {
+          "s1": [
+            "源一",
+            false,
+            [
+              "s1:a2"
+            ]
+          ]
+        },
+        "searching": true,
+        "selectedTab": 1,
+        "showSuggestions": true,
+        "suggestions": [
+          "sug1"
+        ],
+        "suggestionsLoading": false,
+        "tabs": [
+          [
+            "s1",
+            "源一"
+          ],
+          [
+            "s2",
+            "源二"
+          ]
+        ],
+        "trending": {
+          "error": false,
+          "groups": [],
+          "loading": false
+        },
+        "trendingCat": 3,
+        "trendingGroupKey": "kg",
+        "trendingSwitching": true,
+        "trendingViewMode": 0
+      },
+      "changed": {
+        "aggregated": {
+          "before": [],
+          "after": [
+            "s1:a2"
+          ]
+        },
+        "results": {
+          "before": {
+            "s1": [
+              "源一",
+              false,
+              [
+                "s1:a"
+              ]
+            ]
+          },
+          "after": {
+            "s1": [
+              "源一",
+              false,
+              [
+                "s1:a2"
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "results-retain-old-source#1",
+      "method": "publishResult(Lcom/github/tvbox/osc/mobile/data/SearchViewModel$SearchTask;Ljava/util/List;)V",
+      "taskKey": "s1",
+      "taskName": "源一",
+      "items": [
+        "s1:a"
+      ],
+      "returned": null,
+      "thrown": null,
+      "statePublished": true,
+      "casAttempts": 1,
+      "casTrace": [
+        "ok"
+      ],
+      "orderCounter": 1,
+      "resultOrder": {
+        "s1": 0
+      },
+      "sortLookups": [
+        "s0",
+        "s1"
+      ],
+      "sortLookupCount": 2,
+      "state": {
+        "aggregated": [
+          "s1:a",
+          "s0:x"
+        ],
+        "blockedSources": [
+          "srcBlocked"
+        ],
+        "history": [
+          "h1",
+          "h2"
+        ],
+        "input": "iron",
+        "keyword": "iron",
+        "onlyDefaultSource": false,
+        "resultViewMode": 0,
+        "results": {
+          "s0": [
+            "源零",
+            false,
+            [
+              "s0:x"
+            ]
+          ],
+          "s1": [
+            "源一",
+            false,
+            [
+              "s1:a"
+            ]
+          ]
+        },
+        "searching": true,
+        "selectedTab": 1,
+        "showSuggestions": true,
+        "suggestions": [
+          "sug1"
+        ],
+        "suggestionsLoading": false,
+        "tabs": [
+          [
+            "s0",
+            "源零"
+          ],
+          [
+            "s1",
+            "源一"
+          ]
+        ],
+        "trending": {
+          "error": false,
+          "groups": [],
+          "loading": false
+        },
+        "trendingCat": 3,
+        "trendingGroupKey": "kg",
+        "trendingSwitching": true,
+        "trendingViewMode": 0
+      },
+      "changed": {
+        "aggregated": {
+          "before": [],
+          "after": [
+            "s1:a",
+            "s0:x"
+          ]
+        },
+        "results": {
+          "before": {
+            "s0": [
+              "源零",
+              false,
+              [
+                "s0:x"
+              ]
+            ]
+          },
+          "after": {
+            "s0": [
+              "源零",
+              false,
+              [
+                "s0:x"
+              ]
+            ],
+            "s1": [
+              "源一",
+              false,
+              [
+                "s1:a"
+              ]
+            ]
+          }
+        },
+        "tabs": {
+          "before": [
+            [
+              "s0",
+              "源零"
+            ]
+          ],
+          "after": [
+            [
+              "s0",
+              "源零"
+            ],
+            [
+              "s1",
+              "源一"
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "aggregated-skips-empty#1",
+      "method": "publishResult(Lcom/github/tvbox/osc/mobile/data/SearchViewModel$SearchTask;Ljava/util/List;)V",
+      "taskKey": "s2",
+      "taskName": "源二",
+      "items": [
+        "s2:b"
+      ],
+      "returned": null,
+      "thrown": null,
+      "statePublished": true,
+      "casAttempts": 1,
+      "casTrace": [
+        "ok"
+      ],
+      "orderCounter": 1,
+      "resultOrder": {
+        "s2": 0
+      },
+      "sortLookups": [
+        "s2",
+        "s5"
+      ],
+      "sortLookupCount": 2,
+      "state": {
+        "aggregated": [
+          "s2:b",
+          "s5:y"
+        ],
+        "blockedSources": [
+          "srcBlocked"
+        ],
+        "history": [
+          "h1",
+          "h2"
+        ],
+        "input": "iron",
+        "keyword": "iron",
+        "onlyDefaultSource": false,
+        "resultViewMode": 0,
+        "results": {
+          "s0": [
+            "源零",
+            false,
+            []
+          ],
+          "s2": [
+            "源二",
+            false,
+            [
+              "s2:b"
+            ]
+          ],
+          "s5": [
+            "源五",
+            false,
+            [
+              "s5:y"
+            ]
+          ]
+        },
+        "searching": true,
+        "selectedTab": 1,
+        "showSuggestions": true,
+        "suggestions": [
+          "sug1"
+        ],
+        "suggestionsLoading": false,
+        "tabs": [
+          [
+            "s2",
+            "源二"
+          ]
+        ],
+        "trending": {
+          "error": false,
+          "groups": [],
+          "loading": false
+        },
+        "trendingCat": 3,
+        "trendingGroupKey": "kg",
+        "trendingSwitching": true,
+        "trendingViewMode": 0
+      },
+      "changed": {
+        "aggregated": {
+          "before": [],
+          "after": [
+            "s2:b",
+            "s5:y"
+          ]
+        },
+        "results": {
+          "before": {
+            "s0": [
+              "源零",
+              false,
+              []
+            ],
+            "s5": [
+              "源五",
+              false,
+              [
+                "s5:y"
+              ]
+            ]
+          },
+          "after": {
+            "s0": [
+              "源零",
+              false,
+              []
+            ],
+            "s2": [
+              "源二",
+              false,
+              [
+                "s2:b"
+              ]
+            ],
+            "s5": [
+              "源五",
+              false,
+              [
+                "s5:y"
+              ]
+            ]
+          }
+        },
+        "tabs": {
+          "before": [],
+          "after": [
+            [
+              "s2",
+              "源二"
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "three-source-shuffled#1",
+      "method": "publishResult(Lcom/github/tvbox/osc/mobile/data/SearchViewModel$SearchTask;Ljava/util/List;)V",
+      "taskKey": "s4",
+      "taskName": "源四",
+      "items": [
+        "s4:d"
+      ],
+      "returned": null,
+      "thrown": null,
+      "statePublished": true,
+      "casAttempts": 1,
+      "casTrace": [
+        "ok"
+      ],
+      "orderCounter": 4,
+      "resultOrder": {
+        "s1": 0,
+        "s2": 1,
+        "s3": 2,
+        "s4": 3
+      },
+      "sortLookups": [
+        "s1",
+        "s2",
+        "s3",
+        "s4"
+      ],
+      "sortLookupCount": 12,
+      "state": {
+        "aggregated": [
+          "s1:a",
+          "s2:b",
+          "s3:c",
+          "s4:d"
+        ],
+        "blockedSources": [
+          "srcBlocked"
+        ],
+        "history": [
+          "h1",
+          "h2"
+        ],
+        "input": "iron",
+        "keyword": "iron",
+        "onlyDefaultSource": false,
+        "resultViewMode": 0,
+        "results": {
+          "s1": [
+            "源一",
+            false,
+            [
+              "s1:a"
+            ]
+          ],
+          "s2": [
+            "源二",
+            false,
+            [
+              "s2:b"
+            ]
+          ],
+          "s3": [
+            "源三",
+            false,
+            [
+              "s3:c"
+            ]
+          ],
+          "s4": [
+            "源四",
+            false,
+            [
+              "s4:d"
+            ]
+          ]
+        },
+        "searching": true,
+        "selectedTab": 1,
+        "showSuggestions": true,
+        "suggestions": [
+          "sug1"
+        ],
+        "suggestionsLoading": false,
+        "tabs": [
+          [
+            "s1",
+            "源一"
+          ],
+          [
+            "s2",
+            "源二"
+          ],
+          [
+            "s3",
+            "源三"
+          ],
+          [
+            "s4",
+            "源四"
+          ]
+        ],
+        "trending": {
+          "error": false,
+          "groups": [],
+          "loading": false
+        },
+        "trendingCat": 3,
+        "trendingGroupKey": "kg",
+        "trendingSwitching": true,
+        "trendingViewMode": 0
+      },
+      "changed": {
+        "aggregated": {
+          "before": [],
+          "after": [
+            "s1:a",
+            "s2:b",
+            "s3:c",
+            "s4:d"
+          ]
+        },
+        "results": {
+          "before": {
+            "s1": [
+              "源一",
+              false,
+              [
+                "s1:a"
+              ]
+            ],
+            "s2": [
+              "源二",
+              false,
+              [
+                "s2:b"
+              ]
+            ],
+            "s3": [
+              "源三",
+              false,
+              [
+                "s3:c"
+              ]
+            ]
+          },
+          "after": {
+            "s1": [
+              "源一",
+              false,
+              [
+                "s1:a"
+              ]
+            ],
+            "s2": [
+              "源二",
+              false,
+              [
+                "s2:b"
+              ]
+            ],
+            "s3": [
+              "源三",
+              false,
+              [
+                "s3:c"
+              ]
+            ],
+            "s4": [
+              "源四",
+              false,
+              [
+                "s4:d"
+              ]
+            ]
+          }
+        },
+        "tabs": {
+          "before": [
+            [
+              "s1",
+              "源一"
+            ],
+            [
+              "s2",
+              "源二"
+            ],
+            [
+              "s3",
+              "源三"
+            ]
+          ],
+          "after": [
+            [
+              "s1",
+              "源一"
+            ],
+            [
+              "s2",
+              "源二"
+            ],
+            [
+              "s3",
+              "源三"
+            ],
+            [
+              "s4",
+              "源四"
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "cas-retry-once#1",
+      "method": "publishResult(Lcom/github/tvbox/osc/mobile/data/SearchViewModel$SearchTask;Ljava/util/List;)V",
+      "taskKey": "s1",
+      "taskName": "源一",
+      "items": [
+        "s1:a"
+      ],
+      "returned": null,
+      "thrown": null,
+      "statePublished": true,
+      "casAttempts": 2,
+      "casTrace": [
+        "fail",
+        "ok"
+      ],
+      "orderCounter": 1,
+      "resultOrder": {
+        "s1": 0
+      },
+      "sortLookups": [
+        "s1",
+        "s9"
+      ],
+      "sortLookupCount": 2,
+      "state": {
+        "aggregated": [
+          "s1:a",
+          "s9:z"
+        ],
+        "blockedSources": [
+          "srcBlocked"
+        ],
+        "history": [
+          "h9"
+        ],
+        "input": "retry",
+        "keyword": "retry",
+        "onlyDefaultSource": false,
+        "resultViewMode": 0,
+        "results": {
+          "s1": [
+            "源一",
+            false,
+            [
+              "s1:a"
+            ]
+          ],
+          "s9": [
+            "源九",
+            false,
+            [
+              "s9:z"
+            ]
+          ]
+        },
+        "searching": false,
+        "selectedTab": 7,
+        "showSuggestions": true,
+        "suggestions": [
+          "sug1"
+        ],
+        "suggestionsLoading": false,
+        "tabs": [
+          [
+            "s9",
+            "源九"
+          ],
+          [
+            "s1",
+            "源一"
+          ]
+        ],
+        "trending": {
+          "error": false,
+          "groups": [],
+          "loading": false
+        },
+        "trendingCat": 3,
+        "trendingGroupKey": "kg",
+        "trendingSwitching": true,
+        "trendingViewMode": 0
+      },
+      "changed": {
+        "aggregated": {
+          "before": [],
+          "after": [
+            "s1:a",
+            "s9:z"
+          ]
+        },
+        "history": {
+          "before": [
+            "h1",
+            "h2"
+          ],
+          "after": [
+            "h9"
+          ]
+        },
+        "input": {
+          "before": "iron",
+          "after": "retry"
+        },
+        "keyword": {
+          "before": "iron",
+          "after": "retry"
+        },
+        "results": {
+          "before": {},
+          "after": {
+            "s1": [
+              "源一",
+              false,
+              [
+                "s1:a"
+              ]
+            ],
+            "s9": [
+              "源九",
+              false,
+              [
+                "s9:z"
+              ]
+            ]
+          }
+        },
+        "searching": {
+          "before": true,
+          "after": false
+        },
+        "selectedTab": {
+          "before": 1,
+          "after": 7
+        },
+        "tabs": {
+          "before": [],
+          "after": [
+            [
+              "s9",
+              "源九"
+            ],
+            [
+              "s1",
+              "源一"
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "cas-identity-mismatch#1",
+      "method": "publishResult(Lcom/github/tvbox/osc/mobile/data/SearchViewModel$SearchTask;Ljava/util/List;)V",
+      "taskKey": "s1",
+      "taskName": "源一",
+      "items": [
+        "s1:a"
+      ],
+      "returned": null,
+      "thrown": null,
+      "statePublished": true,
+      "casAttempts": 2,
+      "casTrace": [
+        "identity-mismatch",
+        "ok"
+      ],
+      "orderCounter": 1,
+      "resultOrder": {
+        "s1": 0
+      },
+      "sortLookups": [
+        "s1",
+        "s8"
+      ],
+      "sortLookupCount": 2,
+      "state": {
+        "aggregated": [
+          "s1:a",
+          "s8:w"
+        ],
+        "blockedSources": [
+          "srcBlocked"
+        ],
+        "history": [
+          "h1",
+          "h2"
+        ],
+        "input": "iron",
+        "keyword": "race",
+        "onlyDefaultSource": false,
+        "resultViewMode": 0,
+        "results": {
+          "s1": [
+            "源一",
+            false,
+            [
+              "s1:a"
+            ]
+          ],
+          "s8": [
+            "源八",
+            false,
+            [
+              "s8:w"
+            ]
+          ]
+        },
+        "searching": true,
+        "selectedTab": 1,
+        "showSuggestions": true,
+        "suggestions": [
+          "sug1"
+        ],
+        "suggestionsLoading": false,
+        "tabs": [
+          [
+            "s8",
+            "源八"
+          ],
+          [
+            "s1",
+            "源一"
+          ]
+        ],
+        "trending": {
+          "error": false,
+          "groups": [],
+          "loading": false
+        },
+        "trendingCat": 3,
+        "trendingGroupKey": "kg",
+        "trendingSwitching": true,
+        "trendingViewMode": 0
+      },
+      "changed": {
+        "aggregated": {
+          "before": [],
+          "after": [
+            "s1:a",
+            "s8:w"
+          ]
+        },
+        "keyword": {
+          "before": "iron",
+          "after": "race"
+        },
+        "results": {
+          "before": {},
+          "after": {
+            "s1": [
+              "源一",
+              false,
+              [
+                "s1:a"
+              ]
+            ],
+            "s8": [
+              "源八",
+              false,
+              [
+                "s8:w"
+              ]
+            ]
+          }
+        },
+        "tabs": {
+          "before": [],
+          "after": [
+            [
+              "s8",
+              "源八"
+            ],
+            [
+              "s1",
+              "源一"
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "other-fields-preserved#1",
+      "method": "publishResult(Lcom/github/tvbox/osc/mobile/data/SearchViewModel$SearchTask;Ljava/util/List;)V",
+      "taskKey": "s2",
+      "taskName": "源二",
+      "items": [
+        "s2:a"
+      ],
+      "returned": null,
+      "thrown": null,
+      "statePublished": true,
+      "casAttempts": 1,
+      "casTrace": [
+        "ok"
+      ],
+      "orderCounter": 1,
+      "resultOrder": {
+        "s2": 0
+      },
+      "sortLookups": [],
+      "sortLookupCount": 0,
+      "state": {
+        "aggregated": [
+          "s2:a"
+        ],
+        "blockedSources": [
+          "a",
+          "b"
+        ],
+        "history": [
+          "h9",
+          "h8",
+          "h7"
+        ],
+        "input": "iron man",
+        "keyword": "钢铁",
+        "onlyDefaultSource": true,
+        "resultViewMode": 2,
+        "results": {
+          "s2": [
+            "源二",
+            false,
+            [
+              "s2:a"
+            ]
+          ]
+        },
+        "searching": false,
+        "selectedTab": 9,
+        "showSuggestions": false,
+        "suggestions": [
+          "x",
+          "y"
+        ],
+        "suggestionsLoading": true,
+        "tabs": [
+          [
+            "s2",
+            "源二"
+          ]
+        ],
+        "trending": {
+          "error": true,
+          "groups": [
+            "g1"
+          ],
+          "loading": true
+        },
+        "trendingCat": 5,
+        "trendingGroupKey": "k9",
+        "trendingSwitching": false,
+        "trendingViewMode": 1
+      },
+      "changed": {
+        "aggregated": {
+          "before": [],
+          "after": [
+            "s2:a"
+          ]
+        },
+        "results": {
+          "before": {},
+          "after": {
+            "s2": [
+              "源二",
+              false,
+              [
+                "s2:a"
+              ]
+            ]
+          }
+        },
+        "tabs": {
+          "before": [],
+          "after": [
+            [
+              "s2",
+              "源二"
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "null-items-throws#1",
+      "method": "publishResult(Lcom/github/tvbox/osc/mobile/data/SearchViewModel$SearchTask;Ljava/util/List;)V",
+      "taskKey": "s1",
+      "taskName": "源一",
+      "items": null,
+      "returned": null,
+      "thrown": "java.lang.NullPointerException",
+      "statePublished": false,
+      "casAttempts": 0,
+      "casTrace": [],
+      "orderCounter": 1,
+      "resultOrder": {
+        "s1": 0
+      },
+      "sortLookups": [],
+      "sortLookupCount": 0,
+      "state": {
+        "aggregated": [],
+        "blockedSources": [
+          "srcBlocked"
+        ],
+        "history": [
+          "h1",
+          "h2"
+        ],
+        "input": "iron",
+        "keyword": "iron",
+        "onlyDefaultSource": false,
+        "resultViewMode": 0,
+        "results": {},
+        "searching": true,
+        "selectedTab": 1,
+        "showSuggestions": true,
+        "suggestions": [
+          "sug1"
+        ],
+        "suggestionsLoading": false,
+        "tabs": [],
+        "trending": {
+          "error": false,
+          "groups": [],
+          "loading": false
+        },
+        "trendingCat": 3,
+        "trendingGroupKey": "kg",
+        "trendingSwitching": true,
+        "trendingViewMode": 0
+      },
+      "changed": {}
+    }
+  ],
+  "sourceHashes": {
+    "host/tests/ui_search_aggregate_check.py": "57900b2c2fc05ed7351811eefb833344f8b223646f8bf68c41ea687a0d808d49",
+    "host/tests/jvm/FrameFix.java": "547e87664fbc901b095d7c56e354d268a4fe33442b0da51b20744e324d2ad334",
+    "host/tests/ui_search_aggregate_jvm/AggregateHarness.java": "f1281df28b982519391b4b157ae4208f03621fb7e221bdd797699669a0134469",
+    "host/tests/ui_search_aggregate_jvm/android/os/Build.java": "23adf4e518bccf60f7ea594190b9c22ee14f7f253650d326b94827f7b99845ba",
+    "host/tests/ui_search_aggregate_jvm/android/os/Handler.java": "6067e5fc814875f28b6dd0585f46e33acef87139ce8ac2d1951c88fa7a607552",
+    "host/tests/ui_search_aggregate_jvm/android/os/Looper.java": "4d472deb7b004b9b94a9e6f52f7b4a79992712b13f819147c722a0d164c9cfeb",
+    "host/tests/ui_search_aggregate_jvm/androidx/lifecycle/LiveData.java": "8717a82f11b1b35548bcb765d47f171d0d197ff85b39ca6e5085f167fdb9d5f0",
+    "host/tests/ui_search_aggregate_jvm/androidx/lifecycle/ViewModel.java": "81b5155b85dd054bc03728ddfed7114b728b108a5151c9bcf12879ad82dc6984",
+    "host/tests/ui_search_aggregate_jvm/androidx/lifecycle/ViewModelKt.java": "3509e0e1797b0f0666b39b0f937a24e71b23fc722908744482d31b24e8fe653e",
+    "host/tests/ui_search_aggregate_jvm/com/github/catvod/crawler/JsLoader.java": "eab0ba890086ebfc301a8bb373bb3a5dd709c942e4d2220c01cfeb1da420df21",
+    "host/tests/ui_search_aggregate_jvm/com/lzy/okgo/OkGo.java": "6b8df66345aef6ae6eb88552b789070c50c97e0b0e9b6b6250a8932f95aeb362",
+    "host/tests/ui_search_aggregate_jvm/core/ui/fixture/JobDouble.java": "7dde54685cca917bcf4ec45c9a33a04d5aef8513a8f84c56e817255b4b8ce5f5",
+    "host/tests/ui_search_aggregate_jvm/core/ui/fixture/SchedulerBridge.java": "0e76c7abbd5483b27f8fc9dbc0c33656a2ffae3b70d80459bc3919877ace6ee0",
+    "host/tests/ui_search_aggregate_jvm/core/ui/fixture/aggregate/AggregateFlow.java": "ea5b511f7766ac0f05dff53e567f9f93d78bbc0af387948fb0efb5d344a45883",
+    "host/tests/ui_search_aggregate_jvm/core/ui/fixture/aggregate/SearchItem.java": "3dd9ac91432a1609739cbd976d6cb7e217978cd35518c19a4c5865157539c8c0",
+    "host/tests/ui_search_aggregate_jvm/core/ui/fixture/aggregate/TracingOrderMap.java": "9b44cd2183881245af4bf60cffdaf99f5f65d37b3c80516c8ee51f6eebc692d3",
+    "host/tests/ui_search_aggregate_jvm/kotlin/collections/CollectionsKt__MutableCollectionsKt.java": "9a8c66b618703dba12ccef353bf1c841a22df656f474fe8e2732f57ddb83654e",
+    "host/tests/ui_search_aggregate_jvm/kotlin/collections/CollectionsKt___CollectionsKt.java": "4762735d96588222e8090b88668258e0ab8a990159a41753a15d7817df3673f3",
+    "host/tests/ui_search_aggregate_jvm/kotlin/collections/MapsKt__MapsKt.java": "0141a748d999e6b2c6b3b8ad0a0b3ec25c3b6aa8fa30210be8b876eff32524a5",
+    "host/tests/ui_search_aggregate_jvm/kotlin/comparisons/ComparisonsKt__ComparisonsKt.java": "e694af0777c78a2a6e7b1f5356fb00924c2b37443b32c5fccc7d178e60e838de",
+    "host/tests/ui_search_aggregate_jvm/kotlin/coroutines/CoroutineContext.java": "a8e26cef3fc17234759101c93550affdfbc4669ff7927d79061cdfad7ff1ae74",
+    "host/tests/ui_search_aggregate_jvm/kotlinx/coroutines/BuildersKt.java": "1637ad8ff8bd50bc893a5d58c8a0ce3e46d33285b1259b608339570198d4efe1",
+    "host/tests/ui_search_aggregate_jvm/kotlinx/coroutines/CoroutineScope.java": "9332c233bd7ff8fa0388ffbf8373e91a384bb66a98abb64eaf7070ed494481b8",
+    "host/tests/ui_search_aggregate_jvm/kotlinx/coroutines/CoroutineStart.java": "108427f9d23158057f26027e939b1049ef94531d97d02ca1ad74bb454a560060",
+    "host/tests/ui_search_aggregate_jvm/kotlinx/coroutines/ExecutorCoroutineDispatcher.java": "beb3ece13fe57481daede79aa686ed3633d8ff96e31a2d6c0a2f0e16d9c0122a",
+    "host/tests/ui_search_aggregate_jvm/kotlinx/coroutines/Job.java": "961a8eada0133751e147908e7314a6598999abd116b73b08dce1c19cfbcf34cf",
+    "host/tests/ui_search_aggregate_jvm/kotlinx/coroutines/flow/MutableStateFlow.java": "e644471f1f6be18741a865248fe42c56c8fb51fed5ffa70a0623ff9242bed735",
+    "host/tests/ui_search_aggregate_jvm/kotlinx/coroutines/flow/StateFlow.java": "63f6d8514f952f45ae1b611d621065f38f8712f307f2d593427a4b1eea058617"
+  },
+  "inputsAndTools": {
+    "tools/java": {
+      "path": "/usr/bin/java",
+      "sha256": "ada2cb29ad6317526e5d07b256527052fa294337fd38e67def54d23aba91b81c"
+    },
+    "tools/javac": {
+      "path": "/usr/bin/javac",
+      "sha256": "9579e92bc36cc165bb69c022829d8665e4b0fd94d5d0118931f4f6d4b4236fe7"
+    },
+    "tools/bash": {
+      "path": "/usr/bin/bash",
+      "sha256": "af955ef55333c8fc9c5aa50df91ad1a629d9a79a9afa125cd5e9629585f78015"
+    },
+    "tools/baksmali": {
+      "path": "/usr/bin/baksmali",
+      "sha256": "dcdae52d49e105045bd403e87487f91c8cfd2d25f9f752bd2c21240405a9fe5f"
+    },
+    "tools/smali": {
+      "path": "/usr/bin/smali",
+      "sha256": "b9d8205d8610bf670c19db203c59ceaf0fff8e32c754e876c5ee6b9218396678"
+    },
+    "tools/dex2jar": {
+      "path": "/root/tools/dex-tools-v2.4/d2j-dex2jar.sh",
+      "sha256": "e83651d63a388e989f602b51b262460d9bd777346ebc67674970793be695ef50"
+    },
+    "libraries/kotlin": {
+      "path": "/root/archive/kore-own-stage1/dependencies/kotlin-stdlib-2.2.10.jar",
+      "sha256": "9c67cc79efd6b9215b49d2a4308f5f3433537376c7c88e89bdd6729bd096e61a"
+    },
+    "libraries/asm-9.5": {
+      "path": "/root/tools/dex-tools-v2.4/lib/asm-9.5.jar",
+      "sha256": "b62e84b5980729751b0458c534cf1366f727542bb8d158621335682a460f0353"
+    }
+  },
+  "negatives": [
+    {
+      "mutation": "tab-dedup-removed",
+      "side": "reference",
+      "detected": true,
+      "steps": [
+        "duplicate-key-single-tab#2",
+        "tabs-present-no-add#1"
+      ],
+      "fields": [
+        "changed",
+        "state.tabs"
+      ],
+      "mutatedDexSha256": "74737f9fb599146074c68f457bc306c83e732cc5c1c481a4115811293a647c5b"
+    },
+    {
+      "mutation": "aggregated-sort-neutralized",
+      "side": "candidate",
+      "detected": true,
+      "steps": [
+        "aggregated-skips-empty#1",
+        "cas-identity-mismatch#1",
+        "cas-retry-once#1",
+        "results-retain-old-source#1",
+        "three-source-shuffled#1"
+      ],
+      "fields": [
+        "changed",
+        "state.aggregated"
+      ],
+      "mutatedDexSha256": "ed81bc5dd14009c720378d85358daaa1a86dc3145283dce73cb8e4fdc562fe01"
+    },
+    {
+      "mutation": "items-filter-removed",
+      "side": "reference",
+      "detected": true,
+      "steps": [
+        "aggregated-skips-empty#1",
+        "tabs-empty-add#1"
+      ],
+      "fields": [
+        "sortLookups"
+      ],
+      "mutatedDexSha256": "c56d86906b6ed57b06b1c62cf9dc6bc6b1acbf907e3a69e1a7cafab1196b3103"
+    },
+    {
+      "mutation": "order-counter-read-only",
+      "side": "candidate",
+      "detected": true,
+      "steps": [
+        "aggregated-skips-empty#1",
+        "cas-identity-mismatch#1",
+        "cas-retry-once#1",
+        "duplicate-key-single-tab#1",
+        "duplicate-key-single-tab#2",
+        "empty-items-no-tab#1",
+        "null-items-throws#1",
+        "other-fields-preserved#1",
+        "results-retain-old-source#1",
+        "single-source#1",
+        "tabs-empty-add#1",
+        "tabs-present-no-add#1",
+        "three-source-shuffled#1",
+        "two-source-order#1",
+        "two-source-order#2"
+      ],
+      "fields": [
+        "orderCounter",
+        "resultOrder"
+      ],
+      "mutatedDexSha256": "1452d33436a6ff26e43c0b6e788e4fc25dff28baf001267d27b4687fea9b5d85"
+    },
+    {
+      "mutation": "empty-items-tab-guard-removed",
+      "side": "reference",
+      "detected": true,
+      "steps": [
+        "empty-items-no-tab#1"
+      ],
+      "fields": [
+        "changed",
+        "state.tabs"
+      ],
+      "mutatedDexSha256": "40985997bffebee4d994cafb6dfa3008a3ea079806899a5adcaa4d9f3242e311"
+    },
+    {
+      "mutation": "copy-mask-widened",
+      "side": "candidate",
+      "detected": true,
+      "steps": [
+        "aggregated-skips-empty#1",
+        "cas-identity-mismatch#1",
+        "cas-retry-once#1",
+        "duplicate-key-single-tab#1",
+        "duplicate-key-single-tab#2",
+        "empty-items-no-tab#1",
+        "other-fields-preserved#1",
+        "results-retain-old-source#1",
+        "single-source#1",
+        "tabs-empty-add#1",
+        "tabs-present-no-add#1",
+        "three-source-shuffled#1",
+        "two-source-order#1",
+        "two-source-order#2"
+      ],
+      "fields": [
+        "changed",
+        "sortLookups",
+        "state.aggregated",
+        "state.results",
+        "state.tabs"
+      ],
+      "mutatedDexSha256": "59bbb950dc8a34df917f59a0f787d63b3b6833fc8748bd04f2f65cfbbf614bb6"
+    }
+  ],
+  "commands": [
+    {
+      "label": "reference-disassemble",
+      "argv": [
+        "/usr/bin/baksmali",
+        "disassemble",
+        "-a",
+        "26",
+        "-j",
+        "2",
+        "--classes",
+        "Lcom/github/tvbox/osc/mobile/data/SearchViewModel;,Lcom/github/tvbox/osc/mobile/data/SearchViewModel$Companion;,Lcom/github/tvbox/osc/mobile/data/SearchViewModel$SearchTask;,Lcom/github/tvbox/osc/mobile/data/SearchUiState;,Lcom/github/tvbox/osc/mobile/data/SourceSearchEntry;,Lcom/github/tvbox/osc/mobile/data/TrendingState;,Lcom/github/tvbox/osc/mobile/data/SearchViewModel$publishResult$lambda$1$$inlined$sortedBy$1;",
+        "-o",
+        "/tmp/rev-kore-ui-search-aggregate-lead3/reference-smali",
+        "/tmp/rev-kore-ui13-s17b/pre-search-view.dex"
+      ],
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-ui-search-aggregate-lead3/logs/reference-disassemble.log",
+      "logSha256": "2309aa55bdc17dcfc5e621075af905f14de4b4a3c3fb138d43a034ae5844a0d8"
+    },
+    {
+      "label": "candidate-disassemble",
+      "argv": [
+        "/usr/bin/baksmali",
+        "disassemble",
+        "-a",
+        "26",
+        "-j",
+        "2",
+        "--classes",
+        "Lcom/github/tvbox/osc/mobile/data/SearchViewModel;,Lcom/github/tvbox/osc/mobile/data/SearchViewModel$Companion;,Lcom/github/tvbox/osc/mobile/data/SearchViewModel$SearchTask;,Lcom/github/tvbox/osc/mobile/data/SearchUiState;,Lcom/github/tvbox/osc/mobile/data/SourceSearchEntry;,Lcom/github/tvbox/osc/mobile/data/TrendingState;,Lcom/github/tvbox/osc/mobile/data/SearchViewModel$publishResult$lambda$1$$inlined$sortedBy$1;",
+        "-o",
+        "/tmp/rev-kore-ui-search-aggregate-lead3/candidate-smali",
+        "/tmp/rev-kore-ui13-s17b/classes.dex"
+      ],
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-ui-search-aggregate-lead3/logs/candidate-disassemble.log",
+      "logSha256": "ee830ffa95c3f91b0681dbc714f1ce8cc4c52fe1cc8a2675345b16b1adfc5bb4"
+    },
+    {
+      "label": "reference-assemble",
+      "argv": [
+        "/usr/bin/smali",
+        "assemble",
+        "-a",
+        "26",
+        "-j",
+        "2",
+        "-o",
+        "/tmp/rev-kore-ui-search-aggregate-lead3/reference-owners.dex",
+        "/tmp/rev-kore-ui-search-aggregate-lead3/reference-smali"
+      ],
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-ui-search-aggregate-lead3/logs/reference-assemble.log",
+      "logSha256": "d06f4c2e5b39443187b4484067e2f4110952025be77abfaa4119c2ac05fb0352"
+    },
+    {
+      "label": "reference-dex2jar",
+      "argv": [
+        "/usr/bin/bash",
+        "/root/tools/dex-tools-v2.4/d2j-dex2jar.sh",
+        "--force",
+        "-o",
+        "/tmp/rev-kore-ui-search-aggregate-lead3/reference-raw.jar",
+        "/tmp/rev-kore-ui-search-aggregate-lead3/reference-owners.dex"
+      ],
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-ui-search-aggregate-lead3/logs/reference-dex2jar.log",
+      "logSha256": "0831e3ef713e7a583931d8ab2b4895dccf78773b5c8c3a7cbc1d64e731cc8538"
+    },
+    {
+      "label": "reference-framefix-javac",
+      "argv": [
+        "/usr/bin/javac",
+        "--release",
+        "8",
+        "-cp",
+        "/root/tools/dex-tools-v2.4/lib/asm-9.5.jar",
+        "-d",
+        "/tmp/rev-kore-ui-search-aggregate-lead3/frame-classes",
+        "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/host/tests/jvm/FrameFix.java"
+      ],
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-ui-search-aggregate-lead3/logs/reference-framefix-javac.log",
+      "logSha256": "24709507f5b82c232915d713bbb72d8206d075790dccd0f5b61c4e0979f33e8a"
+    },
+    {
+      "label": "reference-framefix",
+      "argv": [
+        "/usr/bin/java",
+        "-cp",
+        "/tmp/rev-kore-ui-search-aggregate-lead3/frame-classes:/root/tools/dex-tools-v2.4/lib/asm-9.5.jar",
+        "FrameFix",
+        "/tmp/rev-kore-ui-search-aggregate-lead3/reference-raw.jar",
+        "/tmp/rev-kore-ui-search-aggregate-lead3/reference.jar"
+      ],
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-ui-search-aggregate-lead3/logs/reference-framefix.log",
+      "logSha256": "0a61b77a6b98a009f734e5266fe376df935ba749c62bea7c1eaac865d893b6b1"
+    },
+    {
+      "label": "candidate-assemble",
+      "argv": [
+        "/usr/bin/smali",
+        "assemble",
+        "-a",
+        "26",
+        "-j",
+        "2",
+        "-o",
+        "/tmp/rev-kore-ui-search-aggregate-lead3/candidate-owners.dex",
+        "/tmp/rev-kore-ui-search-aggregate-lead3/candidate-smali"
+      ],
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-ui-search-aggregate-lead3/logs/candidate-assemble.log",
+      "logSha256": "ea89082dac2cdd2eb7a86db18d0ee49e84c984b011a328bda201ac8140bf0998"
+    },
+    {
+      "label": "candidate-dex2jar",
+      "argv": [
+        "/usr/bin/bash",
+        "/root/tools/dex-tools-v2.4/d2j-dex2jar.sh",
+        "--force",
+        "-o",
+        "/tmp/rev-kore-ui-search-aggregate-lead3/candidate-raw.jar",
+        "/tmp/rev-kore-ui-search-aggregate-lead3/candidate-owners.dex"
+      ],
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-ui-search-aggregate-lead3/logs/candidate-dex2jar.log",
+      "logSha256": "6276ac9c286639ca0ba1851089a010f39426a9eae50c906df3a77a493ed20e7e"
+    },
+    {
+      "label": "candidate-framefix",
+      "argv": [
+        "/usr/bin/java",
+        "-cp",
+        "/tmp/rev-kore-ui-search-aggregate-lead3/frame-classes:/root/tools/dex-tools-v2.4/lib/asm-9.5.jar",
+        "FrameFix",
+        "/tmp/rev-kore-ui-search-aggregate-lead3/candidate-raw.jar",
+        "/tmp/rev-kore-ui-search-aggregate-lead3/candidate.jar"
+      ],
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-ui-search-aggregate-lead3/logs/candidate-framefix.log",
+      "logSha256": "dac83c31f428dc3b42c00975cccbbb9dbe382a8691bd7e60261b3cfc4e514221"
+    },
+    {
+      "label": "javac-doubles",
+      "argv": [
+        "/usr/bin/javac",
+        "-source",
+        "8",
+        "-target",
+        "8",
+        "-g:none",
+        "-encoding",
+        "UTF-8",
+        "-cp",
+        "/root/archive/kore-own-stage1/dependencies/kotlin-stdlib-2.2.10.jar",
+        "-d",
+        "/tmp/rev-kore-ui-search-aggregate-lead3/doubles",
+        "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/host/tests/ui_search_aggregate_jvm/android/os/Build.java",
+        "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/host/tests/ui_search_aggregate_jvm/android/os/Handler.java",
+        "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/host/tests/ui_search_aggregate_jvm/android/os/Looper.java",
+        "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/host/tests/ui_search_aggregate_jvm/androidx/lifecycle/LiveData.java",
+        "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/host/tests/ui_search_aggregate_jvm/androidx/lifecycle/ViewModel.java",
+        "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/host/tests/ui_search_aggregate_jvm/androidx/lifecycle/ViewModelKt.java",
+        "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/host/tests/ui_search_aggregate_jvm/com/github/catvod/crawler/JsLoader.java",
+        "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/host/tests/ui_search_aggregate_jvm/com/lzy/okgo/OkGo.java",
+        "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/host/tests/ui_search_aggregate_jvm/core/ui/fixture/JobDouble.java",
+        "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/host/tests/ui_search_aggregate_jvm/core/ui/fixture/SchedulerBridge.java",
+        "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/host/tests/ui_search_aggregate_jvm/core/ui/fixture/aggregate/AggregateFlow.java",
+        "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/host/tests/ui_search_aggregate_jvm/core/ui/fixture/aggregate/SearchItem.java",
+        "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/host/tests/ui_search_aggregate_jvm/core/ui/fixture/aggregate/TracingOrderMap.java",
+        "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/host/tests/ui_search_aggregate_jvm/kotlin/collections/CollectionsKt__MutableCollectionsKt.java",
+        "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/host/tests/ui_search_aggregate_jvm/kotlin/collections/CollectionsKt___CollectionsKt.java",
+        "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/host/tests/ui_search_aggregate_jvm/kotlin/collections/MapsKt__MapsKt.java",
+        "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/host/tests/ui_search_aggregate_jvm/kotlin/comparisons/ComparisonsKt__ComparisonsKt.java",
+        "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/host/tests/ui_search_aggregate_jvm/kotlin/coroutines/CoroutineContext.java",
+        "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/host/tests/ui_search_aggregate_jvm/kotlinx/coroutines/BuildersKt.java",
+        "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/host/tests/ui_search_aggregate_jvm/kotlinx/coroutines/CoroutineScope.java",
+        "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/host/tests/ui_search_aggregate_jvm/kotlinx/coroutines/CoroutineStart.java",
+        "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/host/tests/ui_search_aggregate_jvm/kotlinx/coroutines/ExecutorCoroutineDispatcher.java",
+        "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/host/tests/ui_search_aggregate_jvm/kotlinx/coroutines/Job.java",
+        "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/host/tests/ui_search_aggregate_jvm/kotlinx/coroutines/flow/MutableStateFlow.java",
+        "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/host/tests/ui_search_aggregate_jvm/kotlinx/coroutines/flow/StateFlow.java"
+      ],
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-ui-search-aggregate-lead3/logs/javac-doubles.log",
+      "logSha256": "c59e36a4920cae6823b63129a0870f1be2be0c42d5677580b25beffd46722cbb"
+    },
+    {
+      "label": "javac-harness",
+      "argv": [
+        "/usr/bin/javac",
+        "-source",
+        "8",
+        "-target",
+        "8",
+        "-g:none",
+        "-encoding",
+        "UTF-8",
+        "-cp",
+        "/tmp/rev-kore-ui-search-aggregate-lead3/doubles:/root/archive/kore-own-stage1/dependencies/kotlin-stdlib-2.2.10.jar",
+        "-d",
+        "/tmp/rev-kore-ui-search-aggregate-lead3/harness",
+        "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/host/tests/ui_search_aggregate_jvm/AggregateHarness.java"
+      ],
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-ui-search-aggregate-lead3/logs/javac-harness.log",
+      "logSha256": "1d8bf559cdb794d4ee054bbb2b9f79908d92662a24fab80ddf1df8dad5b70e52"
+    },
+    {
+      "label": "replay-reference-jvm",
+      "argv": [
+        "/usr/bin/java",
+        "-ea",
+        "-Xverify:none",
+        "-Xmx512m",
+        "-cp",
+        "/tmp/rev-kore-ui-search-aggregate-lead3/harness:/tmp/rev-kore-ui-search-aggregate-lead3/doubles:/tmp/rev-kore-ui-search-aggregate-lead3/reference.jar:/root/archive/kore-own-stage1/dependencies/kotlin-stdlib-2.2.10.jar",
+        "AggregateHarness",
+        "/tmp/rev-kore-ui-search-aggregate-lead3/reference.jar",
+        "/tmp/rev-kore-ui-search-aggregate-lead3/doubles",
+        "/root/archive/kore-own-stage1/dependencies/kotlin-stdlib-2.2.10.jar",
+        "/tmp/rev-kore-ui-search-aggregate-lead3/replay-reference.json"
+      ],
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-ui-search-aggregate-lead3/logs/replay-reference-jvm.log",
+      "logSha256": "5287b77519f303de1576a7f2253cafd932daac3b874a25ba76745530d1ccdf01"
+    },
+    {
+      "label": "replay-candidate-jvm",
+      "argv": [
+        "/usr/bin/java",
+        "-ea",
+        "-Xverify:none",
+        "-Xmx512m",
+        "-cp",
+        "/tmp/rev-kore-ui-search-aggregate-lead3/harness:/tmp/rev-kore-ui-search-aggregate-lead3/doubles:/tmp/rev-kore-ui-search-aggregate-lead3/candidate.jar:/root/archive/kore-own-stage1/dependencies/kotlin-stdlib-2.2.10.jar",
+        "AggregateHarness",
+        "/tmp/rev-kore-ui-search-aggregate-lead3/candidate.jar",
+        "/tmp/rev-kore-ui-search-aggregate-lead3/doubles",
+        "/root/archive/kore-own-stage1/dependencies/kotlin-stdlib-2.2.10.jar",
+        "/tmp/rev-kore-ui-search-aggregate-lead3/replay-candidate.json"
+      ],
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-ui-search-aggregate-lead3/logs/replay-candidate-jvm.log",
+      "logSha256": "1e66506025cef31d408edb2d5b74325a788c6143692d289c37a09f46d44ae3e4"
+    },
+    {
+      "label": "mutant-tab-dedup-removed-assemble",
+      "argv": [
+        "/usr/bin/smali",
+        "assemble",
+        "-a",
+        "26",
+        "-j",
+        "2",
+        "-o",
+        "/tmp/rev-kore-ui-search-aggregate-lead3/mutant-tab-dedup-removed-owners.dex",
+        "/tmp/rev-kore-ui-search-aggregate-lead3/mutant-tab-dedup-removed/smali"
+      ],
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-ui-search-aggregate-lead3/logs/mutant-tab-dedup-removed-assemble.log",
+      "logSha256": "8504f6545fd70a76181a52d695b6842fa7624e0b06917523cf68a01e18b6276b"
+    },
+    {
+      "label": "mutant-tab-dedup-removed-dex2jar",
+      "argv": [
+        "/usr/bin/bash",
+        "/root/tools/dex-tools-v2.4/d2j-dex2jar.sh",
+        "--force",
+        "-o",
+        "/tmp/rev-kore-ui-search-aggregate-lead3/mutant-tab-dedup-removed-raw.jar",
+        "/tmp/rev-kore-ui-search-aggregate-lead3/mutant-tab-dedup-removed-owners.dex"
+      ],
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-ui-search-aggregate-lead3/logs/mutant-tab-dedup-removed-dex2jar.log",
+      "logSha256": "0a2d0940045095e7f29cbd723045fdc3079b9c5551cb0e0f71aeb648e2847ee8"
+    },
+    {
+      "label": "mutant-tab-dedup-removed-framefix",
+      "argv": [
+        "/usr/bin/java",
+        "-cp",
+        "/tmp/rev-kore-ui-search-aggregate-lead3/frame-classes:/root/tools/dex-tools-v2.4/lib/asm-9.5.jar",
+        "FrameFix",
+        "/tmp/rev-kore-ui-search-aggregate-lead3/mutant-tab-dedup-removed-raw.jar",
+        "/tmp/rev-kore-ui-search-aggregate-lead3/mutant-tab-dedup-removed.jar"
+      ],
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-ui-search-aggregate-lead3/logs/mutant-tab-dedup-removed-framefix.log",
+      "logSha256": "98ca69617f116e5a6a7b788dfa4a29a55a699ec6cdccfc3e34b9dc5d9a6945c9"
+    },
+    {
+      "label": "replay-mutant-tab-dedup-removed-jvm",
+      "argv": [
+        "/usr/bin/java",
+        "-ea",
+        "-Xverify:none",
+        "-Xmx512m",
+        "-cp",
+        "/tmp/rev-kore-ui-search-aggregate-lead3/harness:/tmp/rev-kore-ui-search-aggregate-lead3/doubles:/tmp/rev-kore-ui-search-aggregate-lead3/mutant-tab-dedup-removed.jar:/root/archive/kore-own-stage1/dependencies/kotlin-stdlib-2.2.10.jar",
+        "AggregateHarness",
+        "/tmp/rev-kore-ui-search-aggregate-lead3/mutant-tab-dedup-removed.jar",
+        "/tmp/rev-kore-ui-search-aggregate-lead3/doubles",
+        "/root/archive/kore-own-stage1/dependencies/kotlin-stdlib-2.2.10.jar",
+        "/tmp/rev-kore-ui-search-aggregate-lead3/replay-mutant-tab-dedup-removed.json"
+      ],
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-ui-search-aggregate-lead3/logs/replay-mutant-tab-dedup-removed-jvm.log",
+      "logSha256": "d573c314b1112a6ca0b143f7d613715deced8ddbec43a9f91a8beb14ff1ffe31"
+    },
+    {
+      "label": "mutant-aggregated-sort-neutralized-assemble",
+      "argv": [
+        "/usr/bin/smali",
+        "assemble",
+        "-a",
+        "26",
+        "-j",
+        "2",
+        "-o",
+        "/tmp/rev-kore-ui-search-aggregate-lead3/mutant-aggregated-sort-neutralized-owners.dex",
+        "/tmp/rev-kore-ui-search-aggregate-lead3/mutant-aggregated-sort-neutralized/smali"
+      ],
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-ui-search-aggregate-lead3/logs/mutant-aggregated-sort-neutralized-assemble.log",
+      "logSha256": "3470cfa7c7f9a2d2540aad16cb6880c8dcacc7d1b3d00968cc9243b7b5612617"
+    },
+    {
+      "label": "mutant-aggregated-sort-neutralized-dex2jar",
+      "argv": [
+        "/usr/bin/bash",
+        "/root/tools/dex-tools-v2.4/d2j-dex2jar.sh",
+        "--force",
+        "-o",
+        "/tmp/rev-kore-ui-search-aggregate-lead3/mutant-aggregated-sort-neutralized-raw.jar",
+        "/tmp/rev-kore-ui-search-aggregate-lead3/mutant-aggregated-sort-neutralized-owners.dex"
+      ],
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-ui-search-aggregate-lead3/logs/mutant-aggregated-sort-neutralized-dex2jar.log",
+      "logSha256": "4a6a02e7ce0e1900dfdc4bc7b8b1ba429912639bf207ef8265f7bf1820f9850e"
+    },
+    {
+      "label": "mutant-aggregated-sort-neutralized-framefix",
+      "argv": [
+        "/usr/bin/java",
+        "-cp",
+        "/tmp/rev-kore-ui-search-aggregate-lead3/frame-classes:/root/tools/dex-tools-v2.4/lib/asm-9.5.jar",
+        "FrameFix",
+        "/tmp/rev-kore-ui-search-aggregate-lead3/mutant-aggregated-sort-neutralized-raw.jar",
+        "/tmp/rev-kore-ui-search-aggregate-lead3/mutant-aggregated-sort-neutralized.jar"
+      ],
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-ui-search-aggregate-lead3/logs/mutant-aggregated-sort-neutralized-framefix.log",
+      "logSha256": "1df1a689a232265210980ca28679be79914ce33dfe25e31c11b2413189e1605c"
+    },
+    {
+      "label": "replay-mutant-aggregated-sort-neutralized-jvm",
+      "argv": [
+        "/usr/bin/java",
+        "-ea",
+        "-Xverify:none",
+        "-Xmx512m",
+        "-cp",
+        "/tmp/rev-kore-ui-search-aggregate-lead3/harness:/tmp/rev-kore-ui-search-aggregate-lead3/doubles:/tmp/rev-kore-ui-search-aggregate-lead3/mutant-aggregated-sort-neutralized.jar:/root/archive/kore-own-stage1/dependencies/kotlin-stdlib-2.2.10.jar",
+        "AggregateHarness",
+        "/tmp/rev-kore-ui-search-aggregate-lead3/mutant-aggregated-sort-neutralized.jar",
+        "/tmp/rev-kore-ui-search-aggregate-lead3/doubles",
+        "/root/archive/kore-own-stage1/dependencies/kotlin-stdlib-2.2.10.jar",
+        "/tmp/rev-kore-ui-search-aggregate-lead3/replay-mutant-aggregated-sort-neutralized.json"
+      ],
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-ui-search-aggregate-lead3/logs/replay-mutant-aggregated-sort-neutralized-jvm.log",
+      "logSha256": "b282f2fef2be1f9d968fb6b5625978614bfb395faacd9634c21dd07838fc5531"
+    },
+    {
+      "label": "mutant-items-filter-removed-assemble",
+      "argv": [
+        "/usr/bin/smali",
+        "assemble",
+        "-a",
+        "26",
+        "-j",
+        "2",
+        "-o",
+        "/tmp/rev-kore-ui-search-aggregate-lead3/mutant-items-filter-removed-owners.dex",
+        "/tmp/rev-kore-ui-search-aggregate-lead3/mutant-items-filter-removed/smali"
+      ],
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-ui-search-aggregate-lead3/logs/mutant-items-filter-removed-assemble.log",
+      "logSha256": "947d2728640944e346fe9f78f8da91e69c9cb05a76cfe587ea23d29d981f9c5a"
+    },
+    {
+      "label": "mutant-items-filter-removed-dex2jar",
+      "argv": [
+        "/usr/bin/bash",
+        "/root/tools/dex-tools-v2.4/d2j-dex2jar.sh",
+        "--force",
+        "-o",
+        "/tmp/rev-kore-ui-search-aggregate-lead3/mutant-items-filter-removed-raw.jar",
+        "/tmp/rev-kore-ui-search-aggregate-lead3/mutant-items-filter-removed-owners.dex"
+      ],
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-ui-search-aggregate-lead3/logs/mutant-items-filter-removed-dex2jar.log",
+      "logSha256": "aa2e961f78402d16a3a746074dde5f8ee1baf39b424005f38853939e6b62d9c8"
+    },
+    {
+      "label": "mutant-items-filter-removed-framefix",
+      "argv": [
+        "/usr/bin/java",
+        "-cp",
+        "/tmp/rev-kore-ui-search-aggregate-lead3/frame-classes:/root/tools/dex-tools-v2.4/lib/asm-9.5.jar",
+        "FrameFix",
+        "/tmp/rev-kore-ui-search-aggregate-lead3/mutant-items-filter-removed-raw.jar",
+        "/tmp/rev-kore-ui-search-aggregate-lead3/mutant-items-filter-removed.jar"
+      ],
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-ui-search-aggregate-lead3/logs/mutant-items-filter-removed-framefix.log",
+      "logSha256": "3c8916320b90bbee96c5e8fe99a373900028f40c81a7b71ddda142e3523ce014"
+    },
+    {
+      "label": "replay-mutant-items-filter-removed-jvm",
+      "argv": [
+        "/usr/bin/java",
+        "-ea",
+        "-Xverify:none",
+        "-Xmx512m",
+        "-cp",
+        "/tmp/rev-kore-ui-search-aggregate-lead3/harness:/tmp/rev-kore-ui-search-aggregate-lead3/doubles:/tmp/rev-kore-ui-search-aggregate-lead3/mutant-items-filter-removed.jar:/root/archive/kore-own-stage1/dependencies/kotlin-stdlib-2.2.10.jar",
+        "AggregateHarness",
+        "/tmp/rev-kore-ui-search-aggregate-lead3/mutant-items-filter-removed.jar",
+        "/tmp/rev-kore-ui-search-aggregate-lead3/doubles",
+        "/root/archive/kore-own-stage1/dependencies/kotlin-stdlib-2.2.10.jar",
+        "/tmp/rev-kore-ui-search-aggregate-lead3/replay-mutant-items-filter-removed.json"
+      ],
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-ui-search-aggregate-lead3/logs/replay-mutant-items-filter-removed-jvm.log",
+      "logSha256": "c40280cda996cb1f0ae59601ccb76db937a06abb20e506875e0579b999fce367"
+    },
+    {
+      "label": "mutant-order-counter-read-only-assemble",
+      "argv": [
+        "/usr/bin/smali",
+        "assemble",
+        "-a",
+        "26",
+        "-j",
+        "2",
+        "-o",
+        "/tmp/rev-kore-ui-search-aggregate-lead3/mutant-order-counter-read-only-owners.dex",
+        "/tmp/rev-kore-ui-search-aggregate-lead3/mutant-order-counter-read-only/smali"
+      ],
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-ui-search-aggregate-lead3/logs/mutant-order-counter-read-only-assemble.log",
+      "logSha256": "787de9fe9fe525cf6d6e5ec085442530aa856dd41ca95a7f5fa4d907c6ebdf3b"
+    },
+    {
+      "label": "mutant-order-counter-read-only-dex2jar",
+      "argv": [
+        "/usr/bin/bash",
+        "/root/tools/dex-tools-v2.4/d2j-dex2jar.sh",
+        "--force",
+        "-o",
+        "/tmp/rev-kore-ui-search-aggregate-lead3/mutant-order-counter-read-only-raw.jar",
+        "/tmp/rev-kore-ui-search-aggregate-lead3/mutant-order-counter-read-only-owners.dex"
+      ],
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-ui-search-aggregate-lead3/logs/mutant-order-counter-read-only-dex2jar.log",
+      "logSha256": "8d16adf19ce7fde3d18d65e8402904f3ee118f401570b26c4bf89f43f32256b1"
+    },
+    {
+      "label": "mutant-order-counter-read-only-framefix",
+      "argv": [
+        "/usr/bin/java",
+        "-cp",
+        "/tmp/rev-kore-ui-search-aggregate-lead3/frame-classes:/root/tools/dex-tools-v2.4/lib/asm-9.5.jar",
+        "FrameFix",
+        "/tmp/rev-kore-ui-search-aggregate-lead3/mutant-order-counter-read-only-raw.jar",
+        "/tmp/rev-kore-ui-search-aggregate-lead3/mutant-order-counter-read-only.jar"
+      ],
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-ui-search-aggregate-lead3/logs/mutant-order-counter-read-only-framefix.log",
+      "logSha256": "3da2becbad12c2fcd97d11abd2b57b39d7829789320ef71d81a8cf003a4970e3"
+    },
+    {
+      "label": "replay-mutant-order-counter-read-only-jvm",
+      "argv": [
+        "/usr/bin/java",
+        "-ea",
+        "-Xverify:none",
+        "-Xmx512m",
+        "-cp",
+        "/tmp/rev-kore-ui-search-aggregate-lead3/harness:/tmp/rev-kore-ui-search-aggregate-lead3/doubles:/tmp/rev-kore-ui-search-aggregate-lead3/mutant-order-counter-read-only.jar:/root/archive/kore-own-stage1/dependencies/kotlin-stdlib-2.2.10.jar",
+        "AggregateHarness",
+        "/tmp/rev-kore-ui-search-aggregate-lead3/mutant-order-counter-read-only.jar",
+        "/tmp/rev-kore-ui-search-aggregate-lead3/doubles",
+        "/root/archive/kore-own-stage1/dependencies/kotlin-stdlib-2.2.10.jar",
+        "/tmp/rev-kore-ui-search-aggregate-lead3/replay-mutant-order-counter-read-only.json"
+      ],
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-ui-search-aggregate-lead3/logs/replay-mutant-order-counter-read-only-jvm.log",
+      "logSha256": "979954487fcc8f664cce939ea7ac8d9dcb342931e0a67d4110dda55d4d0b6b37"
+    },
+    {
+      "label": "mutant-empty-items-tab-guard-removed-assemble",
+      "argv": [
+        "/usr/bin/smali",
+        "assemble",
+        "-a",
+        "26",
+        "-j",
+        "2",
+        "-o",
+        "/tmp/rev-kore-ui-search-aggregate-lead3/mutant-empty-items-tab-guard-removed-owners.dex",
+        "/tmp/rev-kore-ui-search-aggregate-lead3/mutant-empty-items-tab-guard-removed/smali"
+      ],
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-ui-search-aggregate-lead3/logs/mutant-empty-items-tab-guard-removed-assemble.log",
+      "logSha256": "c8fd5db9d2566057bc43ae11e9e501382294ffc8512288560cba690e4b12822a"
+    },
+    {
+      "label": "mutant-empty-items-tab-guard-removed-dex2jar",
+      "argv": [
+        "/usr/bin/bash",
+        "/root/tools/dex-tools-v2.4/d2j-dex2jar.sh",
+        "--force",
+        "-o",
+        "/tmp/rev-kore-ui-search-aggregate-lead3/mutant-empty-items-tab-guard-removed-raw.jar",
+        "/tmp/rev-kore-ui-search-aggregate-lead3/mutant-empty-items-tab-guard-removed-owners.dex"
+      ],
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-ui-search-aggregate-lead3/logs/mutant-empty-items-tab-guard-removed-dex2jar.log",
+      "logSha256": "6285b9c8776b2eb70f716853fc7b947e49413d77c401eacaba16643e7c99ebb0"
+    },
+    {
+      "label": "mutant-empty-items-tab-guard-removed-framefix",
+      "argv": [
+        "/usr/bin/java",
+        "-cp",
+        "/tmp/rev-kore-ui-search-aggregate-lead3/frame-classes:/root/tools/dex-tools-v2.4/lib/asm-9.5.jar",
+        "FrameFix",
+        "/tmp/rev-kore-ui-search-aggregate-lead3/mutant-empty-items-tab-guard-removed-raw.jar",
+        "/tmp/rev-kore-ui-search-aggregate-lead3/mutant-empty-items-tab-guard-removed.jar"
+      ],
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-ui-search-aggregate-lead3/logs/mutant-empty-items-tab-guard-removed-framefix.log",
+      "logSha256": "605457bd565d7d674fe0b8982892dcbc1bf864643bc885255f0f82391ae923d0"
+    },
+    {
+      "label": "replay-mutant-empty-items-tab-guard-removed-jvm",
+      "argv": [
+        "/usr/bin/java",
+        "-ea",
+        "-Xverify:none",
+        "-Xmx512m",
+        "-cp",
+        "/tmp/rev-kore-ui-search-aggregate-lead3/harness:/tmp/rev-kore-ui-search-aggregate-lead3/doubles:/tmp/rev-kore-ui-search-aggregate-lead3/mutant-empty-items-tab-guard-removed.jar:/root/archive/kore-own-stage1/dependencies/kotlin-stdlib-2.2.10.jar",
+        "AggregateHarness",
+        "/tmp/rev-kore-ui-search-aggregate-lead3/mutant-empty-items-tab-guard-removed.jar",
+        "/tmp/rev-kore-ui-search-aggregate-lead3/doubles",
+        "/root/archive/kore-own-stage1/dependencies/kotlin-stdlib-2.2.10.jar",
+        "/tmp/rev-kore-ui-search-aggregate-lead3/replay-mutant-empty-items-tab-guard-removed.json"
+      ],
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-ui-search-aggregate-lead3/logs/replay-mutant-empty-items-tab-guard-removed-jvm.log",
+      "logSha256": "1a24c5b1c1178bdcb8cc2f43b772f52ea0158c2dc06740851c9a6e3a6f99df6c"
+    },
+    {
+      "label": "mutant-copy-mask-widened-assemble",
+      "argv": [
+        "/usr/bin/smali",
+        "assemble",
+        "-a",
+        "26",
+        "-j",
+        "2",
+        "-o",
+        "/tmp/rev-kore-ui-search-aggregate-lead3/mutant-copy-mask-widened-owners.dex",
+        "/tmp/rev-kore-ui-search-aggregate-lead3/mutant-copy-mask-widened/smali"
+      ],
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-ui-search-aggregate-lead3/logs/mutant-copy-mask-widened-assemble.log",
+      "logSha256": "ed151179762fff341c3da0470596fa64b7684ca6cf5c37ebcd8eff4e212d2a1c"
+    },
+    {
+      "label": "mutant-copy-mask-widened-dex2jar",
+      "argv": [
+        "/usr/bin/bash",
+        "/root/tools/dex-tools-v2.4/d2j-dex2jar.sh",
+        "--force",
+        "-o",
+        "/tmp/rev-kore-ui-search-aggregate-lead3/mutant-copy-mask-widened-raw.jar",
+        "/tmp/rev-kore-ui-search-aggregate-lead3/mutant-copy-mask-widened-owners.dex"
+      ],
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-ui-search-aggregate-lead3/logs/mutant-copy-mask-widened-dex2jar.log",
+      "logSha256": "a9d41dc1c926d2dab218911c126caebaa0a0e49086b6e7fb19574b7732d9ad64"
+    },
+    {
+      "label": "mutant-copy-mask-widened-framefix",
+      "argv": [
+        "/usr/bin/java",
+        "-cp",
+        "/tmp/rev-kore-ui-search-aggregate-lead3/frame-classes:/root/tools/dex-tools-v2.4/lib/asm-9.5.jar",
+        "FrameFix",
+        "/tmp/rev-kore-ui-search-aggregate-lead3/mutant-copy-mask-widened-raw.jar",
+        "/tmp/rev-kore-ui-search-aggregate-lead3/mutant-copy-mask-widened.jar"
+      ],
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-ui-search-aggregate-lead3/logs/mutant-copy-mask-widened-framefix.log",
+      "logSha256": "19d1e281882b976557567e7071506fd13515043e3653a7ce045884548950629a"
+    },
+    {
+      "label": "replay-mutant-copy-mask-widened-jvm",
+      "argv": [
+        "/usr/bin/java",
+        "-ea",
+        "-Xverify:none",
+        "-Xmx512m",
+        "-cp",
+        "/tmp/rev-kore-ui-search-aggregate-lead3/harness:/tmp/rev-kore-ui-search-aggregate-lead3/doubles:/tmp/rev-kore-ui-search-aggregate-lead3/mutant-copy-mask-widened.jar:/root/archive/kore-own-stage1/dependencies/kotlin-stdlib-2.2.10.jar",
+        "AggregateHarness",
+        "/tmp/rev-kore-ui-search-aggregate-lead3/mutant-copy-mask-widened.jar",
+        "/tmp/rev-kore-ui-search-aggregate-lead3/doubles",
+        "/root/archive/kore-own-stage1/dependencies/kotlin-stdlib-2.2.10.jar",
+        "/tmp/rev-kore-ui-search-aggregate-lead3/replay-mutant-copy-mask-widened.json"
+      ],
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-ui-search-aggregate-lead3/logs/replay-mutant-copy-mask-widened-jvm.log",
+      "logSha256": "49b2f6130535d7535ed54e70b613972a7a87570c9fbde2a9cfcbd4b643d24bad"
+    }
+  ]
+}

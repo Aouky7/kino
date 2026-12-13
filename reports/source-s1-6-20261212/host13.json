@@ -1,0 +1,1252 @@
+{
+  "schemaVersion": 1,
+  "status": "PASS",
+  "versionCode": 10010,
+  "applicationId": "com.koreplay.ownapp",
+  "signerSha256": "dc00781f56d0d448d54a156594604a5866a254cd06b0a31bcf7164c2c504579d",
+  "privateSigningKeysRead": false,
+  "apkProduced": false,
+  "deviceTestsExecuted": false,
+  "limitations": [
+    "DEX migration only; caller must rewrite resources and reseal the matching core/plugins.",
+    "Static DEX/ABI/readback gates are not Android or behavioral regression."
+  ],
+  "tools": {
+    "java": {
+      "path": "/usr/lib/jvm/java-21-openjdk-arm64/bin/java",
+      "sha256": "ada2cb29ad6317526e5d07b256527052fa294337fd38e67def54d23aba91b81c"
+    },
+    "javac": {
+      "path": "/usr/lib/jvm/java-21-openjdk-arm64/bin/javac",
+      "sha256": "9579e92bc36cc165bb69c022829d8665e4b0fd94d5d0118931f4f6d4b4236fe7"
+    },
+    "d8": {
+      "path": "/root/android-sdk/build-tools/37.0.0/d8",
+      "sha256": "b773a721be3d4988dea9660815a9e441b76100e5b0f5c72b5893cfadadc76c6f"
+    },
+    "smali": {
+      "path": "/usr/bin/smali",
+      "sha256": "b9d8205d8610bf670c19db203c59ceaf0fff8e32c754e876c5ee6b9218396678"
+    },
+    "baksmali": {
+      "path": "/usr/bin/baksmali",
+      "sha256": "dcdae52d49e105045bd403e87487f91c8cfd2d25f9f752bd2c21240405a9fe5f"
+    },
+    "android": {
+      "path": "/root/android-sdk/platforms/android-37.0/android.jar",
+      "sha256": "bf1b4387cc7ca94fc6ef684f040d9d16fbf16248e181819f020736ea2053f177"
+    }
+  },
+  "inputs": {
+    "reference": {
+      "path": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/mpv-channel/out/open-plugins/host/Kore-Own-Open-Hotfix2-arm64-20261205-120535-529249.apk",
+      "sha256": "9828a8c5a9bdbde42c76e844aeb1ac3cd9c5186ed65ecf192fe8cbc5136f89e5",
+      "applicationId": "com.koreplay.ownapp",
+      "versionCode": 10009,
+      "dex": {
+        "classes.dex": {
+          "bytes": 9285408,
+          "sha256": "0108c099252d322f5fc647c92b0bad1e3d9f840dbe3d3fb4754804b730c50d8d",
+          "types": 12512,
+          "protos": 16303,
+          "fields": 34085,
+          "methods": 65531,
+          "classes": 10727,
+          "methodHeadroom": 5
+        },
+        "classes2.dex": {
+          "bytes": 6964204,
+          "sha256": "9acf693b318dce9a5f499a38c3d969b02351fa7ff1db306d297d6484bc9ddbbc",
+          "types": 9844,
+          "protos": 13920,
+          "fields": 20320,
+          "methods": 51970,
+          "classes": 7566,
+          "methodHeadroom": 13566
+        }
+      }
+    },
+    "official": {
+      "path": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/out/upstream-build13-20261207/Koreplay-mobile-universal-v1.0.10.apk",
+      "sha256": "7579635d411e4713425cf6743a51459ee45254d8994977c3963291dde1fa35a4",
+      "applicationId": "com.koreplay.mobile",
+      "versionCode": 10010,
+      "dex": {
+        "classes.dex": {
+          "bytes": 9284128,
+          "sha256": "05422baae095444349fdd8084ffb72b07a4fafac9a6cf22398f9fa2e4680c0ad",
+          "types": 12496,
+          "protos": 16311,
+          "fields": 34051,
+          "methods": 65535,
+          "classes": 10713,
+          "methodHeadroom": 1
+        },
+        "classes2.dex": {
+          "bytes": 6970260,
+          "sha256": "47da1258f224491bc9f3224ee3be3840fc6ee72afd4ff330ec4d9c076e19fb06",
+          "types": 9869,
+          "protos": 13912,
+          "fields": 20420,
+          "methods": 52015,
+          "classes": 7613,
+          "methodHeadroom": 13521
+        }
+      }
+    },
+    "prepared": {
+      "directory": "/tmp/rev-kore-release13-s16b/release13/inputs",
+      "recordSha256": "4505196925986685151363125b48ab8e966790ebc25bb6311b289326b8639b18",
+      "cores": {
+        "upstream-core": {
+          "path": "/tmp/rev-kore-release13-s16b/release13/inputs/upstream-core/classes.dex",
+          "sha256": "2d0d7e14d7c05a28355123b9f07d7fc409cbefab858f9ddcba3713bc6e197e29"
+        },
+        "own-core": {
+          "path": "/tmp/rev-kore-release13-s16b/release13/inputs/own-core/classes.dex",
+          "sha256": "c33ce020779b18c1e95860dc74c84bf5c8c2f72cb208663247365086f0083fef"
+        }
+      },
+      "referenceApk": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/mpv-channel/out/open-plugins/host/Kore-Own-Open-Hotfix2-arm64-20261205-120535-529249.apk"
+    }
+  },
+  "sourceSha256": {
+    "host/compile-stubs/android/content/ContentResolver.java": "acfcf82196acc7ecd1e6d9323674f319b10856422564ace791ca0e323fb7ac56",
+    "host/compile-stubs/android/util/Log.java": "f836a941388847ab87e70114960e75dd190d602bd785553f29de883be9a45c05",
+    "host/compile-stubs/androidx/compose/material/icons/Icons.java": "da6c949a096db3d08c88d9e9073bb33f4c68805f1265fa2c7bdeceba2f9ac916",
+    "host/compile-stubs/androidx/compose/material/icons/rounded/DashboardKt.java": "02765061b5d22121227f01c5230ed507c81e0303b45ceaf21e72cdcbc72503e6",
+    "host/compile-stubs/androidx/compose/material/icons/rounded/ExtensionKt.java": "1c43bc2b33f7d2923f212932c3201f657ff997f4b4e56c1a6765e95c8ba759da",
+    "host/compile-stubs/androidx/compose/material/icons/rounded/PlayCircleKt.java": "512ab3905e0fae26ed4706d48226965435658b5a0c17ffd0dd490db3cceadaa5",
+    "host/compile-stubs/androidx/compose/material/icons/rounded/TerminalKt.java": "d1773bb40703bf052a476655f48cd7242228790787c4e9b289849adeb9b08db6",
+    "host/compile-stubs/androidx/compose/ui/graphics/vector/ImageVector.java": "72e018c57099527862b506dc5e2db51b6ff1fdd487b839432913e8033d601026",
+    "host/compile-stubs/androidx/lifecycle/AndroidViewModel.java": "feed7f6f238d05ee5486e24c28d045b25cbe3e7498825e468e51b845a74666cb",
+    "host/compile-stubs/androidx/lifecycle/ViewModel.java": "7b2921682af64eb5e5c80b630daae2a1ad52950397714b6df306e83ae7ee954e",
+    "host/compile-stubs/androidx/lifecycle/ViewModelKt.java": "0fd9305de105b02067c74ec699a099bb9ad77ef4d74879f7618419ef9af8985c",
+    "host/compile-stubs/coil3/$$ExternalSynthetic$kp$41e302a04a68f408d323fcdbd9699637.java": "1071f08786096fa63d9fccb9ac49a8a8cc86c4b1630860c4e808606b80dddfe4",
+    "host/compile-stubs/com/github/tvbox/osc/mobile/bootstrap/$$ExternalSynthetic$kp$0c7d9850bd04538cfa9cb4fa17a771ac.java": "debed5d9a398a47522e1072c60ff77e0e25d44c9f04b37db11d1e30394e8158b",
+    "host/compile-stubs/com/github/tvbox/osc/mobile/bootstrap/$$ExternalSynthetic$kp$39a33da5001c7f1dd415e38bef3aaa4f.java": "800457b0be356d47f6397ddf17c2213876a32d67ac959069b48b9ce56c83f16b",
+    "host/compile-stubs/com/github/tvbox/osc/mobile/bootstrap/$$ExternalSynthetic$kp$4b62fd5d966245a9f59c5875ae2768ac.java": "e847bc24a6fe6bf144edebe8c128729aaef1ab5775abb0d2c1cbcb21a25cbd6c",
+    "host/compile-stubs/com/github/tvbox/osc/mobile/bootstrap/$$ExternalSynthetic$kp$65ed3ef2413b9148d116cd62e6764946.java": "efe0b5a4362e5e97f8f4a4765b338b0b176ef63ff927422e461c93bba8f6fe1e",
+    "host/compile-stubs/com/github/tvbox/osc/mobile/bootstrap/$$ExternalSynthetic$kp$a03ed2522adbe7ffacee9efd8480b2a5.java": "8bbc947f289e73d341caf4f059f7eac713bc79cf874562794f0ed21b8c1f973c",
+    "host/compile-stubs/com/github/tvbox/osc/mobile/bootstrap/$$ExternalSynthetic$kp$a5a8d27ac5607ae2f1fa55d59b19112c.java": "30b6ee88f2293647ba846af9252bb98cf541ec997af60f1ff2812fa6cf33b13b",
+    "host/compile-stubs/com/github/tvbox/osc/mobile/bootstrap/$$ExternalSynthetic$kp$ab4609ad870c9a1a3537f9fc4f3a0317.java": "cdfbf953e70cc149c05ec8fbadfdcf5d5ba4a8c54b157fc291b445ade67291ce",
+    "host/compile-stubs/com/github/tvbox/osc/mobile/bootstrap/$$ExternalSynthetic$kp$ebb615b5756e1e3591c267039ac2dd98.java": "8038d2fd1577bdd0a8d0711f102c796e23dcfc29680afe1981733c0b17b9b6e8",
+    "host/compile-stubs/com/github/tvbox/osc/mobile/bootstrap/$$ExternalSynthetic$kp$fe8636a158f98ff779230f7c9d67ab02.java": "b6b8ac5b9549569d98060900011511a83dd460c19dc6c283c997d0ec488d8e4c",
+    "host/compile-stubs/com/github/tvbox/osc/mobile/bootstrap/CapabilityBootstrap.java": "c67113c2fbdd3e0a4ef141e82dc70396e7a7e8cea5860ae0600ea67ce6478236",
+    "host/compile-stubs/com/github/tvbox/osc/mobile/bootstrap/CapabilityBootstrap_IA.java": "9919fbdea5cee865fbf513a6c3862116636ffee769c537e5ab9da3562815eb90",
+    "host/compile-stubs/com/github/tvbox/osc/mobile/bootstrap/OptionalFfmpegPreloader.java": "e155875a7e342924248d066577ff1937286680c9f601fe0f24ea02cf441841bc",
+    "host/compile-stubs/com/github/tvbox/osc/mobile/extension/$$ExternalSynthetic$kp$10568abc73946900b2c07a1336c60c6f.java": "87426e5ad3cdac87c281a8ea38c802ccc78f15311f5957485b8cd8c5fe617b87",
+    "host/compile-stubs/com/github/tvbox/osc/mobile/extension/ExtensionRegistry.java": "1528eafdc2f68f66aaee5b46d4b0a5f9eab5c9570bde1daeb375c5d81a12f0f4",
+    "host/compile-stubs/com/github/tvbox/osc/mobile/extension/MobileExtension.java": "1f63b30ee0cad65ea01efb6d8ec297b6c7db7caca5d73646072dea7b14a68012",
+    "host/compile-stubs/com/github/tvbox/osc/mobile/extension/MobileExtensions.java": "bfc7a848f378ca8d7f93877f28d7a7f622b33f8c3bbcb0a3fa84bf352b61de53",
+    "host/compile-stubs/com/github/tvbox/osc/mobile/plugins/$$ExternalSynthetic$kp$70546b2f546533a4b722d1e90f420040.java": "4a35380a806bf1c73cc9a74f0911677a330a9187839fa2f05d3fc4a0703bedee",
+    "host/compile-stubs/com/github/tvbox/osc/mobile/plugins/$$ExternalSynthetic$kp$729212ffd217c2f72b6945b6732f13ee.java": "1cad114a854a1c58962c94dcfa5a56d27af8395f2e49dee28dcba9405304e874",
+    "host/compile-stubs/com/github/tvbox/osc/mobile/plugins/$$ExternalSynthetic$kp$74f77e2b7a7f1b1829fdc70b050f7356.java": "18956cb213af8ed973237caa3b114a6fb872cde8f26d4e7190a21cb50bbe85f4",
+    "host/compile-stubs/com/github/tvbox/osc/mobile/plugins/$$ExternalSynthetic$kp$e2cd206275ff7c90c99c90ad3d3dea84.java": "49d728e1d0dd5c67f077329d2238a5b96c4bc21b22989e1c62c50ea05d1babb6",
+    "host/compile-stubs/com/github/tvbox/osc/mobile/plugins/$$ExternalSynthetic$kp$f7e65cb3504b8bc72f03d59914fc822e.java": "d0af2e846ead130b3388a5fdfee9c0f8aea9caef3c89a593460a167e129d0507",
+    "host/compile-stubs/com/github/tvbox/osc/mobile/plugins/MobileUiPlugin.java": "b03a05498a1365799bd818400658c2fbfb5c93960973ade404140a53b8707d27",
+    "host/compile-stubs/com/github/tvbox/osc/mobile/plugins/PluginPackageInstaller$installedPlugins$$inlined$sortedBy$1.java": "126d0f6b2380810edc9e6fa89789cb580b3948455c26c0b7aab3dcf34f14c98e",
+    "host/compile-stubs/com/github/tvbox/osc/mobile/plugins/PluginPackageInstaller.java": "fc5ce604ed3898b1053027fc9f18ed1c1dcd53d5658fdfceca1c997655ca0c5c",
+    "host/compile-stubs/com/github/tvbox/osc/mobile/plugins/manager/$$ExternalSynthetic$kp$5fe12945d17a9525e3afdb75227552d1.java": "1ed91e3578a12a9f32672e54ffce0e3406949cf2317bffcc12e89d88fc8f7b1f",
+    "host/compile-stubs/com/github/tvbox/osc/mobile/plugins/manager/$$ExternalSynthetic$kp$d63479d191aaa0bce7afd4885be9136d.java": "e1a1df5490bf86362ec795bd5e750598096b148e3f84fdb429c9057d43de2c23",
+    "host/compile-stubs/com/github/tvbox/osc/mobile/plugins/manager/PluginCompatibility$checkGuard$guard$1.java": "70bd5248f06e030d930e194d87934e33466c1d3b91cee6f769d413d0d6e87c35",
+    "host/compile-stubs/com/github/tvbox/osc/mobile/plugins/manager/PluginCompatibility$decoded$1.java": "80ffc39d34dcdffae10a50a9ebb0f0dc763efd45f4cd8b64e8ae363a769cbe17",
+    "host/compile-stubs/com/github/tvbox/osc/mobile/plugins/manager/PluginCompatibility.java": "b48f443ac135ac50663290924046f53643eb0557eefbdae32648629c69a44591",
+    "host/compile-stubs/com/github/tvbox/osc/mobile/plugins/manager/PluginDownloadProgress.java": "c0315a407521ecec054681eadeb712397d9c104441dc7d24f17b075004496e37",
+    "host/compile-stubs/com/github/tvbox/osc/mobile/plugins/manager/PluginDownloader.java": "c96fdacd4db343245a47946912ecdffb2e48ded17c9c510cb8c17365dc329f78",
+    "host/compile-stubs/com/github/tvbox/osc/mobile/plugins/manager/PluginGroup.java": "b145e99360e28735df555d0bf1ad2297fd7483a7eb03865543647c8ad56a4418",
+    "host/compile-stubs/com/github/tvbox/osc/mobile/plugins/manager/PluginManagerState.java": "e7229e66e9b545bcf74efb7853e5ccab247c1e86cbec9be82c73ad0456542e35",
+    "host/compile-stubs/com/github/tvbox/osc/mobile/plugins/manager/PluginManagerViewModel.java": "3982f28c3a2fd22b5ac401078666998270db104d4c9530477376df5728d5731b",
+    "host/compile-stubs/com/github/tvbox/osc/mobile/plugins/manager/PluginOperation.java": "d7a933db3db4938e985df5bf5acf924ed999f6b5f90c189c0881028c05bc4e61",
+    "host/compile-stubs/com/github/tvbox/osc/mobile/plugins/manager/PluginSpec.java": "ec356fc600e6c4e47715c8e4b471091133289a8dec4b14531d8afff5b5aa636f",
+    "host/compile-stubs/com/github/tvbox/osc/mobile/security/NativeIdentity.java": "46c8c563895a8979b8da4df4b969e9234f7ae391f10887fb001655a7529fb18b",
+    "host/compile-stubs/com/github/tvbox/osc/mobile/security/ReleaseIntegrity.java": "97568e8656e856337b4c249d7f00a578c252bc99a62e16125af458a560b74d3b",
+    "host/compile-stubs/com/koreplay/plugins/open/OpenPluginLoader.java": "518019db9abc121a72e15626decf13e5da2ec4e8acd27e734ad7939dd31e1e3b",
+    "host/compile-stubs/dev/chrisbanes/haze/glass/$$ExternalSynthetic$kp$9f9fe45c663db4057686b11ba15b4c25.java": "4550e3dbae5fdfb0cbf7cfa176086252798f8f4a1d117d1aab7dcffc57c96dac",
+    "host/compile-stubs/java/io/BufferedReader.java": "07b2c1691af99f8effb14748ff1c801f3c2f0d52801efc74175e4b1fba070b34",
+    "host/compile-stubs/java/io/File.java": "9ba08b91ff4036a5b218a5848c7834ae8199cc539b9822e701c560fdcee1a29c",
+    "host/compile-stubs/java/io/FileDescriptor.java": "10123a3cec576adb6aa622f2ee9436838a061242f58d24993c84dc26d8fdadf8",
+    "host/compile-stubs/java/io/FileOutputStream.java": "5530651538670f4fd0882f4690252c5862593ff8d772d363fb61d561f79e2765",
+    "host/compile-stubs/java/io/IOException.java": "8319406679cc2d2332a38a8da7d1380cc9d5b0e9743b0251af6347dbda03e2dc",
+    "host/compile-stubs/java/io/InputStream.java": "ed497cc7bd7de4b78fe8591241e18d0a7bffbe7bd4b2c078f443f4f2137ba08c",
+    "host/compile-stubs/java/lang/Class.java": "f8e8bfffbd13b1a6f81e8add1408bac88806af81353641b0d42974d113b9fdde",
+    "host/compile-stubs/java/lang/InterruptedException.java": "d4b33098a85f61d0b12fcc5bbd2a5065c194140b70d6d606c992766da061eb26",
+    "host/compile-stubs/java/lang/reflect/Constructor.java": "cd91e3bce2d92675aecfbaf6dc06ba738e2d3b960944dc89ab33378c070823bb",
+    "host/compile-stubs/java/lang/reflect/Field.java": "8cf4862a6507b2d4d3e1fd60f5c2138cf25352446339733d9cb37465af373495",
+    "host/compile-stubs/java/lang/reflect/Method.java": "91be0f014cf81ec54a8738ad98254272f764fc83ca62b625850d85dd4df38e6c",
+    "host/compile-stubs/java/nio/file/Files.java": "2a7c0adb928691b4d756515196276512c128773731194defbab05f23cd222d3f",
+    "host/compile-stubs/java/security/GeneralSecurityException.java": "925c2147537165ae741ea2aa312adc43e3ba64eb7c1ca7cd34b291919fb0e8f2",
+    "host/compile-stubs/java/security/MessageDigest.java": "0a94ebc3e353573ec76e5b9ab6fce9c4865914774cf98b9a10829e97fb9d91de",
+    "host/compile-stubs/java/security/Signature.java": "6d6fe1ec3973c9717b3a98b2b2c4b7c8ee86bb6cdbff02b74cff80db3ece1efd",
+    "host/compile-stubs/java/security/cert/CertificateFactory.java": "835b99c9e1073ecfec0b67a79b7f3da081c462f5499d2dfeaf43d52ff76faf17",
+    "host/compile-stubs/java/util/zip/GZIPInputStream.java": "126c04ae93587fc68d6d9d3398960f91ca9e6b88a6170cc796b163fe17e99f9b",
+    "host/compile-stubs/java/util/zip/ZipFile.java": "be618ce4620066ac201551adf6c60fbfc49d9c79474774990c0cf7c41eb0dc04",
+    "host/compile-stubs/kotlin/Lazy.java": "aa35bcb1e4c0e17a5bb25ede5c96935cc38838a6b00a28d43c1307c6df6bb662",
+    "host/compile-stubs/kotlin/LazyKt__LazyJVMKt.java": "2462039b6c1fd69bddc88c99018713a22f94823cc0c6757fe61200ca1185d6f3",
+    "host/compile-stubs/kotlin/Pair.java": "f729691d4c5a1ac928b7e6eba55d0610b8c25337df3876b30e611a88b9845194",
+    "host/compile-stubs/kotlin/Result.java": "16428afe43d2aef82bce8ae358116a93f4d71e00f19c8933f7ef05d8c5d00f33",
+    "host/compile-stubs/kotlin/ResultKt.java": "9898be9396e0eb158b2fd7b1e5c1a362228ee7ce8079df17a7eb81ea3e0bb906",
+    "host/compile-stubs/kotlin/TuplesKt.java": "dfc6aec88a406f75a9bd59cc5ba6693b1fc79d1c1b8883c64535f20ab9b43516",
+    "host/compile-stubs/kotlin/Unit.java": "93ca72c54e1f55b47671390f8b3dd4cb6b1a51d9548e95a30ccc56cc00bcdefd",
+    "host/compile-stubs/kotlin/collections/ArraysKt___ArraysKt.java": "0d9ed57fab1b5d43cdb7998f4588c2bc5c5c54f0cfadf0bcb39ba12d50a77e1c",
+    "host/compile-stubs/kotlin/collections/CollectionsKt__CollectionsJVMKt.java": "cceba7867901c63757b7f92ec09391c185c596710b1a752d2b710d9130e84723",
+    "host/compile-stubs/kotlin/collections/CollectionsKt__CollectionsKt.java": "bad513ca6f8d30472b129edcbf2579a6b1201a14a3ebfd61dd4f1336d38ec13d",
+    "host/compile-stubs/kotlin/collections/CollectionsKt__IteratorsJVMKt.java": "a03f579c69cc613cf999f9d62fdb510a2f115c2762da04e7da6a801e669f14e2",
+    "host/compile-stubs/kotlin/collections/CollectionsKt___CollectionsKt.java": "9a30358558f2cb42aa79ed515bbe4df8dec63434d11f494cf1da97bab89eb9b6",
+    "host/compile-stubs/kotlin/collections/MapsKt__MapsKt.java": "ec996fb401b23423e034ce453456a52c6c3a0fa1a94c12f705e05116980974cc",
+    "host/compile-stubs/kotlin/collections/SetsKt__SetsKt.java": "6dad3df3442015901a2e43d0d95be8d4dad371278b2c76473367a4cdde90e253",
+    "host/compile-stubs/kotlin/coroutines/Continuation.java": "33427625cd0f973bde8116767873f37c2f501986efe25f1aeaa9b5c10813bded",
+    "host/compile-stubs/kotlin/coroutines/CoroutineContext.java": "96fd74517db3e0ef9902131d844e5994ae53f1b356413f6b54aa3d05c9cf2962",
+    "host/compile-stubs/kotlin/coroutines/intrinsics/IntrinsicsKt__IntrinsicsJvmKt.java": "a36bf781a188c5d917e6a73cbdecc2f53e85f41f4bc059b6a9c51fa40c68fc32",
+    "host/compile-stubs/kotlin/coroutines/intrinsics/IntrinsicsKt__IntrinsicsKt.java": "11abd208db7b68cf8194299a4c1ab77d69fbc058119c6596e96544728e0cf6f0",
+    "host/compile-stubs/kotlin/coroutines/jvm/internal/Boxing.java": "b466b49fb48a7b6c9b41e29ac4e95eebe9127c3fafee03f10d4648d4227706cf",
+    "host/compile-stubs/kotlin/coroutines/jvm/internal/ContinuationImpl.java": "064197b2bf02b4111f5fbb6cbc6fcd1f504d2f01d5ec09b5a4df45767d8dbc1b",
+    "host/compile-stubs/kotlin/coroutines/jvm/internal/DebugProbesKt.java": "6cb5f282e315462ca0104ab58e2ebf9172297f99312bf2a65d9fedd130ec5e52",
+    "host/compile-stubs/kotlin/coroutines/jvm/internal/SpillingKt.java": "bd9e6798818a272cc550e23a545168cb1986638b94b905f9d5ecaec2b0e08c6d",
+    "host/compile-stubs/kotlin/coroutines/jvm/internal/SuspendLambda.java": "826ba29ea9640661985f9fd0aa084e5ba7ab3d244836ca244b52cedeaed64784",
+    "host/compile-stubs/kotlin/io/ByteStreamsKt.java": "6fc1294e2eedf9c29709476f54ab6c8709967b70238e8857be631c36d0ee8f3b",
+    "host/compile-stubs/kotlin/io/CloseableKt.java": "2960358eed7d00a344a6403e2163d9c4dd3fd0ccd8b8f03c826ca438b8192dbe",
+    "host/compile-stubs/kotlin/io/FilesKt__FileReadWriteKt.java": "df2bb059541da511ca25d9aaafa909f776c0ae11b7203411e441fe2a2f9e215f",
+    "host/compile-stubs/kotlin/jvm/functions/Function0.java": "4a4d8369dd6782a1b379dbd911b3ffdc15a9e0154d3696a237407da1670c259c",
+    "host/compile-stubs/kotlin/jvm/functions/Function1.java": "66e654b8df4f9c5f60e1969883911a53e748af7147acd68111819362f8b52cc8",
+    "host/compile-stubs/kotlin/jvm/functions/Function2.java": "82e1a6e8807770e21a88816ef2bc719e96096f37f0b0e9e1e0240e7463b1522f",
+    "host/compile-stubs/kotlin/jvm/internal/DefaultConstructorMarker.java": "57847970115026da7739a14bc312fa608dab0806e5849c1ef86cfb56143d463e",
+    "host/compile-stubs/kotlin/jvm/internal/Intrinsics.java": "95eab72687f3846fd4c2c1fd2123fe72c10beb12615a8bd96a2760d6d95352ba",
+    "host/compile-stubs/kotlin/jvm/internal/Ref.java": "d32d2905f0c5eec666a5dc8bb6751734a349e26126cc60445416fe4b684e382e",
+    "host/compile-stubs/kotlin/random/$$ExternalSynthetic$kp$50bb63f2296f76baadca87b9cd177708.java": "cbb216f4b125aebd76bbfcbec61c17858f92069e03a380d6edfc428074e958ad",
+    "host/compile-stubs/kotlin/ranges/IntRange.java": "51e6250e1fbda5df8bc20c3d3d63f4b571301fbd4b02cdfaf61ecdd24477e63c",
+    "host/compile-stubs/kotlin/ranges/RangesKt___RangesKt.java": "8f63f1c82ba999310956eae9f2b54d93ffb018b1269d72de20067ef6e022e094",
+    "host/compile-stubs/kotlin/sequences/Sequence.java": "1ccb0fd18e51478076bd778268dd3fa259c9c83ddde132400e5fa589a483778e",
+    "host/compile-stubs/kotlin/sequences/SequencesKt__SequencesKt.java": "e8da7457809a7ccd14441544923f3bbc61b7e6b435f957c79004683974435a9a",
+    "host/compile-stubs/kotlin/sequences/SequencesKt___SequencesKt.java": "8ffa9a9358a4f7715db703b732bb600021dab591d018a6c21de6ad1b1a02cb24",
+    "host/compile-stubs/kotlin/text/Charsets.java": "bd04a36c948c952b7ccd1c1bedf45b5f99bfffd7214f89faed6901aea088d668",
+    "host/compile-stubs/kotlin/text/Regex.java": "2d514ea974b4c10f7765cba46f39537cb9945ef81d21b2e5dd6f1ba959d82505",
+    "host/compile-stubs/kotlin/text/StringsKt__StringsKt.java": "f5a4483339d40e0a905c819d0d25ef02a5531c714f3164eebb5b3a98e6858568",
+    "host/compile-stubs/kotlinx/coroutines/BuildersKt.java": "68327e6d25629adcce6333808894bbd782f6db5ca1a360a3c224e767b4554198",
+    "host/compile-stubs/kotlinx/coroutines/CancellableContinuation.java": "810e1ea7d52082bfaadbc8e17a8507475b6bf753b0255fdc46ff6eb235c68af6",
+    "host/compile-stubs/kotlinx/coroutines/CancellableContinuationImpl.java": "a150afbe90519f48b4a4d4d4f3654c8e13a0082656453a92f3496a4c24e602e8",
+    "host/compile-stubs/kotlinx/coroutines/CompletableDeferred.java": "689bede408fbeec8b37e52a59c9f7aa3b71a6425ea2579773fa3638511dc0fc7",
+    "host/compile-stubs/kotlinx/coroutines/CompletableDeferredKt.java": "01b1c0188ab1915afa67191b11ae98f6c50b7928eeeabf614e12808801236ba8",
+    "host/compile-stubs/kotlinx/coroutines/CoroutineDispatcher.java": "3be3bdb0c798bb4fb5cc584536752f0783da47aaf21610e1175894ec00feb8b7",
+    "host/compile-stubs/kotlinx/coroutines/CoroutineScope.java": "0880c4c2013c442e449dea47fe4cf091f341f15c938a6802356fcf298b129404",
+    "host/compile-stubs/kotlinx/coroutines/CoroutineStart.java": "d51bd948f3d2ad0039fc54ec22c92836a2863183130437ff02cbf7dd3779b1e0",
+    "host/compile-stubs/kotlinx/coroutines/Deferred.java": "d597de6b5d795a08dcd8d9523c461378d20588c24fbbffa50018ef430b04fb9f",
+    "host/compile-stubs/kotlinx/coroutines/Dispatchers.java": "ca588bcad76bd6ec989196a0578690b8abe26523b811f929a9c6ac46e93696a4",
+    "host/compile-stubs/kotlinx/coroutines/Job.java": "c88f2ad9365fef5ec24e13588a742b696481596e77241655ae24f3c84420d94b",
+    "host/compile-stubs/kotlinx/coroutines/JobKt.java": "33523127e23e2655b071053827b737c959320f7c2c23101ba79420e5cac251c0",
+    "host/compile-stubs/kotlinx/coroutines/NonCancellable.java": "6918a3fc5c495f57fcc2443cf619207013175505dec4076bf3b266fa0a83ff22",
+    "host/compile-stubs/kotlinx/coroutines/flow/FlowKt.java": "081c43e559af11ada5017157a73ef69323f8cce6975bc9a741ff82ab1027ff09",
+    "host/compile-stubs/kotlinx/coroutines/flow/MutableStateFlow.java": "217cb92556b8a3dc1b2f9648cf49b04e113367cad29aa3c9aec6a9d2841bab8d",
+    "host/compile-stubs/kotlinx/coroutines/flow/StateFlow.java": "ee4e0c6a4c857a3a0f3ae0a5aafcf4e534d99a03029117477db4718912d21116",
+    "host/compile-stubs/kotlinx/coroutines/flow/StateFlowKt.java": "27c0946f0c5ed3692c92ef181bb6ef72dad9effa2ab659fd07ef59caed7692f8",
+    "host/compile-stubs/okhttp3/$$ExternalSynthetic$kp$1b807f214c1ef1a7cd968b6762c096d2.java": "c88221216e72da428990b9748f76e2c569f5223a46956789fcc56f8b73a49840",
+    "host/compile-stubs/okhttp3/Call.java": "ff44e382b74ae27d6ff4682eb698219ceb2468be98eef2fd3877e4dccd3aac67",
+    "host/compile-stubs/okhttp3/Callback.java": "eeba1c3b30ec4dfa3cae945db5fe13ae324b6f16a5c554e262d5cae0b920f101",
+    "host/compile-stubs/okhttp3/HttpUrl.java": "642c1f8bfbb9cef288da514d20c39d8090903d8033735c64a8539a16728a1dea",
+    "host/compile-stubs/okhttp3/MediaType.java": "8289ed1b469aa12fbc2e90f2654608b2c53abaa7e0b07a62f31efe596d5d8ea6",
+    "host/compile-stubs/okhttp3/OkHttpClient.java": "4bef5d27ab20e3712633c363f7549a59e1c4a6129bb3e2ca1d5cae8c2fb8f0e0",
+    "host/compile-stubs/okhttp3/Request.java": "d000feaed749f0e0d49e9538c75dfa34a789184cde9fc6af9f26011f624e2191",
+    "host/compile-stubs/okhttp3/Response.java": "949ac8cd781467a1fa582fa9ff5662170a74904c0abe6b78a60455437e5620f2",
+    "host/compile-stubs/okhttp3/ResponseBody.java": "8723dc30debb0c5e05ebb5214ccab980d01dc303fd655b8ab4eaa5632f5d43d9",
+    "host/compile-stubs/okio/$$ExternalSynthetic$kp$b9fadf21bdf53103713d4f881ce784bf.java": "e919ab60925010a38170d846a4882053ebc500173bbef4a7e24efd92fdc74622",
+    "host/compile-stubs/org/json/JSONArray.java": "0c405b57a7761d54b6dda0f8fa5b0d4ece9378b79b91c8ab8d0d8b04e48a707e",
+    "host/compile-stubs/org/json/JSONObject.java": "5d2ef4d679c7f6c4d4b25ca6fb29a5d7f45307eac03823e0b1973059df4cc49f",
+    "host/smali/com/github/tvbox/osc/mobile/plugins/manager/PluginCompatibility$decoded$1.smali": "80151b19614c0c6d4327ce8ee394c3d6b94d9de0cf00512f53c7ae0fcbc26f03",
+    "host/smali-screen/primary/com/github/tvbox/osc/mobile/plugins/manager/ComposableSingletons$PluginManagerScreenKt.smali": "f779842eb027e72a1a1429c9e8f6edd2e0a721349ba8606bfb19f3d0ddbab7d0",
+    "host/smali-screen/secondary/com/github/tvbox/osc/mobile/plugins/manager/PluginManagerScreenKt$PluginManagerScreen$1$1.smali": "a45858018e3a5b08aa3b8cc8862f92cbf1bf7ce632e153d6ef01f9d75fef9d01",
+    "host/smali-screen/secondary/com/github/tvbox/osc/mobile/plugins/manager/PluginManagerScreenKt$PluginManagerScreen$2$1$1$1$1$1$1.smali": "f33fb296f915dd6e387abe321dfb877e41eaf8a03aff9e4334354f735f250c9e",
+    "host/smali-screen/secondary/com/github/tvbox/osc/mobile/plugins/manager/PluginManagerScreenKt$WhenMappings.smali": "d18ffb7ad28aa054ab75176a7e1f0f84ac95182ff6fad9d0b856acff383cbe94",
+    "host/smali-screen/secondary/com/github/tvbox/osc/mobile/plugins/manager/PluginManagerScreenKt.smali": "0fdb8585ee8168f42e8d063901b2cd8edc603ce6f609a5ae88b6b68da6f55086",
+    "host/src/com/github/tvbox/osc/mobile/bootstrap/CapabilityBootstrap.java": "4e9d15d3931e0c251a457bcca71ed05360fc35691b3ca48bba5b179c8759a5d3",
+    "host/src/com/github/tvbox/osc/mobile/extension/MobileExtensions.java": "8c7f9ffe13b7fe95f1de3d15574b17e0e771fb77de1aa1331df862f1ae4be066",
+    "host/src/com/github/tvbox/osc/mobile/plugins/MobileUiPlugins.java": "8a7787f2c2103ec9fb57c2121d3c5df55383dc2cc2df56e40f75a84211312d94",
+    "host/src/com/github/tvbox/osc/mobile/plugins/PluginPackageInstaller.java": "19331894802842a39bb2ed11eda0abf06818439651ce7a8b3fd5796ea62ae527",
+    "host/src/com/github/tvbox/osc/mobile/plugins/manager/PluginCompatibility.java": "582883511031c11290db22a3e1e398cc8e14caac6803afd03cce73e2f4bdf1da",
+    "host/src/com/github/tvbox/osc/mobile/plugins/manager/PluginDownloadProgress.java": "b6f45b0c41ef4b743395cb20c416cc90533d0b63a9e86a9f367cffd433925ee1",
+    "host/src/com/github/tvbox/osc/mobile/plugins/manager/PluginDownloader$download$1.java": "89fc72ae4eb3ed3f6b0e37d86751ced4ec0c1a3484988a8b00218de5879dada3",
+    "host/src/com/github/tvbox/osc/mobile/plugins/manager/PluginDownloader$download$4$1.java": "036c100f15c0003fef008569ea57effb9390099769f70b40d6d9484259da0f84",
+    "host/src/com/github/tvbox/osc/mobile/plugins/manager/PluginDownloader$download$4$2.java": "8f2e6e13bc80344f640eb4e3ecceb9f50548d999968c309df901dc268f68878b",
+    "host/src/com/github/tvbox/osc/mobile/plugins/manager/PluginDownloader$download$5.java": "cf66173639a4b5688b9782c5384403eb28bd6c4d7096482b85dd1239ef81088b",
+    "host/src/com/github/tvbox/osc/mobile/plugins/manager/PluginDownloader.java": "a8be1cb2e9a10cc141ecb868b146172fe8d5bb407087a0d3b1fcbbb940f898e4",
+    "host/src/com/github/tvbox/osc/mobile/plugins/manager/PluginGroup.java": "9d68ad08f0a3e124d9400d7f8578d6db83b40bb548db851fc349330c5b76dfaf",
+    "host/src/com/github/tvbox/osc/mobile/plugins/manager/PluginManagerState.java": "862108120114184890d6748382cd7a7453f20744a97df11726d2b70f3eeedd72",
+    "host/src/com/github/tvbox/osc/mobile/plugins/manager/PluginManagerViewModel$download$1.java": "c44b63d024559541623b080e157586ce357a2451f947365bb0ace397ba2195e2",
+    "host/src/com/github/tvbox/osc/mobile/plugins/manager/PluginManagerViewModel$install$1.java": "cbef717368adf6145d161076b5fd241d557685c3b08da3fdc94cabecf01151c3",
+    "host/src/com/github/tvbox/osc/mobile/plugins/manager/PluginManagerViewModel$installAll$2$installed$1.java": "d7b6872aa1b245b5023955e17a628fd8e7a362ee5abee25f48519cf8d96d8984",
+    "host/src/com/github/tvbox/osc/mobile/plugins/manager/PluginManagerViewModel$installAll$2.java": "7856a6bcb42358781e6a9e8350934c94e06d364863ad878d8f20168a896a65e3",
+    "host/src/com/github/tvbox/osc/mobile/plugins/manager/PluginManagerViewModel$installPackage$1.java": "64ad4f7ebb6d2fdddaa4444a2858e7464d403caae79bfba318ee8584d3e653dc",
+    "host/src/com/github/tvbox/osc/mobile/plugins/manager/PluginManagerViewModel$installPackage$installed$1.java": "21038962934dd7482d42600efef9297f4053280d25d30b8ebea7b90744dc543c",
+    "host/src/com/github/tvbox/osc/mobile/plugins/manager/PluginManagerViewModel$perform$2.java": "d0b364ab88b971670a594bfe7249a188f7e84c1c37fd5f25cbba7063c2726af6",
+    "host/src/com/github/tvbox/osc/mobile/plugins/manager/PluginManagerViewModel$refresh$1.java": "3045cbf7beccb1b136aef3fcc7cbdcec6b438d34a8466ceb75d0a5ceff4019e6",
+    "host/src/com/github/tvbox/osc/mobile/plugins/manager/PluginManagerViewModel$refreshInstalled$1.java": "c841ff72ff19c03c2ba925231ec032d86be0d0b349394ef7e2fc0d468d1beecd",
+    "host/src/com/github/tvbox/osc/mobile/plugins/manager/PluginManagerViewModel$refreshInstalled$installed$1.java": "43fd071a3bb911c9de1a457ae8f3295d7cab9976a7787f00789191c868c02ab0",
+    "host/src/com/github/tvbox/osc/mobile/plugins/manager/PluginManagerViewModel$remove$1$removed$1.java": "8dce64d5e0469d605ba486a95f61fde33e2ee36fa353fd2358e3dbba650f41bc",
+    "host/src/com/github/tvbox/osc/mobile/plugins/manager/PluginManagerViewModel$remove$1.java": "4109804230750488344a494b468f50f09f3c9d5786e46762ddf0e67931961613",
+    "host/src/com/github/tvbox/osc/mobile/plugins/manager/PluginManagerViewModel.java": "fb64722ddd2259d7da4cfe71409a418e2abef32194deacd29275fa639f19aac4",
+    "host/src/com/github/tvbox/osc/mobile/plugins/manager/PluginManagerViewModelKt.java": "3d02dbed8afe45a53bd5939f44df371ec61780345094f6102d84d62dc9ae5880",
+    "host/src/com/github/tvbox/osc/mobile/plugins/manager/PluginSpec.java": "404201d03997df00f3868ead2bf154641e1390ebca183e22027f3f892e8db6d9",
+    "mpv-channel/open-plugins/catalog-src/com/koreplay/plugins/open/OpenPluginCatalog.java": "79e23fad945e7f36a91655f7691f33b0610d5e107de31f2d866671cfefcceea0",
+    "mpv-channel/open-plugins/loader-src/com/koreplay/plugins/open/OpenPluginLoader.java": "acb619fed66d6c4545e90ac9cceeae8c733e87ef38573bf873775e268812302b",
+    "mpv-channel/open-plugins/player-src/com/koreplay/plugins/open/OpenPlayers.java": "3fb6025504197d65fe63f1f96d939954c96d46c095a134681919c9809ebfcdac",
+    "tools/build-inputs.json": "6aaa590d1260d2669b7bc09ee7f09ae50a8c21af8285592666a54b1337d90784",
+    "tools/build.py": "8749c5af645fa51ad97a3ef18cf5bdcb3fa340e0bec94664595581db824daab6",
+    "tools/build_host.py": "652665bcaa83e3ebd153a02e8ab4614893e13f1ca70a74eb49ba0394f9e63d6e",
+    "tools/migrate_host13.py": "58e9ad1a4d1f1f3f401e3440376f72454106eb0ad5ee78ba369c408cd628696a",
+    "tools/build_host13.py": "01ec043850c4f527fe69f61c851c510952335b68c882272dcb244bbad1280723",
+    "rewrite_dex.py": "19481f5cf786471f6dee410bf94a00e1c7955ef71d82a266a662b2babff0a9a3",
+    "mpv-channel/open-plugins/patch_no_seed.py": "32e37757600fccf14a3510c4e932da905d3b6b1c06e56513561a3952385abbf5"
+  },
+  "compiledOverlayCount": 48,
+  "compiledOverlaySmaliSha256": {
+    "Lcom/github/tvbox/osc/mobile/bootstrap/CapabilityBootstrap$CountingStream;": "b63a9764979bf5c11efb1d59dc99e90445abf62247002fb5dbf1fc4746601140",
+    "Lcom/github/tvbox/osc/mobile/bootstrap/CapabilityBootstrap$Entry;": "e1e41aac062ae4ebf4aefdce141649e82ed463134bb804e6a58892094c93c204",
+    "Lcom/github/tvbox/osc/mobile/bootstrap/CapabilityBootstrap$PackWriter;": "ccb1131f2479451ae81f47afb4e1b60faed5a59eaa74e92dd9fede2f6f28310a",
+    "Lcom/github/tvbox/osc/mobile/bootstrap/CapabilityBootstrap$Staged;": "847e2bfb5dc55e212db0344a5a14e7fd4dd4fb38e53b7e795670992df9e27dd2",
+    "Lcom/github/tvbox/osc/mobile/bootstrap/CapabilityBootstrap;": "73ba560afe7dad3dc73c00651c479ca7f359ef154fdb2405197a17fab1063f0a",
+    "Lcom/github/tvbox/osc/mobile/extension/MobileExtensions;": "4c8965d911402929e0bdc1bb3563a56680e518d4ffe0e9e5ee7a790a43c0c737",
+    "Lcom/github/tvbox/osc/mobile/plugins/MobileUiPlugins;": "05492c89c30a4c127f06549ef34216db4236a340d4a23132b2e84e4edef7c157",
+    "Lcom/github/tvbox/osc/mobile/plugins/PluginPackageInstaller$InstalledPlugin;": "5985df66155896e5279b9d693651fd3878a4a411d3f860e9c87f5588b218592c",
+    "Lcom/github/tvbox/osc/mobile/plugins/PluginPackageInstaller$Validated;": "685ab761619e1b81436d3bfe29fca2e100ab493d5c1daacc391ac9a5f3ab792e",
+    "Lcom/github/tvbox/osc/mobile/plugins/PluginPackageInstaller;": "9fa0bff7fc490569c4329d84a4b69003831a584fd1de40697a48617356c6016e",
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/ComposableSingletons$PluginManagerScreenKt;": "f779842eb027e72a1a1429c9e8f6edd2e0a721349ba8606bfb19f3d0ddbab7d0",
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginCompatibility$decoded$1;": "80151b19614c0c6d4327ce8ee394c3d6b94d9de0cf00512f53c7ae0fcbc26f03",
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginCompatibility;": "7cf78a8d34ed0daca815d7becc3698985b48e3db6d2e75f84c410ef19cb7c4dc",
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginDownloadProgress;": "7a10388754584c60b1c92130fb83650280465f7829b6672d20863b27612b8321",
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginDownloader$download$1;": "2198f2995c210d0edcc6297c324810a3b5502b61e4d2b75ee957885d197e8991",
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginDownloader$download$4$1;": "72fcc3206ee0514836dc6f89df77e1d352c4868a50c8ea2d2dcaf7f0dbb2deca",
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginDownloader$download$4$2;": "23cf5001764245255ec8fa260b732aeea0e92b7b20414a1abb8420aa6a614310",
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginDownloader$download$5;": "eec3c95ec23cd27f6e47d169c7753f3a07c1f7b240e68e85dcb95ff297065343",
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginDownloader;": "1a384d478ec4ccba0c398098e7ded40fdbf1ddf67926394c6481e0a80ebed7a2",
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginGroup;": "fe6f9fcfc17f9b88d5392ff67338780a29a16cae945da2376e13b628a9cd44c5",
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginManagerScreenKt$PluginManagerScreen$1$1;": "a45858018e3a5b08aa3b8cc8862f92cbf1bf7ce632e153d6ef01f9d75fef9d01",
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginManagerScreenKt$PluginManagerScreen$2$1$1$1$1$1$1;": "f33fb296f915dd6e387abe321dfb877e41eaf8a03aff9e4334354f735f250c9e",
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginManagerScreenKt$WhenMappings;": "d18ffb7ad28aa054ab75176a7e1f0f84ac95182ff6fad9d0b856acff383cbe94",
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginManagerScreenKt;": "0fdb8585ee8168f42e8d063901b2cd8edc603ce6f609a5ae88b6b68da6f55086",
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginManagerState;": "be3bbf13d6611db63f5b9eec18a4e49801a5e8433612b3ea0be0b7687514719a",
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginManagerViewModel$download$1;": "e7d7593a97cfb9cc446d1311a1b2bc75568594daab1d4ab898a8be2a2e40f255",
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginManagerViewModel$install$1;": "810ddfef98a4de82c0e3c87d7d33944b55146cce20ea6e72c4e4eb8ecbc459bc",
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginManagerViewModel$installAll$2$installed$1;": "399559cef1896ca57bfee98423469d913778f10277655ab38323f96a966b9928",
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginManagerViewModel$installAll$2;": "c4373f72f277098950947c1270723fe5da0d3eb7b96f903298b32d0106c6bb92",
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginManagerViewModel$installPackage$1;": "fe6c779685d58d0aaebd116de6738151fb99136b33bf62094c6f45ea74c77ce2",
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginManagerViewModel$installPackage$installed$1;": "6547f57f9456474a01cc005010d71b4c82096ed7ce843fa908449caa35d77838",
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginManagerViewModel$perform$2;": "003a83e3a282ff2934502d873e55be60f64fe38be07f1a895b2bf4b7ed730f6f",
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginManagerViewModel$refresh$1;": "0b7cbe4bf406bcdfb418ee1faad9a9424c2060b40c4b84f49ae55943461e0c15",
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginManagerViewModel$refreshInstalled$1;": "fe3f0b5236cf0829c97ac145f644b85f7b524fc6fe5331b83634556eec65a10c",
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginManagerViewModel$refreshInstalled$installed$1;": "d7ecafa758ebb2487085aa7ce1dab990cc6bb4190b5bfb121aa96fc4c4f0c413",
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginManagerViewModel$remove$1$removed$1;": "c14249e34a11f184620b0ab6f22f6590ae281cb47022c67aef0128c0a51ab6fc",
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginManagerViewModel$remove$1;": "34c58dfb495fad10b770cee2d695107a031e981f81d246d84e943425ca4233f4",
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginManagerViewModel;": "ad59d0ecbfc20ea910c102218c5d76fe680dbc33607cc49cd854ce06a320f8fe",
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginManagerViewModelKt;": "70b99019595cb0873f2c67c898134214c8e163760f4f63429281dd7a7d08d291",
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginSpec;": "9612088645423de8a6e2c44785b072506bf7b88ce09ed741518acfa14ef9a5ad",
+    "Lcom/koreplay/plugins/open/OpenPlayers$1;": "7dff2dbd1ed6dafca6030c187c78e3c68a57046f7021ef0ee13e58d162c650e9",
+    "Lcom/koreplay/plugins/open/OpenPlayers$Registration;": "ab2b0771cdffaa5b6d19f7d1daa74b13aae99aaac7292eaf9653b12fb897b48e",
+    "Lcom/koreplay/plugins/open/OpenPlayers;": "70d044572762c767dfdfc36eee74f701a6abffcbfbf4f36f11a069a936fd53b2",
+    "Lcom/koreplay/plugins/open/OpenPluginCatalog$1;": "bc02ff51c7ccf79a05f49e6618f997a1251d1237a8bc53f77a6446b8cdee9b2f",
+    "Lcom/koreplay/plugins/open/OpenPluginCatalog$Cached;": "2fd873bfb73bc23b7b31076d955c2ca4da7c71f8ee76ad28e11a649a6915e1d4",
+    "Lcom/koreplay/plugins/open/OpenPluginCatalog$Entry;": "88d1c9745dc58a60d2626809596675259a875f169776681e7791cb7bc60c1861",
+    "Lcom/koreplay/plugins/open/OpenPluginCatalog;": "e022e1088cbe003fe7204bab5c10c53dd761b13fc742b2261df8a374da924625",
+    "Lcom/koreplay/plugins/open/OpenPluginLoader;": "ed633832ad2fac15d1fc414a4a7328cf98e74b85554b8e49ece8eb0f135c5eb8"
+  },
+  "commands": [
+    {
+      "label": "host13-0-host-javac-api-stubs",
+      "exitCode": 0,
+      "log": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/out/source-s1-6-20261212/release13/logs/host13-0-host-javac-api-stubs.log",
+      "args": [
+        "/usr/lib/jvm/java-21-openjdk-arm64/bin/javac",
+        "-source",
+        "8",
+        "-target",
+        "8",
+        "-encoding",
+        "UTF-8",
+        "-classpath",
+        "/root/android-sdk/platforms/android-37.0/android.jar",
+        "-d",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stub-classes",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/android/content/ContentResolver.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/android/util/Log.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/androidx/compose/material/icons/Icons.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/androidx/compose/material/icons/rounded/DashboardKt.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/androidx/compose/material/icons/rounded/ExtensionKt.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/androidx/compose/material/icons/rounded/PlayCircleKt.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/androidx/compose/material/icons/rounded/TerminalKt.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/androidx/compose/ui/graphics/vector/ImageVector.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/androidx/lifecycle/AndroidViewModel.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/androidx/lifecycle/ViewModel.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/androidx/lifecycle/ViewModelKt.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/coil3/$$ExternalSynthetic$kp$41e302a04a68f408d323fcdbd9699637.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/com/github/tvbox/osc/base/App.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/com/github/tvbox/osc/mobile/bootstrap/$$ExternalSynthetic$kp$0c7d9850bd04538cfa9cb4fa17a771ac.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/com/github/tvbox/osc/mobile/bootstrap/$$ExternalSynthetic$kp$39a33da5001c7f1dd415e38bef3aaa4f.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/com/github/tvbox/osc/mobile/bootstrap/$$ExternalSynthetic$kp$4b62fd5d966245a9f59c5875ae2768ac.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/com/github/tvbox/osc/mobile/bootstrap/$$ExternalSynthetic$kp$65ed3ef2413b9148d116cd62e6764946.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/com/github/tvbox/osc/mobile/bootstrap/$$ExternalSynthetic$kp$a03ed2522adbe7ffacee9efd8480b2a5.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/com/github/tvbox/osc/mobile/bootstrap/$$ExternalSynthetic$kp$a5a8d27ac5607ae2f1fa55d59b19112c.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/com/github/tvbox/osc/mobile/bootstrap/$$ExternalSynthetic$kp$ab4609ad870c9a1a3537f9fc4f3a0317.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/com/github/tvbox/osc/mobile/bootstrap/$$ExternalSynthetic$kp$ebb615b5756e1e3591c267039ac2dd98.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/com/github/tvbox/osc/mobile/bootstrap/$$ExternalSynthetic$kp$fe8636a158f98ff779230f7c9d67ab02.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/com/github/tvbox/osc/mobile/bootstrap/CapabilityBootstrap.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/com/github/tvbox/osc/mobile/bootstrap/CapabilityBootstrap_IA.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/com/github/tvbox/osc/mobile/bootstrap/OptionalFfmpegPreloader.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/com/github/tvbox/osc/mobile/extension/$$ExternalSynthetic$kp$10568abc73946900b2c07a1336c60c6f.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/com/github/tvbox/osc/mobile/extension/ExtensionRegistry.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/com/github/tvbox/osc/mobile/extension/MobileExtension.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/com/github/tvbox/osc/mobile/extension/MobileExtensions.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/com/github/tvbox/osc/mobile/plugins/$$ExternalSynthetic$kp$70546b2f546533a4b722d1e90f420040.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/com/github/tvbox/osc/mobile/plugins/$$ExternalSynthetic$kp$729212ffd217c2f72b6945b6732f13ee.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/com/github/tvbox/osc/mobile/plugins/$$ExternalSynthetic$kp$74f77e2b7a7f1b1829fdc70b050f7356.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/com/github/tvbox/osc/mobile/plugins/$$ExternalSynthetic$kp$e2cd206275ff7c90c99c90ad3d3dea84.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/com/github/tvbox/osc/mobile/plugins/$$ExternalSynthetic$kp$f7e65cb3504b8bc72f03d59914fc822e.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/com/github/tvbox/osc/mobile/plugins/MobileUiPlugin.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/com/github/tvbox/osc/mobile/plugins/PluginPackageInstaller$installedPlugins$$inlined$sortedBy$1.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/com/github/tvbox/osc/mobile/plugins/PluginPackageInstaller.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/com/github/tvbox/osc/mobile/plugins/manager/$$ExternalSynthetic$kp$5fe12945d17a9525e3afdb75227552d1.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/com/github/tvbox/osc/mobile/plugins/manager/$$ExternalSynthetic$kp$d63479d191aaa0bce7afd4885be9136d.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/com/github/tvbox/osc/mobile/plugins/manager/PluginCompatibility$checkGuard$guard$1.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/com/github/tvbox/osc/mobile/plugins/manager/PluginCompatibility$decoded$1.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/com/github/tvbox/osc/mobile/plugins/manager/PluginCompatibility.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/com/github/tvbox/osc/mobile/plugins/manager/PluginDownloadProgress.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/com/github/tvbox/osc/mobile/plugins/manager/PluginDownloader.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/com/github/tvbox/osc/mobile/plugins/manager/PluginGroup.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/com/github/tvbox/osc/mobile/plugins/manager/PluginManagerState.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/com/github/tvbox/osc/mobile/plugins/manager/PluginManagerViewModel.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/com/github/tvbox/osc/mobile/plugins/manager/PluginOperation.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/com/github/tvbox/osc/mobile/plugins/manager/PluginSpec.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/com/github/tvbox/osc/mobile/security/NativeIdentity.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/com/github/tvbox/osc/mobile/security/ReleaseIntegrity.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/com/koreplay/plugins/open/OpenPluginLoader.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/dev/chrisbanes/haze/glass/$$ExternalSynthetic$kp$9f9fe45c663db4057686b11ba15b4c25.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/java/io/BufferedReader.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/java/io/File.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/java/io/FileDescriptor.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/java/io/FileOutputStream.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/java/io/IOException.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/java/io/InputStream.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/java/lang/Class.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/java/lang/InterruptedException.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/java/lang/reflect/Constructor.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/java/lang/reflect/Field.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/java/lang/reflect/Method.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/java/nio/file/Files.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/java/security/GeneralSecurityException.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/java/security/MessageDigest.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/java/security/Signature.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/java/security/cert/CertificateFactory.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/java/util/zip/GZIPInputStream.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/java/util/zip/ZipFile.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/kotlin/Lazy.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/kotlin/LazyKt__LazyJVMKt.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/kotlin/Pair.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/kotlin/Result.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/kotlin/ResultKt.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/kotlin/TuplesKt.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/kotlin/Unit.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/kotlin/collections/ArraysKt___ArraysKt.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/kotlin/collections/CollectionsKt__CollectionsJVMKt.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/kotlin/collections/CollectionsKt__CollectionsKt.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/kotlin/collections/CollectionsKt__IteratorsJVMKt.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/kotlin/collections/CollectionsKt___CollectionsKt.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/kotlin/collections/MapsKt__MapsKt.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/kotlin/collections/SetsKt__SetsKt.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/kotlin/coroutines/Continuation.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/kotlin/coroutines/CoroutineContext.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/kotlin/coroutines/intrinsics/IntrinsicsKt__IntrinsicsJvmKt.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/kotlin/coroutines/intrinsics/IntrinsicsKt__IntrinsicsKt.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/kotlin/coroutines/jvm/internal/Boxing.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/kotlin/coroutines/jvm/internal/ContinuationImpl.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/kotlin/coroutines/jvm/internal/DebugProbesKt.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/kotlin/coroutines/jvm/internal/SpillingKt.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/kotlin/coroutines/jvm/internal/SuspendLambda.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/kotlin/io/ByteStreamsKt.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/kotlin/io/CloseableKt.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/kotlin/io/FilesKt__FileReadWriteKt.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/kotlin/jvm/functions/Function0.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/kotlin/jvm/functions/Function1.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/kotlin/jvm/functions/Function2.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/kotlin/jvm/internal/DefaultConstructorMarker.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/kotlin/jvm/internal/Intrinsics.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/kotlin/jvm/internal/Ref.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/kotlin/random/$$ExternalSynthetic$kp$50bb63f2296f76baadca87b9cd177708.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/kotlin/ranges/IntRange.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/kotlin/ranges/RangesKt___RangesKt.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/kotlin/sequences/Sequence.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/kotlin/sequences/SequencesKt__SequencesKt.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/kotlin/sequences/SequencesKt___SequencesKt.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/kotlin/text/Charsets.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/kotlin/text/Regex.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/kotlin/text/StringsKt__StringsKt.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/kotlinx/coroutines/BuildersKt.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/kotlinx/coroutines/CancellableContinuation.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/kotlinx/coroutines/CancellableContinuationImpl.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/kotlinx/coroutines/CompletableDeferred.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/kotlinx/coroutines/CompletableDeferredKt.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/kotlinx/coroutines/CoroutineDispatcher.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/kotlinx/coroutines/CoroutineScope.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/kotlinx/coroutines/CoroutineStart.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/kotlinx/coroutines/Deferred.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/kotlinx/coroutines/Dispatchers.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/kotlinx/coroutines/Job.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/kotlinx/coroutines/JobKt.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/kotlinx/coroutines/NonCancellable.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/kotlinx/coroutines/flow/FlowKt.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/kotlinx/coroutines/flow/MutableStateFlow.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/kotlinx/coroutines/flow/StateFlow.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/kotlinx/coroutines/flow/StateFlowKt.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/okhttp3/$$ExternalSynthetic$kp$1b807f214c1ef1a7cd968b6762c096d2.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/okhttp3/Call.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/okhttp3/Callback.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/okhttp3/HttpUrl.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/okhttp3/MediaType.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/okhttp3/OkHttpClient.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/okhttp3/Request.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/okhttp3/Response.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/okhttp3/ResponseBody.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/okio/$$ExternalSynthetic$kp$b9fadf21bdf53103713d4f881ce784bf.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/org/json/JSONArray.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/org/json/JSONObject.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/xyz/doikki/videoplayer/player/AbstractPlayer.java",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/stubs/xyz/doikki/videoplayer/player/PlayerFactory.java"
+      ]
+    },
+    {
+      "label": "host13-1-host-javac-models-modules",
+      "exitCode": 0,
+      "log": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/out/source-s1-6-20261212/release13/logs/host13-1-host-javac-models-modules.log",
+      "args": [
+        "/usr/lib/jvm/java-21-openjdk-arm64/bin/javac",
+        "-source",
+        "8",
+        "-target",
+        "8",
+        "-encoding",
+        "UTF-8",
+        "-bootclasspath",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/host-api-stubs.jar:/root/android-sdk/platforms/android-37.0/android.jar",
+        "-classpath",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/host-api-stubs.jar",
+        "-d",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/classes",
+        "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/host/src/com/github/tvbox/osc/mobile/plugins/manager/PluginGroup.java",
+        "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/host/src/com/github/tvbox/osc/mobile/plugins/manager/PluginSpec.java"
+      ]
+    },
+    {
+      "label": "host13-2-host-javac-core-modules",
+      "exitCode": 0,
+      "log": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/out/source-s1-6-20261212/release13/logs/host13-2-host-javac-core-modules.log",
+      "args": [
+        "/usr/lib/jvm/java-21-openjdk-arm64/bin/javac",
+        "-source",
+        "8",
+        "-target",
+        "8",
+        "-encoding",
+        "UTF-8",
+        "-bootclasspath",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/host-api-stubs.jar:/root/android-sdk/platforms/android-37.0/android.jar",
+        "-classpath",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/host-api-stubs.jar",
+        "-d",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/classes",
+        "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/mpv-channel/open-plugins/player-src/com/koreplay/plugins/open/OpenPlayers.java",
+        "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/host/src/com/github/tvbox/osc/mobile/plugins/manager/PluginCompatibility.java"
+      ]
+    },
+    {
+      "label": "host13-3-host-javac-open-plugin-modules",
+      "exitCode": 0,
+      "log": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/out/source-s1-6-20261212/release13/logs/host13-3-host-javac-open-plugin-modules.log",
+      "args": [
+        "/usr/lib/jvm/java-21-openjdk-arm64/bin/javac",
+        "-source",
+        "8",
+        "-target",
+        "8",
+        "-encoding",
+        "UTF-8",
+        "-bootclasspath",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/host-api-stubs.jar:/root/android-sdk/platforms/android-37.0/android.jar",
+        "-classpath",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/classes:/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/host-api-stubs.jar",
+        "-d",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/classes",
+        "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/mpv-channel/open-plugins/loader-src/com/koreplay/plugins/open/OpenPluginLoader.java",
+        "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/mpv-channel/open-plugins/catalog-src/com/koreplay/plugins/open/OpenPluginCatalog.java"
+      ]
+    },
+    {
+      "label": "host13-4-host-javac-downloader-modules",
+      "exitCode": 0,
+      "log": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/out/source-s1-6-20261212/release13/logs/host13-4-host-javac-downloader-modules.log",
+      "args": [
+        "/usr/lib/jvm/java-21-openjdk-arm64/bin/javac",
+        "-source",
+        "8",
+        "-target",
+        "8",
+        "-encoding",
+        "UTF-8",
+        "-bootclasspath",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/host-api-stubs.jar:/root/android-sdk/platforms/android-37.0/android.jar",
+        "-classpath",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/classes:/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/host-api-stubs.jar",
+        "-d",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/classes",
+        "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/host/src/com/github/tvbox/osc/mobile/plugins/manager/PluginDownloadProgress.java",
+        "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/host/src/com/github/tvbox/osc/mobile/plugins/manager/PluginDownloader$download$1.java",
+        "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/host/src/com/github/tvbox/osc/mobile/plugins/manager/PluginDownloader$download$4$1.java",
+        "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/host/src/com/github/tvbox/osc/mobile/plugins/manager/PluginDownloader$download$4$2.java",
+        "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/host/src/com/github/tvbox/osc/mobile/plugins/manager/PluginDownloader$download$5.java",
+        "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/host/src/com/github/tvbox/osc/mobile/plugins/manager/PluginDownloader.java"
+      ]
+    },
+    {
+      "label": "host13-5-host-javac-manager-modules",
+      "exitCode": 0,
+      "log": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/out/source-s1-6-20261212/release13/logs/host13-5-host-javac-manager-modules.log",
+      "args": [
+        "/usr/lib/jvm/java-21-openjdk-arm64/bin/javac",
+        "-source",
+        "8",
+        "-target",
+        "8",
+        "-encoding",
+        "UTF-8",
+        "-bootclasspath",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/host-api-stubs.jar:/root/android-sdk/platforms/android-37.0/android.jar",
+        "-classpath",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/classes:/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/host-api-stubs.jar",
+        "-d",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/classes",
+        "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/host/src/com/github/tvbox/osc/mobile/plugins/manager/PluginManagerState.java",
+        "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/host/src/com/github/tvbox/osc/mobile/plugins/manager/PluginManagerViewModel$download$1.java",
+        "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/host/src/com/github/tvbox/osc/mobile/plugins/manager/PluginManagerViewModel$install$1.java",
+        "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/host/src/com/github/tvbox/osc/mobile/plugins/manager/PluginManagerViewModel$installAll$2$installed$1.java",
+        "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/host/src/com/github/tvbox/osc/mobile/plugins/manager/PluginManagerViewModel$installAll$2.java",
+        "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/host/src/com/github/tvbox/osc/mobile/plugins/manager/PluginManagerViewModel$installPackage$1.java",
+        "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/host/src/com/github/tvbox/osc/mobile/plugins/manager/PluginManagerViewModel$installPackage$installed$1.java",
+        "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/host/src/com/github/tvbox/osc/mobile/plugins/manager/PluginManagerViewModel$perform$2.java",
+        "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/host/src/com/github/tvbox/osc/mobile/plugins/manager/PluginManagerViewModel$refresh$1.java",
+        "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/host/src/com/github/tvbox/osc/mobile/plugins/manager/PluginManagerViewModel$refreshInstalled$1.java",
+        "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/host/src/com/github/tvbox/osc/mobile/plugins/manager/PluginManagerViewModel$refreshInstalled$installed$1.java",
+        "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/host/src/com/github/tvbox/osc/mobile/plugins/manager/PluginManagerViewModel$remove$1$removed$1.java",
+        "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/host/src/com/github/tvbox/osc/mobile/plugins/manager/PluginManagerViewModel$remove$1.java",
+        "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/host/src/com/github/tvbox/osc/mobile/plugins/manager/PluginManagerViewModel.java",
+        "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/host/src/com/github/tvbox/osc/mobile/plugins/manager/PluginManagerViewModelKt.java"
+      ]
+    },
+    {
+      "label": "host13-6-host-d8-source-modules",
+      "exitCode": 0,
+      "log": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/out/source-s1-6-20261212/release13/logs/host13-6-host-d8-source-modules.log",
+      "args": [
+        "/root/android-sdk/build-tools/37.0.0/d8",
+        "--min-api",
+        "26",
+        "--lib",
+        "/root/android-sdk/platforms/android-37.0/android.jar",
+        "--classpath",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/host-api-stubs.jar",
+        "--output",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/dex/source-modules",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/host-source-modules.jar"
+      ]
+    },
+    {
+      "label": "host13-7-host-baksmali-base-host2",
+      "exitCode": 0,
+      "log": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/out/source-s1-6-20261212/release13/logs/host13-7-host-baksmali-base-host2.log",
+      "args": [
+        "/usr/bin/baksmali",
+        "disassemble",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/input/host2/classes2.dex",
+        "-o",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/smali/host2",
+        "-j",
+        "2"
+      ]
+    },
+    {
+      "label": "host13-8-host-baksmali-source-modules",
+      "exitCode": 0,
+      "log": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/out/source-s1-6-20261212/release13/logs/host13-8-host-baksmali-source-modules.log",
+      "args": [
+        "/usr/bin/baksmali",
+        "disassemble",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/dex/source-modules/classes.dex",
+        "-o",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/smali/source-modules",
+        "-j",
+        "2"
+      ]
+    },
+    {
+      "label": "host13-9-host-smali-assemble-host2",
+      "exitCode": 0,
+      "log": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/out/source-s1-6-20261212/release13/logs/host13-9-host-smali-assemble-host2.log",
+      "args": [
+        "/usr/bin/smali",
+        "assemble",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/smali/host2",
+        "-o",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/build/host2/classes.dex",
+        "-j",
+        "2"
+      ]
+    },
+    {
+      "label": "host13-10-host-javac-primary-modules",
+      "exitCode": 0,
+      "log": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/out/source-s1-6-20261212/release13/logs/host13-10-host-javac-primary-modules.log",
+      "args": [
+        "/usr/lib/jvm/java-21-openjdk-arm64/bin/javac",
+        "-source",
+        "8",
+        "-target",
+        "8",
+        "-encoding",
+        "UTF-8",
+        "-bootclasspath",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/host-api-stubs.jar:/root/android-sdk/platforms/android-37.0/android.jar",
+        "-classpath",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/classes:/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/host-api-stubs.jar",
+        "-d",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/primary-classes",
+        "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/host/src/com/github/tvbox/osc/mobile/plugins/PluginPackageInstaller.java",
+        "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/host/src/com/github/tvbox/osc/mobile/plugins/MobileUiPlugins.java",
+        "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/host/src/com/github/tvbox/osc/mobile/extension/MobileExtensions.java",
+        "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/host/src/com/github/tvbox/osc/mobile/bootstrap/CapabilityBootstrap.java"
+      ]
+    },
+    {
+      "label": "host13-11-host-d8-primary-modules",
+      "exitCode": 0,
+      "log": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/out/source-s1-6-20261212/release13/logs/host13-11-host-d8-primary-modules.log",
+      "args": [
+        "/root/android-sdk/build-tools/37.0.0/d8",
+        "--min-api",
+        "26",
+        "--lib",
+        "/root/android-sdk/platforms/android-37.0/android.jar",
+        "--classpath",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/host-source-modules.jar",
+        "--classpath",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/host-api-stubs.jar",
+        "--output",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/dex/primary-modules",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/java/primary-source.jar"
+      ]
+    },
+    {
+      "label": "host13-12-host-baksmali-base-primary",
+      "exitCode": 0,
+      "log": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/out/source-s1-6-20261212/release13/logs/host13-12-host-baksmali-base-primary.log",
+      "args": [
+        "/usr/bin/baksmali",
+        "disassemble",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/input/host/classes.dex",
+        "-o",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/smali/primary",
+        "-j",
+        "2"
+      ]
+    },
+    {
+      "label": "host13-13-host-baksmali-primary-modules",
+      "exitCode": 0,
+      "log": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/out/source-s1-6-20261212/release13/logs/host13-13-host-baksmali-primary-modules.log",
+      "args": [
+        "/usr/bin/baksmali",
+        "disassemble",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/dex/primary-modules/classes.dex",
+        "-o",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/smali/primary-modules",
+        "-j",
+        "2"
+      ]
+    },
+    {
+      "label": "host13-14-host-smali-assemble-primary",
+      "exitCode": 0,
+      "log": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/out/source-s1-6-20261212/release13/logs/host13-14-host-smali-assemble-primary.log",
+      "args": [
+        "/usr/bin/smali",
+        "assemble",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/smali/primary",
+        "-o",
+        "/tmp/rev-kore-host13-compile-d3eyk99k/compile/build/host-primary/classes.dex",
+        "-j",
+        "2"
+      ]
+    },
+    {
+      "label": "host13-15-host13-disassemble-own-identity",
+      "exitCode": 0,
+      "log": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/out/source-s1-6-20261212/release13/logs/host13-15-host13-disassemble-own-identity.log"
+    },
+    {
+      "label": "host13-16-host13-disassemble-official-classes-dex",
+      "exitCode": 0,
+      "log": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/out/source-s1-6-20261212/release13/logs/host13-16-host13-disassemble-official-classes-dex.log"
+    },
+    {
+      "label": "host13-17-host13-disassemble-official-classes2-dex",
+      "exitCode": 0,
+      "log": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/out/source-s1-6-20261212/release13/logs/host13-17-host13-disassemble-official-classes2-dex.log"
+    },
+    {
+      "label": "host13-18-host13-final-classes-dex",
+      "exitCode": 0,
+      "log": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/out/source-s1-6-20261212/release13/logs/host13-18-host13-final-classes-dex.log"
+    },
+    {
+      "label": "host13-19-host13-final-classes2-dex",
+      "exitCode": 0,
+      "log": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/out/source-s1-6-20261212/release13/logs/host13-19-host13-final-classes2-dex.log"
+    },
+    {
+      "label": "host13-20-host13-disassemble-readback-classes-dex",
+      "exitCode": 0,
+      "log": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/out/source-s1-6-20261212/release13/logs/host13-20-host13-disassemble-readback-classes-dex.log"
+    },
+    {
+      "label": "host13-21-host13-disassemble-readback-classes2-dex",
+      "exitCode": 0,
+      "log": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/out/source-s1-6-20261212/release13/logs/host13-21-host13-disassemble-readback-classes2-dex.log"
+    }
+  ],
+  "versionChanges": {
+    "versionCheck": 1,
+    "hostStamp": 1
+  },
+  "placement": {
+    "Lcom/github/tvbox/osc/mobile/bootstrap/CapabilityBootstrap$CountingStream;": "classes.dex",
+    "Lcom/github/tvbox/osc/mobile/bootstrap/CapabilityBootstrap$Entry;": "classes.dex",
+    "Lcom/github/tvbox/osc/mobile/bootstrap/CapabilityBootstrap$PackWriter;": "classes.dex",
+    "Lcom/github/tvbox/osc/mobile/bootstrap/CapabilityBootstrap$Staged;": "classes.dex",
+    "Lcom/github/tvbox/osc/mobile/bootstrap/CapabilityBootstrap;": "classes.dex",
+    "Lcom/github/tvbox/osc/mobile/extension/MobileExtensions;": "classes.dex",
+    "Lcom/github/tvbox/osc/mobile/plugins/MobileUiPlugins;": "classes.dex",
+    "Lcom/github/tvbox/osc/mobile/plugins/PluginPackageInstaller$InstalledPlugin;": "classes.dex",
+    "Lcom/github/tvbox/osc/mobile/plugins/PluginPackageInstaller$Validated;": "classes.dex",
+    "Lcom/github/tvbox/osc/mobile/plugins/PluginPackageInstaller;": "classes.dex",
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/ComposableSingletons$PluginManagerScreenKt;": "classes2.dex",
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginCompatibility$decoded$1;": "classes2.dex",
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginCompatibility;": "classes2.dex",
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginDownloadProgress;": "classes2.dex",
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginDownloader$download$1;": "classes2.dex",
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginDownloader$download$4$1;": "classes2.dex",
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginDownloader$download$4$2;": "classes2.dex",
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginDownloader$download$5;": "classes2.dex",
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginDownloader;": "classes2.dex",
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginGroup;": "classes2.dex",
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginManagerScreenKt$PluginManagerScreen$1$1;": "classes2.dex",
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginManagerScreenKt$PluginManagerScreen$2$1$1$1$1$1$1;": "classes2.dex",
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginManagerScreenKt$WhenMappings;": "classes2.dex",
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginManagerScreenKt;": "classes2.dex",
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginManagerState;": "classes2.dex",
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginManagerViewModel$download$1;": "classes2.dex",
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginManagerViewModel$install$1;": "classes2.dex",
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginManagerViewModel$installAll$2$installed$1;": "classes2.dex",
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginManagerViewModel$installAll$2;": "classes2.dex",
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginManagerViewModel$installPackage$1;": "classes2.dex",
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginManagerViewModel$installPackage$installed$1;": "classes2.dex",
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginManagerViewModel$perform$2;": "classes2.dex",
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginManagerViewModel$refresh$1;": "classes2.dex",
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginManagerViewModel$refreshInstalled$1;": "classes2.dex",
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginManagerViewModel$refreshInstalled$installed$1;": "classes2.dex",
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginManagerViewModel$remove$1$removed$1;": "classes2.dex",
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginManagerViewModel$remove$1;": "classes2.dex",
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginManagerViewModel;": "classes2.dex",
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginManagerViewModelKt;": "classes2.dex",
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginSpec;": "classes2.dex",
+    "Lcom/github/tvbox/osc/mobile/security/NativeIdentity;": "classes2.dex",
+    "Lcom/github/tvbox/osc/security/ExecutionGuard$Policy;": "classes2.dex",
+    "Lcom/github/tvbox/osc/security/ExecutionGuard;": "classes2.dex",
+    "Lcom/koreplay/plugins/open/OpenPlayers$1;": "classes2.dex",
+    "Lcom/koreplay/plugins/open/OpenPlayers$Registration;": "classes2.dex",
+    "Lcom/koreplay/plugins/open/OpenPlayers;": "classes2.dex",
+    "Lcom/koreplay/plugins/open/OpenPluginCatalog$1;": "classes2.dex",
+    "Lcom/koreplay/plugins/open/OpenPluginCatalog$Cached;": "classes2.dex",
+    "Lcom/koreplay/plugins/open/OpenPluginCatalog$Entry;": "classes2.dex",
+    "Lcom/koreplay/plugins/open/OpenPluginCatalog;": "classes2.dex",
+    "Lcom/koreplay/plugins/open/OpenPluginLoader;": "classes2.dex"
+  },
+  "overlays": {
+    "Lcom/github/tvbox/osc/mobile/bootstrap/CapabilityBootstrap$CountingStream;": {
+      "kind": "currentSource",
+      "sha256": "b63a9764979bf5c11efb1d59dc99e90445abf62247002fb5dbf1fc4746601140",
+      "member": "classes.dex"
+    },
+    "Lcom/github/tvbox/osc/mobile/bootstrap/CapabilityBootstrap$Entry;": {
+      "kind": "currentSource",
+      "sha256": "e1e41aac062ae4ebf4aefdce141649e82ed463134bb804e6a58892094c93c204",
+      "member": "classes.dex"
+    },
+    "Lcom/github/tvbox/osc/mobile/bootstrap/CapabilityBootstrap$PackWriter;": {
+      "kind": "currentSource",
+      "sha256": "ccb1131f2479451ae81f47afb4e1b60faed5a59eaa74e92dd9fede2f6f28310a",
+      "member": "classes.dex"
+    },
+    "Lcom/github/tvbox/osc/mobile/bootstrap/CapabilityBootstrap$Staged;": {
+      "kind": "currentSource",
+      "sha256": "847e2bfb5dc55e212db0344a5a14e7fd4dd4fb38e53b7e795670992df9e27dd2",
+      "member": "classes.dex"
+    },
+    "Lcom/github/tvbox/osc/mobile/bootstrap/CapabilityBootstrap;": {
+      "kind": "currentSource",
+      "sha256": "ffcf316173936ee12271ca79d98a3495a23a23a73f4a463e5b9adf03aab79970",
+      "member": "classes.dex"
+    },
+    "Lcom/github/tvbox/osc/mobile/extension/MobileExtensions;": {
+      "kind": "currentSource",
+      "sha256": "4c8965d911402929e0bdc1bb3563a56680e518d4ffe0e9e5ee7a790a43c0c737",
+      "member": "classes.dex"
+    },
+    "Lcom/github/tvbox/osc/mobile/plugins/MobileUiPlugins;": {
+      "kind": "currentSource",
+      "sha256": "05492c89c30a4c127f06549ef34216db4236a340d4a23132b2e84e4edef7c157",
+      "member": "classes.dex"
+    },
+    "Lcom/github/tvbox/osc/mobile/plugins/PluginPackageInstaller$InstalledPlugin;": {
+      "kind": "currentSource",
+      "sha256": "5985df66155896e5279b9d693651fd3878a4a411d3f860e9c87f5588b218592c",
+      "member": "classes.dex"
+    },
+    "Lcom/github/tvbox/osc/mobile/plugins/PluginPackageInstaller$Validated;": {
+      "kind": "currentSource",
+      "sha256": "685ab761619e1b81436d3bfe29fca2e100ab493d5c1daacc391ac9a5f3ab792e",
+      "member": "classes.dex"
+    },
+    "Lcom/github/tvbox/osc/mobile/plugins/PluginPackageInstaller;": {
+      "kind": "currentSource",
+      "sha256": "9fa0bff7fc490569c4329d84a4b69003831a584fd1de40697a48617356c6016e",
+      "member": "classes.dex"
+    },
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/ComposableSingletons$PluginManagerScreenKt;": {
+      "kind": "currentSource",
+      "sha256": "f779842eb027e72a1a1429c9e8f6edd2e0a721349ba8606bfb19f3d0ddbab7d0",
+      "member": "classes2.dex"
+    },
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginCompatibility$decoded$1;": {
+      "kind": "currentSource",
+      "sha256": "80151b19614c0c6d4327ce8ee394c3d6b94d9de0cf00512f53c7ae0fcbc26f03",
+      "member": "classes2.dex"
+    },
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginCompatibility;": {
+      "kind": "currentSource",
+      "sha256": "7cf78a8d34ed0daca815d7becc3698985b48e3db6d2e75f84c410ef19cb7c4dc",
+      "member": "classes2.dex"
+    },
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginDownloadProgress;": {
+      "kind": "currentSource",
+      "sha256": "7a10388754584c60b1c92130fb83650280465f7829b6672d20863b27612b8321",
+      "member": "classes2.dex"
+    },
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginDownloader$download$1;": {
+      "kind": "currentSource",
+      "sha256": "2198f2995c210d0edcc6297c324810a3b5502b61e4d2b75ee957885d197e8991",
+      "member": "classes2.dex"
+    },
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginDownloader$download$4$1;": {
+      "kind": "currentSource",
+      "sha256": "72fcc3206ee0514836dc6f89df77e1d352c4868a50c8ea2d2dcaf7f0dbb2deca",
+      "member": "classes2.dex"
+    },
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginDownloader$download$4$2;": {
+      "kind": "currentSource",
+      "sha256": "23cf5001764245255ec8fa260b732aeea0e92b7b20414a1abb8420aa6a614310",
+      "member": "classes2.dex"
+    },
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginDownloader$download$5;": {
+      "kind": "currentSource",
+      "sha256": "eec3c95ec23cd27f6e47d169c7753f3a07c1f7b240e68e85dcb95ff297065343",
+      "member": "classes2.dex"
+    },
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginDownloader;": {
+      "kind": "currentSource",
+      "sha256": "1a384d478ec4ccba0c398098e7ded40fdbf1ddf67926394c6481e0a80ebed7a2",
+      "member": "classes2.dex"
+    },
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginGroup;": {
+      "kind": "currentSource",
+      "sha256": "fe6f9fcfc17f9b88d5392ff67338780a29a16cae945da2376e13b628a9cd44c5",
+      "member": "classes2.dex"
+    },
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginManagerScreenKt$PluginManagerScreen$1$1;": {
+      "kind": "currentSource",
+      "sha256": "a45858018e3a5b08aa3b8cc8862f92cbf1bf7ce632e153d6ef01f9d75fef9d01",
+      "member": "classes2.dex"
+    },
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginManagerScreenKt$PluginManagerScreen$2$1$1$1$1$1$1;": {
+      "kind": "currentSource",
+      "sha256": "f33fb296f915dd6e387abe321dfb877e41eaf8a03aff9e4334354f735f250c9e",
+      "member": "classes2.dex"
+    },
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginManagerScreenKt$WhenMappings;": {
+      "kind": "currentSource",
+      "sha256": "d18ffb7ad28aa054ab75176a7e1f0f84ac95182ff6fad9d0b856acff383cbe94",
+      "member": "classes2.dex"
+    },
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginManagerScreenKt;": {
+      "kind": "currentSource",
+      "sha256": "0fdb8585ee8168f42e8d063901b2cd8edc603ce6f609a5ae88b6b68da6f55086",
+      "member": "classes2.dex"
+    },
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginManagerState;": {
+      "kind": "currentSource",
+      "sha256": "be3bbf13d6611db63f5b9eec18a4e49801a5e8433612b3ea0be0b7687514719a",
+      "member": "classes2.dex"
+    },
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginManagerViewModel$download$1;": {
+      "kind": "currentSource",
+      "sha256": "e7d7593a97cfb9cc446d1311a1b2bc75568594daab1d4ab898a8be2a2e40f255",
+      "member": "classes2.dex"
+    },
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginManagerViewModel$install$1;": {
+      "kind": "currentSource",
+      "sha256": "810ddfef98a4de82c0e3c87d7d33944b55146cce20ea6e72c4e4eb8ecbc459bc",
+      "member": "classes2.dex"
+    },
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginManagerViewModel$installAll$2$installed$1;": {
+      "kind": "currentSource",
+      "sha256": "399559cef1896ca57bfee98423469d913778f10277655ab38323f96a966b9928",
+      "member": "classes2.dex"
+    },
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginManagerViewModel$installAll$2;": {
+      "kind": "currentSource",
+      "sha256": "c4373f72f277098950947c1270723fe5da0d3eb7b96f903298b32d0106c6bb92",
+      "member": "classes2.dex"
+    },
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginManagerViewModel$installPackage$1;": {
+      "kind": "currentSource",
+      "sha256": "fe6c779685d58d0aaebd116de6738151fb99136b33bf62094c6f45ea74c77ce2",
+      "member": "classes2.dex"
+    },
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginManagerViewModel$installPackage$installed$1;": {
+      "kind": "currentSource",
+      "sha256": "6547f57f9456474a01cc005010d71b4c82096ed7ce843fa908449caa35d77838",
+      "member": "classes2.dex"
+    },
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginManagerViewModel$perform$2;": {
+      "kind": "currentSource",
+      "sha256": "003a83e3a282ff2934502d873e55be60f64fe38be07f1a895b2bf4b7ed730f6f",
+      "member": "classes2.dex"
+    },
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginManagerViewModel$refresh$1;": {
+      "kind": "currentSource",
+      "sha256": "0b7cbe4bf406bcdfb418ee1faad9a9424c2060b40c4b84f49ae55943461e0c15",
+      "member": "classes2.dex"
+    },
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginManagerViewModel$refreshInstalled$1;": {
+      "kind": "currentSource",
+      "sha256": "fe3f0b5236cf0829c97ac145f644b85f7b524fc6fe5331b83634556eec65a10c",
+      "member": "classes2.dex"
+    },
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginManagerViewModel$refreshInstalled$installed$1;": {
+      "kind": "currentSource",
+      "sha256": "d7ecafa758ebb2487085aa7ce1dab990cc6bb4190b5bfb121aa96fc4c4f0c413",
+      "member": "classes2.dex"
+    },
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginManagerViewModel$remove$1$removed$1;": {
+      "kind": "currentSource",
+      "sha256": "c14249e34a11f184620b0ab6f22f6590ae281cb47022c67aef0128c0a51ab6fc",
+      "member": "classes2.dex"
+    },
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginManagerViewModel$remove$1;": {
+      "kind": "currentSource",
+      "sha256": "34c58dfb495fad10b770cee2d695107a031e981f81d246d84e943425ca4233f4",
+      "member": "classes2.dex"
+    },
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginManagerViewModel;": {
+      "kind": "currentSource",
+      "sha256": "ad59d0ecbfc20ea910c102218c5d76fe680dbc33607cc49cd854ce06a320f8fe",
+      "member": "classes2.dex"
+    },
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginManagerViewModelKt;": {
+      "kind": "currentSource",
+      "sha256": "70b99019595cb0873f2c67c898134214c8e163760f4f63429281dd7a7d08d291",
+      "member": "classes2.dex"
+    },
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginSpec;": {
+      "kind": "currentSource",
+      "sha256": "9612088645423de8a6e2c44785b072506bf7b88ce09ed741518acfa14ef9a5ad",
+      "member": "classes2.dex"
+    },
+    "Lcom/github/tvbox/osc/mobile/security/NativeIdentity;": {
+      "kind": "fixedOwnIdentity",
+      "sha256": "308ebb488e76efc5fc7aed1a3dc2a2b4566f1627b4b22315a1f501b8f840838e",
+      "member": "classes2.dex"
+    },
+    "Lcom/github/tvbox/osc/security/ExecutionGuard$Policy;": {
+      "kind": "fixedOwnIdentity",
+      "sha256": "6b0d63e8915b23690207fc57ee0c5b3f6a6374a36cf3fedb6c798e0054c9f118",
+      "member": "classes2.dex"
+    },
+    "Lcom/github/tvbox/osc/security/ExecutionGuard;": {
+      "kind": "fixedOwnIdentity",
+      "sha256": "abec3b1b00399160b73690c740966b34fb83eb0ef9deb7c4e64b706cf54749cc",
+      "member": "classes2.dex"
+    },
+    "Lcom/koreplay/plugins/open/OpenPlayers$1;": {
+      "kind": "currentSource",
+      "sha256": "7dff2dbd1ed6dafca6030c187c78e3c68a57046f7021ef0ee13e58d162c650e9",
+      "member": "classes2.dex"
+    },
+    "Lcom/koreplay/plugins/open/OpenPlayers$Registration;": {
+      "kind": "currentSource",
+      "sha256": "ab2b0771cdffaa5b6d19f7d1daa74b13aae99aaac7292eaf9653b12fb897b48e",
+      "member": "classes2.dex"
+    },
+    "Lcom/koreplay/plugins/open/OpenPlayers;": {
+      "kind": "currentSource",
+      "sha256": "70d044572762c767dfdfc36eee74f701a6abffcbfbf4f36f11a069a936fd53b2",
+      "member": "classes2.dex"
+    },
+    "Lcom/koreplay/plugins/open/OpenPluginCatalog$1;": {
+      "kind": "currentSource",
+      "sha256": "bc02ff51c7ccf79a05f49e6618f997a1251d1237a8bc53f77a6446b8cdee9b2f",
+      "member": "classes2.dex"
+    },
+    "Lcom/koreplay/plugins/open/OpenPluginCatalog$Cached;": {
+      "kind": "currentSource",
+      "sha256": "2fd873bfb73bc23b7b31076d955c2ca4da7c71f8ee76ad28e11a649a6915e1d4",
+      "member": "classes2.dex"
+    },
+    "Lcom/koreplay/plugins/open/OpenPluginCatalog$Entry;": {
+      "kind": "currentSource",
+      "sha256": "88d1c9745dc58a60d2626809596675259a875f169776681e7791cb7bc60c1861",
+      "member": "classes2.dex"
+    },
+    "Lcom/koreplay/plugins/open/OpenPluginCatalog;": {
+      "kind": "currentSource",
+      "sha256": "e022e1088cbe003fe7204bab5c10c53dd761b13fc742b2261df8a374da924625",
+      "member": "classes2.dex"
+    },
+    "Lcom/koreplay/plugins/open/OpenPluginLoader;": {
+      "kind": "currentSource",
+      "sha256": "ed633832ad2fac15d1fc414a4a7328cf98e74b85554b8e49ece8eb0f135c5eb8",
+      "member": "classes2.dex"
+    }
+  },
+  "identityLiteralChanges": {
+    "Lcom/github/tvbox/osc/api/ApiConfig;": {
+      "data-root:path-prefix": 1
+    },
+    "Lcom/github/tvbox/osc/mobile/bootstrap/StartupFailure;": {
+      "package": 1
+    },
+    "Lcom/github/tvbox/osc/mobile/security/ReleaseIntegrity;": {
+      "package": 2,
+      "certificate": 2
+    }
+  },
+  "changedOwners": {
+    "Lcom/github/tvbox/osc/mobile/bootstrap/CapabilityBootstrap$CountingStream;": "overlay",
+    "Lcom/github/tvbox/osc/mobile/bootstrap/CapabilityBootstrap$Entry;": "overlay",
+    "Lcom/github/tvbox/osc/mobile/bootstrap/CapabilityBootstrap$PackWriter;": "overlay",
+    "Lcom/github/tvbox/osc/mobile/bootstrap/CapabilityBootstrap$Staged;": "overlay",
+    "Lcom/github/tvbox/osc/mobile/bootstrap/CapabilityBootstrap;": "overlay",
+    "Lcom/github/tvbox/osc/mobile/extension/MobileExtensions;": "overlay",
+    "Lcom/github/tvbox/osc/mobile/plugins/MobileUiPlugins;": "overlay",
+    "Lcom/github/tvbox/osc/mobile/plugins/PluginPackageInstaller$InstalledPlugin;": "overlay",
+    "Lcom/github/tvbox/osc/mobile/plugins/PluginPackageInstaller$Validated;": "overlay",
+    "Lcom/github/tvbox/osc/mobile/plugins/PluginPackageInstaller;": "overlay",
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/ComposableSingletons$PluginManagerScreenKt;": "overlay",
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginCompatibility$decoded$1;": "overlay",
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginCompatibility;": "overlay",
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginDownloadProgress;": "overlay",
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginDownloader$download$1;": "overlay",
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginDownloader$download$4$1;": "overlay",
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginDownloader$download$4$2;": "overlay",
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginDownloader$download$5;": "overlay",
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginDownloader;": "overlay",
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginGroup;": "overlay",
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginManagerScreenKt$PluginManagerScreen$1$1;": "overlay",
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginManagerScreenKt$PluginManagerScreen$2$1$1$1$1$1$1;": "overlay",
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginManagerScreenKt$WhenMappings;": "overlay",
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginManagerScreenKt;": "overlay",
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginManagerState;": "overlay",
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginManagerViewModel$download$1;": "overlay",
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginManagerViewModel$install$1;": "overlay",
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginManagerViewModel$installAll$2$installed$1;": "overlay",
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginManagerViewModel$installAll$2;": "overlay",
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginManagerViewModel$installPackage$1;": "overlay",
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginManagerViewModel$installPackage$installed$1;": "overlay",
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginManagerViewModel$perform$2;": "overlay",
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginManagerViewModel$refresh$1;": "overlay",
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginManagerViewModel$refreshInstalled$1;": "overlay",
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginManagerViewModel$refreshInstalled$installed$1;": "overlay",
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginManagerViewModel$remove$1$removed$1;": "overlay",
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginManagerViewModel$remove$1;": "overlay",
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginManagerViewModel;": "overlay",
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginManagerViewModelKt;": "overlay",
+    "Lcom/github/tvbox/osc/mobile/plugins/manager/PluginSpec;": "overlay",
+    "Lcom/github/tvbox/osc/mobile/security/NativeIdentity;": "overlay",
+    "Lcom/github/tvbox/osc/security/ExecutionGuard$Policy;": "overlay",
+    "Lcom/github/tvbox/osc/security/ExecutionGuard;": "overlay",
+    "Lcom/koreplay/plugins/open/OpenPlayers$1;": "overlay",
+    "Lcom/koreplay/plugins/open/OpenPlayers$Registration;": "overlay",
+    "Lcom/koreplay/plugins/open/OpenPlayers;": "overlay",
+    "Lcom/koreplay/plugins/open/OpenPluginCatalog$1;": "overlay",
+    "Lcom/koreplay/plugins/open/OpenPluginCatalog$Cached;": "overlay",
+    "Lcom/koreplay/plugins/open/OpenPluginCatalog$Entry;": "overlay",
+    "Lcom/koreplay/plugins/open/OpenPluginCatalog;": "overlay",
+    "Lcom/koreplay/plugins/open/OpenPluginLoader;": "overlay",
+    "Lcom/github/tvbox/osc/mobile/MainActivity;": "noUiPluginManager",
+    "Lcom/github/tvbox/osc/api/ApiConfig;": "identityLiteralsOnly",
+    "Lcom/github/tvbox/osc/mobile/bootstrap/StartupFailure;": "identityLiteralsOnly",
+    "Lcom/github/tvbox/osc/mobile/security/ReleaseIntegrity;": "identityLiteralsOnly"
+  },
+  "unchangedOfficialSmaliCount": 18279,
+  "officialMobileAppPreserved": true,
+  "officialVideoViewPreserved": true,
+  "gates": {
+    "classUniquenessVerified": true,
+    "actualPartitionVerified": true,
+    "nonOverlayDeclarationsUnchanged": true,
+    "compiledOverlayDeclarationsVerified": true,
+    "officialPublicAbiPreserved": true,
+    "officialPublicSymbolCount": 122235,
+    "ownPublicSymbolAdditions": 25,
+    "nativeIdentityHasNoNativeMethods": true,
+    "bundledSeedingDisabled": true,
+    "allFinalSmaliSemanticRoundtripVerified": true
+  },
+  "versionReadback": {
+    "bootstrap": {
+      "numericVersionChecks": 1,
+      "hostStampSuffixes": 1
+    },
+    "integrity": {
+      "numericVersionChecks": 1,
+      "hostStampSuffixes": 0
+    }
+  },
+  "dex": {
+    "classes.dex": {
+      "bytes": 9283080,
+      "sha256": "5f445274c2995a8ae71d9b8f097d407ed2f83e225bf2be0e21d10f1ee10670e5",
+      "types": 12497,
+      "protos": 16313,
+      "fields": 34051,
+      "methods": 65533,
+      "classes": 10713,
+      "methodHeadroom": 3,
+      "path": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/out/source-s1-6-20261212/release13/dex/host13/classes.dex"
+    },
+    "classes2.dex": {
+      "bytes": 6991380,
+      "sha256": "55fee99fd00a233471d3167681c7b57d0c62bdf80c77b70ba5574ebf2ffdd25b",
+      "types": 9877,
+      "protos": 13934,
+      "fields": 20449,
+      "methods": 52111,
+      "classes": 7621,
+      "methodHeadroom": 13425,
+      "path": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/out/source-s1-6-20261212/release13/dex/host13/classes2.dex"
+    }
+  },
+  "temporarySmaliRemoved": true
+}

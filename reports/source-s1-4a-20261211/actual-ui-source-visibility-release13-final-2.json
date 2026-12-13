@@ -1,0 +1,423 @@
+{
+  "status": "PASS",
+  "referenceUi": {
+    "path": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/out/source-s1-4a-20261211/release13-final-2/release13/dex/ui13/pre-source-visibility.dex",
+    "sha256": "13952dc338213b29dab19d9ed457381aaa11a88ecbc25020460a1d71688bfb55",
+    "fullDexSha256": "13952dc338213b29dab19d9ed457381aaa11a88ecbc25020460a1d71688bfb55"
+  },
+  "candidateUi": {
+    "path": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/out/source-s1-4a-20261211/release13-final-2/release13/dex/ui13/classes.dex",
+    "sha256": "12ea44437ad994d5c968c1b075702cdaac08bfc0196be79517689e3fa90fac8f",
+    "fullDexSha256": "12ea44437ad994d5c968c1b075702cdaac08bfc0196be79517689e3fa90fac8f"
+  },
+  "owner": "com/github/tvbox/osc/mobile/data/SourceVisibilityKt",
+  "method": "visibleSources(Ljava/util/List;)Ljava/util/List;",
+  "caseNames": [
+    "null",
+    "empty",
+    "hide-1-0-other-order-object-identity"
+  ],
+  "negativeControlName": "hide-branch-inverted",
+  "deviceTestsExecuted": false,
+  "androidArtExecuted": false,
+  "networkExecuted": false,
+  "boundaries": [
+    "Exact actual reference/candidate UI DEX bytes supply SourceVisibilityKt.",
+    "SourceBean and the Kotlin emptyList method are test-only dependency fixtures.",
+    "The selected DEX owner executes in an isolated JVM URLClassLoader.",
+    "No Android device, ART, app process, network, or production owner execution."
+  ],
+  "expectedMethodHashes": {
+    "reference": "8fd917e5fd7b25db740618c50756eb67b59cbebe50157e70278dddfc95ae51fa",
+    "candidate": "473d4937039ce09dce9f0c887ea66fe9aec311e68e13766633de25b3c28d2be5"
+  },
+  "referenceOwner": {
+    "path": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/out/source-s1-4a-20261211/release13-final-2/release13/dex/ui13/pre-source-visibility.dex",
+    "fullDexSha256": "13952dc338213b29dab19d9ed457381aaa11a88ecbc25020460a1d71688bfb55",
+    "selectedDexSha256": "13952dc338213b29dab19d9ed457381aaa11a88ecbc25020460a1d71688bfb55",
+    "selectedOwners": [
+      "com/github/tvbox/osc/mobile/data/SourceVisibilityKt.smali"
+    ],
+    "completeDexReplay": true,
+    "methodCanonicalSha256": "8fd917e5fd7b25db740618c50756eb67b59cbebe50157e70278dddfc95ae51fa",
+    "ownerJar": "/tmp/rev-kore-ui-source-visibility-9goroywq/reference.jar",
+    "ownerJarSha256": "2c16d345fdc8983958810cb4c6db9808875a329d35bfdde82fb9d3d881af2588",
+    "selectedOwnerDex": "/tmp/rev-kore-ui-source-visibility-9goroywq/reference-owner.dex",
+    "selectedOwnerDexSha256": "94fc2eb4509fd4928a11041d8ff4d864f82a7035a5c5f26095d9a2af1c0f8565",
+    "targetCodeSourceVerified": true,
+    "sourceBeanFixtureCodeSourceVerified": true
+  },
+  "candidateOwner": {
+    "path": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/out/source-s1-4a-20261211/release13-final-2/release13/dex/ui13/classes.dex",
+    "fullDexSha256": "12ea44437ad994d5c968c1b075702cdaac08bfc0196be79517689e3fa90fac8f",
+    "selectedDexSha256": "12ea44437ad994d5c968c1b075702cdaac08bfc0196be79517689e3fa90fac8f",
+    "selectedOwners": [
+      "com/github/tvbox/osc/mobile/data/SourceVisibilityKt.smali"
+    ],
+    "completeDexReplay": true,
+    "methodCanonicalSha256": "473d4937039ce09dce9f0c887ea66fe9aec311e68e13766633de25b3c28d2be5",
+    "ownerJar": "/tmp/rev-kore-ui-source-visibility-9goroywq/candidate.jar",
+    "ownerJarSha256": "c705c9784327024db338f8641ca02a5798cc6e0187c7af51f41d3feb7fd97fb8",
+    "selectedOwnerDex": "/tmp/rev-kore-ui-source-visibility-9goroywq/candidate-owner.dex",
+    "selectedOwnerDexSha256": "d465c416d26504a3872c663f9be9659bce845887bce9cc002ba194818a0bd12c",
+    "targetCodeSourceVerified": true,
+    "sourceBeanFixtureCodeSourceVerified": true
+  },
+  "fixtureClasses": "/tmp/rev-kore-ui-source-visibility-9goroywq/sourcebean-fixture-classes",
+  "fixtureClassCodeSource": "/tmp/rev-kore-ui-source-visibility-9goroywq/sourcebean-fixture-classes",
+  "caseCount": 3,
+  "behaviorChecks": 24,
+  "independentExpected": {
+    "status": "PASS",
+    "reference": "PASS checks=24 cases=null,empty,hide-1-0-other-order-object-identity",
+    "candidate": "PASS checks=24 cases=null,empty,hide-1-0-other-order-object-identity"
+  },
+  "differential": {
+    "status": "PASS",
+    "outputsEqual": true
+  },
+  "negativeControls": {
+    "status": "PASS",
+    "count": 1,
+    "allDetected": true,
+    "results": [
+      {
+        "name": "hide-branch-inverted",
+        "detected": true,
+        "mutation": {
+          "before": "if-eq v2, v3, :cond_c",
+          "after": "if-ne v2, v3, :cond_c"
+        },
+        "mutatedDex": "/tmp/rev-kore-ui-source-visibility-9goroywq/mutant-hide-branch-inverted-owner.dex",
+        "mutatedDexSha256": "63ba77816dbe7d82da8d0629b78b70810525b52c797c49abd9e30b7cc9155d5a",
+        "candidateDexSha256": "12ea44437ad994d5c968c1b075702cdaac08bfc0196be79517689e3fa90fac8f",
+        "candidateDexUnmodified": true,
+        "output": "Picked up JAVA_TOOL_OPTIONS: -Djava.io.tmpdir=\"/tmp/rev-kore-build-s1-4a-b2/release13/tmp\"\nException in thread \"main\" java.lang.AssertionError: hide/order/identity size differs\n\tat SourceVisibilityHarness.check(Unknown Source)\n\tat SourceVisibilityHarness.matches(Unknown Source)\n\tat SourceVisibilityHarness.main(Unknown Source)\n"
+      }
+    ]
+  },
+  "sourceHashes": {
+    "host/tests/ui_source_visibility_check.py": "2517f434f336741d9dbb937d165970a495946baa73ef9b971d95b844d825990b",
+    "host/tests/ui_source_visibility_jvm/SourceVisibilityHarness.java": "93fc6a372708e854ab42098b8422f4158dfddcb018c237da600069c1eb5169d2",
+    "host/tests/ui_source_visibility_jvm/com/github/tvbox/osc/bean/SourceBean.java": "09b003690b1184497bfcfeb23cf0f4fc8ef65c930efd639606d95ac2e0643b84",
+    "host/tests/ui_source_visibility_jvm/kotlin/collections/CollectionsKt__CollectionsKt.java": "bc41d31e74c3a62f01f101e3851c93c8f1b7f214483ff470631800f70fe51738",
+    "host/tests/jvm/FrameFix.java": "0c45a5eb4e9a4b0667268906a3655f2e8ea1def9f9069a623861c0a665b4ce81",
+    "tools/patch_ui13.py": "a034207cf6826c83194432804f758fc434236a132fbaa56854fc3a8bf7fec555",
+    "tools/build_release13.py": "b3c2d696ad08627ea7ecc2e1275c85a5f93c83639d2389b4edf936a48e5092c7"
+  },
+  "inputsAndTools": {
+    "tools/java": {
+      "path": "/usr/lib/jvm/java-21-openjdk-arm64/bin/java",
+      "sha256": "ada2cb29ad6317526e5d07b256527052fa294337fd38e67def54d23aba91b81c"
+    },
+    "tools/javac": {
+      "path": "/usr/lib/jvm/java-21-openjdk-arm64/bin/javac",
+      "sha256": "9579e92bc36cc165bb69c022829d8665e4b0fd94d5d0118931f4f6d4b4236fe7"
+    },
+    "tools/bash": {
+      "path": "/usr/bin/bash",
+      "sha256": "af955ef55333c8fc9c5aa50df91ad1a629d9a79a9afa125cd5e9629585f78015"
+    },
+    "tools/baksmali": {
+      "path": "/usr/bin/baksmali",
+      "sha256": "dcdae52d49e105045bd403e87487f91c8cfd2d25f9f752bd2c21240405a9fe5f"
+    },
+    "tools/smali": {
+      "path": "/usr/bin/smali",
+      "sha256": "b9d8205d8610bf670c19db203c59ceaf0fff8e32c754e876c5ee6b9218396678"
+    },
+    "tools/dex2jar": {
+      "path": "/root/tools/dex-tools-v2.4/d2j-dex2jar.sh",
+      "sha256": "e83651d63a388e989f602b51b262460d9bd777346ebc67674970793be695ef50"
+    },
+    "libraries/kotlin": {
+      "path": "/root/archive/kore-own-stage1/dependencies/kotlin-stdlib-2.2.10.jar",
+      "sha256": "9c67cc79efd6b9215b49d2a4308f5f3433537376c7c88e89bdd6729bd096e61a"
+    },
+    "libraries/asm-9.5": {
+      "path": "/root/tools/dex-tools-v2.4/lib/asm-9.5.jar",
+      "sha256": "b62e84b5980729751b0458c534cf1366f727542bb8d158621335682a460f0353"
+    }
+  },
+  "observations": {
+    "referenceStdout": "PASS checks=24 cases=null,empty,hide-1-0-other-order-object-identity",
+    "candidateStdout": "PASS checks=24 cases=null,empty,hide-1-0-other-order-object-identity",
+    "mutantExitCode": 1
+  },
+  "commands": [
+    {
+      "label": "reference-disassemble",
+      "argv": [
+        "/usr/bin/baksmali",
+        "disassemble",
+        "-a",
+        "26",
+        "-j",
+        "2",
+        "--classes",
+        "Lcom/github/tvbox/osc/mobile/data/SourceVisibilityKt;",
+        "-o",
+        "/tmp/rev-kore-ui-source-visibility-9goroywq/reference-smali",
+        "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/out/source-s1-4a-20261211/release13-final-2/release13/dex/ui13/pre-source-visibility.dex"
+      ],
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-ui-source-visibility-9goroywq/logs/reference-disassemble.log",
+      "logSha256": "3b2727b1d8e79b814cd356eceb39f5ca4443c6e221e683d02c375c8f30b918ff"
+    },
+    {
+      "label": "candidate-disassemble",
+      "argv": [
+        "/usr/bin/baksmali",
+        "disassemble",
+        "-a",
+        "26",
+        "-j",
+        "2",
+        "--classes",
+        "Lcom/github/tvbox/osc/mobile/data/SourceVisibilityKt;",
+        "-o",
+        "/tmp/rev-kore-ui-source-visibility-9goroywq/candidate-smali",
+        "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/out/source-s1-4a-20261211/release13-final-2/release13/dex/ui13/classes.dex"
+      ],
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-ui-source-visibility-9goroywq/logs/candidate-disassemble.log",
+      "logSha256": "8986c7cbd0c33a8b4a2ff1a150e4728b3b3a25ef2c4106e5a94860059b965545"
+    },
+    {
+      "label": "reference-assemble",
+      "argv": [
+        "/usr/bin/smali",
+        "assemble",
+        "-a",
+        "26",
+        "-j",
+        "2",
+        "-o",
+        "/tmp/rev-kore-ui-source-visibility-9goroywq/reference-owner.dex",
+        "/tmp/rev-kore-ui-source-visibility-9goroywq/reference-smali"
+      ],
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-ui-source-visibility-9goroywq/logs/reference-assemble.log",
+      "logSha256": "defe90a53e050772db2e3462b858587b3d978f36177be616dfa639c82434c1f3"
+    },
+    {
+      "label": "reference-dex2jar",
+      "argv": [
+        "/usr/bin/bash",
+        "/root/tools/dex-tools-v2.4/d2j-dex2jar.sh",
+        "--force",
+        "-o",
+        "/tmp/rev-kore-ui-source-visibility-9goroywq/reference-raw.jar",
+        "/tmp/rev-kore-ui-source-visibility-9goroywq/reference-owner.dex"
+      ],
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-ui-source-visibility-9goroywq/logs/reference-dex2jar.log",
+      "logSha256": "90a2d8bf65590ab19c5a3427e69b421220866fe8718e0c639cb2f3b2c39e43db"
+    },
+    {
+      "label": "reference-framefix-javac",
+      "argv": [
+        "/usr/lib/jvm/java-21-openjdk-arm64/bin/javac",
+        "--release",
+        "8",
+        "-cp",
+        "/root/tools/dex-tools-v2.4/lib/asm-9.5.jar",
+        "-d",
+        "/tmp/rev-kore-ui-source-visibility-9goroywq/frame-classes",
+        "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/host/tests/jvm/FrameFix.java"
+      ],
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-ui-source-visibility-9goroywq/logs/reference-framefix-javac.log",
+      "logSha256": "842f62c8e12aa4c044947e688488c27c570588e4514639de1b45ea7d7d3beb1f"
+    },
+    {
+      "label": "reference-framefix",
+      "argv": [
+        "/usr/lib/jvm/java-21-openjdk-arm64/bin/java",
+        "-cp",
+        "/tmp/rev-kore-ui-source-visibility-9goroywq/frame-classes:/root/tools/dex-tools-v2.4/lib/asm-9.5.jar",
+        "FrameFix",
+        "/tmp/rev-kore-ui-source-visibility-9goroywq/reference-raw.jar",
+        "/tmp/rev-kore-ui-source-visibility-9goroywq/reference.jar"
+      ],
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-ui-source-visibility-9goroywq/logs/reference-framefix.log",
+      "logSha256": "523735d62ad3bb2db48f187ce028255ddc05e8d2de21bbdbdc21e6c48cc9ef41"
+    },
+    {
+      "label": "candidate-assemble",
+      "argv": [
+        "/usr/bin/smali",
+        "assemble",
+        "-a",
+        "26",
+        "-j",
+        "2",
+        "-o",
+        "/tmp/rev-kore-ui-source-visibility-9goroywq/candidate-owner.dex",
+        "/tmp/rev-kore-ui-source-visibility-9goroywq/candidate-smali"
+      ],
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-ui-source-visibility-9goroywq/logs/candidate-assemble.log",
+      "logSha256": "792ac27523a3929b89815e448163f84a7eb0e986186b1dfd6e674c54bb5b7ada"
+    },
+    {
+      "label": "candidate-dex2jar",
+      "argv": [
+        "/usr/bin/bash",
+        "/root/tools/dex-tools-v2.4/d2j-dex2jar.sh",
+        "--force",
+        "-o",
+        "/tmp/rev-kore-ui-source-visibility-9goroywq/candidate-raw.jar",
+        "/tmp/rev-kore-ui-source-visibility-9goroywq/candidate-owner.dex"
+      ],
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-ui-source-visibility-9goroywq/logs/candidate-dex2jar.log",
+      "logSha256": "070eb2d4a78194870ea79b70803dab312f6bf7add2711e7cb48df9d0bbc827e2"
+    },
+    {
+      "label": "candidate-framefix",
+      "argv": [
+        "/usr/lib/jvm/java-21-openjdk-arm64/bin/java",
+        "-cp",
+        "/tmp/rev-kore-ui-source-visibility-9goroywq/frame-classes:/root/tools/dex-tools-v2.4/lib/asm-9.5.jar",
+        "FrameFix",
+        "/tmp/rev-kore-ui-source-visibility-9goroywq/candidate-raw.jar",
+        "/tmp/rev-kore-ui-source-visibility-9goroywq/candidate.jar"
+      ],
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-ui-source-visibility-9goroywq/logs/candidate-framefix.log",
+      "logSha256": "657f23000d72c515866c0a5506f14bf92660904a0c6f6fead272b8ade923dce3"
+    },
+    {
+      "label": "sourcebean-fixture-javac",
+      "argv": [
+        "/usr/lib/jvm/java-21-openjdk-arm64/bin/javac",
+        "--release",
+        "8",
+        "-g:none",
+        "-encoding",
+        "UTF-8",
+        "-d",
+        "/tmp/rev-kore-ui-source-visibility-9goroywq/sourcebean-fixture-classes",
+        "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/host/tests/ui_source_visibility_jvm/com/github/tvbox/osc/bean/SourceBean.java",
+        "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/host/tests/ui_source_visibility_jvm/kotlin/collections/CollectionsKt__CollectionsKt.java"
+      ],
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-ui-source-visibility-9goroywq/logs/sourcebean-fixture-javac.log",
+      "logSha256": "e4c89730872c1f494a397302cf97aba56d0bde3d15ae3c151d71422a558ed40a"
+    },
+    {
+      "label": "harness-javac",
+      "argv": [
+        "/usr/lib/jvm/java-21-openjdk-arm64/bin/javac",
+        "--release",
+        "8",
+        "-g:none",
+        "-encoding",
+        "UTF-8",
+        "-d",
+        "/tmp/rev-kore-ui-source-visibility-9goroywq/harness-classes",
+        "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/host/tests/ui_source_visibility_jvm/SourceVisibilityHarness.java"
+      ],
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-ui-source-visibility-9goroywq/logs/harness-javac.log",
+      "logSha256": "afd9736e473d44f84047be9d0bb25c33576fe4a9014c6d79c3fbb280b416b301"
+    },
+    {
+      "label": "replay-reference",
+      "argv": [
+        "/usr/lib/jvm/java-21-openjdk-arm64/bin/java",
+        "-ea",
+        "-cp",
+        "/tmp/rev-kore-ui-source-visibility-9goroywq/harness-classes",
+        "SourceVisibilityHarness",
+        "/tmp/rev-kore-ui-source-visibility-9goroywq/reference.jar",
+        "/tmp/rev-kore-ui-source-visibility-9goroywq/sourcebean-fixture-classes",
+        "/root/archive/kore-own-stage1/dependencies/kotlin-stdlib-2.2.10.jar"
+      ],
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-ui-source-visibility-9goroywq/logs/replay-reference.log",
+      "logSha256": "7fe9213b476e5924c3123e8d56e6c022979626b53cdcfa6dc2ecb06028981c1b"
+    },
+    {
+      "label": "replay-candidate",
+      "argv": [
+        "/usr/lib/jvm/java-21-openjdk-arm64/bin/java",
+        "-ea",
+        "-cp",
+        "/tmp/rev-kore-ui-source-visibility-9goroywq/harness-classes",
+        "SourceVisibilityHarness",
+        "/tmp/rev-kore-ui-source-visibility-9goroywq/candidate.jar",
+        "/tmp/rev-kore-ui-source-visibility-9goroywq/sourcebean-fixture-classes",
+        "/root/archive/kore-own-stage1/dependencies/kotlin-stdlib-2.2.10.jar"
+      ],
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-ui-source-visibility-9goroywq/logs/replay-candidate.log",
+      "logSha256": "9bedc47381558b09932527dd6d6f438ac180f97aa021ae20cc81047118545fb7"
+    },
+    {
+      "label": "mutant-hide-branch-inverted-assemble",
+      "argv": [
+        "/usr/bin/smali",
+        "assemble",
+        "-a",
+        "26",
+        "-j",
+        "2",
+        "-o",
+        "/tmp/rev-kore-ui-source-visibility-9goroywq/mutant-hide-branch-inverted-owner.dex",
+        "/tmp/rev-kore-ui-source-visibility-9goroywq/mutant-hide-branch-inverted-smali"
+      ],
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-ui-source-visibility-9goroywq/logs/mutant-hide-branch-inverted-assemble.log",
+      "logSha256": "653a3445da51b52ee19216afcc11c20bad1975175172e7968de827b206e94d6e"
+    },
+    {
+      "label": "mutant-hide-branch-inverted-dex2jar",
+      "argv": [
+        "/usr/bin/bash",
+        "/root/tools/dex-tools-v2.4/d2j-dex2jar.sh",
+        "--force",
+        "-o",
+        "/tmp/rev-kore-ui-source-visibility-9goroywq/mutant-hide-branch-inverted-raw.jar",
+        "/tmp/rev-kore-ui-source-visibility-9goroywq/mutant-hide-branch-inverted-owner.dex"
+      ],
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-ui-source-visibility-9goroywq/logs/mutant-hide-branch-inverted-dex2jar.log",
+      "logSha256": "666b504ee69c589bf0c6fb000478ead4e1c22bbe60b4212d7e2917b4d6db89f8"
+    },
+    {
+      "label": "mutant-hide-branch-inverted-framefix",
+      "argv": [
+        "/usr/lib/jvm/java-21-openjdk-arm64/bin/java",
+        "-cp",
+        "/tmp/rev-kore-ui-source-visibility-9goroywq/frame-classes:/root/tools/dex-tools-v2.4/lib/asm-9.5.jar",
+        "FrameFix",
+        "/tmp/rev-kore-ui-source-visibility-9goroywq/mutant-hide-branch-inverted-raw.jar",
+        "/tmp/rev-kore-ui-source-visibility-9goroywq/mutant-hide-branch-inverted.jar"
+      ],
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-ui-source-visibility-9goroywq/logs/mutant-hide-branch-inverted-framefix.log",
+      "logSha256": "6d02792eba6b4a71c4f54ae8b4b2c60af451aea5005876651fdb6a30f0c7eea2"
+    },
+    {
+      "label": "replay-mutant-hide-branch-inverted",
+      "argv": [
+        "/usr/lib/jvm/java-21-openjdk-arm64/bin/java",
+        "-ea",
+        "-cp",
+        "/tmp/rev-kore-ui-source-visibility-9goroywq/harness-classes",
+        "SourceVisibilityHarness",
+        "/tmp/rev-kore-ui-source-visibility-9goroywq/mutant-hide-branch-inverted.jar",
+        "/tmp/rev-kore-ui-source-visibility-9goroywq/sourcebean-fixture-classes",
+        "/root/archive/kore-own-stage1/dependencies/kotlin-stdlib-2.2.10.jar"
+      ],
+      "exitCode": 1,
+      "log": "/tmp/rev-kore-ui-source-visibility-9goroywq/logs/replay-mutant-hide-branch-inverted.log",
+      "logSha256": "9b460ac3ecf18dd6ff6607af471dd826d961d3660f352c25a2fbb77a9988ff6b"
+    }
+  ],
+  "evidenceDirectory": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/out/source-s1-4a-20261211/release13-final-2/release13/ui-source-visibility-evidence/rev-kore-ui-source-visibility-9goroywq",
+  "originalWorkDirectory": "/tmp/rev-kore-ui-source-visibility-9goroywq"
+}

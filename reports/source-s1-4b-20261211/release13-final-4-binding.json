@@ -1,0 +1,125 @@
+{
+  "schemaVersion": 1,
+  "recordedAt": "2026-12-12T11:58:00+08:00",
+  "build": "release13-final-4",
+  "status": "PASS",
+  "versions": {
+    "host": "build.13 / 1.6.0 (10010)",
+    "ui": "1.0.27",
+    "media3": "1.0.7",
+    "mpv": "1.0.9"
+  },
+  "applicationId": "com.koreplay.ownapp",
+  "versionCode": 10010,
+  "artifacts": {
+    "Kore-Own-build13-arm64.apk": {
+      "path": "out/source-s1-4b-20261211/release13-final-4/Kore-Own-build13-arm64.apk",
+      "bytes": 17139814,
+      "sha256": "f373e0be7fb9fc76c91497ee0fe36b3f2dcc113e24b80106d4bbc7da07bb904c"
+    },
+    "ui-arm64-v8a-own-1.0.27.koreplugin": {
+      "path": "out/source-s1-4b-20261211/release13-final-4/ui-arm64-v8a-own-1.0.27.koreplugin",
+      "bytes": 6160601,
+      "sha256": "3a88cb52423157eafc6668299cf3409b20209b7e2295c26ff87bc831ec8c9860"
+    },
+    "media3-arm64-v8a-own-1.0.7.koreplugin": {
+      "path": "out/source-s1-4b-20261211/release13-final-4/media3-arm64-v8a-own-1.0.7.koreplugin",
+      "bytes": 14343770,
+      "sha256": "54588073ffd0f6d47d573440c6d0d4120b9b96843ee810465db0de8b614a8d25"
+    },
+    "mpv-arm64-v8a-own-1.0.9.koreplugin": {
+      "path": "out/source-s1-4b-20261211/release13-final-4/mpv-arm64-v8a-own-1.0.9.koreplugin",
+      "bytes": 20754072,
+      "sha256": "853eb5075f8d4cb4db211e2e4ef73110ad092eaf96d04f785f9fbbfd51f78401"
+    }
+  },
+  "dex": {
+    "host13": {
+      "reportSha256": "ed19b942dbda723773f5e91c1ae72c646bfaaf8bc8fdc7ccdab3d94040b11dd3"
+    },
+    "core": {
+      "sha256": "9fde403c2c73e00da2c8e8c9c149faeae93ba12008e2156056830e8057775aca",
+      "bytes": 821928,
+      "classCounts": {
+        "original": 483,
+        "own": 483,
+        "upstream": 510,
+        "candidate": 512
+      },
+      "changedClassCount": 7,
+      "input": {
+        "original": "37626c5ab1faf9e43d6412f07f35544231f4193dc065a7473f97976e94e4bb3f",
+        "own": "c33ce020779b18c1e95860dc74c84bf5c8c2f72cb208663247365086f0083fef",
+        "upstream": "2d0d7e14d7c05a28355123b9f07d7fc409cbefab858f9ddcba3713bc6e197e29"
+      }
+    },
+    "ui": {
+      "sha256": "5d202c5e7f69813c73586ad9e6898b38eac74c6f4e00fcdfa96a734a597bea2b",
+      "input": {
+        "original": "3ac63f851ebd491db12711bbd04deae4f8dd58238eb7c542eb787a2a402071c0",
+        "own": "119691e63b98e43875de11fbcbc11c69a3cadb8bcbe87b0b8b95dfe26cd30a9e",
+        "upstream": "994c2825d9787cfb813ce33e8c2863c90c424d5c0730e204d2df97b03bc49e1a"
+      }
+    },
+    "packaged": {
+      "primary": "e6cc9d8cdf4ffcad778bf2268d561a315ec51c07ad6eb092c869ace16c1a5b4b",
+      "secondary": "d9fa79b1ca5d6f377508da0a6f34dbc33ee6ed6c3a1df07cfc35f3f64037afbe",
+      "core": "9fde403c2c73e00da2c8e8c9c149faeae93ba12008e2156056830e8057775aca",
+      "ui": "5d202c5e7f69813c73586ad9e6898b38eac74c6f4e00fcdfa96a734a597bea2b"
+    }
+  },
+  "searchBinding": {
+    "referenceDexSha256": "2241016d0f1f30e6273110ce8f2abb54c1dc541cdef4a79c1961048b8bc8bced",
+    "candidateDexSha256": "9fde403c2c73e00da2c8e8c9c149faeae93ba12008e2156056830e8057775aca",
+    "candidateEqualsPackagedCore": true,
+    "caseCount": 26,
+    "assertionCount": 104,
+    "fixtureSha256": "782071901e4f7ce70d07d131ba83348cc38a72e17fcca17634cec928f0733898",
+    "deviceTestsExecuted": false,
+    "networkExecuted": false,
+    "pluginExecuted": false,
+    "evidence": "release13-final-4/search-regression-evidence/rev-kore-search-final-mdacs_0e",
+    "runnerSha256": "440622a40f255a82d0ead79de4c9db3e785a57f5fd1975fae15af503ebf1cc56",
+    "contractRunnerSha256": "82ee1c64fe43ab649892627c96696d8c195d2106a198fd0771a362f82fd468f3",
+    "closureRunnerSha256": "407a371550a1a3f8802b4b42421128eb7dcd783c1a1babab3f93c6746bc90bf0"
+  },
+  "stageReports": {
+    "input-preparation.json": "PASS",
+    "host13.json": "PASS",
+    "core13.json": "PASS",
+    "ui13.json": "PASS",
+    "actual-dex-regression.json": "PASS",
+    "actual-core-regression.json": "PASS",
+    "actual-history-regression.json": "PASS",
+    "actual-sourcebean-regression.json": "PASS",
+    "actual-search-regression.json": "PASS",
+    "actual-sourceline-regression.json": "PASS",
+    "actual-ui-source-visibility.json": "PASS"
+  },
+  "packaging": {
+    "apkSignaturesVerified": [
+      2,
+      3
+    ],
+    "zipalignVerified": true,
+    "media3MembersPreserved": 10,
+    "uiNonDexMembersPreserved": 27,
+    "apkResourceMembersPreserved": 655,
+    "mpvContainerUnchanged": true,
+    "deviceTestsExecuted": false,
+    "installedAutomatically": false,
+    "privateSigningMaterialInArtifacts": false,
+    "signerSha256": "dc00781f56d0d448d54a156594604a5866a254cd06b0a31bcf7164c2c504579d"
+  },
+  "rejectedBuilds": "reports/source-s1-4b-20261211/failed-builds/（4 份 build-record：final-1/final-2 core 回归失败、final-3 history 回归失败、gate-rejected-1 搜索基线门禁；产物目录已回收）",
+  "limitations": [
+    "Static DEX, archive, signature and declared-contract gates; Android/ART rendering and playback remain unexecuted.",
+    "Original-size inline subtitle issue remains paused; no new fix or device acceptance is claimed."
+  ],
+  "toolTests": {
+    "command": "python3 -B -m unittest discover -s tools -p 'test_*.py' -t tools",
+    "caseCount": 242,
+    "status": "PASS",
+    "log": "reports/source-s1-4b-20261211/tool-tests-current.log"
+  }
+}

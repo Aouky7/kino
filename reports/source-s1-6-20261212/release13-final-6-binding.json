@@ -1,0 +1,218 @@
+{
+ "schemaVersion": 1,
+ "recordedAt": "2026-12-12T23:10:00+08:00",
+ "build": "release13-final-6",
+ "status": "PASS",
+ "versions": {
+  "host": "build.13 / 1.6.0 (10010)",
+  "ui": "1.0.27",
+  "media3": "1.0.7",
+  "mpv": "1.0.9"
+ },
+ "applicationId": "com.koreplay.ownapp",
+ "versionCode": 10010,
+ "signerSha256": "dc00781f56d0d448d54a156594604a5866a254cd06b0a31bcf7164c2c504579d",
+ "artifacts": {
+  "Kore-Own-build13-arm64.apk": {
+   "path": "out/source-s1-6-20261212/release13/Kore-Own-build13-arm64.apk",
+   "bytes": 17139814,
+   "sha256": "cfe7e4e9a275be7bc5d4f7464730e946ce8270abf087208676538a1b016853fc"
+  },
+  "ui-arm64-v8a-own-1.0.27.koreplugin": {
+   "path": "out/source-s1-6-20261212/release13/ui-arm64-v8a-own-1.0.27.koreplugin",
+   "bytes": 6160526,
+   "sha256": "399fe9720dd0b5ee09b6d1f5b7643044c94fff76b255c7de4093b8e011f2ba3b"
+  },
+  "media3-arm64-v8a-own-1.0.7.koreplugin": {
+   "path": "out/source-s1-6-20261212/release13/media3-arm64-v8a-own-1.0.7.koreplugin",
+   "bytes": 14343772,
+   "sha256": "5ef7877d13ca35f2faa9483ef9ef452af1512956ba133fad988ad664cf644632"
+  },
+  "mpv-arm64-v8a-own-1.0.9.koreplugin": {
+   "path": "out/source-s1-6-20261212/release13/mpv-arm64-v8a-own-1.0.9.koreplugin",
+   "bytes": 20754072,
+   "sha256": "853eb5075f8d4cb4db211e2e4ef73110ad092eaf96d04f785f9fbbfd51f78401"
+  }
+ },
+ "dex": {
+  "hashes": {
+   "primary": "5f445274c2995a8ae71d9b8f097d407ed2f83e225bf2be0e21d10f1ee10670e5",
+   "secondary": "55fee99fd00a233471d3167681c7b57d0c62bdf80c77b70ba5574ebf2ffdd25b",
+   "core": "56acdd6d10a39491f9c1bac5cf3b4a55362f616306774ca141db10ec8e8ed028",
+   "ui": "c7074f0fcdd0493901a7a290e160fe6b48d10e7716d1a68c42cd8ac01ea9d2ba"
+  },
+  "classCounts": {
+   "primary": 10713,
+   "secondary": 7621,
+   "core": 512
+  },
+  "coreStage": {
+   "searchBaseline": "PASS",
+   "changedOwners": 4,
+   "changedMethods": 15,
+   "preservedMethodCount": 96,
+   "migratedMethodCount": 17,
+   "migratedIdenticalToReference": 2,
+   "preSearchDexReclaimed": true,
+   "referenceCoreDexSha256": "2241016d0f1f30e6273110ce8f2abb54c1dc541cdef4a79c1961048b8bc8bced"
+  }
+ },
+ "searchRegression": {
+  "status": "PASS",
+  "referenceDexSha256": "2241016d0f1f30e6273110ce8f2abb54c1dc541cdef4a79c1961048b8bc8bced",
+  "candidateDexSha256": "56acdd6d10a39491f9c1bac5cf3b4a55362f616306774ca141db10ec8e8ed028",
+  "dependencyApkSha256": "9828a8c5a9bdbde42c76e844aeb1ac3cd9c5186ed65ecf192fe8cbc5136f89e5",
+  "caseCount": 51,
+  "assertionCount": 222,
+  "negativeControls": [
+   {
+    "name": "search-no-source-guard",
+    "detected": true,
+    "divergedCount": 25
+   },
+   {
+    "name": "search-wd-parameter-renamed",
+    "detected": true,
+    "divergedCount": 14
+   },
+   {
+    "name": "search-detail-flag-dropped",
+    "detected": true,
+    "divergedCount": 11
+   },
+   {
+    "name": "search-empty-result-channel",
+    "detected": true,
+    "divergedCount": 4
+   },
+   {
+    "name": "json-search-channel-branch",
+    "detected": true,
+    "divergedCount": 16
+   },
+   {
+    "name": "json-static-token",
+    "detected": true,
+    "divergedCount": 1
+   },
+   {
+    "name": "absxml-split-limit",
+    "detected": true,
+    "divergedCount": 1
+   },
+   {
+    "name": "post-empty-search-channel",
+    "detected": true,
+    "divergedCount": 14
+   },
+   {
+    "name": "post-result-fallback-direct",
+    "detected": true,
+    "divergedCount": 6
+   },
+   {
+    "name": "minify-fallback-value",
+    "detected": true,
+    "divergedCount": 1
+   },
+   {
+    "name": "dispatch-quick-flag",
+    "detected": true,
+    "divergedCount": 3
+   },
+   {
+    "name": "success-xml-uses-json",
+    "detected": true,
+    "divergedCount": 1
+   }
+  ],
+  "fixtureSha256": "a6aa085f26094e627a4578d798a12ba26429f27cafea88a8e7987aa647c6abfb",
+  "boundaries": [
+   "Only the core search seam executes real DEX bytecode; Android, OkGo/OkHttp, LiveData, Handler, EventBus and RefreshEvent are doubles.",
+   "Gson and XStream are the issued APK copies converted from classes2.dex; no third-party jar is substituted.",
+   "The reference side is the frozen core DEX; the candidate side defaults to the same file.",
+   "No device, ART, real network, plugin provider, coroutine dispatcher or UI composition is exercised."
+  ]
+ },
+ "gates": {
+  "actual-core-regression": {
+   "status": "PASS",
+   "caseCount": 70,
+   "stepCount": 104,
+   "negativeControlCount": 5
+  },
+  "actual-dex-regression": {
+   "status": "PASS",
+   "caseCount": 651,
+   "assertionCount": 3858
+  },
+  "actual-history-regression": {
+   "status": "PASS",
+   "caseCount": 41,
+   "assertionCount": 792,
+   "stepCount": 41,
+   "negativeControlCount": 6,
+   "negativeControlsAllDetected": true
+  },
+  "actual-search-regression": {
+   "status": "PASS",
+   "caseCount": 51,
+   "assertionCount": 222,
+   "negativeControlCount": 12
+  },
+  "actual-sourcebean-regression": {
+   "status": "PASS",
+   "caseCount": 62,
+   "stepCount": 62,
+   "negativeControlCount": 6,
+   "negativeControlsAllDetected": true
+  },
+  "actual-sourceline-regression": {
+   "status": "PASS",
+   "negativeControlCount": 5,
+   "negativeControlsAllDetected": true
+  },
+  "actual-ui-search-scheduler": {
+   "status": "PASS",
+   "caseCount": 75,
+   "assertionCount": 840,
+   "classCount": 8
+  },
+  "actual-ui-source-visibility": {
+   "status": "PASS",
+   "caseCount": 3,
+   "behaviorChecks": 24,
+   "negativeControlCount": 1,
+   "negativeControlsAllDetected": true
+  },
+  "core13": {
+   "status": "PASS",
+   "changedClassCount": 10
+  },
+  "host13": {
+   "status": "PASS"
+  },
+  "ui13": {
+   "status": "PASS"
+  }
+ },
+ "apkSignaturesVerified": [
+  2,
+  3
+ ],
+ "zipalignVerified": true,
+ "deviceTestsExecuted": false,
+ "installedAutomatically": false,
+ "limitations": [
+  "Static DEX, archive, signature and declared-contract gates; Android/ART rendering and playback remain unexecuted.",
+  "Original-size inline subtitle issue remains paused; no new fix or device acceptance is claimed."
+ ],
+ "rejectedBuilds": [
+  {
+   "path": "out/source-s1-6-20261212-rejected-1",
+   "gate": "core-regression",
+   "error": "Non-search method changed: absXml(Lcom/github/tvbox/osc/bean/AbsXml;Ljava/lang/String;Ljava/lang/String;)V",
+   "coreDexDisassemblyDiff": "identical to final build (diff -rq = 0 files)"
+  }
+ ]
+}

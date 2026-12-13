@@ -1,0 +1,41 @@
+{
+  "status": "PASS",
+  "referenceDexSha256": "5d202c5e7f69813c73586ad9e6898b38eac74c6f4e00fcdfa96a734a597bea2b",
+  "candidateDexSha256": "5d202c5e7f69813c73586ad9e6898b38eac74c6f4e00fcdfa96a734a597bea2b",
+  "owners": [
+    "com/github/tvbox/osc/mobile/data/SearchViewModel",
+    "com/github/tvbox/osc/mobile/data/SearchViewModel$Companion",
+    "com/github/tvbox/osc/mobile/data/SearchViewModel$SearchTask",
+    "com/github/tvbox/osc/mobile/data/SearchViewModel$submitTask$1",
+    "com/github/tvbox/osc/mobile/data/SearchUiState",
+    "com/github/tvbox/osc/mobile/data/TrendingState",
+    "com/github/tvbox/osc/mobile/data/$$ExternalSynthetic$kp$8d52c23d3fe8407334e8d3738e536788",
+    "com/github/tvbox/osc/mobile/data/$$ExternalSynthetic$kp$fc82335ca2f766847841fb6db3fc2284"
+  ],
+  "migratedMethods": [
+    "submitTask(Lcom/github/tvbox/osc/mobile/data/SearchViewModel$SearchTask;)Z",
+    "takeNextTask(Ljava/lang/String;)Lcom/github/tvbox/osc/mobile/data/SearchViewModel$SearchTask;",
+    "startNextTask(Ljava/lang/String;)Z",
+    "markFinished(Ljava/lang/String;Ljava/lang/String;)Z",
+    "finishIfDone(Ljava/lang/String;)V"
+  ],
+  "deviceTestsExecuted": false,
+  "networkExecuted": false,
+  "pluginExecuted": false,
+  "dispatcherExecuted": false,
+  "boundaries": [
+    "Only the UI SearchViewModel scheduler methods execute real DEX bytecode; Android Handler/Looper/Build, coroutines, OkGo and JsLoader are doubles.",
+    "The reference side is the frozen release13-final-4 UI DEX; the candidate defaults to it.",
+    "No device, ART, real coroutine dispatcher, network, plugin or Compose rendering is exercised.",
+    "Scheduling is recorded, not executed: advance/timeout/publishResult stay out of this batch.",
+    "Class verification is off because the owner's eager pre-50 verifier would need the whole app type graph; only the five migrated methods execute."
+  ],
+  "cases": 75,
+  "assertions": 840,
+  "referenceSubsetDexSha256": "c78aeca3e42c4e9ae4fecba2988660111efc072c123faf499d7b29bbfbcdd351",
+  "candidateSubsetDexSha256": "c78aeca3e42c4e9ae4fecba2988660111efc072c123faf499d7b29bbfbcdd351",
+  "classCount": 8,
+  "referenceJarSha256": "f18cbfc542784139d326e2c4711d00638c8d626b7dd71670898d6d5c07031768",
+  "candidateJarSha256": "1122d12d3438ce0cf9846035d6d0c6cdb398b71226eeb5368cb71f35d3d3a130",
+  "targetOwnerChanged": false
+}

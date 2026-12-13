@@ -263,5 +263,77 @@
     "userDataChanged": false,
     "replacesUserAcceptedBaseline": false,
     "subtitleIssuePaused": true
+  },
+  "release13EngineeringBuild": {
+    "date": "2026-12-13",
+    "status": "fresh-build-verified-S1-7b-ui-search-aggregate-source-takeover",
+    "build": "release13-final-8",
+    "stage": "S1-7b (UI search aggregate publishResult)",
+    "host": "build.13 / 1.6.0 (10010)",
+    "ui": "1.0.27",
+    "media3": "1.0.7",
+    "mpv": "1.0.9",
+    "signerSha256": "dc00781f56d0d448d54a156594604a5866a254cd06b0a31bcf7164c2c504579d",
+    "artifacts": {
+      "Kore-Own-build13-arm64.apk": {
+        "path": "out/source-s1-7b-20261213/release13/release13/Kore-Own-build13-arm64.apk",
+        "bytes": 17139814,
+        "sha256": "75e2f1e138f2452de1abea535bf21f95dd3ba3785a3c4e3a0acd351d1da671d6"
+      },
+      "ui-arm64-v8a-own-1.0.27.koreplugin": {
+        "path": "out/source-s1-7b-20261213/release13/release13/ui-arm64-v8a-own-1.0.27.koreplugin",
+        "bytes": 6160708,
+        "sha256": "0ec58e2a62eb155a3ee9131cd54a28fd2d53ce6c3af04b2d5a32e99974ddab2b"
+      },
+      "media3-arm64-v8a-own-1.0.7.koreplugin": {
+        "path": "out/source-s1-7b-20261213/release13/release13/media3-arm64-v8a-own-1.0.7.koreplugin",
+        "bytes": 14343772,
+        "sha256": "9181ab5128a931288b345c684dac9e23f43e5aa820e92310a36dfb7e90171b60"
+      },
+      "mpv-arm64-v8a-own-1.0.9.koreplugin": {
+        "path": "out/source-s1-7b-20261213/release13/release13/mpv-arm64-v8a-own-1.0.9.koreplugin",
+        "bytes": 20754072,
+        "sha256": "853eb5075f8d4cb4db211e2e4ef73110ad092eaf96d04f785f9fbbfd51f78401"
+      }
+    },
+    "dex": {
+      "core": "fd0398a47fc74c6dcd3018ede390d2ca17853c440b7ef0f949438fcd24923568",
+      "ui": "e3b82efc76b68fd96acfa3894771495bfeb8636a9797d9c17f418e3e7bf89ae1"
+    },
+    "sourceTakeover": {
+      "owner": "SearchViewModel",
+      "migratedMethods": 1,
+      "schedulerMethods": 5,
+      "historyMethods": 3,
+      "caseCount": 13,
+      "assertionCount": 870,
+      "negativeControlCount": 6,
+      "changedOwners": 1,
+      "checkedFields": 29
+    },
+    "gates": {
+      "hostFreshSuites": 9,
+      "hostCases": 651,
+      "hostAssertions": 3858,
+      "collectCases": 70,
+      "historyCases": 41,
+      "sourceBeanCases": 62,
+      "searchCases": 51,
+      "sourceLineChecks": 23,
+      "uiVisibilityCases": 3,
+      "uiSearchSchedulerCases": 75,
+      "uiSearchHistoryCases": 10,
+      "uiSearchAggregateCases": 13,
+      "toolTests": 297
+    },
+    "binding": "reports/source-s1-7b-20261213/release13-final-8-binding.json",
+    "report": "reports/source-s1-7b-20261213/README.md",
+    "installedAutomatically": false,
+    "deviceTestsExecuted": false,
+    "networkExecuted": false,
+    "userDataChanged": false,
+    "replacesUserAcceptedBaseline": false,
+    "subtitleIssuePaused": true,
+    "limitations": "Static DEX/archive/signature and declared-contract gates only; SearchUiState class body, remaining preference persistence and device/ART verification remain open."
   }
 }

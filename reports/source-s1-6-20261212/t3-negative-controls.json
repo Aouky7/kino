@@ -1,0 +1,3016 @@
+{
+  "status": "PASS",
+  "referenceDexSha256": "2241016d0f1f30e6273110ce8f2abb54c1dc541cdef4a79c1961048b8bc8bced",
+  "candidateDexSha256": "7347df56151a1e49497dfab95acb38cf4979436da04ad7458c8640056a978f8e",
+  "dependencyApkSha256": "9828a8c5a9bdbde42c76e844aeb1ac3cd9c5186ed65ecf192fe8cbc5136f89e5",
+  "deviceTestsExecuted": false,
+  "networkExecuted": false,
+  "pluginExecuted": false,
+  "boundaries": [
+    "Only the core search seam executes real DEX bytecode; Android, OkGo/OkHttp, LiveData, Handler, EventBus and RefreshEvent are doubles.",
+    "Gson and XStream are the issued APK copies converted from classes2.dex; no third-party jar is substituted.",
+    "The reference side is the frozen core DEX; the candidate side defaults to the same file.",
+    "No device, ART, real network, plugin provider, coroutine dispatcher or UI composition is exercised."
+  ],
+  "caseCount": 51,
+  "assertionCount": 222,
+  "fixtureSha256": "a6aa085f26094e627a4578d798a12ba26429f27cafea88a8e7987aa647c6abfb",
+  "coreClassCount": 510,
+  "libraryClassCount": 715,
+  "libraryOwners": [
+    "com/google/gson/$$ExternalSynthetic$kp$903ec0d3765de340f10585f3a33394ef",
+    "com/google/gson/$$ExternalSynthetic$kp$9446300f05baea855678b75c8c2aefa7",
+    "com/google/gson/ExclusionStrategy",
+    "com/google/gson/FieldAttributes",
+    "com/google/gson/FieldNamingPolicy",
+    "com/google/gson/FieldNamingPolicy$1",
+    "com/google/gson/FieldNamingPolicy$2",
+    "com/google/gson/FieldNamingPolicy$3",
+    "com/google/gson/FieldNamingPolicy$4",
+    "com/google/gson/FieldNamingPolicy$5",
+    "com/google/gson/FieldNamingPolicy$6",
+    "com/google/gson/FieldNamingPolicy$7",
+    "com/google/gson/FieldNamingStrategy",
+    "com/google/gson/Gson",
+    "com/google/gson/Gson$1",
+    "com/google/gson/Gson$2",
+    "com/google/gson/Gson$3",
+    "com/google/gson/Gson$4",
+    "com/google/gson/Gson$5",
+    "com/google/gson/Gson$FutureTypeAdapter",
+    "com/google/gson/GsonBuilder",
+    "com/google/gson/InstanceCreator",
+    "com/google/gson/JsonArray",
+    "com/google/gson/JsonDeserializationContext",
+    "com/google/gson/JsonDeserializer",
+    "com/google/gson/JsonElement",
+    "com/google/gson/JsonIOException",
+    "com/google/gson/JsonNull",
+    "com/google/gson/JsonObject",
+    "com/google/gson/JsonParseException",
+    "com/google/gson/JsonParser",
+    "com/google/gson/JsonPrimitive",
+    "com/google/gson/JsonSerializationContext",
+    "com/google/gson/JsonSerializer",
+    "com/google/gson/JsonStreamParser",
+    "com/google/gson/JsonSyntaxException",
+    "com/google/gson/LongSerializationPolicy",
+    "com/google/gson/LongSerializationPolicy$1",
+    "com/google/gson/LongSerializationPolicy$2",
+    "com/google/gson/ReflectionAccessFilter",
+    "com/google/gson/ReflectionAccessFilter$1",
+    "com/google/gson/ReflectionAccessFilter$2",
+    "com/google/gson/ReflectionAccessFilter$3",
+    "com/google/gson/ReflectionAccessFilter$4",
+    "com/google/gson/ReflectionAccessFilter$FilterResult",
+    "com/google/gson/ToNumberPolicy",
+    "com/google/gson/ToNumberPolicy$1",
+    "com/google/gson/ToNumberPolicy$2",
+    "com/google/gson/ToNumberPolicy$3",
+    "com/google/gson/ToNumberPolicy$4",
+    "com/google/gson/ToNumberStrategy",
+    "com/google/gson/TypeAdapter",
+    "com/google/gson/TypeAdapter$1",
+    "com/google/gson/TypeAdapterFactory",
+    "com/google/gson/annotations/Expose",
+    "com/google/gson/annotations/JsonAdapter",
+    "com/google/gson/annotations/SerializedName",
+    "com/google/gson/annotations/Since",
+    "com/google/gson/annotations/Until",
+    "com/google/gson/annotations/package-info",
+    "com/google/gson/internal/$$ExternalSynthetic$kp$3753c1e8ea659bbda9d8c562ae998257",
+    "com/google/gson/internal/$Gson$Preconditions",
+    "com/google/gson/internal/$Gson$Types",
+    "com/google/gson/internal/$Gson$Types$GenericArrayTypeImpl",
+    "com/google/gson/internal/$Gson$Types$ParameterizedTypeImpl",
+    "com/google/gson/internal/$Gson$Types$WildcardTypeImpl",
+    "com/google/gson/internal/ConstructorConstructor",
+    "com/google/gson/internal/ConstructorConstructor$1",
+    "com/google/gson/internal/ConstructorConstructor$10",
+    "com/google/gson/internal/ConstructorConstructor$11",
+    "com/google/gson/internal/ConstructorConstructor$12",
+    "com/google/gson/internal/ConstructorConstructor$13",
+    "com/google/gson/internal/ConstructorConstructor$14",
+    "com/google/gson/internal/ConstructorConstructor$15",
+    "com/google/gson/internal/ConstructorConstructor$16",
+    "com/google/gson/internal/ConstructorConstructor$17",
+    "com/google/gson/internal/ConstructorConstructor$18",
+    "com/google/gson/internal/ConstructorConstructor$19",
+    "com/google/gson/internal/ConstructorConstructor$2",
+    "com/google/gson/internal/ConstructorConstructor$20",
+    "com/google/gson/internal/ConstructorConstructor$3",
+    "com/google/gson/internal/ConstructorConstructor$4",
+    "com/google/gson/internal/ConstructorConstructor$5",
+    "com/google/gson/internal/ConstructorConstructor$6",
+    "com/google/gson/internal/ConstructorConstructor$7",
+    "com/google/gson/internal/ConstructorConstructor$8",
+    "com/google/gson/internal/ConstructorConstructor$9",
+    "com/google/gson/internal/Excluder",
+    "com/google/gson/internal/Excluder$1",
+    "com/google/gson/internal/GsonBuildConfig",
+    "com/google/gson/internal/JavaVersion",
+    "com/google/gson/internal/JsonReaderInternalAccess",
+    "com/google/gson/internal/LazilyParsedNumber",
+    "com/google/gson/internal/LinkedTreeMap",
+    "com/google/gson/internal/LinkedTreeMap$1",
+    "com/google/gson/internal/LinkedTreeMap$EntrySet",
+    "com/google/gson/internal/LinkedTreeMap$EntrySet$1",
+    "com/google/gson/internal/LinkedTreeMap$KeySet",
+    "com/google/gson/internal/LinkedTreeMap$KeySet$1",
+    "com/google/gson/internal/LinkedTreeMap$LinkedTreeMapIterator",
+    "com/google/gson/internal/LinkedTreeMap$Node",
+    "com/google/gson/internal/NonNullElementWrapperList",
+    "com/google/gson/internal/ObjectConstructor",
+    "com/google/gson/internal/PreJava9DateFormatProvider",
+    "com/google/gson/internal/Primitives",
+    "com/google/gson/internal/ReflectionAccessFilterHelper",
+    "com/google/gson/internal/ReflectionAccessFilterHelper$1",
+    "com/google/gson/internal/ReflectionAccessFilterHelper$AccessChecker",
+    "com/google/gson/internal/ReflectionAccessFilterHelper$AccessChecker$1",
+    "com/google/gson/internal/ReflectionAccessFilterHelper$AccessChecker$2",
+    "com/google/gson/internal/Streams",
+    "com/google/gson/internal/Streams$1",
+    "com/google/gson/internal/Streams$AppendableWriter",
+    "com/google/gson/internal/Streams$AppendableWriter$CurrentWrite",
+    "com/google/gson/internal/UnsafeAllocator",
+    "com/google/gson/internal/UnsafeAllocator$1",
+    "com/google/gson/internal/UnsafeAllocator$2",
+    "com/google/gson/internal/UnsafeAllocator$3",
+    "com/google/gson/internal/UnsafeAllocator$4",
+    "com/google/gson/internal/bind/$$ExternalSynthetic$kp$d614b15424886cfa797e2c3d0568a357",
+    "com/google/gson/internal/bind/$$ExternalSynthetic$kp$e626e01dbb9f49caf2d11e3648f4c2b5",
+    "com/google/gson/internal/bind/ArrayTypeAdapter",
+    "com/google/gson/internal/bind/ArrayTypeAdapter$1",
+    "com/google/gson/internal/bind/CollectionTypeAdapterFactory",
+    "com/google/gson/internal/bind/CollectionTypeAdapterFactory$Adapter",
+    "com/google/gson/internal/bind/DateTypeAdapter",
+    "com/google/gson/internal/bind/DateTypeAdapter$1",
+    "com/google/gson/internal/bind/DefaultDateTypeAdapter",
+    "com/google/gson/internal/bind/DefaultDateTypeAdapter$1",
+    "com/google/gson/internal/bind/DefaultDateTypeAdapter$DateType",
+    "com/google/gson/internal/bind/DefaultDateTypeAdapter$DateType$1",
+    "com/google/gson/internal/bind/JsonAdapterAnnotationTypeAdapterFactory",
+    "com/google/gson/internal/bind/JsonTreeReader",
+    "com/google/gson/internal/bind/JsonTreeReader$1",
+    "com/google/gson/internal/bind/JsonTreeReader$2",
+    "com/google/gson/internal/bind/JsonTreeWriter",
+    "com/google/gson/internal/bind/JsonTreeWriter$1",
+    "com/google/gson/internal/bind/MapTypeAdapterFactory",
+    "com/google/gson/internal/bind/MapTypeAdapterFactory$Adapter",
+    "com/google/gson/internal/bind/NumberTypeAdapter",
+    "com/google/gson/internal/bind/NumberTypeAdapter$1",
+    "com/google/gson/internal/bind/NumberTypeAdapter$2",
+    "com/google/gson/internal/bind/ObjectTypeAdapter",
+    "com/google/gson/internal/bind/ObjectTypeAdapter$1",
+    "com/google/gson/internal/bind/ObjectTypeAdapter$2",
+    "com/google/gson/internal/bind/ReflectiveTypeAdapterFactory",
+    "com/google/gson/internal/bind/ReflectiveTypeAdapterFactory$1",
+    "com/google/gson/internal/bind/ReflectiveTypeAdapterFactory$Adapter",
+    "com/google/gson/internal/bind/ReflectiveTypeAdapterFactory$BoundField",
+    "com/google/gson/internal/bind/ReflectiveTypeAdapterFactory$FieldReflectionAdapter",
+    "com/google/gson/internal/bind/ReflectiveTypeAdapterFactory$RecordAdapter",
+    "com/google/gson/internal/bind/SerializationDelegatingTypeAdapter",
+    "com/google/gson/internal/bind/TreeTypeAdapter",
+    "com/google/gson/internal/bind/TreeTypeAdapter$1",
+    "com/google/gson/internal/bind/TreeTypeAdapter$GsonContextImpl",
+    "com/google/gson/internal/bind/TreeTypeAdapter$SingleTypeFactory",
+    "com/google/gson/internal/bind/TypeAdapterRuntimeTypeWrapper",
+    "com/google/gson/internal/bind/TypeAdapters",
+    "com/google/gson/internal/bind/TypeAdapters$1",
+    "com/google/gson/internal/bind/TypeAdapters$10",
+    "com/google/gson/internal/bind/TypeAdapters$11",
+    "com/google/gson/internal/bind/TypeAdapters$12",
+    "com/google/gson/internal/bind/TypeAdapters$13",
+    "com/google/gson/internal/bind/TypeAdapters$14",
+    "com/google/gson/internal/bind/TypeAdapters$15",
+    "com/google/gson/internal/bind/TypeAdapters$16",
+    "com/google/gson/internal/bind/TypeAdapters$17",
+    "com/google/gson/internal/bind/TypeAdapters$18",
+    "com/google/gson/internal/bind/TypeAdapters$19",
+    "com/google/gson/internal/bind/TypeAdapters$2",
+    "com/google/gson/internal/bind/TypeAdapters$20",
+    "com/google/gson/internal/bind/TypeAdapters$21",
+    "com/google/gson/internal/bind/TypeAdapters$22",
+    "com/google/gson/internal/bind/TypeAdapters$23",
+    "com/google/gson/internal/bind/TypeAdapters$24",
+    "com/google/gson/internal/bind/TypeAdapters$25",
+    "com/google/gson/internal/bind/TypeAdapters$26",
+    "com/google/gson/internal/bind/TypeAdapters$27",
+    "com/google/gson/internal/bind/TypeAdapters$28",
+    "com/google/gson/internal/bind/TypeAdapters$29",
+    "com/google/gson/internal/bind/TypeAdapters$3",
+    "com/google/gson/internal/bind/TypeAdapters$30",
+    "com/google/gson/internal/bind/TypeAdapters$31",
+    "com/google/gson/internal/bind/TypeAdapters$32",
+    "com/google/gson/internal/bind/TypeAdapters$33",
+    "com/google/gson/internal/bind/TypeAdapters$34",
+    "com/google/gson/internal/bind/TypeAdapters$34$1",
+    "com/google/gson/internal/bind/TypeAdapters$35",
+    "com/google/gson/internal/bind/TypeAdapters$4",
+    "com/google/gson/internal/bind/TypeAdapters$5",
+    "com/google/gson/internal/bind/TypeAdapters$6",
+    "com/google/gson/internal/bind/TypeAdapters$7",
+    "com/google/gson/internal/bind/TypeAdapters$8",
+    "com/google/gson/internal/bind/TypeAdapters$9",
+    "com/google/gson/internal/bind/TypeAdapters$EnumTypeAdapter",
+    "com/google/gson/internal/bind/TypeAdapters$EnumTypeAdapter$1",
+    "com/google/gson/internal/bind/util/ISO8601Utils",
+    "com/google/gson/internal/package-info",
+    "com/google/gson/internal/reflect/ReflectionHelper",
+    "com/google/gson/internal/reflect/ReflectionHelper$1",
+    "com/google/gson/internal/reflect/ReflectionHelper$RecordHelper",
+    "com/google/gson/internal/reflect/ReflectionHelper$RecordNotSupportedHelper",
+    "com/google/gson/internal/reflect/ReflectionHelper$RecordSupportedHelper",
+    "com/google/gson/internal/sql/SqlDateTypeAdapter",
+    "com/google/gson/internal/sql/SqlDateTypeAdapter$1",
+    "com/google/gson/internal/sql/SqlTimeTypeAdapter",
+    "com/google/gson/internal/sql/SqlTimeTypeAdapter$1",
+    "com/google/gson/internal/sql/SqlTimestampTypeAdapter",
+    "com/google/gson/internal/sql/SqlTimestampTypeAdapter$1",
+    "com/google/gson/internal/sql/SqlTypesSupport",
+    "com/google/gson/internal/sql/SqlTypesSupport$1",
+    "com/google/gson/internal/sql/SqlTypesSupport$2",
+    "com/google/gson/package-info",
+    "com/google/gson/reflect/TypeToken",
+    "com/google/gson/reflect/package-info",
+    "com/google/gson/stream/$$ExternalSynthetic$kp$152669116e5230fb6538f8a98fcd53ca",
+    "com/google/gson/stream/JsonReader",
+    "com/google/gson/stream/JsonReader$1",
+    "com/google/gson/stream/JsonScope",
+    "com/google/gson/stream/JsonToken",
+    "com/google/gson/stream/JsonWriter",
+    "com/google/gson/stream/MalformedJsonException",
+    "com/google/gson/stream/package-info",
+    "com/squareup/picasso/$$ExternalSynthetic$kp$bf726cb914388f399e9c29b2d26ba0ff",
+    "com/thoughtworks/xstream/InitializationException",
+    "com/thoughtworks/xstream/MarshallingStrategy",
+    "com/thoughtworks/xstream/XStream",
+    "com/thoughtworks/xstream/XStream$1",
+    "com/thoughtworks/xstream/XStream$2",
+    "com/thoughtworks/xstream/XStream$3",
+    "com/thoughtworks/xstream/XStream$4",
+    "com/thoughtworks/xstream/XStream$InitializationException",
+    "com/thoughtworks/xstream/XStreamException",
+    "com/thoughtworks/xstream/XStreamer",
+    "com/thoughtworks/xstream/annotations/AnnotationProvider",
+    "com/thoughtworks/xstream/annotations/AnnotationReflectionConverter",
+    "com/thoughtworks/xstream/annotations/Annotations",
+    "com/thoughtworks/xstream/annotations/XStreamAlias",
+    "com/thoughtworks/xstream/annotations/XStreamAliasType",
+    "com/thoughtworks/xstream/annotations/XStreamAsAttribute",
+    "com/thoughtworks/xstream/annotations/XStreamContainedType",
+    "com/thoughtworks/xstream/annotations/XStreamConverter",
+    "com/thoughtworks/xstream/annotations/XStreamConverters",
+    "com/thoughtworks/xstream/annotations/XStreamImplicit",
+    "com/thoughtworks/xstream/annotations/XStreamImplicitCollection",
+    "com/thoughtworks/xstream/annotations/XStreamInclude",
+    "com/thoughtworks/xstream/annotations/XStreamOmitField",
+    "com/thoughtworks/xstream/converters/ConversionException",
+    "com/thoughtworks/xstream/converters/Converter",
+    "com/thoughtworks/xstream/converters/ConverterLookup",
+    "com/thoughtworks/xstream/converters/ConverterMatcher",
+    "com/thoughtworks/xstream/converters/ConverterRegistry",
+    "com/thoughtworks/xstream/converters/DataHolder",
+    "com/thoughtworks/xstream/converters/ErrorReporter",
+    "com/thoughtworks/xstream/converters/ErrorWriter",
+    "com/thoughtworks/xstream/converters/ErrorWritingException",
+    "com/thoughtworks/xstream/converters/MarshallingContext",
+    "com/thoughtworks/xstream/converters/SingleValueConverter",
+    "com/thoughtworks/xstream/converters/SingleValueConverterWrapper",
+    "com/thoughtworks/xstream/converters/UnmarshallingContext",
+    "com/thoughtworks/xstream/converters/basic/AbstractSingleValueConverter",
+    "com/thoughtworks/xstream/converters/basic/BigDecimalConverter",
+    "com/thoughtworks/xstream/converters/basic/BigIntegerConverter",
+    "com/thoughtworks/xstream/converters/basic/BooleanConverter",
+    "com/thoughtworks/xstream/converters/basic/ByteConverter",
+    "com/thoughtworks/xstream/converters/basic/CharConverter",
+    "com/thoughtworks/xstream/converters/basic/DateConverter",
+    "com/thoughtworks/xstream/converters/basic/DoubleConverter",
+    "com/thoughtworks/xstream/converters/basic/FloatConverter",
+    "com/thoughtworks/xstream/converters/basic/IntConverter",
+    "com/thoughtworks/xstream/converters/basic/LongConverter",
+    "com/thoughtworks/xstream/converters/basic/NullConverter",
+    "com/thoughtworks/xstream/converters/basic/ShortConverter",
+    "com/thoughtworks/xstream/converters/basic/StringBufferConverter",
+    "com/thoughtworks/xstream/converters/basic/StringBuilderConverter",
+    "com/thoughtworks/xstream/converters/basic/StringConverter",
+    "com/thoughtworks/xstream/converters/basic/URIConverter",
+    "com/thoughtworks/xstream/converters/basic/URLConverter",
+    "com/thoughtworks/xstream/converters/basic/UUIDConverter",
+    "com/thoughtworks/xstream/converters/collections/AbstractCollectionConverter",
+    "com/thoughtworks/xstream/converters/collections/ArrayConverter",
+    "com/thoughtworks/xstream/converters/collections/BitSetConverter",
+    "com/thoughtworks/xstream/converters/collections/CharArrayConverter",
+    "com/thoughtworks/xstream/converters/collections/CollectionConverter",
+    "com/thoughtworks/xstream/converters/collections/MapConverter",
+    "com/thoughtworks/xstream/converters/collections/PropertiesConverter",
+    "com/thoughtworks/xstream/converters/collections/PropertiesConverter$Reflections",
+    "com/thoughtworks/xstream/converters/collections/SingletonCollectionConverter",
+    "com/thoughtworks/xstream/converters/collections/SingletonMapConverter",
+    "com/thoughtworks/xstream/converters/collections/TreeMapConverter",
+    "com/thoughtworks/xstream/converters/collections/TreeMapConverter$1",
+    "com/thoughtworks/xstream/converters/collections/TreeMapConverter$NullComparator",
+    "com/thoughtworks/xstream/converters/collections/TreeMapConverter$Reflections",
+    "com/thoughtworks/xstream/converters/collections/TreeSetConverter",
+    "com/thoughtworks/xstream/converters/collections/TreeSetConverter$1",
+    "com/thoughtworks/xstream/converters/collections/TreeSetConverter$1$1",
+    "com/thoughtworks/xstream/converters/collections/TreeSetConverter$Reflections",
+    "com/thoughtworks/xstream/converters/enums/EnumConverter",
+    "com/thoughtworks/xstream/converters/enums/EnumMapConverter",
+    "com/thoughtworks/xstream/converters/enums/EnumMapConverter$Reflections",
+    "com/thoughtworks/xstream/converters/enums/EnumSetConverter",
+    "com/thoughtworks/xstream/converters/enums/EnumSetConverter$Reflections",
+    "com/thoughtworks/xstream/converters/enums/EnumSingleValueConverter",
+    "com/thoughtworks/xstream/converters/enums/EnumToStringConverter",
+    "com/thoughtworks/xstream/converters/extended/ActivationDataFlavorConverter",
+    "com/thoughtworks/xstream/converters/extended/CharsetConverter",
+    "com/thoughtworks/xstream/converters/extended/ColorConverter",
+    "com/thoughtworks/xstream/converters/extended/CurrencyConverter",
+    "com/thoughtworks/xstream/converters/extended/DurationConverter",
+    "com/thoughtworks/xstream/converters/extended/DurationConverter$1",
+    "com/thoughtworks/xstream/converters/extended/DynamicProxyConverter",
+    "com/thoughtworks/xstream/converters/extended/DynamicProxyConverter$Reflections",
+    "com/thoughtworks/xstream/converters/extended/DynamicProxyConverter$Reflections$1",
+    "com/thoughtworks/xstream/converters/extended/EncodedByteArrayConverter",
+    "com/thoughtworks/xstream/converters/extended/FileConverter",
+    "com/thoughtworks/xstream/converters/extended/FontConverter",
+    "com/thoughtworks/xstream/converters/extended/GregorianCalendarConverter",
+    "com/thoughtworks/xstream/converters/extended/ISO8601DateConverter",
+    "com/thoughtworks/xstream/converters/extended/ISO8601GregorianCalendarConverter",
+    "com/thoughtworks/xstream/converters/extended/ISO8601SqlTimestampConverter",
+    "com/thoughtworks/xstream/converters/extended/JavaClassConverter",
+    "com/thoughtworks/xstream/converters/extended/JavaFieldConverter",
+    "com/thoughtworks/xstream/converters/extended/JavaMethodConverter",
+    "com/thoughtworks/xstream/converters/extended/LocaleConverter",
+    "com/thoughtworks/xstream/converters/extended/LookAndFeelConverter",
+    "com/thoughtworks/xstream/converters/extended/NamedArrayConverter",
+    "com/thoughtworks/xstream/converters/extended/NamedCollectionConverter",
+    "com/thoughtworks/xstream/converters/extended/NamedMapConverter",
+    "com/thoughtworks/xstream/converters/extended/PathConverter",
+    "com/thoughtworks/xstream/converters/extended/PropertyEditorCapableConverter",
+    "com/thoughtworks/xstream/converters/extended/RegexPatternConverter",
+    "com/thoughtworks/xstream/converters/extended/SqlDateConverter",
+    "com/thoughtworks/xstream/converters/extended/SqlTimeConverter",
+    "com/thoughtworks/xstream/converters/extended/SqlTimestampConverter",
+    "com/thoughtworks/xstream/converters/extended/StackTraceElementConverter",
+    "com/thoughtworks/xstream/converters/extended/StackTraceElementFactory",
+    "com/thoughtworks/xstream/converters/extended/StackTraceElementFactory15",
+    "com/thoughtworks/xstream/converters/extended/SubjectConverter",
+    "com/thoughtworks/xstream/converters/extended/TextAttributeConverter",
+    "com/thoughtworks/xstream/converters/extended/ThrowableConverter",
+    "com/thoughtworks/xstream/converters/extended/ToAttributedValueConverter",
+    "com/thoughtworks/xstream/converters/extended/ToAttributedValueConverter$1",
+    "com/thoughtworks/xstream/converters/extended/ToStringConverter",
+    "com/thoughtworks/xstream/converters/extended/UseAttributeForEnumMapper",
+    "com/thoughtworks/xstream/converters/javabean/BeanProperty",
+    "com/thoughtworks/xstream/converters/javabean/BeanProvider",
+    "com/thoughtworks/xstream/converters/javabean/BeanProvider$Visitor",
+    "com/thoughtworks/xstream/converters/javabean/ComparingPropertySorter",
+    "com/thoughtworks/xstream/converters/javabean/JavaBeanConverter",
+    "com/thoughtworks/xstream/converters/javabean/JavaBeanConverter$1",
+    "com/thoughtworks/xstream/converters/javabean/JavaBeanConverter$2",
+    "com/thoughtworks/xstream/converters/javabean/JavaBeanConverter$DuplicateFieldException",
+    "com/thoughtworks/xstream/converters/javabean/JavaBeanConverter$DuplicatePropertyException",
+    "com/thoughtworks/xstream/converters/javabean/JavaBeanProvider",
+    "com/thoughtworks/xstream/converters/javabean/JavaBeanProvider$Visitor",
+    "com/thoughtworks/xstream/converters/javabean/NativePropertySorter",
+    "com/thoughtworks/xstream/converters/javabean/PropertyDictionary",
+    "com/thoughtworks/xstream/converters/javabean/PropertySorter",
+    "com/thoughtworks/xstream/converters/reflection/AbstractAttributedCharacterIteratorAttributeConverter",
+    "com/thoughtworks/xstream/converters/reflection/AbstractAttributedCharacterIteratorAttributeConverter$Reflections",
+    "com/thoughtworks/xstream/converters/reflection/AbstractReflectionConverter",
+    "com/thoughtworks/xstream/converters/reflection/AbstractReflectionConverter$1",
+    "com/thoughtworks/xstream/converters/reflection/AbstractReflectionConverter$2",
+    "com/thoughtworks/xstream/converters/reflection/AbstractReflectionConverter$3",
+    "com/thoughtworks/xstream/converters/reflection/AbstractReflectionConverter$ArraysList",
+    "com/thoughtworks/xstream/converters/reflection/AbstractReflectionConverter$DuplicateFieldException",
+    "com/thoughtworks/xstream/converters/reflection/AbstractReflectionConverter$FieldInfo",
+    "com/thoughtworks/xstream/converters/reflection/AbstractReflectionConverter$FieldLocation",
+    "com/thoughtworks/xstream/converters/reflection/AbstractReflectionConverter$FieldMarshaller",
+    "com/thoughtworks/xstream/converters/reflection/AbstractReflectionConverter$MappingList",
+    "com/thoughtworks/xstream/converters/reflection/AbstractReflectionConverter$UnknownFieldException",
+    "com/thoughtworks/xstream/converters/reflection/CGLIBEnhancedConverter",
+    "com/thoughtworks/xstream/converters/reflection/CGLIBEnhancedConverter$CGLIBFilteringReflectionProvider",
+    "com/thoughtworks/xstream/converters/reflection/CGLIBEnhancedConverter$CGLIBFilteringReflectionProvider$1",
+    "com/thoughtworks/xstream/converters/reflection/CGLIBEnhancedConverter$ReverseEngineeredCallbackFilter",
+    "com/thoughtworks/xstream/converters/reflection/CGLIBEnhancedConverter$ReverseEngineeringInvocationHandler",
+    "com/thoughtworks/xstream/converters/reflection/ExternalizableConverter",
+    "com/thoughtworks/xstream/converters/reflection/ExternalizableConverter$1",
+    "com/thoughtworks/xstream/converters/reflection/ExternalizableConverter$2",
+    "com/thoughtworks/xstream/converters/reflection/FieldDictionary",
+    "com/thoughtworks/xstream/converters/reflection/FieldDictionary$DictionaryEntry",
+    "com/thoughtworks/xstream/converters/reflection/FieldDictionary$FieldUtil",
+    "com/thoughtworks/xstream/converters/reflection/FieldKey",
+    "com/thoughtworks/xstream/converters/reflection/FieldKeySorter",
+    "com/thoughtworks/xstream/converters/reflection/FieldUtil14",
+    "com/thoughtworks/xstream/converters/reflection/FieldUtil15",
+    "com/thoughtworks/xstream/converters/reflection/ImmutableFieldKeySorter",
+    "com/thoughtworks/xstream/converters/reflection/LambdaConverter",
+    "com/thoughtworks/xstream/converters/reflection/MissingFieldException",
+    "com/thoughtworks/xstream/converters/reflection/NativeFieldKeySorter",
+    "com/thoughtworks/xstream/converters/reflection/NativeFieldKeySorter$1",
+    "com/thoughtworks/xstream/converters/reflection/ObjectAccessException",
+    "com/thoughtworks/xstream/converters/reflection/PureJavaReflectionProvider",
+    "com/thoughtworks/xstream/converters/reflection/PureJavaReflectionProvider$1",
+    "com/thoughtworks/xstream/converters/reflection/ReflectionConverter",
+    "com/thoughtworks/xstream/converters/reflection/ReflectionProvider",
+    "com/thoughtworks/xstream/converters/reflection/ReflectionProvider$Visitor",
+    "com/thoughtworks/xstream/converters/reflection/ReflectionProviderWrapper",
+    "com/thoughtworks/xstream/converters/reflection/SelfStreamingInstanceChecker",
+    "com/thoughtworks/xstream/converters/reflection/SerializableConverter",
+    "com/thoughtworks/xstream/converters/reflection/SerializableConverter$1",
+    "com/thoughtworks/xstream/converters/reflection/SerializableConverter$2",
+    "com/thoughtworks/xstream/converters/reflection/SerializableConverter$2$1",
+    "com/thoughtworks/xstream/converters/reflection/SerializableConverter$UnserializableParentsReflectionProvider",
+    "com/thoughtworks/xstream/converters/reflection/SerializableConverter$UnserializableParentsReflectionProvider$1",
+    "com/thoughtworks/xstream/converters/reflection/SerializationMethodInvoker",
+    "com/thoughtworks/xstream/converters/reflection/SortableFieldKeySorter",
+    "com/thoughtworks/xstream/converters/reflection/SortableFieldKeySorter$FieldComparator",
+    "com/thoughtworks/xstream/converters/reflection/Sun14ReflectionProvider",
+    "com/thoughtworks/xstream/converters/reflection/SunLimitedUnsafeReflectionProvider",
+    "com/thoughtworks/xstream/converters/reflection/SunUnsafeReflectionProvider",
+    "com/thoughtworks/xstream/converters/reflection/XStream12FieldKeySorter",
+    "com/thoughtworks/xstream/converters/reflection/XStream12FieldKeySorter$1",
+    "com/thoughtworks/xstream/converters/time/AbstractChronoLocalDateConverter",
+    "com/thoughtworks/xstream/converters/time/ChronologyConverter",
+    "com/thoughtworks/xstream/converters/time/DurationConverter",
+    "com/thoughtworks/xstream/converters/time/HijrahDateConverter",
+    "com/thoughtworks/xstream/converters/time/InstantConverter",
+    "com/thoughtworks/xstream/converters/time/JapaneseDateConverter",
+    "com/thoughtworks/xstream/converters/time/JapaneseEraConverter",
+    "com/thoughtworks/xstream/converters/time/LocalDateConverter",
+    "com/thoughtworks/xstream/converters/time/LocalDateTimeConverter",
+    "com/thoughtworks/xstream/converters/time/LocalTimeConverter",
+    "com/thoughtworks/xstream/converters/time/MinguoDateConverter",
+    "com/thoughtworks/xstream/converters/time/MonthDayConverter",
+    "com/thoughtworks/xstream/converters/time/OffsetDateTimeConverter",
+    "com/thoughtworks/xstream/converters/time/OffsetTimeConverter",
+    "com/thoughtworks/xstream/converters/time/PeriodConverter",
+    "com/thoughtworks/xstream/converters/time/SystemClockConverter",
+    "com/thoughtworks/xstream/converters/time/ThaiBuddhistDateConverter",
+    "com/thoughtworks/xstream/converters/time/ValueRangeConverter",
+    "com/thoughtworks/xstream/converters/time/WeekFieldsConverter",
+    "com/thoughtworks/xstream/converters/time/YearConverter",
+    "com/thoughtworks/xstream/converters/time/YearMonthConverter",
+    "com/thoughtworks/xstream/converters/time/ZoneIdConverter",
+    "com/thoughtworks/xstream/converters/time/ZonedDateTimeConverter",
+    "com/thoughtworks/xstream/core/AbstractReferenceMarshaller",
+    "com/thoughtworks/xstream/core/AbstractReferenceMarshaller$1",
+    "com/thoughtworks/xstream/core/AbstractReferenceMarshaller$Id",
+    "com/thoughtworks/xstream/core/AbstractReferenceMarshaller$ReferencedImplicitElementException",
+    "com/thoughtworks/xstream/core/AbstractReferenceUnmarshaller",
+    "com/thoughtworks/xstream/core/AbstractTreeMarshallingStrategy",
+    "com/thoughtworks/xstream/core/BaseException",
+    "com/thoughtworks/xstream/core/Caching",
+    "com/thoughtworks/xstream/core/ClassLoaderReference",
+    "com/thoughtworks/xstream/core/DefaultConverterLookup",
+    "com/thoughtworks/xstream/core/JVM",
+    "com/thoughtworks/xstream/core/JVM$1",
+    "com/thoughtworks/xstream/core/JVM$Test",
+    "com/thoughtworks/xstream/core/MapBackedDataHolder",
+    "com/thoughtworks/xstream/core/ReferenceByIdMarshaller",
+    "com/thoughtworks/xstream/core/ReferenceByIdMarshaller$IDGenerator",
+    "com/thoughtworks/xstream/core/ReferenceByIdMarshallingStrategy",
+    "com/thoughtworks/xstream/core/ReferenceByIdUnmarshaller",
+    "com/thoughtworks/xstream/core/ReferenceByXPathMarshaller",
+    "com/thoughtworks/xstream/core/ReferenceByXPathMarshallingStrategy",
+    "com/thoughtworks/xstream/core/ReferenceByXPathUnmarshaller",
+    "com/thoughtworks/xstream/core/ReferencingMarshallingContext",
+    "com/thoughtworks/xstream/core/SequenceGenerator",
+    "com/thoughtworks/xstream/core/StringCodec",
+    "com/thoughtworks/xstream/core/TreeMarshaller",
+    "com/thoughtworks/xstream/core/TreeMarshaller$CircularReferenceException",
+    "com/thoughtworks/xstream/core/TreeMarshallingStrategy",
+    "com/thoughtworks/xstream/core/TreeUnmarshaller",
+    "com/thoughtworks/xstream/core/util/$$ExternalSynthetic$kp$2ffec18ab25f1502956b7901a3a24c40",
+    "com/thoughtworks/xstream/core/util/$$ExternalSynthetic$kp$6c2f57a873024d7880f8346dd6514e7d",
+    "com/thoughtworks/xstream/core/util/$$ExternalSynthetic$kp$75cf6c4603bcc958573f16adf640f9eb",
+    "com/thoughtworks/xstream/core/util/$$ExternalSynthetic$kp$7a4656719cded94c7ec31cd13cc883a4",
+    "com/thoughtworks/xstream/core/util/$$ExternalSynthetic$kp$8d2c05ff0232040c8caefe7b911d6209",
+    "com/thoughtworks/xstream/core/util/ArrayIterator",
+    "com/thoughtworks/xstream/core/util/Base64Encoder",
+    "com/thoughtworks/xstream/core/util/Base64JAXBCodec",
+    "com/thoughtworks/xstream/core/util/Base64JavaUtilCodec",
+    "com/thoughtworks/xstream/core/util/ClassLoaderReference",
+    "com/thoughtworks/xstream/core/util/ClassLoaderReference$Replacement",
+    "com/thoughtworks/xstream/core/util/Cloneables",
+    "com/thoughtworks/xstream/core/util/CompositeClassLoader",
+    "com/thoughtworks/xstream/core/util/CompositeClassLoader$1",
+    "com/thoughtworks/xstream/core/util/CustomObjectInputStream",
+    "com/thoughtworks/xstream/core/util/CustomObjectInputStream$CustomGetField",
+    "com/thoughtworks/xstream/core/util/CustomObjectInputStream$StreamCallback",
+    "com/thoughtworks/xstream/core/util/CustomObjectOutputStream",
+    "com/thoughtworks/xstream/core/util/CustomObjectOutputStream$1",
+    "com/thoughtworks/xstream/core/util/CustomObjectOutputStream$CustomPutField",
+    "com/thoughtworks/xstream/core/util/CustomObjectOutputStream$StreamCallback",
+    "com/thoughtworks/xstream/core/util/DependencyInjectionFactory",
+    "com/thoughtworks/xstream/core/util/DependencyInjectionFactory$1",
+    "com/thoughtworks/xstream/core/util/DependencyInjectionFactory$TypedValue",
+    "com/thoughtworks/xstream/core/util/FastField",
+    "com/thoughtworks/xstream/core/util/FastStack",
+    "com/thoughtworks/xstream/core/util/Fields",
+    "com/thoughtworks/xstream/core/util/HierarchicalStreams",
+    "com/thoughtworks/xstream/core/util/ISO8601JavaTimeConverter",
+    "com/thoughtworks/xstream/core/util/ISO8601JodaTimeConverter",
+    "com/thoughtworks/xstream/core/util/ObjectIdDictionary",
+    "com/thoughtworks/xstream/core/util/ObjectIdDictionary$IdWrapper",
+    "com/thoughtworks/xstream/core/util/ObjectIdDictionary$WeakIdWrapper",
+    "com/thoughtworks/xstream/core/util/ObjectIdDictionary$Wrapper",
+    "com/thoughtworks/xstream/core/util/OrderRetainingMap",
+    "com/thoughtworks/xstream/core/util/OrderRetainingMap$1",
+    "com/thoughtworks/xstream/core/util/OrderRetainingMap$ArraySet",
+    "com/thoughtworks/xstream/core/util/Pool",
+    "com/thoughtworks/xstream/core/util/Pool$Factory",
+    "com/thoughtworks/xstream/core/util/PresortedMap",
+    "com/thoughtworks/xstream/core/util/PresortedMap$1",
+    "com/thoughtworks/xstream/core/util/PresortedMap$ArraySet",
+    "com/thoughtworks/xstream/core/util/PresortedMap$ArraySetComparator",
+    "com/thoughtworks/xstream/core/util/PresortedSet",
+    "com/thoughtworks/xstream/core/util/Primitives",
+    "com/thoughtworks/xstream/core/util/PrioritizedList",
+    "com/thoughtworks/xstream/core/util/PrioritizedList$PrioritizedItem",
+    "com/thoughtworks/xstream/core/util/PrioritizedList$PrioritizedItemIterator",
+    "com/thoughtworks/xstream/core/util/QuickWriter",
+    "com/thoughtworks/xstream/core/util/SelfStreamingInstanceChecker",
+    "com/thoughtworks/xstream/core/util/SerializationMembers",
+    "com/thoughtworks/xstream/core/util/SerializationMembers$1",
+    "com/thoughtworks/xstream/core/util/ThreadSafePropertyEditor",
+    "com/thoughtworks/xstream/core/util/ThreadSafePropertyEditor$1",
+    "com/thoughtworks/xstream/core/util/ThreadSafeSimpleDateFormat",
+    "com/thoughtworks/xstream/core/util/ThreadSafeSimpleDateFormat$1",
+    "com/thoughtworks/xstream/core/util/TypedNull",
+    "com/thoughtworks/xstream/core/util/Types",
+    "com/thoughtworks/xstream/core/util/WeakCache",
+    "com/thoughtworks/xstream/core/util/WeakCache$1",
+    "com/thoughtworks/xstream/core/util/WeakCache$2",
+    "com/thoughtworks/xstream/core/util/WeakCache$3",
+    "com/thoughtworks/xstream/core/util/WeakCache$4",
+    "com/thoughtworks/xstream/core/util/WeakCache$4$1",
+    "com/thoughtworks/xstream/core/util/WeakCache$Visitor",
+    "com/thoughtworks/xstream/core/util/XmlHeaderAwareReader",
+    "com/thoughtworks/xstream/io/AbstractDriver",
+    "com/thoughtworks/xstream/io/AbstractReader",
+    "com/thoughtworks/xstream/io/AbstractWriter",
+    "com/thoughtworks/xstream/io/AttributeNameIterator",
+    "com/thoughtworks/xstream/io/ExtendedHierarchicalStreamReader",
+    "com/thoughtworks/xstream/io/ExtendedHierarchicalStreamWriter",
+    "com/thoughtworks/xstream/io/ExtendedHierarchicalStreamWriterHelper",
+    "com/thoughtworks/xstream/io/HierarchicalStreamDriver",
+    "com/thoughtworks/xstream/io/HierarchicalStreamReader",
+    "com/thoughtworks/xstream/io/HierarchicalStreamWriter",
+    "com/thoughtworks/xstream/io/ReaderWrapper",
+    "com/thoughtworks/xstream/io/StatefulWriter",
+    "com/thoughtworks/xstream/io/StreamException",
+    "com/thoughtworks/xstream/io/WriterWrapper",
+    "com/thoughtworks/xstream/io/binary/BinaryStreamDriver",
+    "com/thoughtworks/xstream/io/binary/BinaryStreamReader",
+    "com/thoughtworks/xstream/io/binary/BinaryStreamReader$1",
+    "com/thoughtworks/xstream/io/binary/BinaryStreamReader$IdRegistry",
+    "com/thoughtworks/xstream/io/binary/BinaryStreamWriter",
+    "com/thoughtworks/xstream/io/binary/BinaryStreamWriter$1",
+    "com/thoughtworks/xstream/io/binary/BinaryStreamWriter$IdRegistry",
+    "com/thoughtworks/xstream/io/binary/ReaderDepthState",
+    "com/thoughtworks/xstream/io/binary/ReaderDepthState$1",
+    "com/thoughtworks/xstream/io/binary/ReaderDepthState$Attribute",
+    "com/thoughtworks/xstream/io/binary/ReaderDepthState$State",
+    "com/thoughtworks/xstream/io/binary/Token",
+    "com/thoughtworks/xstream/io/binary/Token$Attribute",
+    "com/thoughtworks/xstream/io/binary/Token$EndNode",
+    "com/thoughtworks/xstream/io/binary/Token$Formatter",
+    "com/thoughtworks/xstream/io/binary/Token$MapIdToValue",
+    "com/thoughtworks/xstream/io/binary/Token$StartNode",
+    "com/thoughtworks/xstream/io/binary/Token$Value",
+    "com/thoughtworks/xstream/io/copy/HierarchicalStreamCopier",
+    "com/thoughtworks/xstream/io/json/AbstractJsonWriter",
+    "com/thoughtworks/xstream/io/json/AbstractJsonWriter$IllegalWriterStateException",
+    "com/thoughtworks/xstream/io/json/AbstractJsonWriter$StackElement",
+    "com/thoughtworks/xstream/io/json/AbstractJsonWriter$Type",
+    "com/thoughtworks/xstream/io/json/JettisonMappedXmlDriver",
+    "com/thoughtworks/xstream/io/json/JettisonStaxWriter",
+    "com/thoughtworks/xstream/io/json/JsonHierarchicalStreamDriver",
+    "com/thoughtworks/xstream/io/json/JsonHierarchicalStreamWriter",
+    "com/thoughtworks/xstream/io/json/JsonWriter",
+    "com/thoughtworks/xstream/io/json/JsonWriter$Format",
+    "com/thoughtworks/xstream/io/naming/NameCoder",
+    "com/thoughtworks/xstream/io/naming/NameCoderWrapper",
+    "com/thoughtworks/xstream/io/naming/NoNameCoder",
+    "com/thoughtworks/xstream/io/naming/StaticNameCoder",
+    "com/thoughtworks/xstream/io/path/Path",
+    "com/thoughtworks/xstream/io/path/PathTracker",
+    "com/thoughtworks/xstream/io/path/PathTrackingReader",
+    "com/thoughtworks/xstream/io/path/PathTrackingWriter",
+    "com/thoughtworks/xstream/io/xml/$$ExternalSynthetic$kp$62977cf0e5e33b229791ac621572de05",
+    "com/thoughtworks/xstream/io/xml/AbstractDocumentReader",
+    "com/thoughtworks/xstream/io/xml/AbstractDocumentReader$1",
+    "com/thoughtworks/xstream/io/xml/AbstractDocumentReader$Pointer",
+    "com/thoughtworks/xstream/io/xml/AbstractDocumentWriter",
+    "com/thoughtworks/xstream/io/xml/AbstractPullReader",
+    "com/thoughtworks/xstream/io/xml/AbstractPullReader$1",
+    "com/thoughtworks/xstream/io/xml/AbstractPullReader$Event",
+    "com/thoughtworks/xstream/io/xml/AbstractXmlDriver",
+    "com/thoughtworks/xstream/io/xml/AbstractXmlReader",
+    "com/thoughtworks/xstream/io/xml/AbstractXmlWriter",
+    "com/thoughtworks/xstream/io/xml/AbstractXppDomDriver",
+    "com/thoughtworks/xstream/io/xml/AbstractXppDriver",
+    "com/thoughtworks/xstream/io/xml/BEAStaxDriver",
+    "com/thoughtworks/xstream/io/xml/CompactWriter",
+    "com/thoughtworks/xstream/io/xml/DocumentReader",
+    "com/thoughtworks/xstream/io/xml/DocumentWriter",
+    "com/thoughtworks/xstream/io/xml/Dom4JDriver",
+    "com/thoughtworks/xstream/io/xml/Dom4JDriver$1",
+    "com/thoughtworks/xstream/io/xml/Dom4JReader",
+    "com/thoughtworks/xstream/io/xml/Dom4JWriter",
+    "com/thoughtworks/xstream/io/xml/Dom4JXmlWriter",
+    "com/thoughtworks/xstream/io/xml/DomDriver",
+    "com/thoughtworks/xstream/io/xml/DomReader",
+    "com/thoughtworks/xstream/io/xml/DomWriter",
+    "com/thoughtworks/xstream/io/xml/JDom2Driver",
+    "com/thoughtworks/xstream/io/xml/JDom2Reader",
+    "com/thoughtworks/xstream/io/xml/JDom2Writer",
+    "com/thoughtworks/xstream/io/xml/JDomDriver",
+    "com/thoughtworks/xstream/io/xml/JDomReader",
+    "com/thoughtworks/xstream/io/xml/JDomWriter",
+    "com/thoughtworks/xstream/io/xml/KXml2DomDriver",
+    "com/thoughtworks/xstream/io/xml/KXml2Driver",
+    "com/thoughtworks/xstream/io/xml/PrettyPrintWriter",
+    "com/thoughtworks/xstream/io/xml/QNameMap",
+    "com/thoughtworks/xstream/io/xml/SaxWriter",
+    "com/thoughtworks/xstream/io/xml/SjsxpDriver",
+    "com/thoughtworks/xstream/io/xml/StandardStaxDriver",
+    "com/thoughtworks/xstream/io/xml/StaxDriver",
+    "com/thoughtworks/xstream/io/xml/StaxDriver$1",
+    "com/thoughtworks/xstream/io/xml/StaxDriver$2",
+    "com/thoughtworks/xstream/io/xml/StaxReader",
+    "com/thoughtworks/xstream/io/xml/StaxWriter",
+    "com/thoughtworks/xstream/io/xml/TraxSource",
+    "com/thoughtworks/xstream/io/xml/WstxDriver",
+    "com/thoughtworks/xstream/io/xml/XStream11NameCoder",
+    "com/thoughtworks/xstream/io/xml/XStream11XmlFriendlyReplacer",
+    "com/thoughtworks/xstream/io/xml/XmlFriendlyNameCoder",
+    "com/thoughtworks/xstream/io/xml/XmlFriendlyReader",
+    "com/thoughtworks/xstream/io/xml/XmlFriendlyReplacer",
+    "com/thoughtworks/xstream/io/xml/XmlFriendlyWriter",
+    "com/thoughtworks/xstream/io/xml/XomDriver",
+    "com/thoughtworks/xstream/io/xml/XomReader",
+    "com/thoughtworks/xstream/io/xml/XomWriter",
+    "com/thoughtworks/xstream/io/xml/Xpp3DomDriver",
+    "com/thoughtworks/xstream/io/xml/Xpp3Driver",
+    "com/thoughtworks/xstream/io/xml/XppDomDriver",
+    "com/thoughtworks/xstream/io/xml/XppDomReader",
+    "com/thoughtworks/xstream/io/xml/XppDomWriter",
+    "com/thoughtworks/xstream/io/xml/XppDriver",
+    "com/thoughtworks/xstream/io/xml/XppReader",
+    "com/thoughtworks/xstream/io/xml/xppdom/Xpp3Dom",
+    "com/thoughtworks/xstream/io/xml/xppdom/Xpp3DomBuilder",
+    "com/thoughtworks/xstream/io/xml/xppdom/XppDom",
+    "com/thoughtworks/xstream/io/xml/xppdom/XppDomComparator",
+    "com/thoughtworks/xstream/io/xml/xppdom/XppFactory",
+    "com/thoughtworks/xstream/mapper/$$ExternalSynthetic$kp$ffc054c377684daea334cace7863b885",
+    "com/thoughtworks/xstream/mapper/AbstractAttributeAliasingMapper",
+    "com/thoughtworks/xstream/mapper/AbstractXmlFriendlyMapper",
+    "com/thoughtworks/xstream/mapper/AnnotationConfiguration",
+    "com/thoughtworks/xstream/mapper/AnnotationMapper",
+    "com/thoughtworks/xstream/mapper/AnnotationMapper$1",
+    "com/thoughtworks/xstream/mapper/AnnotationMapper$UnprocessedTypesSet",
+    "com/thoughtworks/xstream/mapper/ArrayMapper",
+    "com/thoughtworks/xstream/mapper/AttributeAliasingMapper",
+    "com/thoughtworks/xstream/mapper/AttributeMapper",
+    "com/thoughtworks/xstream/mapper/CGLIBMapper",
+    "com/thoughtworks/xstream/mapper/CGLIBMapper$Marker",
+    "com/thoughtworks/xstream/mapper/CachingMapper",
+    "com/thoughtworks/xstream/mapper/CannotResolveClassException",
+    "com/thoughtworks/xstream/mapper/ClassAliasingMapper",
+    "com/thoughtworks/xstream/mapper/DefaultImplementationsMapper",
+    "com/thoughtworks/xstream/mapper/DefaultMapper",
+    "com/thoughtworks/xstream/mapper/DynamicProxyMapper",
+    "com/thoughtworks/xstream/mapper/DynamicProxyMapper$DynamicProxy",
+    "com/thoughtworks/xstream/mapper/ElementIgnoringMapper",
+    "com/thoughtworks/xstream/mapper/EnumMapper",
+    "com/thoughtworks/xstream/mapper/FieldAliasingMapper",
+    "com/thoughtworks/xstream/mapper/ImmutableTypesMapper",
+    "com/thoughtworks/xstream/mapper/ImplicitCollectionMapper",
+    "com/thoughtworks/xstream/mapper/ImplicitCollectionMapper$ImplicitCollectionMapperForClass",
+    "com/thoughtworks/xstream/mapper/ImplicitCollectionMapper$ImplicitCollectionMappingImpl",
+    "com/thoughtworks/xstream/mapper/ImplicitCollectionMapper$NamedItemType",
+    "com/thoughtworks/xstream/mapper/LambdaMapper",
+    "com/thoughtworks/xstream/mapper/LocalConversionMapper",
+    "com/thoughtworks/xstream/mapper/Mapper",
+    "com/thoughtworks/xstream/mapper/Mapper$ImplicitCollectionMapping",
+    "com/thoughtworks/xstream/mapper/Mapper$Null",
+    "com/thoughtworks/xstream/mapper/MapperWrapper",
+    "com/thoughtworks/xstream/mapper/OuterClassMapper",
+    "com/thoughtworks/xstream/mapper/PackageAliasingMapper",
+    "com/thoughtworks/xstream/mapper/PackageAliasingMapper$1",
+    "com/thoughtworks/xstream/mapper/SecurityMapper",
+    "com/thoughtworks/xstream/mapper/SystemAttributeAliasingMapper",
+    "com/thoughtworks/xstream/mapper/XStream11XmlFriendlyMapper",
+    "com/thoughtworks/xstream/mapper/XmlFriendlyMapper",
+    "com/thoughtworks/xstream/persistence/AbstractFilePersistenceStrategy",
+    "com/thoughtworks/xstream/persistence/AbstractFilePersistenceStrategy$ValidFilenameFilter",
+    "com/thoughtworks/xstream/persistence/AbstractFilePersistenceStrategy$XmlMapEntriesIterator",
+    "com/thoughtworks/xstream/persistence/AbstractFilePersistenceStrategy$XmlMapEntriesIterator$1",
+    "com/thoughtworks/xstream/persistence/FilePersistenceStrategy",
+    "com/thoughtworks/xstream/persistence/FileStreamStrategy",
+    "com/thoughtworks/xstream/persistence/PersistenceStrategy",
+    "com/thoughtworks/xstream/persistence/StreamStrategy",
+    "com/thoughtworks/xstream/persistence/XmlArrayList",
+    "com/thoughtworks/xstream/persistence/XmlMap",
+    "com/thoughtworks/xstream/persistence/XmlMap$XmlMapEntries",
+    "com/thoughtworks/xstream/persistence/XmlSet",
+    "com/thoughtworks/xstream/security/AnyTypePermission",
+    "com/thoughtworks/xstream/security/ArrayTypePermission",
+    "com/thoughtworks/xstream/security/CGLIBProxyTypePermission",
+    "com/thoughtworks/xstream/security/ExplicitTypePermission",
+    "com/thoughtworks/xstream/security/ExplicitTypePermission$1",
+    "com/thoughtworks/xstream/security/ForbiddenClassException",
+    "com/thoughtworks/xstream/security/InterfaceTypePermission",
+    "com/thoughtworks/xstream/security/NoPermission",
+    "com/thoughtworks/xstream/security/NoTypePermission",
+    "com/thoughtworks/xstream/security/NullPermission",
+    "com/thoughtworks/xstream/security/PrimitiveTypePermission",
+    "com/thoughtworks/xstream/security/ProxyTypePermission",
+    "com/thoughtworks/xstream/security/RegExpTypePermission",
+    "com/thoughtworks/xstream/security/TypeHierarchyPermission",
+    "com/thoughtworks/xstream/security/TypePermission",
+    "com/thoughtworks/xstream/security/WildcardTypePermission"
+  ],
+  "failures": [],
+  "cases": [
+    {
+      "name": "lookup-missing-source",
+      "expected": {
+        "events": [
+          "apiConfig.getSource:absent",
+          "postValue:com.github.tvbox.osc.bean.AbsXml"
+        ],
+        "requests": [],
+        "result": {
+          "sourceKey": "absent",
+          "searchToken": "tok-lookup-missing-source",
+          "movieNull": true,
+          "videoCount": -1
+        }
+      },
+      "observed": {
+        "events": [
+          "apiConfig.getSource:absent",
+          "postValue:com.github.tvbox.osc.bean.AbsXml"
+        ],
+        "requests": [],
+        "result": {
+          "sourceKey": "absent",
+          "searchToken": "tok-lookup-missing-source",
+          "movieNull": true,
+          "videoCount": -1
+        }
+      }
+    },
+    {
+      "name": "lookup-empty-key",
+      "expected": {
+        "events": [
+          "apiConfig.getSource:",
+          "postValue:com.github.tvbox.osc.bean.AbsXml"
+        ],
+        "requests": [],
+        "result": {
+          "sourceKey": "",
+          "searchToken": "tok-lookup-empty-key",
+          "movieNull": true,
+          "videoCount": -1
+        }
+      },
+      "observed": {
+        "events": [
+          "apiConfig.getSource:",
+          "postValue:com.github.tvbox.osc.bean.AbsXml"
+        ],
+        "requests": [],
+        "result": {
+          "sourceKey": "",
+          "searchToken": "tok-lookup-empty-key",
+          "movieNull": true,
+          "videoCount": -1
+        }
+      }
+    },
+    {
+      "name": "lookup-missing-search-channel",
+      "expected": {
+        "events": [
+          "apiConfig.getSource:absent",
+          "eventbus.post:RefreshEvent:6:sourceKey=absent:searchToken=tok-lookup-missing-search-channel:videos=-1"
+        ],
+        "requests": [],
+        "result": {
+          "sourceKey": "absent",
+          "searchToken": "tok-lookup-missing-search-channel",
+          "movieNull": true,
+          "videoCount": -1
+        }
+      },
+      "observed": {
+        "events": [
+          "apiConfig.getSource:absent",
+          "eventbus.post:RefreshEvent:6:sourceKey=absent:searchToken=tok-lookup-missing-search-channel:videos=-1"
+        ],
+        "requests": [],
+        "result": {
+          "sourceKey": "absent",
+          "searchToken": "tok-lookup-missing-search-channel",
+          "movieNull": true,
+          "videoCount": -1
+        }
+      }
+    },
+    {
+      "name": "lookup-missing-quick-channel",
+      "expected": {
+        "events": [
+          "apiConfig.getSource:absent",
+          "postValue:com.github.tvbox.osc.bean.AbsXml",
+          "eventbus.post:RefreshEvent:7:sourceKey=absent:searchToken=tok-lookup-missing-quick-channel:videos=-1"
+        ],
+        "requests": [],
+        "result": {
+          "sourceKey": "absent",
+          "searchToken": "tok-lookup-missing-quick-channel",
+          "movieNull": true,
+          "videoCount": -1
+        }
+      },
+      "observed": {
+        "events": [
+          "apiConfig.getSource:absent",
+          "postValue:com.github.tvbox.osc.bean.AbsXml",
+          "eventbus.post:RefreshEvent:7:sourceKey=absent:searchToken=tok-lookup-missing-quick-channel:videos=-1"
+        ],
+        "requests": [],
+        "result": {
+          "sourceKey": "absent",
+          "searchToken": "tok-lookup-missing-quick-channel",
+          "movieNull": true,
+          "videoCount": -1
+        }
+      }
+    },
+    {
+      "name": "type1-search-channel",
+      "expected": {
+        "events": [
+          "apiConfig.getSource:src-json",
+          "body.string",
+          "apiConfig.getSource:src-json",
+          "eventbus.post:RefreshEvent:6:sourceKey=src-json:searchToken=tok-type1-search-channel:videos=2"
+        ],
+        "requests": [
+          "GET:https://fixture.invalid/json",
+          "params:wd=关键词",
+          "params:ac=detail",
+          "tag:detail_fallback_search",
+          "execute:https://fixture.invalid/json"
+        ],
+        "result": {
+          "sourceKey": "src-json",
+          "searchToken": "tok-type1-search-channel",
+          "movieNull": false,
+          "videoCount": 2
+        }
+      },
+      "observed": {
+        "events": [
+          "apiConfig.getSource:src-json",
+          "body.string",
+          "apiConfig.getSource:src-json",
+          "eventbus.post:RefreshEvent:6:sourceKey=src-json:searchToken=tok-type1-search-channel:videos=2"
+        ],
+        "requests": [
+          "GET:https://fixture.invalid/json",
+          "params:wd=关键词",
+          "params:ac=detail",
+          "tag:detail_fallback_search",
+          "execute:https://fixture.invalid/json"
+        ],
+        "result": {
+          "sourceKey": "src-json",
+          "searchToken": "tok-type1-search-channel",
+          "movieNull": false,
+          "videoCount": 2
+        }
+      }
+    },
+    {
+      "name": "type1-quick-channel",
+      "expected": {
+        "events": [
+          "apiConfig.getSource:src-json",
+          "body.string",
+          "apiConfig.getSource:src-json",
+          "postValue:com.github.tvbox.osc.bean.AbsXml",
+          "eventbus.post:RefreshEvent:7:sourceKey=src-json:searchToken=tok-type1-quick-channel:videos=2"
+        ],
+        "requests": [
+          "GET:https://fixture.invalid/json",
+          "params:wd=关键词",
+          "params:ac=detail",
+          "tag:detail_fallback_search",
+          "execute:https://fixture.invalid/json"
+        ],
+        "result": {
+          "sourceKey": "src-json",
+          "searchToken": "tok-type1-quick-channel",
+          "movieNull": false,
+          "videoCount": 2
+        }
+      },
+      "observed": {
+        "events": [
+          "apiConfig.getSource:src-json",
+          "body.string",
+          "apiConfig.getSource:src-json",
+          "postValue:com.github.tvbox.osc.bean.AbsXml",
+          "eventbus.post:RefreshEvent:7:sourceKey=src-json:searchToken=tok-type1-quick-channel:videos=2"
+        ],
+        "requests": [
+          "GET:https://fixture.invalid/json",
+          "params:wd=关键词",
+          "params:ac=detail",
+          "tag:detail_fallback_search",
+          "execute:https://fixture.invalid/json"
+        ],
+        "result": {
+          "sourceKey": "src-json",
+          "searchToken": "tok-type1-quick-channel",
+          "movieNull": false,
+          "videoCount": 2
+        }
+      }
+    },
+    {
+      "name": "type1-own-target",
+      "expected": {
+        "events": [
+          "apiConfig.getSource:src-json",
+          "body.string",
+          "apiConfig.getSource:src-json",
+          "postValue:com.github.tvbox.osc.bean.AbsXml"
+        ],
+        "requests": [
+          "GET:https://fixture.invalid/json",
+          "params:wd=关键词",
+          "params:ac=detail",
+          "tag:detail_fallback_search",
+          "execute:https://fixture.invalid/json"
+        ],
+        "result": {
+          "sourceKey": "src-json",
+          "searchToken": "tok-type1-own-target",
+          "movieNull": false,
+          "videoCount": 2
+        }
+      },
+      "observed": {
+        "events": [
+          "apiConfig.getSource:src-json",
+          "body.string",
+          "apiConfig.getSource:src-json",
+          "postValue:com.github.tvbox.osc.bean.AbsXml"
+        ],
+        "requests": [
+          "GET:https://fixture.invalid/json",
+          "params:wd=关键词",
+          "params:ac=detail",
+          "tag:detail_fallback_search",
+          "execute:https://fixture.invalid/json"
+        ],
+        "result": {
+          "sourceKey": "src-json",
+          "searchToken": "tok-type1-own-target",
+          "movieNull": false,
+          "videoCount": 2
+        }
+      }
+    },
+    {
+      "name": "type1-fallback-entry",
+      "expected": {
+        "events": [
+          "apiConfig.getSource:src-json",
+          "body.string",
+          "apiConfig.getSource:src-json",
+          "handler.post",
+          "setValue:com.github.tvbox.osc.bean.AbsXml"
+        ],
+        "requests": [
+          "GET:https://fixture.invalid/json",
+          "params:wd=关键词",
+          "params:ac=detail",
+          "tag:detail_fallback_search",
+          "execute:https://fixture.invalid/json"
+        ],
+        "result": {
+          "sourceKey": "src-json",
+          "searchToken": "tok-type1-fallback-entry",
+          "movieNull": false,
+          "videoCount": 2
+        }
+      },
+      "observed": {
+        "events": [
+          "apiConfig.getSource:src-json",
+          "body.string",
+          "apiConfig.getSource:src-json",
+          "handler.post",
+          "setValue:com.github.tvbox.osc.bean.AbsXml"
+        ],
+        "requests": [
+          "GET:https://fixture.invalid/json",
+          "params:wd=关键词",
+          "params:ac=detail",
+          "tag:detail_fallback_search",
+          "execute:https://fixture.invalid/json"
+        ],
+        "result": {
+          "sourceKey": "src-json",
+          "searchToken": "tok-type1-fallback-entry",
+          "movieNull": false,
+          "videoCount": 2
+        }
+      }
+    },
+    {
+      "name": "type1-fallback-own-target",
+      "expected": {
+        "events": [
+          "apiConfig.getSource:src-json",
+          "body.string",
+          "apiConfig.getSource:src-json",
+          "handler.post",
+          "setValue:com.github.tvbox.osc.bean.AbsXml"
+        ],
+        "requests": [
+          "GET:https://fixture.invalid/json",
+          "params:wd=关键词",
+          "params:ac=detail",
+          "tag:detail_fallback_search",
+          "execute:https://fixture.invalid/json"
+        ],
+        "result": {
+          "sourceKey": "src-json",
+          "searchToken": "tok-type1-fallback-own-target",
+          "movieNull": false,
+          "videoCount": 2
+        }
+      },
+      "observed": {
+        "events": [
+          "apiConfig.getSource:src-json",
+          "body.string",
+          "apiConfig.getSource:src-json",
+          "handler.post",
+          "setValue:com.github.tvbox.osc.bean.AbsXml"
+        ],
+        "requests": [
+          "GET:https://fixture.invalid/json",
+          "params:wd=关键词",
+          "params:ac=detail",
+          "tag:detail_fallback_search",
+          "execute:https://fixture.invalid/json"
+        ],
+        "result": {
+          "sourceKey": "src-json",
+          "searchToken": "tok-type1-fallback-own-target",
+          "movieNull": false,
+          "videoCount": 2
+        }
+      }
+    },
+    {
+      "name": "type1-null-body",
+      "expected": {
+        "events": [
+          "apiConfig.getSource:src-json",
+          "postValue:com.github.tvbox.osc.bean.AbsXml"
+        ],
+        "requests": [
+          "GET:https://fixture.invalid/json",
+          "params:wd=关键词",
+          "params:ac=detail",
+          "tag:detail_fallback_search",
+          "execute:https://fixture.invalid/json"
+        ],
+        "result": {
+          "sourceKey": "src-json",
+          "searchToken": "tok-type1-null-body",
+          "movieNull": true,
+          "videoCount": -1
+        }
+      },
+      "observed": {
+        "events": [
+          "apiConfig.getSource:src-json",
+          "postValue:com.github.tvbox.osc.bean.AbsXml"
+        ],
+        "requests": [
+          "GET:https://fixture.invalid/json",
+          "params:wd=关键词",
+          "params:ac=detail",
+          "tag:detail_fallback_search",
+          "execute:https://fixture.invalid/json"
+        ],
+        "result": {
+          "sourceKey": "src-json",
+          "searchToken": "tok-type1-null-body",
+          "movieNull": true,
+          "videoCount": -1
+        }
+      }
+    },
+    {
+      "name": "type1-empty-body",
+      "expected": {
+        "events": [
+          "apiConfig.getSource:src-json",
+          "body.string",
+          "postValue:null"
+        ],
+        "requests": [
+          "GET:https://fixture.invalid/json",
+          "params:wd=关键词",
+          "params:ac=detail",
+          "tag:detail_fallback_search",
+          "execute:https://fixture.invalid/json"
+        ],
+        "result": null
+      },
+      "observed": {
+        "events": [
+          "apiConfig.getSource:src-json",
+          "body.string",
+          "postValue:null"
+        ],
+        "requests": [
+          "GET:https://fixture.invalid/json",
+          "params:wd=关键词",
+          "params:ac=detail",
+          "tag:detail_fallback_search",
+          "execute:https://fixture.invalid/json"
+        ],
+        "result": null
+      }
+    },
+    {
+      "name": "type1-malformed-json",
+      "expected": {
+        "events": [
+          "apiConfig.getSource:src-json",
+          "body.string",
+          "postValue:null"
+        ],
+        "requests": [
+          "GET:https://fixture.invalid/json",
+          "params:wd=关键词",
+          "params:ac=detail",
+          "tag:detail_fallback_search",
+          "execute:https://fixture.invalid/json"
+        ],
+        "result": null
+      },
+      "observed": {
+        "events": [
+          "apiConfig.getSource:src-json",
+          "body.string",
+          "postValue:null"
+        ],
+        "requests": [
+          "GET:https://fixture.invalid/json",
+          "params:wd=关键词",
+          "params:ac=detail",
+          "tag:detail_fallback_search",
+          "execute:https://fixture.invalid/json"
+        ],
+        "result": null
+      }
+    },
+    {
+      "name": "type1-json-empty-list",
+      "expected": {
+        "events": [
+          "apiConfig.getSource:src-json",
+          "body.string",
+          "apiConfig.getSource:src-json",
+          "postValue:com.github.tvbox.osc.bean.AbsXml"
+        ],
+        "requests": [
+          "GET:https://fixture.invalid/json",
+          "params:wd=关键词",
+          "params:ac=detail",
+          "tag:detail_fallback_search",
+          "execute:https://fixture.invalid/json"
+        ],
+        "result": {
+          "sourceKey": "src-json",
+          "searchToken": "tok-type1-json-empty-list",
+          "movieNull": false,
+          "videoCount": 0
+        }
+      },
+      "observed": {
+        "events": [
+          "apiConfig.getSource:src-json",
+          "body.string",
+          "apiConfig.getSource:src-json",
+          "postValue:com.github.tvbox.osc.bean.AbsXml"
+        ],
+        "requests": [
+          "GET:https://fixture.invalid/json",
+          "params:wd=关键词",
+          "params:ac=detail",
+          "tag:detail_fallback_search",
+          "execute:https://fixture.invalid/json"
+        ],
+        "result": {
+          "sourceKey": "src-json",
+          "searchToken": "tok-type1-json-empty-list",
+          "movieNull": false,
+          "videoCount": 0
+        }
+      }
+    },
+    {
+      "name": "type1-json-missing-list",
+      "expected": {
+        "events": [
+          "apiConfig.getSource:src-json",
+          "body.string",
+          "apiConfig.getSource:src-json",
+          "postValue:com.github.tvbox.osc.bean.AbsXml"
+        ],
+        "requests": [
+          "GET:https://fixture.invalid/json",
+          "params:wd=关键词",
+          "params:ac=detail",
+          "tag:detail_fallback_search",
+          "execute:https://fixture.invalid/json"
+        ],
+        "result": {
+          "sourceKey": "src-json",
+          "searchToken": "tok-type1-json-missing-list",
+          "movieNull": false,
+          "videoCount": 0
+        }
+      },
+      "observed": {
+        "events": [
+          "apiConfig.getSource:src-json",
+          "body.string",
+          "apiConfig.getSource:src-json",
+          "postValue:com.github.tvbox.osc.bean.AbsXml"
+        ],
+        "requests": [
+          "GET:https://fixture.invalid/json",
+          "params:wd=关键词",
+          "params:ac=detail",
+          "tag:detail_fallback_search",
+          "execute:https://fixture.invalid/json"
+        ],
+        "result": {
+          "sourceKey": "src-json",
+          "searchToken": "tok-type1-json-missing-list",
+          "movieNull": false,
+          "videoCount": 0
+        }
+      }
+    },
+    {
+      "name": "type1-http-error",
+      "expected": {
+        "events": [
+          "apiConfig.getSource:src-json",
+          "postValue:com.github.tvbox.osc.bean.AbsXml"
+        ],
+        "requests": [
+          "GET:https://fixture.invalid/json",
+          "params:wd=关键词",
+          "params:ac=detail",
+          "tag:detail_fallback_search",
+          "execute:https://fixture.invalid/json"
+        ],
+        "result": {
+          "sourceKey": "src-json",
+          "searchToken": "tok-type1-http-error",
+          "movieNull": true,
+          "videoCount": -1
+        }
+      },
+      "observed": {
+        "events": [
+          "apiConfig.getSource:src-json",
+          "postValue:com.github.tvbox.osc.bean.AbsXml"
+        ],
+        "requests": [
+          "GET:https://fixture.invalid/json",
+          "params:wd=关键词",
+          "params:ac=detail",
+          "tag:detail_fallback_search",
+          "execute:https://fixture.invalid/json"
+        ],
+        "result": {
+          "sourceKey": "src-json",
+          "searchToken": "tok-type1-http-error",
+          "movieNull": true,
+          "videoCount": -1
+        }
+      }
+    },
+    {
+      "name": "type0-xml-fqn-root",
+      "expected": {
+        "events": [
+          "apiConfig.getSource:src-xml",
+          "body.string",
+          "apiConfig.getSource:src-xml",
+          "postValue:com.github.tvbox.osc.bean.AbsXml"
+        ],
+        "requests": [
+          "GET:https://fixture.invalid/xml",
+          "params:wd=关键词",
+          "params:null=null",
+          "tag:detail_fallback_search",
+          "execute:https://fixture.invalid/xml"
+        ],
+        "result": {
+          "sourceKey": "src-xml",
+          "searchToken": "tok-type0-xml-fqn-root",
+          "movieNull": false,
+          "videoCount": 2
+        }
+      },
+      "observed": {
+        "events": [
+          "apiConfig.getSource:src-xml",
+          "body.string",
+          "apiConfig.getSource:src-xml",
+          "postValue:com.github.tvbox.osc.bean.AbsXml"
+        ],
+        "requests": [
+          "GET:https://fixture.invalid/xml",
+          "params:wd=关键词",
+          "params:null=null",
+          "tag:detail_fallback_search",
+          "execute:https://fixture.invalid/xml"
+        ],
+        "result": {
+          "sourceKey": "src-xml",
+          "searchToken": "tok-type0-xml-fqn-root",
+          "movieNull": false,
+          "videoCount": 2
+        }
+      }
+    },
+    {
+      "name": "type0-xml-rss-root",
+      "expected": {
+        "events": [
+          "apiConfig.getSource:src-xml",
+          "body.string",
+          "postValue:null"
+        ],
+        "requests": [
+          "GET:https://fixture.invalid/xml",
+          "params:wd=关键词",
+          "params:null=null",
+          "tag:detail_fallback_search",
+          "execute:https://fixture.invalid/xml"
+        ],
+        "result": null
+      },
+      "observed": {
+        "events": [
+          "apiConfig.getSource:src-xml",
+          "body.string",
+          "postValue:null"
+        ],
+        "requests": [
+          "GET:https://fixture.invalid/xml",
+          "params:wd=关键词",
+          "params:null=null",
+          "tag:detail_fallback_search",
+          "execute:https://fixture.invalid/xml"
+        ],
+        "result": null
+      }
+    },
+    {
+      "name": "type0-xml-malformed",
+      "expected": {
+        "events": [
+          "apiConfig.getSource:src-xml",
+          "body.string",
+          "postValue:null"
+        ],
+        "requests": [
+          "GET:https://fixture.invalid/xml",
+          "params:wd=关键词",
+          "params:null=null",
+          "tag:detail_fallback_search",
+          "execute:https://fixture.invalid/xml"
+        ],
+        "result": null
+      },
+      "observed": {
+        "events": [
+          "apiConfig.getSource:src-xml",
+          "body.string",
+          "postValue:null"
+        ],
+        "requests": [
+          "GET:https://fixture.invalid/xml",
+          "params:wd=关键词",
+          "params:null=null",
+          "tag:detail_fallback_search",
+          "execute:https://fixture.invalid/xml"
+        ],
+        "result": null
+      }
+    },
+    {
+      "name": "type3-spider-result",
+      "expected": {
+        "events": [
+          "apiConfig.getSource:src-spider",
+          "apiConfig.getCSP:src-spider",
+          "spider.searchContent:关键词:false",
+          "apiConfig.getSource:src-spider",
+          "postValue:com.github.tvbox.osc.bean.AbsXml"
+        ],
+        "requests": [],
+        "result": {
+          "sourceKey": "src-spider",
+          "searchToken": "tok-type3-spider-result",
+          "movieNull": false,
+          "videoCount": 2
+        }
+      },
+      "observed": {
+        "events": [
+          "apiConfig.getSource:src-spider",
+          "apiConfig.getCSP:src-spider",
+          "spider.searchContent:关键词:false",
+          "apiConfig.getSource:src-spider",
+          "postValue:com.github.tvbox.osc.bean.AbsXml"
+        ],
+        "requests": [],
+        "result": {
+          "sourceKey": "src-spider",
+          "searchToken": "tok-type3-spider-result",
+          "movieNull": false,
+          "videoCount": 2
+        }
+      }
+    },
+    {
+      "name": "type3-spider-null",
+      "expected": {
+        "events": [
+          "apiConfig.getSource:src-spider",
+          "apiConfig.getCSP:src-spider",
+          "spider.searchContent:关键词:false",
+          "postValue:null"
+        ],
+        "requests": [],
+        "result": null
+      },
+      "observed": {
+        "events": [
+          "apiConfig.getSource:src-spider",
+          "apiConfig.getCSP:src-spider",
+          "spider.searchContent:关键词:false",
+          "postValue:null"
+        ],
+        "requests": [],
+        "result": null
+      }
+    },
+    {
+      "name": "type3-spider-empty",
+      "expected": {
+        "events": [
+          "apiConfig.getSource:src-spider",
+          "apiConfig.getCSP:src-spider",
+          "spider.searchContent:关键词:false",
+          "postValue:null"
+        ],
+        "requests": [],
+        "result": null
+      },
+      "observed": {
+        "events": [
+          "apiConfig.getSource:src-spider",
+          "apiConfig.getCSP:src-spider",
+          "spider.searchContent:关键词:false",
+          "postValue:null"
+        ],
+        "requests": [],
+        "result": null
+      }
+    },
+    {
+      "name": "type3-spider-throws",
+      "expected": {
+        "events": [
+          "apiConfig.getSource:src-spider",
+          "apiConfig.getCSP:src-spider",
+          "spider.searchContent:关键词:false",
+          "postValue:null"
+        ],
+        "requests": [],
+        "result": null
+      },
+      "observed": {
+        "events": [
+          "apiConfig.getSource:src-spider",
+          "apiConfig.getCSP:src-spider",
+          "spider.searchContent:关键词:false",
+          "postValue:null"
+        ],
+        "requests": [],
+        "result": null
+      }
+    },
+    {
+      "name": "type4-detail-extend",
+      "expected": {
+        "events": [
+          "apiConfig.getSource:src-detail",
+          "body.string",
+          "apiConfig.getSource:src-detail",
+          "postValue:com.github.tvbox.osc.bean.AbsXml"
+        ],
+        "requests": [
+          "GET:https://fixture.invalid/detail",
+          "tag:detail_fallback_search",
+          "params:wd=关键词",
+          "params:ac=detail",
+          "params:quick=false",
+          "params:extend=1",
+          "execute:https://fixture.invalid/detail"
+        ],
+        "result": {
+          "sourceKey": "src-detail",
+          "searchToken": "tok-type4-detail-extend",
+          "movieNull": false,
+          "videoCount": 2
+        }
+      },
+      "observed": {
+        "events": [
+          "apiConfig.getSource:src-detail",
+          "body.string",
+          "apiConfig.getSource:src-detail",
+          "postValue:com.github.tvbox.osc.bean.AbsXml"
+        ],
+        "requests": [
+          "GET:https://fixture.invalid/detail",
+          "tag:detail_fallback_search",
+          "params:wd=关键词",
+          "params:ac=detail",
+          "params:quick=false",
+          "params:extend=1",
+          "execute:https://fixture.invalid/detail"
+        ],
+        "result": {
+          "sourceKey": "src-detail",
+          "searchToken": "tok-type4-detail-extend",
+          "movieNull": false,
+          "videoCount": 2
+        }
+      }
+    },
+    {
+      "name": "type4-detail-empty-ext",
+      "expected": {
+        "events": [
+          "apiConfig.getSource:src-detail-empty-ext",
+          "body.string",
+          "apiConfig.getSource:src-detail-empty-ext",
+          "postValue:com.github.tvbox.osc.bean.AbsXml"
+        ],
+        "requests": [
+          "GET:https://fixture.invalid/detail2",
+          "tag:detail_fallback_search",
+          "params:wd=关键词",
+          "params:ac=detail",
+          "params:quick=false",
+          "execute:https://fixture.invalid/detail2"
+        ],
+        "result": {
+          "sourceKey": "src-detail-empty-ext",
+          "searchToken": "tok-type4-detail-empty-ext",
+          "movieNull": false,
+          "videoCount": 2
+        }
+      },
+      "observed": {
+        "events": [
+          "apiConfig.getSource:src-detail-empty-ext",
+          "body.string",
+          "apiConfig.getSource:src-detail-empty-ext",
+          "postValue:com.github.tvbox.osc.bean.AbsXml"
+        ],
+        "requests": [
+          "GET:https://fixture.invalid/detail2",
+          "tag:detail_fallback_search",
+          "params:wd=关键词",
+          "params:ac=detail",
+          "params:quick=false",
+          "execute:https://fixture.invalid/detail2"
+        ],
+        "result": {
+          "sourceKey": "src-detail-empty-ext",
+          "searchToken": "tok-type4-detail-empty-ext",
+          "movieNull": false,
+          "videoCount": 2
+        }
+      }
+    },
+    {
+      "name": "type4-detail-error",
+      "expected": {
+        "events": [
+          "apiConfig.getSource:src-detail",
+          "postValue:com.github.tvbox.osc.bean.AbsXml"
+        ],
+        "requests": [
+          "GET:https://fixture.invalid/detail",
+          "tag:detail_fallback_search",
+          "params:wd=关键词",
+          "params:ac=detail",
+          "params:quick=false",
+          "params:extend=1",
+          "execute:https://fixture.invalid/detail"
+        ],
+        "result": {
+          "sourceKey": "src-detail",
+          "searchToken": "tok-type4-detail-error",
+          "movieNull": true,
+          "videoCount": -1
+        }
+      },
+      "observed": {
+        "events": [
+          "apiConfig.getSource:src-detail",
+          "postValue:com.github.tvbox.osc.bean.AbsXml"
+        ],
+        "requests": [
+          "GET:https://fixture.invalid/detail",
+          "tag:detail_fallback_search",
+          "params:wd=关键词",
+          "params:ac=detail",
+          "params:quick=false",
+          "params:extend=1",
+          "execute:https://fixture.invalid/detail"
+        ],
+        "result": {
+          "sourceKey": "src-detail",
+          "searchToken": "tok-type4-detail-error",
+          "movieNull": true,
+          "videoCount": -1
+        }
+      }
+    },
+    {
+      "name": "type9-unknown",
+      "expected": {
+        "events": [
+          "apiConfig.getSource:src-unknown",
+          "postValue:com.github.tvbox.osc.bean.AbsXml"
+        ],
+        "requests": [],
+        "result": {
+          "sourceKey": "src-unknown",
+          "searchToken": "tok-type9-unknown",
+          "movieNull": true,
+          "videoCount": -1
+        }
+      },
+      "observed": {
+        "events": [
+          "apiConfig.getSource:src-unknown",
+          "postValue:com.github.tvbox.osc.bean.AbsXml"
+        ],
+        "requests": [],
+        "result": {
+          "sourceKey": "src-unknown",
+          "searchToken": "tok-type9-unknown",
+          "movieNull": true,
+          "videoCount": -1
+        }
+      }
+    },
+    {
+      "name": "parse-json4-search-channel",
+      "expected": {
+        "events": [
+          "apiConfig.getSource:src-json",
+          "eventbus.post:RefreshEvent:6:sourceKey=src-json:searchToken=tok-parse-json4-search-channel:videos=2"
+        ],
+        "requests": [],
+        "retClass": "AbsXml",
+        "result": {
+          "sourceKey": "src-json",
+          "searchToken": "tok-parse-json4-search-channel",
+          "movieNull": false,
+          "videoCount": 2
+        }
+      },
+      "observed": {
+        "events": [
+          "apiConfig.getSource:src-json",
+          "eventbus.post:RefreshEvent:6:sourceKey=src-json:searchToken=tok-parse-json4-search-channel:videos=2"
+        ],
+        "requests": [],
+        "result": {
+          "sourceKey": "src-json",
+          "searchToken": "tok-parse-json4-search-channel",
+          "movieNull": false,
+          "videoCount": 2
+        },
+        "retClass": "AbsXml"
+      }
+    },
+    {
+      "name": "parse-json4-quick-channel",
+      "expected": {
+        "events": [
+          "apiConfig.getSource:src-json",
+          "postValue:com.github.tvbox.osc.bean.AbsXml",
+          "eventbus.post:RefreshEvent:7:sourceKey=src-json:searchToken=tok-parse-json4-quick-channel:videos=2"
+        ],
+        "requests": [],
+        "retClass": "AbsXml",
+        "result": {
+          "sourceKey": "src-json",
+          "searchToken": "tok-parse-json4-quick-channel",
+          "movieNull": false,
+          "videoCount": 2
+        }
+      },
+      "observed": {
+        "events": [
+          "apiConfig.getSource:src-json",
+          "postValue:com.github.tvbox.osc.bean.AbsXml",
+          "eventbus.post:RefreshEvent:7:sourceKey=src-json:searchToken=tok-parse-json4-quick-channel:videos=2"
+        ],
+        "requests": [],
+        "result": {
+          "sourceKey": "src-json",
+          "searchToken": "tok-parse-json4-quick-channel",
+          "movieNull": false,
+          "videoCount": 2
+        },
+        "retClass": "AbsXml"
+      }
+    },
+    {
+      "name": "parse-json4-fallback-channel",
+      "expected": {
+        "events": [
+          "apiConfig.getSource:src-json",
+          "handler.post",
+          "setValue:com.github.tvbox.osc.bean.AbsXml"
+        ],
+        "requests": [],
+        "retClass": "AbsXml",
+        "result": {
+          "sourceKey": "src-json",
+          "searchToken": "tok-parse-json4-fallback-channel",
+          "movieNull": false,
+          "videoCount": 2
+        }
+      },
+      "observed": {
+        "events": [
+          "apiConfig.getSource:src-json",
+          "handler.post",
+          "setValue:com.github.tvbox.osc.bean.AbsXml"
+        ],
+        "requests": [],
+        "result": {
+          "sourceKey": "src-json",
+          "searchToken": "tok-parse-json4-fallback-channel",
+          "movieNull": false,
+          "videoCount": 2
+        },
+        "retClass": "AbsXml"
+      }
+    },
+    {
+      "name": "parse-json4-detail-channel",
+      "expected": {
+        "events": [
+          "apiConfig.getSource:src-json",
+          "postValue:com.github.tvbox.osc.bean.AbsXml"
+        ],
+        "requests": [],
+        "retClass": "AbsXml",
+        "result": {
+          "sourceKey": "src-json",
+          "searchToken": "tok-parse-json4-detail-channel",
+          "movieNull": false,
+          "videoCount": 2
+        }
+      },
+      "observed": {
+        "events": [
+          "apiConfig.getSource:src-json",
+          "postValue:com.github.tvbox.osc.bean.AbsXml"
+        ],
+        "requests": [],
+        "result": {
+          "sourceKey": "src-json",
+          "searchToken": "tok-parse-json4-detail-channel",
+          "movieNull": false,
+          "videoCount": 2
+        },
+        "retClass": "AbsXml"
+      }
+    },
+    {
+      "name": "parse-json4-own-channel",
+      "expected": {
+        "events": [
+          "apiConfig.getSource:src-json",
+          "postValue:com.github.tvbox.osc.bean.AbsXml"
+        ],
+        "requests": [],
+        "retClass": "AbsXml",
+        "result": {
+          "sourceKey": "src-json",
+          "searchToken": "tok-parse-json4-own-channel",
+          "movieNull": false,
+          "videoCount": 2
+        }
+      },
+      "observed": {
+        "events": [
+          "apiConfig.getSource:src-json",
+          "postValue:com.github.tvbox.osc.bean.AbsXml"
+        ],
+        "requests": [],
+        "result": {
+          "sourceKey": "src-json",
+          "searchToken": "tok-parse-json4-own-channel",
+          "movieNull": false,
+          "videoCount": 2
+        },
+        "retClass": "AbsXml"
+      }
+    },
+    {
+      "name": "parse-json4-broken-search",
+      "expected": {
+        "events": [
+          "eventbus.post:RefreshEvent:6:sourceKey=src-json:searchToken=tok-parse-json4-broken-search:videos=-1"
+        ],
+        "requests": [],
+        "retClass": "null",
+        "result": {
+          "sourceKey": "src-json",
+          "searchToken": "tok-parse-json4-broken-search",
+          "movieNull": true,
+          "videoCount": -1
+        }
+      },
+      "observed": {
+        "events": [
+          "eventbus.post:RefreshEvent:6:sourceKey=src-json:searchToken=tok-parse-json4-broken-search:videos=-1"
+        ],
+        "requests": [],
+        "result": {
+          "sourceKey": "src-json",
+          "searchToken": "tok-parse-json4-broken-search",
+          "movieNull": true,
+          "videoCount": -1
+        },
+        "retClass": "null"
+      }
+    },
+    {
+      "name": "parse-json4-broken-detail",
+      "expected": {
+        "events": [
+          "postValue:com.github.tvbox.osc.bean.AbsXml"
+        ],
+        "requests": [],
+        "retClass": "null",
+        "result": {
+          "sourceKey": "src-json",
+          "searchToken": null,
+          "movieNull": true,
+          "videoCount": -1
+        }
+      },
+      "observed": {
+        "events": [
+          "postValue:com.github.tvbox.osc.bean.AbsXml"
+        ],
+        "requests": [],
+        "result": {
+          "sourceKey": "src-json",
+          "searchToken": null,
+          "movieNull": true,
+          "videoCount": -1
+        },
+        "retClass": "null"
+      }
+    },
+    {
+      "name": "parse-json4-broken-own",
+      "expected": {
+        "events": [
+          "postValue:null"
+        ],
+        "requests": [],
+        "result": null,
+        "retClass": "null"
+      },
+      "observed": {
+        "events": [
+          "postValue:null"
+        ],
+        "requests": [],
+        "result": null,
+        "retClass": "null"
+      }
+    },
+    {
+      "name": "parse-json4-empty-body",
+      "expected": {
+        "events": [
+          "eventbus.post:RefreshEvent:6:sourceKey=src-json:searchToken=tok-parse-json4-empty-body:videos=-1"
+        ],
+        "requests": [],
+        "retClass": "null",
+        "result": {
+          "sourceKey": "src-json",
+          "searchToken": "tok-parse-json4-empty-body",
+          "movieNull": true,
+          "videoCount": -1
+        }
+      },
+      "observed": {
+        "events": [
+          "eventbus.post:RefreshEvent:6:sourceKey=src-json:searchToken=tok-parse-json4-empty-body:videos=-1"
+        ],
+        "requests": [],
+        "result": {
+          "sourceKey": "src-json",
+          "searchToken": "tok-parse-json4-empty-body",
+          "movieNull": true,
+          "videoCount": -1
+        },
+        "retClass": "null"
+      }
+    },
+    {
+      "name": "parse-json3-empty-token",
+      "expected": {
+        "events": [
+          "apiConfig.getSource:src-json",
+          "eventbus.post:RefreshEvent:6:sourceKey=src-json:searchToken=:videos=2"
+        ],
+        "requests": [],
+        "retClass": "AbsXml",
+        "result": {
+          "sourceKey": "src-json",
+          "searchToken": "",
+          "movieNull": false,
+          "videoCount": 2
+        }
+      },
+      "observed": {
+        "events": [
+          "apiConfig.getSource:src-json",
+          "eventbus.post:RefreshEvent:6:sourceKey=src-json:searchToken=:videos=2"
+        ],
+        "requests": [],
+        "result": {
+          "sourceKey": "src-json",
+          "searchToken": "",
+          "movieNull": false,
+          "videoCount": 2
+        },
+        "retClass": "AbsXml"
+      }
+    },
+    {
+      "name": "parse-xml4-own-channel",
+      "expected": {
+        "events": [
+          "apiConfig.getSource:src-xml",
+          "postValue:com.github.tvbox.osc.bean.AbsXml"
+        ],
+        "requests": [],
+        "retClass": "AbsXml",
+        "result": {
+          "sourceKey": "src-xml",
+          "searchToken": "tok-parse-xml4-own-channel",
+          "movieNull": false,
+          "videoCount": 2
+        }
+      },
+      "observed": {
+        "events": [
+          "apiConfig.getSource:src-xml",
+          "postValue:com.github.tvbox.osc.bean.AbsXml"
+        ],
+        "requests": [],
+        "result": {
+          "sourceKey": "src-xml",
+          "searchToken": "tok-parse-xml4-own-channel",
+          "movieNull": false,
+          "videoCount": 2
+        },
+        "retClass": "AbsXml"
+      }
+    },
+    {
+      "name": "parse-xml4-search-channel",
+      "expected": {
+        "events": [
+          "apiConfig.getSource:src-xml",
+          "eventbus.post:RefreshEvent:6:sourceKey=src-xml:searchToken=tok-parse-xml4-search-channel:videos=2"
+        ],
+        "requests": [],
+        "retClass": "AbsXml",
+        "result": {
+          "sourceKey": "src-xml",
+          "searchToken": "tok-parse-xml4-search-channel",
+          "movieNull": false,
+          "videoCount": 2
+        }
+      },
+      "observed": {
+        "events": [
+          "apiConfig.getSource:src-xml",
+          "eventbus.post:RefreshEvent:6:sourceKey=src-xml:searchToken=tok-parse-xml4-search-channel:videos=2"
+        ],
+        "requests": [],
+        "result": {
+          "sourceKey": "src-xml",
+          "searchToken": "tok-parse-xml4-search-channel",
+          "movieNull": false,
+          "videoCount": 2
+        },
+        "retClass": "AbsXml"
+      }
+    },
+    {
+      "name": "parse-xml4-broken-own",
+      "expected": {
+        "events": [
+          "postValue:null"
+        ],
+        "requests": [],
+        "result": null,
+        "retClass": "null"
+      },
+      "observed": {
+        "events": [
+          "postValue:null"
+        ],
+        "requests": [],
+        "result": null,
+        "retClass": "null"
+      }
+    },
+    {
+      "name": "parse-xml3-empty-token",
+      "expected": {
+        "events": [
+          "apiConfig.getSource:src-xml",
+          "postValue:com.github.tvbox.osc.bean.AbsXml",
+          "eventbus.post:RefreshEvent:7:sourceKey=src-xml:searchToken=:videos=2"
+        ],
+        "requests": [],
+        "retClass": "AbsXml",
+        "result": {
+          "sourceKey": "src-xml",
+          "searchToken": "",
+          "movieNull": false,
+          "videoCount": 2
+        }
+      },
+      "observed": {
+        "events": [
+          "apiConfig.getSource:src-xml",
+          "postValue:com.github.tvbox.osc.bean.AbsXml",
+          "eventbus.post:RefreshEvent:7:sourceKey=src-xml:searchToken=:videos=2"
+        ],
+        "requests": [],
+        "result": {
+          "sourceKey": "src-xml",
+          "searchToken": "",
+          "movieNull": false,
+          "videoCount": 2
+        },
+        "retClass": "AbsXml"
+      }
+    },
+    {
+      "name": "parse-absxml-url-split",
+      "expected": {
+        "events": [],
+        "requests": [],
+        "result": null,
+        "structure": {
+          "present": true,
+          "sourceKey": "src-json",
+          "searchToken": "tok-parse-absxml-url-split",
+          "movieNull": false,
+          "videoListNull": false,
+          "videos": [
+            {
+              "name": "v1",
+              "sourceKey": "src-json",
+              "urlBeanNull": false,
+              "infoList": [
+                {
+                  "urls": "a$b#c$d",
+                  "beanListNull": false,
+                  "beans": [
+                    [
+                      "a",
+                      "b"
+                    ],
+                    [
+                      "c",
+                      "d"
+                    ]
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "v2",
+              "sourceKey": "src-json",
+              "urlBeanNull": false,
+              "infoList": [
+                {
+                  "urls": "solo",
+                  "beanListNull": false,
+                  "beans": [
+                    [
+                      "1",
+                      "solo"
+                    ]
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "v3",
+              "sourceKey": "src-json",
+              "urlBeanNull": false,
+              "infoList": [
+                {
+                  "urls": "p$q#r",
+                  "beanListNull": false,
+                  "beans": [
+                    [
+                      "p",
+                      "q"
+                    ],
+                    [
+                      "2",
+                      "r"
+                    ]
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "observed": {
+        "events": [],
+        "requests": [],
+        "result": null,
+        "structure": {
+          "present": true,
+          "sourceKey": "src-json",
+          "searchToken": "tok-parse-absxml-url-split",
+          "movieNull": false,
+          "videoListNull": false,
+          "videos": [
+            {
+              "name": "v1",
+              "sourceKey": "src-json",
+              "urlBeanNull": false,
+              "infoList": [
+                {
+                  "urls": "a$b#c$d",
+                  "beanListNull": false,
+                  "beans": [
+                    [
+                      "a",
+                      "b"
+                    ],
+                    [
+                      "c",
+                      "d"
+                    ]
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "v2",
+              "sourceKey": "src-json",
+              "urlBeanNull": false,
+              "infoList": [
+                {
+                  "urls": "solo",
+                  "beanListNull": false,
+                  "beans": [
+                    [
+                      "1",
+                      "solo"
+                    ]
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "v3",
+              "sourceKey": "src-json",
+              "urlBeanNull": false,
+              "infoList": [
+                {
+                  "urls": "p$q#r",
+                  "beanListNull": false,
+                  "beans": [
+                    [
+                      "p",
+                      "q"
+                    ],
+                    [
+                      "2",
+                      "r"
+                    ]
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "parse-absxml-empty-video-list",
+      "expected": {
+        "events": [],
+        "requests": [],
+        "result": null,
+        "structure": {
+          "present": true,
+          "sourceKey": "src-json",
+          "searchToken": "tok-parse-absxml-empty-video-list",
+          "movieNull": false,
+          "videoListNull": false,
+          "videos": []
+        }
+      },
+      "observed": {
+        "events": [],
+        "requests": [],
+        "result": null,
+        "structure": {
+          "present": true,
+          "sourceKey": "src-json",
+          "searchToken": "tok-parse-absxml-empty-video-list",
+          "movieNull": false,
+          "videoListNull": false,
+          "videos": []
+        }
+      }
+    },
+    {
+      "name": "parse-minify-json",
+      "expected": {
+        "events": [],
+        "requests": [],
+        "result": null,
+        "ret": "{\"a\":1,\"b\":2}"
+      },
+      "observed": {
+        "events": [],
+        "requests": [],
+        "result": null,
+        "ret": "{\"a\":1,\"b\":2}"
+      }
+    },
+    {
+      "name": "parse-minify-broken",
+      "expected": {
+        "events": [],
+        "requests": [],
+        "result": null,
+        "ret": "not json"
+      },
+      "observed": {
+        "events": [],
+        "requests": [],
+        "result": null,
+        "ret": "not json"
+      }
+    },
+    {
+      "name": "post-search-result-fallback",
+      "expected": {
+        "events": [
+          "handler.post",
+          "setValue:com.github.tvbox.osc.bean.AbsXml"
+        ],
+        "requests": [],
+        "result": {
+          "sourceKey": "fixture",
+          "searchToken": null,
+          "movieNull": false,
+          "videoCount": 2
+        }
+      },
+      "observed": {
+        "events": [
+          "handler.post",
+          "setValue:com.github.tvbox.osc.bean.AbsXml"
+        ],
+        "requests": [],
+        "result": {
+          "sourceKey": "fixture",
+          "searchToken": null,
+          "movieNull": false,
+          "videoCount": 2
+        }
+      }
+    },
+    {
+      "name": "post-search-result-search-channel",
+      "expected": {
+        "events": [
+          "postValue:com.github.tvbox.osc.bean.AbsXml"
+        ],
+        "requests": [],
+        "result": {
+          "sourceKey": "fixture",
+          "searchToken": null,
+          "movieNull": false,
+          "videoCount": 1
+        }
+      },
+      "observed": {
+        "events": [
+          "postValue:com.github.tvbox.osc.bean.AbsXml"
+        ],
+        "requests": [],
+        "result": {
+          "sourceKey": "fixture",
+          "searchToken": null,
+          "movieNull": false,
+          "videoCount": 1
+        }
+      }
+    },
+    {
+      "name": "post-search-result-null",
+      "expected": {
+        "events": [
+          "postValue:null"
+        ],
+        "requests": [],
+        "result": null
+      },
+      "observed": {
+        "events": [
+          "postValue:null"
+        ],
+        "requests": [],
+        "result": null
+      }
+    },
+    {
+      "name": "post-empty-search-channel",
+      "expected": {
+        "events": [
+          "eventbus.post:RefreshEvent:6:sourceKey=src-json:searchToken=tok-post-empty-search-channel:videos=-1"
+        ],
+        "requests": [],
+        "result": {
+          "sourceKey": "src-json",
+          "searchToken": "tok-post-empty-search-channel",
+          "movieNull": true,
+          "videoCount": -1
+        }
+      },
+      "observed": {
+        "events": [
+          "eventbus.post:RefreshEvent:6:sourceKey=src-json:searchToken=tok-post-empty-search-channel:videos=-1"
+        ],
+        "requests": [],
+        "result": {
+          "sourceKey": "src-json",
+          "searchToken": "tok-post-empty-search-channel",
+          "movieNull": true,
+          "videoCount": -1
+        }
+      }
+    },
+    {
+      "name": "post-empty-quick-channel",
+      "expected": {
+        "events": [
+          "postValue:com.github.tvbox.osc.bean.AbsXml",
+          "eventbus.post:RefreshEvent:7:sourceKey=src-json:searchToken=tok-post-empty-quick-channel:videos=-1"
+        ],
+        "requests": [],
+        "result": {
+          "sourceKey": "src-json",
+          "searchToken": "tok-post-empty-quick-channel",
+          "movieNull": true,
+          "videoCount": -1
+        }
+      },
+      "observed": {
+        "events": [
+          "postValue:com.github.tvbox.osc.bean.AbsXml",
+          "eventbus.post:RefreshEvent:7:sourceKey=src-json:searchToken=tok-post-empty-quick-channel:videos=-1"
+        ],
+        "requests": [],
+        "result": {
+          "sourceKey": "src-json",
+          "searchToken": "tok-post-empty-quick-channel",
+          "movieNull": true,
+          "videoCount": -1
+        }
+      }
+    },
+    {
+      "name": "post-empty-fallback-channel",
+      "expected": {
+        "events": [
+          "handler.post",
+          "setValue:com.github.tvbox.osc.bean.AbsXml"
+        ],
+        "requests": [],
+        "result": {
+          "sourceKey": "src-json",
+          "searchToken": "tok-post-empty-fallback-channel",
+          "movieNull": true,
+          "videoCount": -1
+        }
+      },
+      "observed": {
+        "events": [
+          "handler.post",
+          "setValue:com.github.tvbox.osc.bean.AbsXml"
+        ],
+        "requests": [],
+        "result": {
+          "sourceKey": "src-json",
+          "searchToken": "tok-post-empty-fallback-channel",
+          "movieNull": true,
+          "videoCount": -1
+        }
+      }
+    },
+    {
+      "name": "post-empty-own-channel",
+      "expected": {
+        "events": [
+          "postValue:com.github.tvbox.osc.bean.AbsXml"
+        ],
+        "requests": [],
+        "result": {
+          "sourceKey": "src-json",
+          "searchToken": "tok-post-empty-own-channel",
+          "movieNull": true,
+          "videoCount": -1
+        }
+      },
+      "observed": {
+        "events": [
+          "postValue:com.github.tvbox.osc.bean.AbsXml"
+        ],
+        "requests": [],
+        "result": {
+          "sourceKey": "src-json",
+          "searchToken": "tok-post-empty-own-channel",
+          "movieNull": true,
+          "videoCount": -1
+        }
+      }
+    }
+  ],
+  "negativeControls": [
+    {
+      "name": "search-no-source-guard",
+      "detected": true,
+      "divergedCases": [
+        "lookup-missing-source",
+        "lookup-empty-key",
+        "lookup-missing-search-channel",
+        "lookup-missing-quick-channel",
+        "type1-search-channel",
+        "type1-quick-channel"
+      ],
+      "divergedCount": 25
+    },
+    {
+      "name": "search-wd-parameter-renamed",
+      "detected": true,
+      "divergedCases": [
+        "type1-search-channel",
+        "type1-quick-channel",
+        "type1-own-target",
+        "type1-fallback-entry",
+        "type1-fallback-own-target",
+        "type1-null-body"
+      ],
+      "divergedCount": 14
+    },
+    {
+      "name": "search-detail-flag-dropped",
+      "detected": true,
+      "divergedCases": [
+        "type1-search-channel",
+        "type1-quick-channel",
+        "type1-own-target",
+        "type1-fallback-entry",
+        "type1-fallback-own-target",
+        "type1-null-body"
+      ],
+      "divergedCount": 11
+    },
+    {
+      "name": "search-empty-result-channel",
+      "detected": true,
+      "divergedCases": [
+        "lookup-missing-search-channel",
+        "parse-json4-broken-search",
+        "parse-json4-empty-body",
+        "post-empty-search-channel"
+      ],
+      "divergedCount": 4
+    },
+    {
+      "name": "json-search-channel-branch",
+      "detected": true,
+      "divergedCases": [
+        "type1-search-channel",
+        "type1-quick-channel",
+        "type1-own-target",
+        "type1-fallback-entry",
+        "type1-fallback-own-target",
+        "type1-json-empty-list"
+      ],
+      "divergedCount": 16
+    },
+    {
+      "name": "json-static-token",
+      "detected": true,
+      "divergedCases": [
+        "parse-json3-empty-token"
+      ],
+      "divergedCount": 1
+    },
+    {
+      "name": "absxml-split-limit",
+      "detected": true,
+      "divergedCases": [
+        "parse-absxml-url-split"
+      ],
+      "divergedCount": 1
+    },
+    {
+      "name": "post-empty-search-channel",
+      "detected": true,
+      "divergedCases": [
+        "lookup-missing-source",
+        "lookup-empty-key",
+        "lookup-missing-search-channel",
+        "lookup-missing-quick-channel",
+        "type1-null-body",
+        "type1-http-error"
+      ],
+      "divergedCount": 14
+    },
+    {
+      "name": "post-result-fallback-direct",
+      "detected": true,
+      "divergedCases": [
+        "type1-fallback-entry",
+        "type1-fallback-own-target",
+        "parse-json4-fallback-channel",
+        "post-search-result-fallback",
+        "post-search-result-search-channel",
+        "post-empty-fallback-channel"
+      ],
+      "divergedCount": 6
+    },
+    {
+      "name": "minify-fallback-value",
+      "detected": true,
+      "divergedCases": [
+        "parse-minify-broken"
+      ],
+      "divergedCount": 1
+    },
+    {
+      "name": "dispatch-quick-flag",
+      "detected": true,
+      "divergedCases": [
+        "type4-detail-extend",
+        "type4-detail-empty-ext",
+        "type4-detail-error"
+      ],
+      "divergedCount": 3
+    },
+    {
+      "name": "success-xml-uses-json",
+      "detected": true,
+      "divergedCases": [
+        "type0-xml-fqn-root"
+      ],
+      "divergedCount": 1
+    }
+  ],
+  "commands": [
+    {
+      "label": "javac-frame-fix",
+      "exitCode": 0,
+      "log": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/build/s16-core-search-negatives/logs/0-javac-frame-fix.log",
+      "timedOut": false
+    },
+    {
+      "label": "core-all",
+      "exitCode": 0,
+      "log": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/build/s16-core-search-negatives/logs/1-core-all.log",
+      "timedOut": false
+    },
+    {
+      "label": "core-dex2jar",
+      "exitCode": 0,
+      "log": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/build/s16-core-search-negatives/logs/2-core-dex2jar.log",
+      "timedOut": false
+    },
+    {
+      "label": "frames",
+      "exitCode": 0,
+      "log": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/build/s16-core-search-negatives/logs/3-frames.log",
+      "timedOut": false
+    },
+    {
+      "label": "lib-list",
+      "exitCode": 0,
+      "log": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/build/s16-core-search-negatives/logs/4-lib-list.log",
+      "timedOut": false
+    },
+    {
+      "label": "lib-select-0",
+      "exitCode": 0,
+      "log": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/build/s16-core-search-negatives/logs/5-lib-select-0.log",
+      "timedOut": false
+    },
+    {
+      "label": "lib-select-1",
+      "exitCode": 0,
+      "log": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/build/s16-core-search-negatives/logs/6-lib-select-1.log",
+      "timedOut": false
+    },
+    {
+      "label": "lib-smali",
+      "exitCode": 0,
+      "log": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/build/s16-core-search-negatives/logs/7-lib-smali.log",
+      "timedOut": false
+    },
+    {
+      "label": "lib-dex2jar",
+      "exitCode": 0,
+      "log": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/build/s16-core-search-negatives/logs/8-lib-dex2jar.log",
+      "timedOut": false
+    },
+    {
+      "label": "frames",
+      "exitCode": 0,
+      "log": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/build/s16-core-search-negatives/logs/9-frames.log",
+      "timedOut": false
+    },
+    {
+      "label": "javac-harness",
+      "exitCode": 0,
+      "log": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/build/s16-core-search-negatives/logs/10-javac-harness.log",
+      "timedOut": false
+    },
+    {
+      "label": "reference-jvm",
+      "exitCode": 0,
+      "log": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/build/s16-core-search-negatives/logs/11-reference-jvm.log",
+      "timedOut": false
+    },
+    {
+      "label": "candidate-jvm",
+      "exitCode": 0,
+      "log": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/build/s16-core-search-negatives/logs/12-candidate-jvm.log",
+      "timedOut": false
+    },
+    {
+      "label": "mutant-smali-search-no-source-guard",
+      "exitCode": 0,
+      "log": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/build/s16-core-search-negatives/logs/13-mutant-smali-search-no-source-guard.log",
+      "timedOut": false
+    },
+    {
+      "label": "mutant-dex2jar-search-no-source-guard",
+      "exitCode": 0,
+      "log": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/build/s16-core-search-negatives/logs/14-mutant-dex2jar-search-no-source-guard.log",
+      "timedOut": false
+    },
+    {
+      "label": "frames",
+      "exitCode": 0,
+      "log": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/build/s16-core-search-negatives/logs/15-frames.log",
+      "timedOut": false
+    },
+    {
+      "label": "mutant-search-no-source-guard-jvm",
+      "exitCode": 0,
+      "log": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/build/s16-core-search-negatives/logs/16-mutant-search-no-source-guard-jvm.log",
+      "timedOut": false
+    },
+    {
+      "label": "mutant-smali-search-wd-parameter-renamed",
+      "exitCode": 0,
+      "log": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/build/s16-core-search-negatives/logs/17-mutant-smali-search-wd-parameter-renamed.log",
+      "timedOut": false
+    },
+    {
+      "label": "mutant-dex2jar-search-wd-parameter-renamed",
+      "exitCode": 0,
+      "log": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/build/s16-core-search-negatives/logs/18-mutant-dex2jar-search-wd-parameter-renamed.log",
+      "timedOut": false
+    },
+    {
+      "label": "frames",
+      "exitCode": 0,
+      "log": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/build/s16-core-search-negatives/logs/19-frames.log",
+      "timedOut": false
+    },
+    {
+      "label": "mutant-search-wd-parameter-renamed-jvm",
+      "exitCode": 0,
+      "log": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/build/s16-core-search-negatives/logs/20-mutant-search-wd-parameter-renamed-jvm.log",
+      "timedOut": false
+    },
+    {
+      "label": "mutant-smali-search-detail-flag-dropped",
+      "exitCode": 0,
+      "log": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/build/s16-core-search-negatives/logs/21-mutant-smali-search-detail-flag-dropped.log",
+      "timedOut": false
+    },
+    {
+      "label": "mutant-dex2jar-search-detail-flag-dropped",
+      "exitCode": 0,
+      "log": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/build/s16-core-search-negatives/logs/22-mutant-dex2jar-search-detail-flag-dropped.log",
+      "timedOut": false
+    },
+    {
+      "label": "frames",
+      "exitCode": 0,
+      "log": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/build/s16-core-search-negatives/logs/23-frames.log",
+      "timedOut": false
+    },
+    {
+      "label": "mutant-search-detail-flag-dropped-jvm",
+      "exitCode": 0,
+      "log": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/build/s16-core-search-negatives/logs/24-mutant-search-detail-flag-dropped-jvm.log",
+      "timedOut": false
+    },
+    {
+      "label": "mutant-smali-search-empty-result-channel",
+      "exitCode": 0,
+      "log": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/build/s16-core-search-negatives/logs/25-mutant-smali-search-empty-result-channel.log",
+      "timedOut": false
+    },
+    {
+      "label": "mutant-dex2jar-search-empty-result-channel",
+      "exitCode": 0,
+      "log": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/build/s16-core-search-negatives/logs/26-mutant-dex2jar-search-empty-result-channel.log",
+      "timedOut": false
+    },
+    {
+      "label": "frames",
+      "exitCode": 0,
+      "log": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/build/s16-core-search-negatives/logs/27-frames.log",
+      "timedOut": false
+    },
+    {
+      "label": "mutant-search-empty-result-channel-jvm",
+      "exitCode": 0,
+      "log": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/build/s16-core-search-negatives/logs/28-mutant-search-empty-result-channel-jvm.log",
+      "timedOut": false
+    },
+    {
+      "label": "mutant-smali-json-search-channel-branch",
+      "exitCode": 0,
+      "log": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/build/s16-core-search-negatives/logs/29-mutant-smali-json-search-channel-branch.log",
+      "timedOut": false
+    },
+    {
+      "label": "mutant-dex2jar-json-search-channel-branch",
+      "exitCode": 0,
+      "log": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/build/s16-core-search-negatives/logs/30-mutant-dex2jar-json-search-channel-branch.log",
+      "timedOut": false
+    },
+    {
+      "label": "frames",
+      "exitCode": 0,
+      "log": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/build/s16-core-search-negatives/logs/31-frames.log",
+      "timedOut": false
+    },
+    {
+      "label": "mutant-json-search-channel-branch-jvm",
+      "exitCode": 0,
+      "log": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/build/s16-core-search-negatives/logs/32-mutant-json-search-channel-branch-jvm.log",
+      "timedOut": false
+    },
+    {
+      "label": "mutant-smali-json-static-token",
+      "exitCode": 0,
+      "log": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/build/s16-core-search-negatives/logs/33-mutant-smali-json-static-token.log",
+      "timedOut": false
+    },
+    {
+      "label": "mutant-dex2jar-json-static-token",
+      "exitCode": 0,
+      "log": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/build/s16-core-search-negatives/logs/34-mutant-dex2jar-json-static-token.log",
+      "timedOut": false
+    },
+    {
+      "label": "frames",
+      "exitCode": 0,
+      "log": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/build/s16-core-search-negatives/logs/35-frames.log",
+      "timedOut": false
+    },
+    {
+      "label": "mutant-json-static-token-jvm",
+      "exitCode": 0,
+      "log": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/build/s16-core-search-negatives/logs/36-mutant-json-static-token-jvm.log",
+      "timedOut": false
+    },
+    {
+      "label": "mutant-smali-absxml-split-limit",
+      "exitCode": 0,
+      "log": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/build/s16-core-search-negatives/logs/37-mutant-smali-absxml-split-limit.log",
+      "timedOut": false
+    },
+    {
+      "label": "mutant-dex2jar-absxml-split-limit",
+      "exitCode": 0,
+      "log": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/build/s16-core-search-negatives/logs/38-mutant-dex2jar-absxml-split-limit.log",
+      "timedOut": false
+    },
+    {
+      "label": "frames",
+      "exitCode": 0,
+      "log": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/build/s16-core-search-negatives/logs/39-frames.log",
+      "timedOut": false
+    },
+    {
+      "label": "mutant-absxml-split-limit-jvm",
+      "exitCode": 0,
+      "log": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/build/s16-core-search-negatives/logs/40-mutant-absxml-split-limit-jvm.log",
+      "timedOut": false
+    },
+    {
+      "label": "mutant-smali-post-empty-search-channel",
+      "exitCode": 0,
+      "log": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/build/s16-core-search-negatives/logs/41-mutant-smali-post-empty-search-channel.log",
+      "timedOut": false
+    },
+    {
+      "label": "mutant-dex2jar-post-empty-search-channel",
+      "exitCode": 0,
+      "log": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/build/s16-core-search-negatives/logs/42-mutant-dex2jar-post-empty-search-channel.log",
+      "timedOut": false
+    },
+    {
+      "label": "frames",
+      "exitCode": 0,
+      "log": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/build/s16-core-search-negatives/logs/43-frames.log",
+      "timedOut": false
+    },
+    {
+      "label": "mutant-post-empty-search-channel-jvm",
+      "exitCode": 0,
+      "log": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/build/s16-core-search-negatives/logs/44-mutant-post-empty-search-channel-jvm.log",
+      "timedOut": false
+    },
+    {
+      "label": "mutant-smali-post-result-fallback-direct",
+      "exitCode": 0,
+      "log": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/build/s16-core-search-negatives/logs/45-mutant-smali-post-result-fallback-direct.log",
+      "timedOut": false
+    },
+    {
+      "label": "mutant-dex2jar-post-result-fallback-direct",
+      "exitCode": 0,
+      "log": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/build/s16-core-search-negatives/logs/46-mutant-dex2jar-post-result-fallback-direct.log",
+      "timedOut": false
+    },
+    {
+      "label": "frames",
+      "exitCode": 0,
+      "log": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/build/s16-core-search-negatives/logs/47-frames.log",
+      "timedOut": false
+    },
+    {
+      "label": "mutant-post-result-fallback-direct-jvm",
+      "exitCode": 0,
+      "log": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/build/s16-core-search-negatives/logs/48-mutant-post-result-fallback-direct-jvm.log",
+      "timedOut": false
+    },
+    {
+      "label": "mutant-smali-minify-fallback-value",
+      "exitCode": 0,
+      "log": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/build/s16-core-search-negatives/logs/49-mutant-smali-minify-fallback-value.log",
+      "timedOut": false
+    },
+    {
+      "label": "mutant-dex2jar-minify-fallback-value",
+      "exitCode": 0,
+      "log": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/build/s16-core-search-negatives/logs/50-mutant-dex2jar-minify-fallback-value.log",
+      "timedOut": false
+    },
+    {
+      "label": "frames",
+      "exitCode": 0,
+      "log": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/build/s16-core-search-negatives/logs/51-frames.log",
+      "timedOut": false
+    },
+    {
+      "label": "mutant-minify-fallback-value-jvm",
+      "exitCode": 0,
+      "log": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/build/s16-core-search-negatives/logs/52-mutant-minify-fallback-value-jvm.log",
+      "timedOut": false
+    },
+    {
+      "label": "mutant-smali-dispatch-quick-flag",
+      "exitCode": 0,
+      "log": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/build/s16-core-search-negatives/logs/53-mutant-smali-dispatch-quick-flag.log",
+      "timedOut": false
+    },
+    {
+      "label": "mutant-dex2jar-dispatch-quick-flag",
+      "exitCode": 0,
+      "log": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/build/s16-core-search-negatives/logs/54-mutant-dex2jar-dispatch-quick-flag.log",
+      "timedOut": false
+    },
+    {
+      "label": "frames",
+      "exitCode": 0,
+      "log": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/build/s16-core-search-negatives/logs/55-frames.log",
+      "timedOut": false
+    },
+    {
+      "label": "mutant-dispatch-quick-flag-jvm",
+      "exitCode": 0,
+      "log": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/build/s16-core-search-negatives/logs/56-mutant-dispatch-quick-flag-jvm.log",
+      "timedOut": false
+    },
+    {
+      "label": "mutant-smali-success-xml-uses-json",
+      "exitCode": 0,
+      "log": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/build/s16-core-search-negatives/logs/57-mutant-smali-success-xml-uses-json.log",
+      "timedOut": false
+    },
+    {
+      "label": "mutant-dex2jar-success-xml-uses-json",
+      "exitCode": 0,
+      "log": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/build/s16-core-search-negatives/logs/58-mutant-dex2jar-success-xml-uses-json.log",
+      "timedOut": false
+    },
+    {
+      "label": "frames",
+      "exitCode": 0,
+      "log": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/build/s16-core-search-negatives/logs/59-frames.log",
+      "timedOut": false
+    },
+    {
+      "label": "mutant-success-xml-uses-json-jvm",
+      "exitCode": 0,
+      "log": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/build/s16-core-search-negatives/logs/60-mutant-success-xml-uses-json-jvm.log",
+      "timedOut": false
+    }
+  ]
+}
