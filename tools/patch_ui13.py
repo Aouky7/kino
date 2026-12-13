@@ -290,6 +290,12 @@ LINE_STORE_JAVA = (
     'ui-src/java/com/github/tvbox/osc/mobile/data/ApiLineStore.java',
 )
 HAWK_STUB = 'ui-src/compile-stubs/com/orhanobut/hawk/Hawk.java'
+SOURCE_VISIBILITY = 'com/github/tvbox/osc/mobile/data/SourceVisibilityKt'
+SOURCE_VISIBILITY_OWNER = SOURCE_VISIBILITY + '.smali'
+SOURCE_VISIBILITY_METHOD = 'visibleSources(Ljava/util/List;)Ljava/util/List;'
+SOURCE_VISIBILITY_JAVA = 'ui-src/java/com/github/tvbox/osc/mobile/data/SourceVisibilityKt.java'
+SOURCE_VISIBILITY_STUB = 'ui-src/compile-stubs/com/github/tvbox/osc/bean/SourceBean.java'
+SOURCE_VISIBILITY_RESOLUTION = 'editable-java-owner-method-rebuild'
 LINE_STORE_METHODS = {
     'readLines()Ljava/util/List;':
         '.method public final readLines()Ljava/util/List;\n'
@@ -362,6 +368,241 @@ def stage_line_store(merged, compiled):
         merged[name] = compiled[name]
     return rows
 
+def compile_source_visibility(ctx, work):
+    """Compile visibleSources from editable Java; the SourceBean stub is compile-only."""
+    java = work / 'java-source-visibility'
+    classes, stubs, dex_dir = java / 'classes', java / 'stubs', java / 'dex'
+    for path in (classes, stubs, dex_dir):
+        path.mkdir(parents=True, exist_ok=False)
+    common = [ctx.tools['javac'], '-source', '8', '-target', '8', '-g:none', '-encoding', 'UTF-8']
+    android = ctx.tools['android']
+    ctx.run([*common, '-bootclasspath', android, '-d', stubs, ROOT / SOURCE_VISIBILITY_STUB],
+            'ui13-javac-source-visibility-stubs')
+    ctx.run([*common, '-bootclasspath', android, '-classpath', str(stubs), '-d', classes,
+             ROOT / SOURCE_VISIBILITY_JAVA], 'ui13-javac-source-visibility')
+    emitted = sorted(p.relative_to(classes).with_suffix('.smali').as_posix()
+                     for p in classes.rglob('*.class'))
+    require(emitted == [SOURCE_VISIBILITY_OWNER],
+            'SourceVisibility javac owner set differs: ' + repr(emitted))
+    jar = java / 'source-visibility.jar'
+    with zipfile.ZipFile(jar, 'w', compression=zipfile.ZIP_DEFLATED) as archive:
+        for path in sorted(classes.rglob('*.class')):
+            info = zipfile.ZipInfo(path.relative_to(classes).as_posix(), (1980, 1, 1, 0, 0, 0))
+            info.compress_type = zipfile.ZIP_DEFLATED
+            archive.writestr(info, path.read_bytes())
+    ctx.run([ctx.tools['d8'], '--min-api', '26', '--lib', android, '--classpath', stubs,
+             '--output', dex_dir, jar], 'ui13-d8-source-visibility')
+    tree = java / 'smali'
+    ctx.run([ctx.tools['baksmali'], 'disassemble', '-a', '26', '-j', '2', '-o', tree,
+             dex_dir / 'classes.dex'], 'ui13-disassemble-source-visibility')
+    compiled = read_tree(tree)
+    require(sorted(compiled) == [SOURCE_VISIBILITY_OWNER],
+            'SourceVisibility D8 owner set differs: ' + repr(sorted(compiled)))
+    compiled_methods = methods(compiled[SOURCE_VISIBILITY_OWNER])
+    require(SOURCE_VISIBILITY_METHOD in compiled_methods,
+            'SourceVisibility Java method missing: ' + SOURCE_VISIBILITY_METHOD)
+    require(compiled_methods[SOURCE_VISIBILITY_METHOD].group().splitlines()[0] ==
+            '.method public static final ' + SOURCE_VISIBILITY_METHOD,
+            'SourceVisibility Java method declaration differs')
+    return compiled, {'owner': SOURCE_VISIBILITY_OWNER, 'javaSource': SOURCE_VISIBILITY_JAVA,
+                      'compileStub': SOURCE_VISIBILITY_STUB,
+                      'compiledMethodSha256': text_sha(compiled_methods[SOURCE_VISIBILITY_METHOD].group()),
+                      'compileStubExcludedFromDex': True,
+                      'compilerDexSha256': digest((dex_dir / 'classes.dex').read_bytes())}
+
+
+def stage_source_visibility(merged, compiled):
+    """Replace only the existing visibleSources body with its compiled Java method."""
+    require(SOURCE_VISIBILITY_OWNER in merged, 'SourceVisibility owner missing before staging')
+    require(SOURCE_VISIBILITY_OWNER in compiled, 'Compiled SourceVisibility owner missing')
+    existing_methods = methods(merged[SOURCE_VISIBILITY_OWNER])
+    compiled_methods = methods(compiled[SOURCE_VISIBILITY_OWNER])
+    require(SOURCE_VISIBILITY_METHOD in existing_methods,
+            'SourceVisibility target method missing: ' + SOURCE_VISIBILITY_METHOD)
+    require(SOURCE_VISIBILITY_METHOD in compiled_methods,
+            'Compiled SourceVisibility target method missing: ' + SOURCE_VISIBILITY_METHOD)
+    original_method = existing_methods[SOURCE_VISIBILITY_METHOD].group()
+    compiled_method = compiled_methods[SOURCE_VISIBILITY_METHOD].group()
+    require(original_method.splitlines()[0] == compiled_method.splitlines()[0],
+            'SourceVisibility method declaration changed')
+    before = class_shape(merged[SOURCE_VISIBILITY_OWNER])
+    merged[SOURCE_VISIBILITY_OWNER] = replace_once(merged[SOURCE_VISIBILITY_OWNER], original_method, compiled_method)
+    after = class_shape(merged[SOURCE_VISIBILITY_OWNER])
+    require(before['header'] == after['header'] and before['fields'] == after['fields']
+            and before['methods'].keys() == after['methods'].keys(),
+            'SourceVisibility owner metadata or ABI changed')
+    require(all(after['methods'][name] == body for name, body in before['methods'].items()
+                if name != SOURCE_VISIBILITY_METHOD),
+            'Non-target SourceVisibility method changed')
+    return [{'class': SOURCE_VISIBILITY_OWNER, 'method': SOURCE_VISIBILITY_METHOD,
+             'resolution': SOURCE_VISIBILITY_RESOLUTION,
+             'originalCanonicalSha256': text_sha(canonical_method(original_method)),
+             'compiledMethodSha256': text_sha(compiled_method),
+             'mergedCanonicalSha256': text_sha(canonical_method(compiled_method))}]
+
+
+SEARCH_VIEW = 'com/github/tvbox/osc/mobile/data/SearchViewModel'
+SEARCH_VIEW_OWNER = SEARCH_VIEW + '.smali'
+SEARCH_VIEW_JAVA = 'ui-src/java/com/github/tvbox/osc/mobile/data/SearchViewModel.java'
+SEARCH_VIEW_STUBS = (
+    'ui-src/compile-stubs/com/github/tvbox/osc/mobile/data/SearchUiState.java',
+    'ui-src/compile-stubs/com/github/tvbox/osc/mobile/data/SearchViewModel$SearchTask.java',
+    'ui-src/compile-stubs/com/github/tvbox/osc/mobile/data/SearchViewModel$submitTask$1.java',
+    'ui-src/compile-stubs/com/github/tvbox/osc/mobile/data/SearchViewModel$publishResult$lambda$1$$inlined$sortedBy$1.java',
+    'ui-src/compile-stubs/com/github/tvbox/osc/mobile/data/SourceSearchEntry.java',
+    'ui-src/compile-stubs/com/github/tvbox/osc/mobile/data/TrendingState.java',
+    'ui-src/compile-stubs/androidx/lifecycle/ViewModel.java',
+    'ui-src/compile-stubs/androidx/lifecycle/ViewModelKt.java',
+    'ui-src/compile-stubs/kotlinx/coroutines/BuildersKt.java',
+    'ui-src/compile-stubs/kotlin/coroutines/CoroutineContext.java',
+    'ui-src/compile-stubs/kotlinx/coroutines/CoroutineScope.java',
+    'ui-src/compile-stubs/kotlinx/coroutines/CoroutineStart.java',
+    'ui-src/compile-stubs/kotlinx/coroutines/Job.java',
+    'ui-src/compile-stubs/kotlinx/coroutines/flow/MutableStateFlow.java',
+    'ui-src/compile-stubs/kotlinx/coroutines/Job$DefaultImpls.java',
+    'ui-src/compile-stubs/kotlin/Pair.java',
+    'ui-src/compile-stubs/kotlin/TuplesKt.java',
+    'ui-src/compile-stubs/kotlin/text/StringsKt__StringsKt.java',
+    'ui-src/compile-stubs/kotlin/collections/CollectionsKt__CollectionsKt.java',
+    'ui-src/compile-stubs/kotlin/collections/CollectionsKt__CollectionsJVMKt.java',
+    'ui-src/compile-stubs/kotlin/collections/CollectionsKt___CollectionsKt.java',
+    'ui-src/compile-stubs/kotlin/collections/CollectionsKt__MutableCollectionsKt.java',
+    'ui-src/compile-stubs/kotlin/collections/MapsKt__MapsKt.java',
+    'ui-src/compile-stubs/com/github/tvbox/osc/util/HistoryHelper.java',
+    'ui-src/compile-stubs/com/orhanobut/hawk/Hawk.java',
+)
+SEARCH_VIEW_STUB_OWNERS = (
+    'androidx/lifecycle/ViewModel.class',
+    'androidx/lifecycle/ViewModelKt.class',
+    'com/github/tvbox/osc/mobile/data/SearchUiState.class',
+    'com/github/tvbox/osc/mobile/data/SearchViewModel$SearchTask.class',
+    'com/github/tvbox/osc/mobile/data/SearchViewModel$submitTask$1.class',
+    'com/github/tvbox/osc/mobile/data/SearchViewModel$publishResult$lambda$1$$inlined$sortedBy$1.class',
+    'com/github/tvbox/osc/mobile/data/SourceSearchEntry.class',
+    'com/github/tvbox/osc/mobile/data/TrendingState.class',
+    'kotlinx/coroutines/BuildersKt.class',
+    'kotlin/coroutines/CoroutineContext.class',
+    'kotlinx/coroutines/CoroutineScope.class',
+    'kotlinx/coroutines/CoroutineStart.class',
+    'kotlinx/coroutines/Job.class',
+    'kotlinx/coroutines/flow/MutableStateFlow.class',
+    'kotlinx/coroutines/Job$DefaultImpls.class',
+    'kotlin/Pair.class',
+    'kotlin/TuplesKt.class',
+    'kotlin/text/StringsKt__StringsKt.class',
+    'kotlin/collections/CollectionsKt__CollectionsKt.class',
+    'kotlin/collections/CollectionsKt__CollectionsJVMKt.class',
+    'kotlin/collections/CollectionsKt___CollectionsKt.class',
+    'kotlin/collections/CollectionsKt__MutableCollectionsKt.class',
+    'kotlin/collections/MapsKt__MapsKt.class',
+    'com/github/tvbox/osc/util/HistoryHelper.class',
+    'com/orhanobut/hawk/Hawk.class',
+)
+SEARCH_VIEW_METHODS = (
+    'submitTask(Lcom/github/tvbox/osc/mobile/data/SearchViewModel$SearchTask;)Z',
+    'takeNextTask(Ljava/lang/String;)Lcom/github/tvbox/osc/mobile/data/SearchViewModel$SearchTask;',
+    'startNextTask(Ljava/lang/String;)Z',
+    'markFinished(Ljava/lang/String;Ljava/lang/String;)Z',
+    'finishIfDone(Ljava/lang/String;)V',
+    'searchHistory()Ljava/util/List;',
+    'deleteHistoryItem(Ljava/lang/String;)V',
+    'clearHistory()V',
+    'publishResult(Lcom/github/tvbox/osc/mobile/data/SearchViewModel$SearchTask;Ljava/util/List;)V',
+)
+SEARCH_VIEW_RESOLUTION = 'editable-java-method-rebuild'
+
+
+def compile_search_view(ctx, work):
+    """Compile the scheduler, search-history and publish-result methods from editable Java."""
+    java = work / 'java-search-view'
+    sources, stubs, seam = java / 'classes', java / 'stub-classes', java / 'seam'
+    for path in (sources, stubs, seam):
+        path.mkdir(parents=True, exist_ok=False)
+    common = [ctx.tools['javac'], '-source', '8', '-target', '8', '-g:none', '-encoding', 'UTF-8']
+    android, kotlin = ctx.tools['android'], str(ctx.libraries['kotlin'])
+    # One invocation: the seam and its nested-continuation stub reference each other.
+    ctx.run([*common, '-bootclasspath', android, '-classpath', kotlin, '-d', sources,
+             ROOT / SEARCH_VIEW_JAVA, *[ROOT / name for name in SEARCH_VIEW_STUBS]],
+            'ui13-javac-search-view')
+    emitted = sorted(p.relative_to(sources).as_posix() for p in sources.rglob('*.class'))
+    expected = sorted([SEARCH_VIEW + '.class', *SEARCH_VIEW_STUB_OWNERS])
+    require(emitted == expected, 'SearchViewModel javac owner set differs: ' + repr(emitted))
+    seam_class = sources / (SEARCH_VIEW + '.class')
+    staged_class = seam / (SEARCH_VIEW + '.class')
+    staged_class.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(seam_class, staged_class)
+    stub_jar, seam_jar = java / 'search-view-stubs.jar', java / 'search-view-seam.jar'
+
+    def pack(folder, items, path):
+        with zipfile.ZipFile(path, 'w', compression=zipfile.ZIP_DEFLATED) as archive:
+            for item in sorted(items):
+                info = zipfile.ZipInfo(item.relative_to(folder).as_posix(), (1980, 1, 1, 0, 0, 0))
+                info.compress_type = zipfile.ZIP_DEFLATED
+                archive.writestr(info, item.read_bytes())
+        return path
+
+    pack(sources, [path for path in sources.rglob('*.class')
+                   if path.relative_to(sources).as_posix() != SEARCH_VIEW + '.class'], stub_jar)
+    pack(seam, [staged_class], seam_jar)
+    dex_dir = java / 'search-view-dex'
+    dex_dir.mkdir()
+    ctx.run([ctx.tools['d8'], '--min-api', '26', '--lib', android, '--classpath', str(stub_jar),
+             '--classpath', kotlin, '--output', dex_dir, seam_jar], 'ui13-d8-search-view')
+    require({p.name for p in dex_dir.iterdir()} == {'classes.dex'}, 'SearchViewModel D8 emitted unexpected files')
+    tree = java / 'search-view-smali'
+    ctx.run([ctx.tools['baksmali'], 'disassemble', '-a', '26', '-j', '2', '-o', tree, dex_dir / 'classes.dex'],
+            'ui13-disassemble-search-view')
+    compiled = read_tree(tree)
+    require(sorted(compiled) == [SEARCH_VIEW_OWNER],
+            'SearchViewModel D8 owner set differs: ' + repr(sorted(compiled)))
+    compiled_methods = methods(compiled[SEARCH_VIEW_OWNER])
+    for identity in SEARCH_VIEW_METHODS:
+        require(identity in compiled_methods, 'SearchViewModel Java method missing: ' + identity)
+    return compiled, {'owner': SEARCH_VIEW_OWNER, 'javaSource': SEARCH_VIEW_JAVA,
+                      'compileOnlyStubs': list(SEARCH_VIEW_STUBS),
+                      'migratedMethods': sorted(SEARCH_VIEW_METHODS),
+                      'compiledMethodSha256': {identity: text_sha(compiled_methods[identity].group())
+                                               for identity in SEARCH_VIEW_METHODS},
+                      'compileStubExcludedFromDex': True,
+                      'compilerDexSha256': digest((dex_dir / 'classes.dex').read_bytes()),
+                      'sourceJarSha256': digest(seam_jar.read_bytes()),
+                      'compileStubJarSha256': digest(stub_jar.read_bytes())}
+
+
+def stage_search_view(merged, compiled):
+    """Splice only the migrated SearchViewModel methods into the released owner."""
+    require(SEARCH_VIEW_OWNER in merged, 'SearchViewModel owner missing before staging')
+    require(set(compiled) == {SEARCH_VIEW_OWNER}, 'Compiled SearchViewModel owner set differs')
+    original, source = merged[SEARCH_VIEW_OWNER], compiled[SEARCH_VIEW_OWNER]
+    old, new = methods(original), methods(source)
+    rows = []
+    for identity in SEARCH_VIEW_METHODS:
+        require(identity in old, 'SearchViewModel target method missing: ' + identity)
+        require(old[identity].group().splitlines()[0] == new[identity].group().splitlines()[0],
+                'SearchViewModel method declaration differs: ' + identity)
+        rows.append({'class': SEARCH_VIEW_OWNER, 'method': identity, 'resolution': SEARCH_VIEW_RESOLUTION,
+                     'originalCanonicalSha256': text_sha(canonical_method(old[identity].group())),
+                     'compiledMethodSha256': text_sha(new[identity].group()),
+                     'mergedCanonicalSha256': text_sha(canonical_method(new[identity].group()))})
+    staged_owner = METHOD.sub(
+        lambda match: new[match.group().splitlines()[0].split()[-1]].group()
+        if match.group().splitlines()[0].split()[-1] in SEARCH_VIEW_METHODS else match.group(), original)
+    require(METHOD.sub('', staged_owner) == METHOD.sub('', original),
+            'SearchViewModel splice changed the class shell or metadata')
+    require(all(methods(staged_owner)[name].group() == body.group() for name, body in old.items()
+                if name not in SEARCH_VIEW_METHODS), 'SearchViewModel splice changed a non-target method')
+    staged = dict(merged, **{SEARCH_VIEW_OWNER: staged_owner})
+    require(all(text == staged[name] for name, text in merged.items() if name != SEARCH_VIEW_OWNER),
+            'SearchViewModel staging changed a non-target owner')
+    return staged, {'completeSourceOwners': ['L' + SEARCH_VIEW + ';'],
+                    'partialSourceOwner': True, 'migratedMethods': sorted(SEARCH_VIEW_METHODS),
+                    'methodMigrations': rows,
+                    'preservedMethodCount': len(old) - len(SEARCH_VIEW_METHODS),
+                    'preservedMethodSha256': {name: text_sha(body.group()) for name, body in old.items()
+                                              if name not in SEARCH_VIEW_METHODS},
+                    'classShellAndMetadataPreserved': True, 'nonTargetOwnerPreserved': True}
+
+
 LEGACY_LAYOUT = {
     'bottomNavClearance-8Feqmps(FLandroidx/compose/runtime/Composer;I)F':
         ('bottomNavClearance--orJrPs(FZLandroidx/compose/runtime/Composer;II)F', 'move', 'move-result', 'return'),
@@ -411,16 +652,23 @@ def build_dex(ctx, inputs_dir):
     require(not (inputs_dir == work or inputs_dir.is_relative_to(work)), 'UI work overlaps inputs')
     output = work / 'classes.dex'
     destinations = [work / (b + '-smali') for b in (*INPUT_SHA, 'merged', 'readback')]
+    destinations.extend((work / 'pre-linestore-smali', work / 'pre-source-visibility-smali',
+                         work / 'pre-search-view-smali', work / 'java-linestore',
+                         work / 'java-source-visibility', work / 'java-search-view'))
     require(not output.exists() and not any(p.exists() for p in destinations), 'UI work paths must be fresh')
     signer = json.loads((Path(ctx.archive) / 'signer-public.json').read_text())['certificate_sha256']
     patch_smali('', signer)
     source_names = ('tools/patch_ui13.py', 'tools/patch_core13.py', 'rewrite_dex.py', 'binary_patch.py',
-                    'mpv-channel/package_subtitles.py', 'verify_dex_order.py', *LINE_STORE_JAVA, HAWK_STUB)
+                    'mpv-channel/package_subtitles.py', 'verify_dex_order.py', *LINE_STORE_JAVA, HAWK_STUB,
+                    SOURCE_VISIBILITY_JAVA, SOURCE_VISIBILITY_STUB, SEARCH_VIEW_JAVA, *SEARCH_VIEW_STUBS)
     source_sha = {n: digest((ROOT / n).read_bytes()) for n in source_names}
     tools = {n: {'path': str(ctx.tools[n]), 'sha256': digest(Path(ctx.tools[n]).read_bytes())} for n in ('smali', 'baksmali')}
     for name, row in tools.items():
         require(row['sha256'] == ctx.manifest['tools'][name]['sha256'], 'Pinned UI tool changed: ' + name)
     work.mkdir(parents=True, exist_ok=True)
+    # main() passes a path under the fresh work directory; keep the retained pre-stage DEX copies
+    # writable there instead of assuming the driver already created the output directory.
+    Path(ctx.out).mkdir(parents=True, exist_ok=True)
     command_start = len(ctx.commands)
     trees, counts = {}, {}
     for branch, dex in inputs.items():
@@ -444,6 +692,33 @@ def build_dex(ctx, inputs_dir):
     compiled_store, line_store = compile_line_store(ctx, work)
     line_store_migrations = stage_line_store(merged, compiled_store)
     migrations.extend(line_store_migrations)
+    pre_visibility_stage = work / 'pre-source-visibility-smali'
+    for name, text in merged.items():
+        path = pre_visibility_stage / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding='utf-8')
+    pre_visibility_dex = work / 'pre-source-visibility.dex'
+    ctx.run([ctx.tools['smali'], 'assemble', '-a', '26', '-j', '2', '-o', pre_visibility_dex,
+             pre_visibility_stage], 'ui13-assemble-pre-source-visibility', expected=0)
+    retained_pre_visibility = ctx.out / 'pre-source-visibility.dex'
+    shutil.copy2(pre_visibility_dex, retained_pre_visibility)
+    compiled_visibility, source_visibility = compile_source_visibility(ctx, work)
+    source_visibility_migrations = stage_source_visibility(merged, compiled_visibility)
+    migrations.extend(source_visibility_migrations)
+    pre_search_stage = work / 'pre-search-view-smali'
+    for name, text in merged.items():
+        path = pre_search_stage / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding='utf-8')
+    pre_search_dex = work / 'pre-search-view.dex'
+    ctx.run([ctx.tools['smali'], 'assemble', '-a', '26', '-j', '2', '-o', pre_search_dex,
+             pre_search_stage], 'ui13-assemble-pre-search-view', expected=0)
+    retained_pre_search = ctx.out / 'pre-search-view.dex'
+    shutil.copy2(pre_search_dex, retained_pre_search)
+    compiled_search, source_search = compile_search_view(ctx, work)
+    merged, search_view = stage_search_view(merged, compiled_search)
+    source_search_migrations = search_view['methodMigrations']
+    migrations.extend(source_search_migrations)
     preservation = check_preservation(trees['upstream'], merged, migrations)
     staged = work / 'merged-smali'
     for name, text in merged.items():
@@ -490,6 +765,13 @@ def build_dex(ctx, inputs_dir):
                           preferenceKey='api_line_list',
                           preLineStoreDex=str(retained_pre),
                           preLineStoreDexSha256=digest(retained_pre.read_bytes())),
+        'sourceVisibility': dict(source_visibility,
+                                 methodMigration=source_visibility_migrations[0],
+                                 preSourceVisibilityDex=str(retained_pre_visibility),
+                                 preSourceVisibilityDexSha256=digest(retained_pre_visibility.read_bytes())),
+        'sourceSearchView': dict(source_search, **search_view,
+                                 preSearchViewDex=str(retained_pre_search),
+                                 preSearchViewDexSha256=digest(retained_pre_search.read_bytes())),
         'ownAddedFields': ADDED_FIELDS, 'classCounts': {**{b: len(t) for b, t in trees.items()}, 'candidate': len(actual)},
         'upstreamAddedClasses': sorted(upstream.keys() - original.keys()),
         'upstreamRemovedClasses': sorted(original.keys() - upstream.keys()),

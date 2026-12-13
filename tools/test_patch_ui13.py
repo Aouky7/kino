@@ -124,6 +124,84 @@ class UiMigrationTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 patch('.method public missing()V\n.registers 0\nreturn-void\n.end method')
 
+    PUBLISHED_RESULT = ('publishResult(Lcom/github/tvbox/osc/mobile/data/SearchViewModel$SearchTask;'
+                        'Ljava/util/List;)V')
+    SEARCH_CLASS = (
+        '.class public final Lcom/github/tvbox/osc/mobile/data/SearchViewModel;\n'
+        '.super Landroidx/lifecycle/ViewModel;\n\n'
+        + ''.join('.method public final ' + identity + '\n    .registers 2\n    return-void\n\n.end method\n\n'
+                  for identity in sorted(ui.SEARCH_VIEW_METHODS))
+        + '.method public final refreshUi()V\n    .registers 2\n    return-void\n\n.end method\n'
+    )
+
+    def search_view_with(self, body):
+        record = {ui.SEARCH_VIEW_OWNER: self.SEARCH_CLASS}
+        if body is None:
+            return record
+        return {ui.SEARCH_VIEW_OWNER: ui.METHOD.sub(
+            lambda match: body if match.group().splitlines()[0].split()[-1] == self.PUBLISHED_RESULT
+            else match.group(), self.SEARCH_CLASS)}
+
+    def test_search_view_seam_lists_publish_result_and_compile_only_stubs(self):
+        self.assertEqual(len(ui.SEARCH_VIEW_METHODS), 9)
+        self.assertIn(self.PUBLISHED_RESULT, ui.SEARCH_VIEW_METHODS)
+        self.assertEqual(ui.SEARCH_VIEW_METHODS[-1], self.PUBLISHED_RESULT)
+        # One compiled owner per stub source; the seam stages SearchViewModel.class alone.
+        self.assertEqual(len(ui.SEARCH_VIEW_STUBS), len(ui.SEARCH_VIEW_STUB_OWNERS))
+        self.assertEqual(len(set(ui.SEARCH_VIEW_STUB_OWNERS)), len(ui.SEARCH_VIEW_STUB_OWNERS))
+        comparator = ('com/github/tvbox/osc/mobile/data/'
+                      'SearchViewModel$publishResult$lambda$1$$inlined$sortedBy$1')
+        self.assertIn(comparator + '.class', ui.SEARCH_VIEW_STUB_OWNERS)
+        self.assertIn('ui-src/compile-stubs/' + comparator + '.java', ui.SEARCH_VIEW_STUBS)
+        for owner in ('com/github/tvbox/osc/mobile/data/SourceSearchEntry.class',
+                      'kotlin/collections/CollectionsKt___CollectionsKt.class',
+                      'kotlin/collections/CollectionsKt__MutableCollectionsKt.class'):
+            self.assertIn(owner, ui.SEARCH_VIEW_STUB_OWNERS)
+        # The rebuilt method must call the shipped comparator class, not re-implement sorting.
+        source = (ui.ROOT / ui.SEARCH_VIEW_JAVA).read_text()
+        self.assertIn('sortedWith', source)
+        self.assertIn('$$inlined$sortedBy$1(this)', source)
+        self.assertIn('0x7ff97', source)
+
+    def test_search_view_staging_replaces_only_the_publish_result_body(self):
+        compiled_body = ('.method public final ' + self.PUBLISHED_RESULT + '\n    .registers 1\n'
+                         '    invoke-static {}, LFixture;->publish()V\n    return-void\n.end method')
+        staged, seam = ui.stage_search_view(self.search_view_with(None),
+                                            self.search_view_with(compiled_body))
+        body = ui.methods(staged[ui.SEARCH_VIEW_OWNER])
+        self.assertIn('LFixture;->publish()V', body[self.PUBLISHED_RESULT].group())
+        # Only refreshUi() stays outside the seam: nine targets get replaced, nothing else moves.
+        self.assertEqual(seam['preservedMethodCount'], 1)
+        self.assertIn('refreshUi()V', body)
+        self.assertEqual(len(seam['methodMigrations']), len(ui.SEARCH_VIEW_METHODS))
+        self.assertTrue(all(row['resolution'] == 'editable-java-method-rebuild'
+                            for row in seam['methodMigrations']))
+        self.assertEqual({row['method'] for row in seam['methodMigrations']},
+                         set(ui.SEARCH_VIEW_METHODS))
+        for identity, body_text in ui.methods(self.SEARCH_CLASS).items():
+            if identity != self.PUBLISHED_RESULT:
+                self.assertEqual(body[identity].group(), body_text.group())
+        self.assertEqual(len(body), len(ui.methods(self.SEARCH_CLASS)))
+
+    def test_search_view_staging_rejects_drift_and_extra_owners(self):
+        dropped = ui.METHOD.sub(
+            lambda match: '' if match.group().splitlines()[0].split()[-1] == self.PUBLISHED_RESULT
+            else match.group(), self.SEARCH_CLASS)
+        with self.assertRaisesRegex(ValueError, 'target method missing'):
+            ui.stage_search_view({ui.SEARCH_VIEW_OWNER: dropped}, self.search_view_with(None))
+        with self.assertRaisesRegex(ValueError, 'owner missing'):
+            ui.stage_search_view({}, self.search_view_with(None))
+        drifted = ui.METHOD.sub(
+            lambda match: match.group().replace('public final', 'public', 1)
+            if match.group().splitlines()[0].split()[-1] == self.PUBLISHED_RESULT
+            else match.group(), self.SEARCH_CLASS)
+        with self.assertRaisesRegex(ValueError, 'declaration differs'):
+            ui.stage_search_view(self.search_view_with(None),
+                                 {ui.SEARCH_VIEW_OWNER: drifted})
+        extra = dict(self.search_view_with(None), **{'LExtra.smali': ''})
+        with self.assertRaisesRegex(ValueError, 'owner set differs'):
+            ui.stage_search_view(self.search_view_with(None), extra)
+
     VIEWMODEL_TEXT = (
         '.class public final Lcom/github/tvbox/osc/mobile/data/ApiConfigViewModel;\n'
         '.super Landroidx/lifecycle/ViewModel;\n\n'

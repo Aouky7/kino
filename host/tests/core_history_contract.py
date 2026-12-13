@@ -30,8 +30,13 @@ def static_gate(before, after, calibration=False):
         return dict(status='PASS', comparedClassCount=len(before), changedExistingOwners=[],
                     candidateAddedOwners=[], nonTargetOwnerCount=509)
     require(set(after) == set(before) | {STORE}, 'History owner set differs')
-    fixed = set(before) - {FACADE, MODEL, SOURCE_BEAN}
+    search_owner = collect.SEARCH_VIEW_MODEL
+    callbacks = {owner: collect.search_owner_delta(before[owner], after[owner], allowed)
+                 for owner, allowed in collect.SEARCH_CALLBACKS.items() if owner in before}
+    fixed = set(before) - {FACADE, MODEL, SOURCE_BEAN, search_owner, *collect.SEARCH_CALLBACKS}
     require(all(before[n] == after[n] for n in fixed), 'History fixed owner changed')
+    search_changed_methods = (collect.search_owner_delta(before[search_owner], after[search_owner])
+                              if search_owner in before else [])
     require(collect.sourcebean_abi(before[SOURCE_BEAN]) == collect.sourcebean_abi(after[SOURCE_BEAN]),
             'SourceBean ABI/metadata changed')
     for owner in (FACADE, MODEL):
@@ -64,11 +69,15 @@ def static_gate(before, after, calibration=False):
     require(all(helper[s].splitlines()[0] == '.method public static ' + s for s in collect.HISTORY_WRAPPERS),
             'History Store access differs')
     changed = sorted(n for n in before if before[n] != after[n])
-    history_changed = [owner for owner in changed if owner != SOURCE_BEAN]
+    history_changed = [owner for owner in changed
+                       if owner not in (SOURCE_BEAN, search_owner, *collect.SEARCH_CALLBACKS)]
     require(set(history_changed) <= {FACADE, MODEL}, 'Unexpected history changed owner')
     return dict(status='PASS', comparedClassCount=len(before), nonTargetOwnerCount=len(fixed),
                 changedExistingOwners=history_changed, sourceBeanOwnerChanged=SOURCE_BEAN in changed,
                 sourceBeanAbiPreserved=True, sourceBeanOwner=SOURCE_BEAN,
+                searchOwner=search_owner, searchOwnerChanged=search_owner in changed,
+                searchChangedMethods=search_changed_methods,
+                searchCallbackChangedMethods=callbacks,
                 candidateAddedOwners=sorted(set(after) - set(before)),
                 facadeUnchangedMethodCount=12, modelAbiPreserved=True)
 

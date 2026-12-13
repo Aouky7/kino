@@ -39,6 +39,33 @@ HISTORY_WRAPPERS = {
 }
 FACADE, MODEL, STORE = (P + n for n in ('RoomDataManger', 'VodCollect', 'VodCollectStore'))
 SOURCE_BEAN = 'com/github/tvbox/osc/bean/SourceBean'
+SEARCH_VIEW_MODEL = 'com/github/tvbox/osc/viewmodel/SourceViewModel'
+SEARCH_METHODS = {
+    'getSearch(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Landroidx/lifecycle/MutableLiveData;Ljava/lang/String;)V',
+    'getDetailFallbackSearch(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V',
+    # S1-6 callback result and json(...)/xml(...) parse chain.
+    'json(Landroidx/lifecycle/MutableLiveData;Ljava/lang/String;Ljava/lang/String;)Lcom/github/tvbox/osc/bean/AbsXml;',
+    'json(Landroidx/lifecycle/MutableLiveData;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lcom/github/tvbox/osc/bean/AbsXml;',
+    'xml(Landroidx/lifecycle/MutableLiveData;Ljava/lang/String;Ljava/lang/String;)Lcom/github/tvbox/osc/bean/AbsXml;',
+    'xml(Landroidx/lifecycle/MutableLiveData;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lcom/github/tvbox/osc/bean/AbsXml;',
+    'absXml(Lcom/github/tvbox/osc/bean/AbsXml;Ljava/lang/String;Ljava/lang/String;)V',
+    'tryMinifyJson(Ljava/lang/String;)Ljava/lang/String;',
+    'postSearchResult(Landroidx/lifecycle/MutableLiveData;Lcom/github/tvbox/osc/bean/AbsXml;)V',
+    'postEmptySearchResult(Landroidx/lifecycle/MutableLiveData;Ljava/lang/String;Ljava/lang/String;)V',
+}
+SEARCH_CALLBACKS = {
+    SEARCH_VIEW_MODEL + '$17': {
+        'convertResponse(Lokhttp3/Response;)Ljava/lang/String;',
+        'onError(Lcom/lzy/okgo/model/Response;)V',
+        'onSuccess(Lcom/lzy/okgo/model/Response;)V',
+    },
+    SEARCH_VIEW_MODEL + '$18': {'run()V'},
+    SEARCH_VIEW_MODEL + '$18$1': {
+        'convertResponse(Lokhttp3/Response;)Ljava/lang/String;',
+        'onError(Lcom/lzy/okgo/model/Response;)V',
+        'onSuccess(Lcom/lzy/okgo/model/Response;)V',
+    },
+}
 RUNNABLES = tuple(P + '$$ExternalSynthetic$kp$' + n for n in (
     '113ec91f8c0326b50903821e102e6c9f', 'c63fa0ff873f0af69e07720813413a61'))
 COMMON = (FACADE, MODEL, P + 'VodCollectDao', *(FACADE + '$' + str(i) for i in range(1, 5)), *RUNNABLES)
@@ -151,6 +178,22 @@ def history_declarations(text):
     return compat.METHODS.sub(metadata, text)
 
 
+def search_owner_delta(reference, candidate, allowed=SEARCH_METHODS):
+    """Require a search owner's delta to stay inside its migrated method contract."""
+    require(declaration(reference) == declaration(candidate),
+            'Search owner shell/field/declaration drift')
+    old, new = checked_blocks(reference), checked_blocks(candidate)
+    require(old.keys() == new.keys(), 'Search owner declared method set differs')
+    require(set(allowed) <= set(old), 'Search migrated method missing from reference')
+    for signature, method in old.items():
+        if signature in allowed:
+            continue
+        require(method == new[signature], 'Non-search method changed: ' + signature)
+    delta = sorted(name for name in old if old[name] != new[name])
+    require(set(delta) <= set(allowed), 'Search owner changed an unexpected method: ' + repr(delta))
+    return delta
+
+
 def history_static_projection(collection_reference, history_reference, candidate):
     """Validate the complete history delta, then project a separate static-only tree."""
     require(len(history_reference) == 511 and {FACADE, HISTORY_MODEL, STORE} <= history_reference.keys()
@@ -158,7 +201,7 @@ def history_static_projection(collection_reference, history_reference, candidate
     static_gate(collection_reference, history_reference)
     require(set(candidate) == set(history_reference) | {HISTORY_STORE},
             'History candidate owner set differs from the single Store addition')
-    changed = []
+    changed, search_delta, callback_delta = [], [], {}
     for owner, text in history_reference.items():
         other = candidate[owner]
         if owner == HISTORY_MODEL:
@@ -197,6 +240,10 @@ def history_static_projection(collection_reference, history_reference, candidate
         elif owner == SOURCE_BEAN:
             require(sourcebean_abi(text) == sourcebean_abi(other),
                     'SourceBean ABI/metadata drift')
+        elif owner == SEARCH_VIEW_MODEL:
+            search_delta = search_owner_delta(text, other)
+        elif owner in SEARCH_CALLBACKS:
+            callback_delta[owner] = search_owner_delta(text, other, SEARCH_CALLBACKS[owner])
         else:
             require(text == other, 'History non-target class changed: ' + owner)
         if text != other:
@@ -216,6 +263,11 @@ def history_static_projection(collection_reference, history_reference, candidate
     projected = dict(candidate)
     projected.pop(HISTORY_STORE)
     projected[HISTORY_MODEL] = history_reference[HISTORY_MODEL]
+    if SEARCH_VIEW_MODEL in history_reference:
+        projected[SEARCH_VIEW_MODEL] = history_reference[SEARCH_VIEW_MODEL]
+    for owner in SEARCH_CALLBACKS:
+        if owner in history_reference:
+            projected[owner] = history_reference[owner]
     original = checked_blocks(history_reference[FACADE])
     projected[FACADE] = compat.METHODS.sub(
         lambda match: original[match.group().splitlines()[0].rsplit(' ', 1)[-1]]
@@ -228,6 +280,16 @@ def history_static_projection(collection_reference, history_reference, candidate
                            changedExistingOwners=[owner for owner in changed if owner != SOURCE_BEAN],
                            sourceBeanOwnerChanged=SOURCE_BEAN in changed, sourceBeanAbiPreserved=True,
                            sourceBeanOwner=SOURCE_BEAN, candidateAddedOwners=[HISTORY_STORE],
+                           searchOwner=SEARCH_VIEW_MODEL, searchOwnerChanged=SEARCH_VIEW_MODEL in changed,
+                           searchMigratedMethods=sorted(SEARCH_METHODS),
+                           searchChangedMethods=search_delta,
+                           searchChangedMethodsWithinContract=set(search_delta) <= SEARCH_METHODS,
+                           searchCallbackOwners=sorted(SEARCH_CALLBACKS),
+                           searchCallbackChangedOwners=sorted(callback_delta),
+                           searchCallbackChangedMethods=callback_delta,
+                           searchCallbackWithinContract=all(
+                               set(delta) <= SEARCH_CALLBACKS[owner] for owner, delta in callback_delta.items()),
+                           searchShellDeclarationsAndFieldsPreserved=True,
                            facadeUnchangedMethodCount=12, facadeDeclarationsAndMetadataPreserved=True,
                            modelAbiPreserved=True, allFixedOwnersPreserved=True)
 
@@ -454,10 +516,11 @@ class Runner(compat.Runner):
         if args[0] == str(self.tools['java']):
             args[0] = str(self.java)
         process = subprocess.Popen(args, cwd=ROOT, env=self.env, text=True, stdout=subprocess.PIPE,
-                                   stderr=subprocess.STDOUT, start_new_session=True)
+                                   stderr=subprocess.STDOUT, start_new_session=True,
+                                   preexec_fn=compat.cpu_limit)
         timed_out = False
         try:
-            output, _ = process.communicate(timeout=180)
+            output, _ = process.communicate(timeout=compat.COMMAND_SECONDS)
         except subprocess.TimeoutExpired:
             timed_out = True
             os.killpg(process.pid, signal.SIGKILL)

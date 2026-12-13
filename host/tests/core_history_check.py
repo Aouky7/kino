@@ -151,10 +151,11 @@ class Runner:
         args = list(map(str, args))
         label = str(len(self.commands)) + '-' + label
         process = subprocess.Popen(args, cwd=ROOT, env=self.env, text=True,
-                                   stdout=subprocess.PIPE, stderr=subprocess.STDOUT, start_new_session=True)
+                                   stdout=subprocess.PIPE, stderr=subprocess.STDOUT, start_new_session=True,
+                                   preexec_fn=compat.cpu_limit)
         timed_out = False
         try:
-            output, _ = process.communicate(timeout=180)
+            output, _ = process.communicate(timeout=compat.COMMAND_SECONDS)
         except (subprocess.TimeoutExpired, BaseException) as error:
             os.killpg(process.pid, signal.SIGKILL)
             output, _ = process.communicate()

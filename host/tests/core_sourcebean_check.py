@@ -151,10 +151,10 @@ class Runner:
         args=list(map(str,args))
         if args[0] == str(self.tools['java']): args[0] = str(self.java)
         process=subprocess.Popen(args,cwd=ROOT,env=self.env,text=True,stdout=subprocess.PIPE,
-                                 stderr=subprocess.STDOUT,start_new_session=True)
+                                 stderr=subprocess.STDOUT,start_new_session=True,preexec_fn=compat.cpu_limit)
         timed_out=False
         try:
-            output,_=process.communicate(timeout=180)
+            output,_=process.communicate(timeout=compat.COMMAND_SECONDS)
         except subprocess.TimeoutExpired:
             os.killpg(process.pid,signal.SIGKILL)
             output,_=process.communicate(); timed_out=True
@@ -240,14 +240,25 @@ def static_gate(reference, candidate, calibration=False):
     require(len(reference) == len(candidate) == 512 and set(reference) == set(candidate),
             'SourceBean core owner set/count differs')
     require(OWNER in reference, 'Frozen SourceBean owner is missing')
+    search_owner = collect.SEARCH_VIEW_MODEL
+    callbacks = {owner: collect.search_owner_delta(reference[owner], candidate[owner], allowed)
+                 for owner, allowed in collect.SEARCH_CALLBACKS.items() if owner in reference}
     changed = sorted(owner for owner in reference if reference[owner] != candidate[owner])
-    require(all(reference[owner] == candidate[owner] for owner in reference if owner != OWNER),
+    require(all(reference[owner] == candidate[owner] for owner in reference
+                if owner not in (OWNER, search_owner, *collect.SEARCH_CALLBACKS)),
             'A non-SourceBean core owner changed')
+    search_changed = (collect.search_owner_delta(reference[search_owner], candidate[search_owner])
+                      if search_owner in reference else [])
     require(abi(reference[OWNER]) == abi(candidate[OWNER]), 'SourceBean ABI changed')
-    require(changed == ([] if calibration else [OWNER]), 'SourceBean changed-owner set differs')
+    require((changed == [] if calibration else OWNER in changed
+             and set(changed) <= {OWNER, search_owner, *collect.SEARCH_CALLBACKS}),
+            'SourceBean changed-owner set differs')
     return dict(status='PASS', referenceClassCount=len(reference), candidateClassCount=len(candidate),
                 comparedClassCount=len(reference), nonTargetOwnerCount=len(reference)-1,
                 changedExistingOwners=changed, candidateAddedOwners=[], owner=OWNER,
+                searchOwner=search_owner, searchOwnerChanged=search_owner in changed,
+                searchChangedMethods=search_changed,
+                searchCallbackChangedMethods=callbacks,
                 modelAbiPreserved=True, fieldCount=22, methodCount=42)
 
 

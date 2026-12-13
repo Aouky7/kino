@@ -25,6 +25,8 @@ import zipfile
 sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parents[2]
 HERE = Path(__file__).resolve().parent
+COMMAND_SECONDS = 1800
+CPU_SECONDS = 300
 HOST_SHA = '9828a8c5a9bdbde42c76e844aeb1ac3cd9c5186ed65ecf192fe8cbc5136f89e5'
 REFERENCE_SHA = '9acf693b318dce9a5f499a38c3d969b02351fa7ff1db306d297d6484bc9ddbbc'
 OWNER = 'com/github/tvbox/osc/mobile/plugins/manager/PluginCompatibility'
@@ -265,6 +267,15 @@ def slice_methods(text, roots):
                     pending.append(called)
     return text[:text.index('.method')] + '\n\n'.join(
         block for block in blocks if block.splitlines()[0].rsplit(' ', 1)[-1].split('(', 1)[0] in selected) + '\n'
+
+
+def cpu_limit():
+    """Bound child CPU time so a runaway loop dies without depending on wall clock.
+
+    Wall-clock deadlines are unreliable on a suspended device; the CPU limit keeps
+    the guard meaningful while COMMAND_SECONDS only backstops a blocked child."""
+    import resource
+    resource.setrlimit(resource.RLIMIT_CPU, (CPU_SECONDS, CPU_SECONDS + 5))
 
 
 class Runner:

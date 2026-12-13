@@ -43,6 +43,11 @@ EXPECTED_METHODS = {
     },
 }
 METHOD = re.compile(r'^\.method [^\n]+\n.*?^\.end method$', re.M | re.S)
+FIELD = re.compile(r'^\.field ([^\n]*?)([A-Za-z$0-9_]+):(\S+)$', re.M)
+# Kotlin marks captured values of an anonymous class as `public final synthetic`;
+# javac never emits ACC_SYNTHETIC for a source-declared field, so the flag is
+# restored from the frozen reference class instead of the compiled class.
+CAPTURED_FIELD = re.compile(r'^(this\$\d+|val\$[A-Za-z$0-9_]+)$')
 TRACK_CLASSES = [PREFIX + 'player/' + name + '.smali' for name in ('TrackInfo', 'TrackInfoBean')]
 MODEL = PREFIX + 'cache/VodCollect.smali'
 STORE = PREFIX + 'cache/VodCollectStore.smali'
@@ -64,12 +69,77 @@ COLLECTION_JAVA_SOURCES = {name: 'core-src/java/' + name[:-6] + '.java' for name
 HISTORY_JAVA_SOURCES = {name: 'core-src/java/' + name[:-6] + '.java' for name in (HISTORY_MODEL, HISTORY_STORE)}
 SOURCE_BEAN = PREFIX + 'bean/SourceBean.smali'
 SOURCE_BEAN_JAVA_SOURCES = {SOURCE_BEAN: 'core-src/java/' + SOURCE_BEAN[:-6] + '.java'}
-JAVA_SOURCES = {**COLLECTION_JAVA_SOURCES, **HISTORY_JAVA_SOURCES, **SOURCE_BEAN_JAVA_SOURCES}
+SEARCH_OWNER = PREFIX + 'viewmodel/SourceViewModel.smali'
+SEARCH_METHODS = {
+    'getSearch(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Landroidx/lifecycle/MutableLiveData;Ljava/lang/String;)V',
+    'getDetailFallbackSearch(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V',
+    # S1-6 callback result and json(...)/xml(...) parse chain.
+    'json(Landroidx/lifecycle/MutableLiveData;Ljava/lang/String;Ljava/lang/String;)Lcom/github/tvbox/osc/bean/AbsXml;',
+    'json(Landroidx/lifecycle/MutableLiveData;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lcom/github/tvbox/osc/bean/AbsXml;',
+    'xml(Landroidx/lifecycle/MutableLiveData;Ljava/lang/String;Ljava/lang/String;)Lcom/github/tvbox/osc/bean/AbsXml;',
+    'xml(Landroidx/lifecycle/MutableLiveData;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lcom/github/tvbox/osc/bean/AbsXml;',
+    'absXml(Lcom/github/tvbox/osc/bean/AbsXml;Ljava/lang/String;Ljava/lang/String;)V',
+    'tryMinifyJson(Ljava/lang/String;)Ljava/lang/String;',
+    'postSearchResult(Landroidx/lifecycle/MutableLiveData;Lcom/github/tvbox/osc/bean/AbsXml;)V',
+    'postEmptySearchResult(Landroidx/lifecycle/MutableLiveData;Ljava/lang/String;Ljava/lang/String;)V',
+}
+SEARCH_DECLARED = SEARCH_METHODS | {
+    '<init>()V', '<clinit>()V',
+    'safe(Ljava/lang/String;)Ljava/lang/String;',
+    'trace(Ljava/lang/String;Lcom/github/tvbox/osc/bean/SourceBean;Ljava/lang/String;Ljava/lang/String;)V',
+    'checkPush(Lcom/github/tvbox/osc/bean/AbsXml;)Lcom/github/tvbox/osc/bean/AbsXml;',
+    'checkThunder(Lcom/github/tvbox/osc/bean/AbsXml;I)V',
+    'summarizeXml(Lcom/github/tvbox/osc/bean/AbsXml;)Ljava/lang/String;',
+    'getFixUrlDirect(Ljava/lang/String;)Ljava/lang/String;',
+}
+# S1-6 callback owners: the frozen anonymous classes keep their shell, fields and
+# constructor; only the response/run bodies are spliced from the Java sources.
+SEARCH_CALLBACK_METHODS = {
+    PREFIX + 'viewmodel/SourceViewModel$17.smali': {
+        'convertResponse(Lokhttp3/Response;)Ljava/lang/String;',
+        'onError(Lcom/lzy/okgo/model/Response;)V',
+        'onSuccess(Lcom/lzy/okgo/model/Response;)V',
+    },
+    PREFIX + 'viewmodel/SourceViewModel$18.smali': {'run()V'},
+    PREFIX + 'viewmodel/SourceViewModel$18$1.smali': {
+        'convertResponse(Lokhttp3/Response;)Ljava/lang/String;',
+        'onError(Lcom/lzy/okgo/model/Response;)V',
+        'onSuccess(Lcom/lzy/okgo/model/Response;)V',
+    },
+}
+SEARCH_OWNERS = {SEARCH_OWNER: SEARCH_METHODS, **SEARCH_CALLBACK_METHODS}
+SEARCH_MIGRATED = {('L' + owner[:-6] + ';->' + name) for owner, targets in SEARCH_OWNERS.items()
+                   for name in targets}
+SEARCH_JAVA_SOURCES = {owner: 'core-src/java/' + owner[:-6] + '.java' for owner in SEARCH_OWNERS}
+SEARCH_SOURCE_INDEX = {owner: order for order, owner in enumerate(SEARCH_OWNERS)}
+SEARCH_OWNER_SHAPE = 'core-src/compile-stubs/com/github/tvbox/osc/viewmodel/SourceViewModelShape.java'
+SEARCH_STUBS = tuple('core-src/compile-stubs/' + path for path in (
+    'android/os/Handler.java', 'android/text/TextUtils.java',
+    'androidx/lifecycle/MutableLiveData.java', 'androidx/lifecycle/ViewModel.java',
+    'com/github/catvod/crawler/Spider.java',
+    PREFIX + 'api/ApiConfig.java', PREFIX + 'bean/AbsJson.java', PREFIX + 'bean/AbsXml.java',
+    PREFIX + 'bean/Movie.java', PREFIX + 'bean/Movie$Video.java', PREFIX + 'bean/Movie$Video$UrlBean.java',
+    PREFIX + 'bean/Movie$Video$UrlBean$UrlInfo.java', PREFIX + 'bean/Movie$Video$UrlBean$UrlInfo$InfoBean.java',
+    PREFIX + 'event/RefreshEvent.java', PREFIX + 'util/LOG.java',
+    PREFIX + 'viewmodel/SourceViewModel$27.java', PREFIX + 'viewmodel/SourceViewModel$28.java',
+    'com/google/gson/Gson.java', 'com/google/gson/JsonElement.java', 'com/google/gson/JsonParser.java',
+    'com/google/gson/reflect/TypeToken.java',
+    'com/lzy/okgo/OkGo.java', 'com/lzy/okgo/callback/AbsCallback.java', 'com/lzy/okgo/callback/Callback.java',
+    'com/lzy/okgo/model/Response.java', 'com/lzy/okgo/request/GetRequest.java',
+    'com/lzy/okgo/request/base/Request.java',
+    'com/thoughtworks/xstream/XStream.java', 'com/thoughtworks/xstream/io/HierarchicalStreamDriver.java',
+    'com/thoughtworks/xstream/io/xml/DomDriver.java',
+    'okhttp3/Response.java', 'okhttp3/ResponseBody.java',
+    'okio/$$ExternalSynthetic$kp$b9fadf21bdf53103713d4f881ce784bf.java',
+    'org/greenrobot/eventbus/EventBus.java'))
+JAVA_SOURCES = {**COLLECTION_JAVA_SOURCES, **HISTORY_JAVA_SOURCES, **SOURCE_BEAN_JAVA_SOURCES,
+                **SEARCH_JAVA_SOURCES}
 COMPILE_STUBS = tuple('core-src/compile-stubs/' + path for path in (
     PREFIX + 'bean/VodInfo.java', PREFIX + 'cache/VodCollectDao.java', PREFIX + 'cache/VodRecordDao.java',
     PREFIX + 'cache/RoomDataManger.java', PREFIX + 'cache/RoomDataManger$2.java',
     PREFIX + 'cache/RoomDataManger$4.java', PREFIX + 'data/AppDataBase.java',
-    PREFIX + 'data/AppDataManager.java', 'com/google/gson/Gson.java', 'com/google/gson/reflect/TypeToken.java',
+    PREFIX + 'data/AppDataManager.java', 'com/google/gson/Gson.java', 'com/google/gson/JsonElement.java',
+    'com/google/gson/reflect/TypeToken.java',
     'com/orhanobut/hawk/Hawk.java', 'android/text/TextUtils.java', 'androidx/lifecycle/LiveData.java'))
 S1_BASELINE_SHA = '2241016d0f1f30e6273110ce8f2abb54c1dc541cdef4a79c1961048b8bc8bced'
 S1_HISTORY_BASELINE_SHA = 'bfcceff1e375e4bb59495a303718ba5df75ef09613ab1a3fa34af5d70fff3e4b'
@@ -177,7 +247,7 @@ def checked_inputs(inputs_dir):
 
 
 def source_snapshot(root):
-    expected = set(JAVA_SOURCES.values()) | set(COMPILE_STUBS)
+    expected = (set(JAVA_SOURCES.values()) | set(COMPILE_STUBS) | set(SEARCH_STUBS) | {SEARCH_OWNER_SHAPE})
     actual = {p.relative_to(root).as_posix() for p in (root / 'core-src').rglob('*.java')}
     require(actual == expected, 'Core Java/stub input set differs: ' + repr(sorted(actual ^ expected)))
     paths = expected | {'tools/patch_core13.py', 'tools/build.py', 'tools/build_host13.py',
@@ -314,6 +384,166 @@ def stage_sourcebean(baseline, compiled):
                     'fieldCount': 22, 'methodCount': 42, 'modelAbiPreserved': True,
                     'classAndFieldMetadataPreserved': True, 'fieldOrderPreserved': True,
                     'allFixedOwnersPreserved': True}
+
+
+def compile_search(ctx, work):
+    """Compile the partial search owner and its callbacks, keeping only owner classes."""
+    root, java = Path(ctx.root), work / 'java-search'
+    classes, stubs, model_classes, joint = (java / 'classes', java / 'stub-classes',
+                                            java / 'model-classes', java / 'joint')
+    shim = java / 'owner-shape'
+    for folder in (classes, stubs, model_classes, joint, shim):
+        folder.mkdir(parents=True)
+    common = [ctx.tools['javac'], '-source', '8', '-target', '8', '-g:none', '-encoding', 'UTF-8']
+    android = ctx.tools['android']
+    ctx.run([*common, '-bootclasspath', android, '-d', model_classes,
+             root / JAVA_SOURCES[SOURCE_BEAN]], 'core13-javac-search-model-classpath')
+    # The owner shape exists only so the helper stubs can name the owner in their
+    # constructor signatures; it is a separate directory and never dexed.
+    ctx.run([*common, '-bootclasspath', android, '-classpath', model_classes, '-d', shim,
+             root / SEARCH_OWNER_SHAPE], 'core13-javac-search-owner-shape')
+    ctx.run([*common, '-bootclasspath', android, '-classpath', os.pathsep.join((str(model_classes), str(shim))),
+             '-d', stubs, *[root / name for name in SEARCH_STUBS]], 'core13-javac-search-stubs')
+    joint_files = [root / name for name in SEARCH_JAVA_SOURCES.values()]
+    ctx.run([*common, '-bootclasspath', android,
+             '-classpath', os.pathsep.join((str(model_classes), str(stubs))), '-d', joint, *joint_files],
+            'core13-javac-search-owners')
+    expected_joint = sorted(owner[:-6] + '.class' for owner in SEARCH_OWNERS)
+    require(sorted(p.relative_to(joint).as_posix() for p in joint.rglob('*.class')) == expected_joint,
+            'Search javac emitted an unexpected owner set')
+    for owner in SEARCH_OWNERS:
+        staged_class = classes / (owner[:-6] + '.class')
+        staged_class.parent.mkdir(parents=True, exist_ok=True)
+        staged_class.write_bytes((joint / (owner[:-6] + '.class')).read_bytes())
+
+    def pack(folder, name):
+        path = java / name
+        with zipfile.ZipFile(path, 'w', compression=zipfile.ZIP_DEFLATED) as archive:
+            for item in sorted(folder.rglob('*.class')):
+                info = zipfile.ZipInfo(item.relative_to(folder).as_posix(), (1980, 1, 1, 0, 0, 0))
+                info.compress_type = zipfile.ZIP_DEFLATED
+                archive.writestr(info, item.read_bytes())
+        return path
+
+    source_jar, stub_jar, model_jar, joint_jar = (pack(classes, 'search-source.jar'), pack(stubs, 'search-stubs.jar'),
+                                                  pack(model_classes, 'search-model.jar'), pack(joint, 'search-joint.jar'))
+    dex_dir = java / 'search-source-dex'
+    dex_dir.mkdir()
+    ctx.run([ctx.tools['d8'], '--min-api', '26', '--lib', android,
+             '--classpath', str(stub_jar), '--classpath', str(model_jar), '--classpath', str(joint_jar),
+             '--output', dex_dir, source_jar], 'core13-d8-search-sources')
+    require({p.name for p in dex_dir.iterdir()} == {'classes.dex'}, 'Search D8 emitted unexpected files')
+    dex = (dex_dir / 'classes.dex').read_bytes()
+    tree = java / 'search-source-smali'
+    ctx.run([ctx.tools['baksmali'], 'disassemble', '-a', '26', '-j', '2', '-o', tree, dex_dir / 'classes.dex'],
+            'core13-disassemble-search-sources')
+    compiled = read_tree(tree)
+    require(set(compiled) == set(SEARCH_OWNERS), 'Search D8 contains a stub, nested or unrelated owner')
+    declared = set(methods(compiled[SEARCH_OWNER]))
+    expected = set(SEARCH_DECLARED)
+    require(declared == expected, 'Search owner method set differs: ' + repr(sorted(declared ^ expected)))
+    return compiled, dex_facts(dex, 'core-search-source'), {
+        'owners': ['L' + owner[:-6] + ';' for owner in SEARCH_OWNERS], 'sourceOwnerCount': len(SEARCH_OWNERS),
+        'migratedMethods': sorted(SEARCH_MIGRATED),
+        'migratedMethodsByOwner': {('L' + owner[:-6] + ';'): sorted(targets)
+                                   for owner, targets in SEARCH_OWNERS.items()},
+        'compileOnlyMembers': sorted(expected - SEARCH_METHODS),
+        'sourceDexSha256': digest(dex), 'sourceJarSha256': digest(source_jar.read_bytes()),
+        'compileStubJarSha256': digest(stub_jar.read_bytes()), 'jointStubJarSha256': digest(joint_jar.read_bytes()),
+        'ownerShapeSha256': digest((shim / 'com/github/tvbox/osc/viewmodel/SourceViewModel.class').read_bytes()),
+        'ownerShapeDexed': False,
+        'classSha256': {owner[:-6] + '.class': digest((joint / (owner[:-6] + '.class')).read_bytes())
+                        for owner in SEARCH_OWNERS},
+        'compileOnlyStubsExcluded': True,
+    }
+
+
+def stage_search(baseline, compiled):
+    """Splice only the migrated search/parse members into the frozen reference owners."""
+    require(set(compiled) == set(SEARCH_OWNERS) and set(SEARCH_OWNERS) <= baseline.keys(),
+            'Search owner set differs')
+    staged, preserved, migrated, frozen_extras = dict(baseline), {}, {}, {}
+    synthetic_restored = {}
+
+    def shell(text):
+        # javac drops the SourceFile name that the frozen class carries, so the
+        # comparison starts at .class/.super; .source itself is kept from the
+        # reference text because only method bodies are spliced.
+        text = re.sub(r'^\.source [^\n]*\n?', '', text, flags=re.M)
+        # Fields compare as (name, descriptor, modifier set) because the compiled
+        # class cannot carry ACC_SYNTHETIC; the flag is checked in field_flags.
+        fields = []
+        for modifiers, name, descriptor in FIELD.findall(text):
+            fields.append((name, descriptor, frozenset(modifiers.split())))
+        return (re.findall(r'^\.class [^\n]+$', text, re.M), re.findall(r'^\.super [^\n]+$', text, re.M),
+                fields)
+
+    def field_flags(owner, reference_fields, compiled_fields):
+        """Every compiled field must exist in the reference, in reference order.
+
+        The reference class keeps fields the reviewed members never touch; those
+        are not declared in the Java source and must not appear in the compiled
+        class. Only the ACC_SYNTHETIC of a captured value may differ.
+        """
+        restored, order = [], [name for name, _, _ in reference_fields]
+        wanted_by_name = {name: (descriptor, modifiers) for name, descriptor, modifiers in reference_fields}
+        positions = []
+        for name, descriptor, compiled in compiled_fields:
+            require(name in wanted_by_name,
+                    'Compiled search field is absent from the reference class: ' + owner + ' ' + name)
+            wanted_descriptor, wanted = wanted_by_name[name]
+            require(descriptor == wanted_descriptor,
+                    'Compiled search field type differs from the reference class: ' + owner + ' ' + name)
+            require(compiled <= wanted, 'Compiled search field gained a modifier: ' + owner + ' ' + name)
+            missing = wanted - compiled
+            allowance = {'synthetic', 'public'} if CAPTURED_FIELD.match(name) else {'synthetic'}
+            require(missing <= allowance,
+                    'Compiled search field lost a modifier the reference does not own: ' + owner + ' ' + name)
+            if missing:
+                restored.append(name + ':+' + '+'.join(sorted(missing)))
+            positions.append(order.index(name))
+        require(len(set(positions)) == len(positions) and positions == sorted(positions),
+                'Compiled search field order differs from the reference class: ' + owner)
+        return restored
+
+    for owner, targets in SEARCH_OWNERS.items():
+        original, source = baseline[owner], compiled[owner]
+        original_shell, source_shell = shell(original), shell(source)
+        require(original_shell[:2] == source_shell[:2], 'Search class shell differs: ' + owner)
+        synthetic_restored['L' + owner[:-6] + ';'] = field_flags(owner, original_shell[2], source_shell[2])
+        old, new = methods(original), methods(source)
+        require(targets <= old.keys(), 'Reference search method missing: ' + owner)
+        require(targets <= new.keys(), 'Compiled search method is missing: ' + owner)
+        require(set(new) <= set(old), 'Compiled search method is absent from the reference class: ' + owner)
+        for identity in sorted(targets):
+            require(old[identity].group().splitlines()[0] == new[identity].group().splitlines()[0],
+                    'Search method declaration differs: ' + owner + ' ' + identity)
+        staged_owner = METHOD.sub(
+            lambda match: new[match.group().splitlines()[0].split()[-1]].group()
+            if match.group().splitlines()[0].split()[-1] in targets else match.group(), original)
+        require(METHOD.sub('', staged_owner) == METHOD.sub('', original),
+                'Search splice changed the class shell or metadata: ' + owner)
+        require(all(methods(staged_owner)[name].group() == body.group() for name, body in old.items()
+                    if name not in targets), 'Search splice changed a non-target method: ' + owner)
+        staged[owner] = staged_owner
+        migrated['L' + owner[:-6] + ';'] = sorted(targets)
+        frozen_extras['L' + owner[:-6] + ';'] = sorted(old.keys() - targets)
+        preserved[owner] = {name: text_sha(body.group()) for name, body in old.items() if name not in targets}
+    require(all(text == staged[name] for name, text in baseline.items() if name not in SEARCH_OWNERS),
+            'Search staging changed a non-target owner')
+    callbacks = ['L' + owner[:-6] + ';' for owner in SEARCH_CALLBACK_METHODS]
+    return staged, {'completeSourceOwners': callbacks,
+                    'partialSourceOwner': True, 'partialSourceOwners': ['L' + SEARCH_OWNER[:-6] + ';'],
+                    'migratedMethods': sorted(SEARCH_MIGRATED),
+                    'migratedMethodsByOwner': migrated,
+                    'preservedMethodCount': sum(len(rows) for rows in preserved.values()),
+                    'preservedMethodsByOwner': {('L' + owner[:-6] + ';'): len(rows)
+                                                for owner, rows in preserved.items()},
+                    'preservedMethodSha256': {('L' + owner[:-6] + ';'): rows
+                                              for owner, rows in preserved.items()},
+                    'frozenMethodsByOwner': frozen_extras,
+                    'syntheticFieldFlagsRestored': {k: v for k, v in synthetic_restored.items() if v},
+                    'classShellAndMetadataPreserved': True, 'nonTargetOwnerPreserved': True}
 
 
 def stage_collect(baseline, compiled):
@@ -466,8 +696,13 @@ def classfile_declarations(data):
     return owner, parents, members
 
 
-def verify_source_references(references, facts, android_jar, host_dex):
-    """Resolve source dependencies without joining same-name classes across DEXes."""
+def verify_source_references(references, facts, android_jar, host_dex, baseline_facts=None):
+    """Resolve source dependencies without joining same-name classes across DEXes.
+
+    A class defined by more than one provider is only accepted when the frozen
+    S1-0 baseline already carried that duplicate and every copy declares the
+    same parents and members; the split-dex order then decides, unchanged.
+    """
     require(host_dex is not None and set(host_dex) == {'primary', 'secondary'},
             'Both current host DEX providers are required')
     inventories = {'candidate-core': facts}
@@ -498,6 +733,22 @@ def verify_source_references(references, facts, android_jar, host_dex):
 
     duplicates = {owner: sorted(entry['provider'] for entry in entries)
                   for owner, entries in sorted(definitions.items()) if len(entries) > 1}
+
+    def declared_classes(inventory):
+        rows = {}
+        for row in inventory['symbols']:
+            pieces = row.split('|')
+            if pieces[0] == 'C':
+                rows.setdefault(pieces[1], []).append((pieces[3], pieces[4]))
+        return rows
+
+    baseline_owners = {owner: len(rows) for owner, rows in declared_classes(baseline_facts).items()} \
+        if baseline_facts is not None else {}
+    for name in host_dex:
+        for owner, rows in declared_classes(inventories[name]).items():
+            baseline_owners[owner] = baseline_owners.get(owner, 0) + len(rows)
+    preexisting_duplicates = {owner for owner, count in baseline_owners.items() if count > 1}
+    accepted_duplicates = {}
     boot, checked = set(), []
     with zipfile.ZipFile(android_jar) as archive:
         def ensure(owner):
@@ -512,9 +763,14 @@ def verify_source_references(references, facts, android_jar, host_dex):
                 definitions[owner] = [{'provider': 'android.jar', 'parents': bases, 'members': declared}]
                 boot.add(owner)
             entries = definitions[owner]
-            require(len(entries) == 1,
-                    'Ambiguous touched class provider: ' + owner + ' (' +
-                    ','.join(sorted(entry['provider'] for entry in entries)) + ')')
+            if len(entries) > 1:
+                require(owner in preexisting_duplicates,
+                        'Ambiguous touched class provider: ' + owner + ' (' +
+                        ','.join(sorted(entry['provider'] for entry in entries)) + ')')
+                shapes = {(tuple(entry['parents']), frozenset(entry['members'])) for entry in entries}
+                require(len(shapes) == 1,
+                        'Duplicate class definitions differ between providers: ' + owner)
+                accepted_duplicates[owner] = sorted(entry['provider'] for entry in entries)
             return entries[0]
 
         for reference in sorted(references):
@@ -546,7 +802,10 @@ def verify_source_references(references, facts, android_jar, host_dex):
                             'provider': declaration['provider']})
     return {'status': 'PASS', 'checkedReferenceCount': len(checked), 'references': checked,
             'bootDeclarationsRead': sorted(boot), 'providers': providers,
-            'unreachedDuplicateProviders': duplicates, 'missingReferences': []}
+            'preexistingDuplicateProviders': accepted_duplicates,
+            'unreachedDuplicateProviders': {owner: names for owner, names in duplicates.items()
+                                            if owner not in accepted_duplicates},
+            'missingReferences': []}
 
 
 def compare_route_baseline(ctx, rebuilt_blob, rebuilt_tree, work):
@@ -695,6 +954,70 @@ def compare_sourcebean_baseline(ctx, rebuilt_blob, rebuilt_tree, work):
     return result
 
 
+def compare_search_baseline(ctx, rebuilt_blob, rebuilt_tree, work, reference_tree, reference_blob):
+    """Require the search stage to change only the migrated members of the searched owners."""
+    from build_host13 import canonical_smali
+    canonical = lambda tree: {owner: canonical_smali(text) for owner, text in tree.items()}
+    reference_canonical, rebuilt_canonical = canonical(reference_tree), canonical(rebuilt_tree)
+    require(reference_tree.keys() == rebuilt_tree.keys(), 'Search stage changed the owner set')
+    changed = sorted(owner for owner in reference_tree if reference_canonical[owner] != rebuilt_canonical[owner])
+    require(set(changed) <= set(SEARCH_OWNERS),
+            'Search stage changed owners other than the targets: ' + repr(changed))
+
+    def by_identity(rows):
+        result = {}
+        for header, annotations, body in rows:
+            match = re.match(r'^\.method\b[^\n]*?([\w$<>-]+)\(([^)]*)\)(\S+)$', header)
+            require(match is not None, 'Malformed canonical method header: ' + header)
+            result[match.group(1) + '(' + match.group(2) + ')' + match.group(3)] = (header, annotations, body)
+        return result
+
+    differences, preserved_count, changed_by_owner = {}, 0, {}
+    for owner in SEARCH_OWNERS:
+        left, right = reference_canonical[owner], rebuilt_canonical[owner]
+        require(left['class'] == right['class'] and left['annotations'] == right['annotations']
+                and left['fields'] == right['fields'],
+                'Search stage changed the class shell, annotations or fields: ' + owner)
+        left_methods, right_methods = by_identity(left['methods']), by_identity(right['methods'])
+        require(left_methods.keys() == right_methods.keys(),
+                'Search stage changed the declared method set: ' + owner)
+        owner_differences = sorted(identity for identity in left_methods
+                                   if left_methods[identity] != right_methods[identity])
+        require(set(owner_differences) <= SEARCH_OWNERS[owner],
+                'Search stage changed unexpected methods in ' + owner + ': ' + repr(owner_differences))
+        differences.update({owner + '|' + identity: identity for identity in owner_differences})
+        changed_by_owner['L' + owner[:-6] + ';'] = owner_differences
+        preserved_count += len(left_methods) - len(owner_differences)
+    reference_facts = dex_facts(reference_blob, 'pre-search-core')
+    rebuilt_facts = dex_facts(rebuilt_blob, 'search-core')
+    require(reference_facts['symbols'] == rebuilt_facts['symbols'],
+            'Search stage changed the DEX symbol table: ' + repr(sorted(
+                reference_facts['symbols'] ^ rebuilt_facts['symbols'])[:8]))
+    require(reference_facts['references'] == rebuilt_facts['references'],
+            'Search stage changed the DEX reference table: ' + repr(sorted(
+                reference_facts['references'] ^ rebuilt_facts['references'])[:8]))
+    budgets = lambda data: {name: struct.unpack_from('<I', data, offset)[0]
+                            for name, offset in (('types', 64), ('protos', 72), ('fields', 80),
+                                                 ('methods', 88), ('classes', 96))}
+    require(budgets(reference_blob) == budgets(rebuilt_blob), 'Search stage changed the DEX identifier budget')
+    changed_methods = sorted('L' + key.split('|', 1)[0][:-6] + ';->' + key.split('|', 1)[1]
+                             for key in differences)
+    result = {
+        'status': 'PASS', 'comparedExistingClassCount': len(reference_tree),
+        'changedOwners': changed, 'changedMethods': sorted(differences.values()),
+        'changedMembers': changed_methods, 'changedMethodsByOwner': changed_by_owner,
+        'migratedMethods': sorted(SEARCH_MIGRATED),
+        'migratedMethodsIdenticalToReference': sorted(set(SEARCH_MIGRATED) - set(changed_methods)),
+        'preservedMethodCount': preserved_count,
+        'classShellAnnotationsAndFieldsPreserved': True, 'ownerSetEqual': True,
+        'dexFacts': {'symbolsEqual': True, 'referencesEqual': True, 'budgetEqual': True,
+                     'budget': budgets(rebuilt_blob)},
+    }
+    report_path = Path(ctx.out) / 'search-baseline.json'
+    report_path.write_text(json.dumps(result, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+    return result, report_path
+
+
 def build_dex(ctx, inputs_dir, *, host_dex=None):
     """Return (DEX bytes, report); ctx.work is this component's exclusive directory."""
     inputs_dir, work = Path(inputs_dir).resolve(), Path(ctx.work).resolve()
@@ -775,8 +1098,23 @@ def build_dex(ctx, inputs_dir, *, host_dex=None):
     sourcebean_reference, sourcebean_baseline = compare_sourcebean_baseline(
         ctx, pre_sourcebean_dex.read_bytes(), pre_sourcebean_actual, work)
     sourcebean_compiled, sourcebean_module_facts, sourcebean_compilation = compile_sourcebean(ctx, work)
-    staged, sourcebean = stage_sourcebean(merged, sourcebean_compiled)
-    staged_path = work / 'merged-sourcebean-smali'
+    merged, sourcebean = stage_sourcebean(merged, sourcebean_compiled)
+    presearch_stage = work / 'pre-search-smali'
+    for name, text in merged.items():
+        path = presearch_stage / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding='utf-8')
+    presearch_dex = work / 'pre-search.dex'
+    ctx.run([ctx.tools['smali'], 'assemble', '-a', '26', '-j', '2', '-o', presearch_dex, presearch_stage],
+            'core13-assemble-pre-search', expected=0)
+    presearch_readback = work / 'pre-search-readback-smali'
+    ctx.run([ctx.tools['baksmali'], 'disassemble', '-a', '26', '-j', '2', '-o', presearch_readback, presearch_dex],
+            'core13-readback-pre-search', expected=0)
+    presearch_actual = read_tree(presearch_readback)
+    verify_readback(merged, presearch_actual)
+    search_compiled, search_module_facts, search_compilation = compile_search(ctx, work)
+    staged, search = stage_search(merged, search_compiled)
+    staged_path = work / 'merged-search-smali'
     for name, text in staged.items():
         path = staged_path / name
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -797,8 +1135,9 @@ def build_dex(ctx, inputs_dir, *, host_dex=None):
     source_references = verify_source_references(collection_module_facts['references'] |
                                                 history_module_facts['references'] |
                                                  sourcebean_module_facts['references'] |
+                                                 search_module_facts['references'] |
                                                 (after['references'] - baseline_facts['references']),
-                                                after, ctx.tools['android'], host_dex)
+                                                after, ctx.tools['android'], host_dex, baseline_facts)
     budget = {name: struct.unpack_from('<I', blob, offset)[0] for name, offset in
               (('types', 64), ('protos', 72), ('fields', 80), ('methods', 88), ('classes', 96))}
     require(all(count <= 65536 for count in budget.values()), 'Core13 exceeds DEX identifier budget')
@@ -813,23 +1152,28 @@ def build_dex(ctx, inputs_dir, *, host_dex=None):
         require(digest(Path(row['path']).read_bytes()) == row['sha256'], 'Core compiler dependency changed during build')
     checked_inputs(inputs_dir)
     all_stores = {STORE, HISTORY_STORE}
-    fixed = baseline.keys() - {MODEL, HISTORY_MODEL, FACADE, SOURCE_BEAN}
+    fixed = baseline.keys() - {MODEL, HISTORY_MODEL, FACADE, SOURCE_BEAN, *SEARCH_OWNERS}
     require(actual.keys() == baseline.keys() | all_stores, 'Core source overlay changed the owner set')
     require(all(actual[name] == baseline[name] for name in fixed), 'Core source overlay changed a fixed owner')
     require(actual[SOURCE_BEAN] != pre_sourcebean_actual[SOURCE_BEAN], 'SourceBean model owner was not rebuilt')
+    rebuilt_search = {owner: actual[owner] != merged[owner] for owner in SEARCH_OWNERS}
+    require(rebuilt_search[SEARCH_OWNER], 'Search owner was not rebuilt from source')
+    
+    search_baseline, search_baseline_path = compare_search_baseline(
+        ctx, blob, actual, work, presearch_actual, presearch_dex.read_bytes())
     upstream_changed = sorted(name for name in original.keys() & upstream.keys() if original[name] != upstream[name])
     upstream_added = sorted(upstream.keys() - original.keys())
     preserved = [name for name in upstream_changed + upstream_added
-                 if name not in {MODEL, HISTORY_MODEL, FACADE, SOURCE_BEAN}]
+                 if name not in {MODEL, HISTORY_MODEL, FACADE, SOURCE_BEAN, *SEARCH_OWNERS}]
     require(all(actual[name] == upstream[name] for name in preserved), 'Core lost an upstream change outside reviewed targets')
     sourcebean_baseline.update(
         status='PASS', comparedExistingClassCount=len(pre_sourcebean_actual),
-        nonTargetOwnerCount=len(pre_sourcebean_actual) - 1, finalClassCount=len(actual),
+        nonTargetOwnerCount=len(pre_sourcebean_actual) - 1, finalClassCount=len(merged),
         allowedChangedExistingOwners=['L' + SOURCE_BEAN[:-6] + ';'],
         actualChangedExistingOwners=sorted('L' + name[:-6] + ';' for name in pre_sourcebean_actual
-                                           if actual.get(name) != pre_sourcebean_actual[name]),
+                                           if merged.get(name) != pre_sourcebean_actual[name]),
         allowedAddedOwners=[], actualAddedOwners=sorted('L' + name[:-6] + ';'
-                                                        for name in actual.keys() - pre_sourcebean_actual.keys()),
+                                                        for name in merged.keys() - pre_sourcebean_actual.keys()),
         modelAbiPreserved=sourcebean['modelAbiPreserved'], fieldCount=sourcebean['fieldCount'],
         methodCount=sourcebean['methodCount'], classAndFieldMetadataPreserved=sourcebean['classAndFieldMetadataPreserved'],
         fieldOrderPreserved=sourcebean['fieldOrderPreserved'], allFixedOwnersPreserved=sourcebean['allFixedOwnersPreserved'])
@@ -850,6 +1194,10 @@ def build_dex(ctx, inputs_dir, *, host_dex=None):
                    wrapperMethodSha256={name: text_sha(methods(actual[FACADE])[name].group())
                                         for name in HISTORY_METHODS},
                    completeSourceClassSha256={name: text_sha(actual[name]) for name in HISTORY_JAVA_SOURCES})
+    search.update(status='PASS', compilation=search_compilation, sourceReferences=source_references,
+                  referenceDexSha256=digest(presearch_dex.read_bytes()),
+                  rebuiltFromSource={('L' + owner[:-6] + ';'): value for owner, value in rebuilt_search.items()},
+                  completeSourceClassSha256={name: text_sha(actual[name]) for name in SEARCH_JAVA_SOURCES})
     sourcebean.update(status='PASS', compilation=sourcebean_compilation, sourceReferences=source_references,
                       modelAbiPreserved=True, fixedOwnerCount=len(fixed), allFixedOwnersPreserved=True,
                       ownerChangedOnly=True, sourceBeanReferenceArtifact=str(sourcebean_reference),
@@ -905,6 +1253,8 @@ def build_dex(ctx, inputs_dir, *, host_dex=None):
         'historySource': history,
         'sourceBeanBaseline': sourcebean_baseline,
         'sourceBeanSource': sourcebean,
+        'searchBaseline': search_baseline, 'searchBaselineReport': str(search_baseline_path),
+        'searchSource': search,
         'inputDexSha256': INPUT_SHA, 'preparation': preparation, 'signerSha256': signer,
         'sourceSha256': source_hashes, 'manifestCanonicalSha256': manifest_sha,
         'tools': tools, 'identityLiteralChanges': identity_counts, 'collectionSource': collection,
@@ -926,6 +1276,8 @@ def build_dex(ctx, inputs_dir, *, host_dex=None):
         'deviceTestsExecuted': False, 'privateSigningKeysRead': False, 'coreBehaviorTestsExecuted': False,
         'limitations': ['Compilation, ABI/reference and full Smali readback gates only; independent core behavior/SQLite tests are separate.',
             'VodCollect, VodCollectStore, VodRecord and VodHistoryStore are complete Java source owners; four collection and three history facade methods forward to Stores.',
+            'SourceViewModel is a partial source owner: the search entry and the json(...)/xml(...)/post... parse chain compile from Java; '
+            'SourceViewModel$17, $18 and $18$1 keep their frozen shell, fields and constructor, and only their convertResponse/onSuccess/onError/run bodies compile from Java.',
             'Original transaction entry points, Room/DAO, history Gson/name helpers and all UI code stay fixed.',
             'Both sourceReferences fields describe the same union of source and introduced references, not disjoint per-module totals.',
             'Helper forwarding adds an exception stack frame; exception types and propagation require differential checks.',

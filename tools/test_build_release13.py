@@ -194,8 +194,22 @@ class SourceConfigGateTests(unittest.TestCase):
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text('// fixture ' + name)
             self.sources[name] = build.sha(path)
+        for name in release.SOURCE_VISIBILITY_SOURCES:
+            path = self.root / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text('// fixture ' + name)
+            self.sources[name] = build.sha(path)
         self.reference = self.root / 'pre-linestore.dex'
         self.reference.write_bytes(b'pre-line-store reference')
+        self.visibility_reference = self.root / 'pre-source-visibility.dex'
+        self.visibility_reference.write_bytes(b'pre-source-visibility reference')
+        for name in release.SEARCH_VIEW_SOURCES:
+            path = self.root / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text('// fixture ' + name)
+            self.sources[name] = build.sha(path)
+        self.search_reference = self.root / 'pre-search-view.dex'
+        self.search_reference.write_bytes(b'pre-search-view reference')
         self.ui_source = {'uiDexSha256': sha(self.UI), 'uiDexPath': str(self.root / 'classes.dex'),
                           'preLineStoreDex': str(self.reference),
                           'preLineStoreDexSha256': sha(self.reference.read_bytes())}
@@ -203,6 +217,21 @@ class SourceConfigGateTests(unittest.TestCase):
 
     def tearDown(self):
         self.temporary.cleanup()
+
+    def visibility_migration(self):
+        return {'class': release.patch_ui13.SOURCE_VISIBILITY_OWNER,
+                'method': release.SOURCE_VISIBILITY_METHOD,
+                'resolution': release.patch_ui13.SOURCE_VISIBILITY_RESOLUTION,
+                'originalCanonicalSha256': 'b' * 64,
+                'compiledMethodSha256': 'a' * 64,
+                'mergedCanonicalSha256': 'c' * 64}
+
+    def search_migrations(self):
+        return [{'class': release.SEARCH_VIEW_OWNER, 'method': name,
+                 'resolution': release.patch_ui13.SEARCH_VIEW_RESOLUTION,
+                 'originalCanonicalSha256': 'd' * 64, 'compiledMethodSha256': 'e' * 64,
+                 'mergedCanonicalSha256': 'e' * 64}
+                for name in sorted(release.SEARCH_VIEW_METHODS)]
 
     def ui_report(self):
         return {
@@ -221,6 +250,27 @@ class SourceConfigGateTests(unittest.TestCase):
                                      for name in release.patch_ui13.LINE_STORE_METHODS],
                 'preLineStoreDex': str(self.reference),
                 'preLineStoreDexSha256': sha(self.reference.read_bytes()),
+            },
+            'sourceVisibility': {
+                'owner': release.patch_ui13.SOURCE_VISIBILITY_OWNER,
+                'javaSource': release.patch_ui13.SOURCE_VISIBILITY_JAVA,
+                'compileStub': release.patch_ui13.SOURCE_VISIBILITY_STUB,
+                'compileStubExcludedFromDex': True,
+                'methodMigration': self.visibility_migration(),
+                'preSourceVisibilityDex': str(self.visibility_reference),
+                'preSourceVisibilityDexSha256': sha(self.visibility_reference.read_bytes()),
+            },
+            'methodMigrations': [self.visibility_migration(), *self.search_migrations()],
+            'sourceSearchView': {
+                'owner': release.SEARCH_VIEW_OWNER,
+                'javaSource': release.patch_ui13.SEARCH_VIEW_JAVA,
+                'compileOnlyStubs': list(release.patch_ui13.SEARCH_VIEW_STUBS),
+                'compileStubExcludedFromDex': True,
+                'migratedMethods': sorted(release.SEARCH_VIEW_METHODS),
+                'compiledMethodSha256': {name: 'e' * 64 for name in release.SEARCH_VIEW_METHODS},
+                'methodMigrations': self.search_migrations(),
+                'preSearchViewDex': str(self.search_reference),
+                'preSearchViewDexSha256': sha(self.search_reference.read_bytes()),
             },
         }
 
@@ -276,6 +326,28 @@ class SourceConfigGateTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'bytes differ'):
             release.verify_ui_source(self.ui_report(), b'other ui', self.root)
 
+    def test_ui_source_gate_rejects_search_view_drift(self):
+        for mutate, message in (
+                (lambda r: r.pop('sourceSearchView'), 'SearchViewModel owner/source/stub/method'),
+                (lambda r: r['sourceSearchView'].update(migratedMethods=sorted(release.SEARCH_VIEW_METHODS)[:4]),
+                 'SearchViewModel owner/source/stub/method'),
+                (lambda r: r['sourceSearchView']['methodMigrations'][0].update(
+                    resolution='inline-copy'), 'migrations differ'),
+                (lambda r: r['sourceSearchView']['methodMigrations'][0].update(
+                    mergedCanonicalSha256='0'), 'migrations differ')):
+            report = self.ui_report()
+            mutate(report)
+            with self.assertRaisesRegex(ValueError, message):
+                release.verify_ui_source(report, self.UI, self.root)
+        report = self.ui_report()
+        report['sourceSha256'][release.patch_ui13.SEARCH_VIEW_JAVA] = '0' * 64
+        with self.assertRaisesRegex(ValueError, 'SearchViewModel Java/stub input changed'):
+            release.verify_ui_source(report, self.UI, self.root)
+        report = self.ui_report()
+        report['sourceSearchView']['preSearchViewDexSha256'] = '0' * 64
+        with self.assertRaisesRegex(ValueError, 'Pre-SearchViewModel reference DEX'):
+            release.verify_ui_source(report, self.UI, self.root)
+
     def test_sourceline_gate_rejects_unbound_or_incomplete_replay(self):
         source = release.verify_ui_source(self.ui_report(), self.UI, self.root)
         for mutate, message in (
@@ -292,5 +364,421 @@ class SourceConfigGateTests(unittest.TestCase):
                 release.verify_sourceline_regression(report, source, self.UI, self.root)
 
 
+class SourceVisibilityGateTests(unittest.TestCase):
+    """The source-visibility replay must reject drift, escapes and crossed boundaries."""
+
+    UI = b'source-visibility ui dex'
+
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory(prefix='rev-kore-visibility-gate-')
+        self.root = Path(self.temporary.name)
+        self.reference = self.root / 'pre-source-visibility.dex'
+        self.reference.write_bytes(b'pre-source-visibility reference')
+        self.candidate = self.root / 'classes.dex'
+        self.candidate.write_bytes(self.UI)
+        self.sources = {}
+        for name in release.SOURCE_VISIBILITY_RUNNER_SOURCES:
+            path = self.root / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text('// fixture ' + name)
+            self.sources[name] = build.sha(path)
+        self.ui_source = {
+            'uiDexSha256': sha(self.UI), 'uiDexPath': str(self.candidate),
+            'sourceVisibility': {
+                'owner': release.patch_ui13.SOURCE_VISIBILITY_OWNER,
+                'method': release.SOURCE_VISIBILITY_METHOD,
+                'preSourceVisibilityDex': str(self.reference),
+                'preSourceVisibilityDexSha256': sha(self.reference.read_bytes()),
+                'referenceMethodCanonicalSha256': 'b' * 64,
+                'candidateMethodCanonicalSha256': 'c' * 64,
+            },
+        }
+
+    def tearDown(self):
+        self.temporary.cleanup()
+
+    def report(self):
+        return {
+            'status': 'PASS', 'owner': release.patch_ui13.SOURCE_VISIBILITY,
+            'method': release.SOURCE_VISIBILITY_METHOD,
+            'caseCount': 3, 'caseNames': ['null', 'empty', 'hide-1-0-other-order-object-identity'],
+            'behaviorChecks': 24,
+            'referenceOwner': {'fullDexSha256': sha(self.reference.read_bytes()),
+                               'methodCanonicalSha256': 'b' * 64},
+            'candidateOwner': {'fullDexSha256': sha(self.UI), 'methodCanonicalSha256': 'c' * 64},
+            'differential': {'status': 'PASS', 'outputsEqual': True},
+            'independentExpected': {'status': 'PASS'},
+            'negativeControls': {'count': len(release.SOURCE_VISIBILITY_NEGATIVES), 'allDetected': True,
+                                 'results': [{'name': name, 'detected': True}
+                                             for name in sorted(release.SOURCE_VISIBILITY_NEGATIVES)]},
+            'sourceHashes': dict(self.sources),
+            'deviceTestsExecuted': False, 'androidArtExecuted': False, 'networkExecuted': False,
+        }
+
+    def test_bound_visibility_replay_passes(self):
+        result = release.verify_visibility_regression(self.report(), self.ui_source, self.UI, self.root)
+        self.assertEqual(result['caseCount'], 3)
+        self.assertEqual(result['negativeControlsDetected'], len(release.SOURCE_VISIBILITY_NEGATIVES))
+
+    def test_visibility_gate_rejects_unbound_or_incomplete_replay(self):
+        for mutate, message in (
+                (lambda r: r['candidateOwner'].update(fullDexSha256='0' * 64), 'candidate differs'),
+                (lambda r: r['referenceOwner'].update(fullDexSha256='0' * 64), 'reference differs'),
+                (lambda r: r['candidateOwner'].update(methodCanonicalSha256='0' * 64), 'method hash'),
+                (lambda r: r.update(caseNames=[], caseCount=0), 'case inventory'),
+                (lambda r: r['differential'].update(outputsEqual=False), 'behavior differs'),
+                (lambda r: r['negativeControls'].update(allDetected=False), 'incomplete'),
+                (lambda r: r['negativeControls']['results'][0].update(detected=False), 'escaped'),
+                (lambda r: r['sourceHashes'].update(
+                    {release.SOURCE_VISIBILITY_RUNNER_SOURCES[0]: '0' * 64}), 'runner input changed'),
+                (lambda r: r.update(networkExecuted=True), 'boundary')):
+            report = self.report()
+            mutate(report)
+            with self.assertRaisesRegex(ValueError, message):
+                release.verify_visibility_regression(report, self.ui_source, self.UI, self.root)
+
+
+class SearchRegressionGateTests(unittest.TestCase):
+    """The search replay must be differential, byte-bound and negative-controlled."""
+
+    CORE = b'core13 search candidate'
+
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory(prefix='rev-kore-search-gate-')
+        self.root = Path(self.temporary.name)
+        self.reference = self.root / 'reference-core.dex'
+        self.reference.write_bytes(b'frozen s1-0 core')
+        self.candidate = self.root / 'classes.dex'
+        self.candidate.write_bytes(self.CORE)
+        self.core_report = {'artifact': str(self.candidate),
+                            'referenceArtifact': str(self.reference)}
+        self.frozen = release.patch_core13.S1_BASELINE_SHA
+        self.patch = patch.object(release.patch_core13, 'S1_BASELINE_SHA', sha(self.reference.read_bytes()))
+        self.patch.start()
+        self.addCleanup(self.patch.stop)
+
+    def tearDown(self):
+        self.temporary.cleanup()
+
+    def report(self):
+        cases = [{'name': 'case-' + str(index), 'expected': {'a': index}, 'observed': {'a': index}}
+                 for index in range(release.SEARCH_CASES)]
+        return {
+            'status': 'PASS', 'failures': [],
+            'referenceDexSha256': sha(self.reference.read_bytes()),
+            'candidateDexSha256': sha(self.CORE),
+            'caseCount': release.SEARCH_CASES, 'assertionCount': release.SEARCH_ASSERTIONS,
+            'fixtureSha256': 'f' * 64, 'dependencyApkSha256': 'd' * 64,
+            'deviceTestsExecuted': False, 'networkExecuted': False, 'pluginExecuted': False,
+            'cases': cases,
+            'negativeControls': [{'name': name, 'detected': True, 'divergedCount': 3}
+                                 for name in sorted(release.SEARCH_NEGATIVES)],
+        }
+
+    def test_bound_search_replay_passes(self):
+        result = release.verify_search_regression(self.report(), self.core_report, self.CORE,
+                                                  Path(release.__file__).parents[1])
+        self.assertEqual(result['caseCount'], release.SEARCH_CASES)
+        self.assertEqual(set(result['negativeControls']), release.SEARCH_NEGATIVES)
+        self.assertEqual(result['runnerSha256'], sha(
+            (Path(release.__file__).parents[1] / 'host/tests/core_search_check.py').read_bytes()))
+
+    def test_search_gate_rejects_unbound_incomplete_or_undetected_replay(self):
+        for mutate, message in (
+                (lambda r: r.update(status='FAIL'), 'differential failed'),
+                (lambda r: r.update(failures=[{'case': 'x'}]), 'differential failed'),
+                (lambda r: r.update(referenceDexSha256='0' * 64), 'reference differs'),
+                (lambda r: r.update(candidateDexSha256='0' * 64), 'candidate differs'),
+                (lambda r: r.update(caseCount=25), 'case/assertion count'),
+                (lambda r: r.update(assertionCount=103), 'case/assertion count'),
+                (lambda r: r.update(networkExecuted=True), 'boundary'),
+                (lambda r: r.update(pluginExecuted=True), 'boundary'),
+                (lambda r: r['cases'][3].update(observed={'a': -1}), 'every recorded expectation'),
+                (lambda r: r['negativeControls'].pop(), 'negative controls'),
+                (lambda r: r['negativeControls'][0].update(detected=False), 'negative controls'),
+                (lambda r: r['negativeControls'][0].update(divergedCount=0), 'negative controls')):
+            report = self.report()
+            mutate(report)
+            with self.assertRaisesRegex(ValueError, message):
+                release.verify_search_regression(report, self.core_report, self.CORE,
+                                                 Path(release.__file__).parents[1])
+
+
+class SearchHistoryGateTests(unittest.TestCase):
+    """The SearchViewModel history replay must reject drift, escapes and crossed boundaries."""
+
+    UI = b'search-history ui dex'
+
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory(prefix='rev-kore-ui-search-history-gate-')
+        self.root = Path(self.temporary.name)
+        self.reference = self.root / 'pre-search-view.dex'
+        self.reference.write_bytes(b'pre-search-view reference')
+        self.candidate = self.root / 'classes.dex'
+        self.candidate.write_bytes(self.UI)
+        self.sources = {}
+        names = [*release.SEARCH_HISTORY_RUNNER_SOURCES]
+        for index in range(20):
+            names.append(release.SEARCH_HISTORY_HARNESS_DIR + '/stub/Double%d.java' % index)
+        for name in names:
+            path = self.root / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text('// fixture ' + name)
+            self.sources[name] = build.sha(path)
+        self.ui_source = {
+            'uiDexSha256': sha(self.UI), 'uiDexPath': str(self.candidate),
+            'sourceSearchView': {
+                'owner': release.SEARCH_VIEW_OWNER,
+                'methods': sorted(release.SEARCH_VIEW_METHODS),
+                'preSearchViewDex': str(self.reference),
+                'preSearchViewDexSha256': sha(self.reference.read_bytes()),
+                'compiledMethodSha256': {name: 'e' * 64 for name in release.SEARCH_VIEW_METHODS},
+                'mergedMethodSha256': {name: 'e' * 64 for name in release.SEARCH_VIEW_METHODS},
+            },
+        }
+
+    def tearDown(self):
+        self.temporary.cleanup()
+
+    def report(self):
+        return {
+            'status': 'PASS',
+            'referenceDexSha256': sha(self.reference.read_bytes()),
+            'candidateDexSha256': sha(self.UI),
+            'owners': [release.SEARCH_VIEW_CLASS_OWNER, release.SEARCH_VIEW_CLASS_OWNER + '$Companion',
+                       release.SEARCH_VIEW_CLASS_OWNER + '$SearchTask',
+                       'com/github/tvbox/osc/mobile/data/SearchUiState',
+                       'com/github/tvbox/osc/mobile/data/TrendingState'],
+            'classCount': release.SEARCH_HISTORY_OWNERS,
+            'migratedMethods': sorted(release.SEARCH_HISTORY_METHODS),
+            'caseCount': release.SEARCH_HISTORY_CASES,
+            'assertionCount': release.SEARCH_HISTORY_ASSERTIONS,
+            'targetOwnerChanged': True, 'changedOwners': [release.SEARCH_VIEW_CLASS_OWNER],
+            'sourceHashes': dict(self.sources),
+            'negatives': [{'mutation': name, 'detected': True, 'steps': ['read-three'],
+                           'mutatedDexSha256': 'a' * 64}
+                          for name in sorted(release.SEARCH_HISTORY_NEGATIVES)],
+            'deviceTestsExecuted': False, 'networkExecuted': False,
+            'pluginExecuted': False, 'dispatcherExecuted': False, 'androidArtExecuted': False,
+        }
+
+    def test_bound_history_replay_passes(self):
+        result = release.verify_search_history_regression(self.report(), self.ui_source, self.UI, self.root)
+        self.assertEqual(result['caseCount'], release.SEARCH_HISTORY_CASES)
+        self.assertEqual(result['negativeControlsDetected'], len(release.SEARCH_HISTORY_NEGATIVES))
+
+    def test_history_gate_rejects_unbound_or_incomplete_replay(self):
+        for mutate, message in (
+                (lambda r: r.update(status='FAIL'), 'not PASS'),
+                (lambda r: r.update(candidateDexSha256='0' * 64), 'candidate differs'),
+                (lambda r: r.update(referenceDexSha256='0' * 64), 'reference differs'),
+                (lambda r: r.update(classCount=4), 'inventory'),
+                (lambda r: r.update(owners=[release.SEARCH_VIEW_CLASS_OWNER]), 'inventory'),
+                (lambda r: r.update(migratedMethods=sorted(release.SEARCH_HISTORY_METHODS)[:2]), 'inventory'),
+                (lambda r: r.update(caseCount=9), 'case/assertion'),
+                (lambda r: r.update(assertionCount=119), 'case/assertion'),
+                (lambda r: r.update(targetOwnerChanged=False), 'non-target'),
+                (lambda r: r.update(changedOwners=['x/Y']), 'non-target'),
+                (lambda r: r.update(changedOwners=[release.SEARCH_VIEW_CLASS_OWNER, 'x/Y']), 'non-target'),
+                (lambda r: r['sourceHashes'].update({release.SEARCH_HISTORY_RUNNER: '0' * 64}),
+                 'runner input changed'),
+                (lambda r: r['sourceHashes'].pop(release.SEARCH_HISTORY_HARNESS_DIR + '/stub/Double3.java'),
+                 'runner input changed'),
+                (lambda r: r['negatives'].pop(), 'negative controls'),
+                (lambda r: r['negatives'][0].update(detected=False), 'negative controls'),
+                (lambda r: r['negatives'][0].update(steps=[]), 'negative controls'),
+                (lambda r: r.update(androidArtExecuted=True), 'boundary'),
+                (lambda r: r.update(networkExecuted=True), 'boundary')):
+            report = self.report()
+            mutate(report)
+            with self.assertRaisesRegex(ValueError, message):
+                release.verify_search_history_regression(report, self.ui_source, self.UI, self.root)
+
+
+class SearchAggregateGateTests(unittest.TestCase):
+    """The SearchViewModel aggregate replay must reject drift, escapes and crossed boundaries."""
+
+    UI = b'search-aggregate ui dex'
+
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory(prefix='rev-kore-ui-search-aggregate-gate-')
+        self.root = Path(self.temporary.name)
+        self.reference = self.root / 'pre-search-view.dex'
+        self.reference.write_bytes(b'pre-search-view reference')
+        self.candidate = self.root / 'classes.dex'
+        self.candidate.write_bytes(self.UI)
+        self.sources = {}
+        names = [*release.SEARCH_AGGREGATE_RUNNER_SOURCES]
+        for index in range(20):
+            names.append(release.SEARCH_AGGREGATE_HARNESS_DIR + '/stub/Double%d.java' % index)
+        for name in names:
+            path = self.root / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text('// fixture ' + name)
+            self.sources[name] = build.sha(path)
+        self.ui_source = {
+            'uiDexSha256': sha(self.UI), 'uiDexPath': str(self.candidate),
+            'sourceSearchView': {
+                'owner': release.SEARCH_VIEW_OWNER,
+                'methods': sorted(release.SEARCH_VIEW_METHODS),
+                'preSearchViewDex': str(self.reference),
+                'preSearchViewDexSha256': sha(self.reference.read_bytes()),
+                'compiledMethodSha256': {name: 'e' * 64 for name in release.SEARCH_VIEW_METHODS},
+                'mergedMethodSha256': {name: 'e' * 64 for name in release.SEARCH_VIEW_METHODS},
+            },
+        }
+
+    def tearDown(self):
+        self.temporary.cleanup()
+
+    def report(self):
+        return {
+            'status': 'PASS',
+            'referenceDexSha256': sha(self.reference.read_bytes()),
+            'candidateDexSha256': sha(self.UI),
+            'owners': [release.SEARCH_VIEW_CLASS_OWNER, release.SEARCH_VIEW_CLASS_OWNER + '$Companion',
+                       release.SEARCH_VIEW_CLASS_OWNER + '$SearchTask',
+                       'com/github/tvbox/osc/mobile/data/SearchUiState',
+                       'com/github/tvbox/osc/mobile/data/SourceSearchEntry',
+                       'com/github/tvbox/osc/mobile/data/TrendingState',
+                       release.SEARCH_AGGREGATE_COMPARATOR],
+            'classCount': release.SEARCH_AGGREGATE_OWNERS,
+            'migratedMethods': sorted(release.SEARCH_AGGREGATE_METHODS),
+            'caseCount': release.SEARCH_AGGREGATE_CASES,
+            'stepCount': release.SEARCH_AGGREGATE_STEPS,
+            'assertionCount': release.SEARCH_AGGREGATE_ASSERTIONS,
+            'checkedFields': release.SEARCH_AGGREGATE_FIELDS,
+            'referenceComparatorSha256': 'c' * 64, 'candidateComparatorSha256': 'c' * 64,
+            'targetOwnerChanged': True, 'changedOwners': [release.SEARCH_VIEW_CLASS_OWNER],
+            'sourceHashes': dict(self.sources),
+            'negatives': [{'mutation': name, 'detected': True, 'steps': ['single-source#1'],
+                           'mutatedDexSha256': 'a' * 64}
+                          for name in sorted(release.SEARCH_AGGREGATE_NEGATIVES)],
+            'deviceTestsExecuted': False, 'networkExecuted': False,
+            'pluginExecuted': False, 'dispatcherExecuted': False, 'androidArtExecuted': False,
+        }
+
+    def test_bound_aggregate_replay_passes(self):
+        result = release.verify_search_aggregate_regression(self.report(), self.ui_source, self.UI, self.root)
+        self.assertEqual(result['caseCount'], release.SEARCH_AGGREGATE_CASES)
+        self.assertEqual(result['negativeControlsDetected'], len(release.SEARCH_AGGREGATE_NEGATIVES))
+
+    def test_aggregate_gate_rejects_unbound_or_incomplete_replay(self):
+        for mutate, message in (
+                (lambda r: r.update(status='FAIL'), 'not PASS'),
+                (lambda r: r.update(candidateDexSha256='0' * 64), 'candidate differs'),
+                (lambda r: r.update(referenceDexSha256='0' * 64), 'reference differs'),
+                (lambda r: r.update(classCount=6), 'inventory'),
+                (lambda r: r.update(owners=[release.SEARCH_VIEW_CLASS_OWNER]), 'inventory'),
+                (lambda r: r['owners'].remove(release.SEARCH_AGGREGATE_COMPARATOR), 'inventory'),
+                (lambda r: r.update(migratedMethods=sorted(release.SEARCH_HISTORY_METHODS)),
+                 'inventory'),
+                (lambda r: r.update(caseCount=12), 'case/step/field'),
+                (lambda r: r.update(stepCount=14), 'case/step/field'),
+                (lambda r: r.update(assertionCount=869), 'case/step/field'),
+                (lambda r: r.update(checkedFields=28), 'case/step/field'),
+                (lambda r: r.update(targetOwnerChanged=False), 'non-target'),
+                (lambda r: r.update(changedOwners=['x/Y']), 'non-target'),
+                (lambda r: r.update(changedOwners=[release.SEARCH_VIEW_CLASS_OWNER, 'x/Y']), 'non-target'),
+                (lambda r: r.update(candidateComparatorSha256=None), 'comparator'),
+                (lambda r: r['sourceHashes'].update({release.SEARCH_AGGREGATE_RUNNER: '0' * 64}),
+                 'runner input changed'),
+                (lambda r: r['sourceHashes'].pop(release.SEARCH_AGGREGATE_HARNESS_DIR + '/stub/Double3.java'),
+                 'runner input changed'),
+                (lambda r: r['negatives'].pop(), 'negative controls'),
+                (lambda r: r['negatives'][0].update(detected=False), 'negative controls'),
+                (lambda r: r['negatives'][0].update(steps=[]), 'negative controls'),
+                (lambda r: r.update(androidArtExecuted=True), 'boundary'),
+                (lambda r: r.update(networkExecuted=True), 'boundary')):
+            report = self.report()
+            mutate(report)
+            with self.assertRaisesRegex(ValueError, message):
+                release.verify_search_aggregate_regression(report, self.ui_source, self.UI, self.root)
+
+
 if __name__ == '__main__':
     unittest.main()
+
+
+class SearchSchedulerGateTests(unittest.TestCase):
+    """The SearchViewModel scheduler replay must reject drift, escapes and crossed boundaries."""
+
+    UI = b'search-scheduler ui dex'
+
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory(prefix='rev-kore-ui-search-scheduler-gate-')
+        self.root = Path(self.temporary.name)
+        self.reference = self.root / 'pre-search-view.dex'
+        self.reference.write_bytes(b'pre-search-view reference')
+        self.candidate = self.root / 'classes.dex'
+        self.candidate.write_bytes(self.UI)
+        self.sources = {}
+        for name in release.SEARCH_SCHEDULER_RUNNER_SOURCES:
+            path = self.root / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text('// fixture ' + name)
+            self.sources[name] = build.sha(path)
+        self.ui_source = {
+            'uiDexSha256': sha(self.UI), 'uiDexPath': str(self.candidate),
+            'sourceSearchView': {
+                'owner': release.SEARCH_VIEW_OWNER,
+                'methods': sorted(release.SEARCH_VIEW_METHODS),
+                'preSearchViewDex': str(self.reference),
+                'preSearchViewDexSha256': sha(self.reference.read_bytes()),
+                'compiledMethodSha256': {name: 'e' * 64 for name in release.SEARCH_VIEW_METHODS},
+                'mergedMethodSha256': {name: 'e' * 64 for name in release.SEARCH_VIEW_METHODS},
+            },
+        }
+
+    def tearDown(self):
+        self.temporary.cleanup()
+
+    def report(self):
+        return {
+            'status': 'PASS',
+            'referenceDexSha256': sha(self.reference.read_bytes()),
+            'candidateDexSha256': sha(self.UI),
+            'owners': [release.SEARCH_VIEW_CLASS_OWNER] + ['x/Companion%d' % index for index in range(7)],
+            'classCount': release.SEARCH_SCHEDULER_OWNERS,
+            'migratedMethods': sorted(release.SEARCH_SCHEDULER_METHODS),
+            'caseCount': release.SEARCH_SCHEDULER_CASES,
+            'assertionCount': release.SEARCH_SCHEDULER_ASSERTIONS,
+            'fixtureSha256': 'f' * 64,
+            'targetOwnerChanged': True, 'changedOwners': [release.SEARCH_VIEW_CLASS_OWNER],
+            'sourceHashes': dict(self.sources),
+            'negatives': [{'mutation': name, 'detected': True, 'cases': ['submit-accepted'],
+                           'dexSha256': 'a' * 64} for name in sorted(release.SEARCH_SCHEDULER_NEGATIVES)],
+            'deviceTestsExecuted': False, 'networkExecuted': False,
+            'pluginExecuted': False, 'dispatcherExecuted': False,
+        }
+
+    def test_bound_scheduler_replay_passes(self):
+        result = release.verify_search_scheduler_regression(self.report(), self.ui_source, self.UI, self.root)
+        self.assertEqual(result['caseCount'], release.SEARCH_SCHEDULER_CASES)
+        self.assertEqual(result['negativeControlsDetected'], len(release.SEARCH_SCHEDULER_NEGATIVES))
+
+    def test_scheduler_gate_rejects_unbound_or_incomplete_replay(self):
+        for mutate, message in (
+                (lambda r: r.update(status='FAIL'), 'not PASS'),
+                (lambda r: r.update(candidateDexSha256='0' * 64), 'candidate differs'),
+                (lambda r: r.update(referenceDexSha256='0' * 64), 'reference differs'),
+                (lambda r: r.update(classCount=7), 'inventory'),
+                (lambda r: r.update(owners=[release.SEARCH_VIEW_OWNER] + ['x/Companion%d' % index
+                                                                         for index in range(7)]), 'inventory'),
+                (lambda r: r.update(changedOwners=[release.SEARCH_VIEW_OWNER]), 'non-target'),
+                (lambda r: r.update(migratedMethods=sorted(release.SEARCH_SCHEDULER_METHODS)[:4]), 'inventory'),
+                (lambda r: r.update(caseCount=74), 'case/assertion'),
+                (lambda r: r.update(assertionCount=839), 'case/assertion'),
+                (lambda r: r.update(targetOwnerChanged=False), 'non-target'),
+                (lambda r: r.update(changedOwners=[release.SEARCH_VIEW_CLASS_OWNER, 'x/Y']), 'non-target'),
+                (lambda r: r.update(fixtureSha256=''), 'fixture hash'),
+                (lambda r: r['sourceHashes'].update(
+                    {release.SEARCH_SCHEDULER_RUNNER: '0' * 64}), 'runner input changed'),
+                (lambda r: r['negatives'].pop(), 'negative controls'),
+                (lambda r: r['negatives'][0].update(detected=False), 'negative controls'),
+                (lambda r: r.update(dispatcherExecuted=True), 'boundary')):
+            report = self.report()
+            mutate(report)
+            with self.assertRaisesRegex(ValueError, message):
+                release.verify_search_scheduler_regression(report, self.ui_source, self.UI, self.root)
+

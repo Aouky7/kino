@@ -29,6 +29,28 @@ HISTORY_BASELINE_SHA = 'bfcceff1e375e4bb59495a303718ba5df75ef09613ab1a3fa34af5d7
 SOURCE_BEAN_BASELINE_SHA = patch_core13.S1_SOURCE_BEAN_BASELINE_SHA
 COLLECTION_OWNERS = {CACHE + name + ';' for name in ('VodCollect', 'VodCollectStore')}
 SOURCE_BEAN_OWNERS = {'Lcom/github/tvbox/osc/bean/SourceBean;'}
+SEARCH_OWNER = 'Lcom/github/tvbox/osc/viewmodel/SourceViewModel;'
+SEARCH_SMALI_OWNER = patch_core13.SEARCH_OWNER
+SEARCH_METHODS = set(patch_core13.SEARCH_METHODS)
+SEARCH_CALLBACK_OWNERS = {'L' + owner[:-6] + ';' for owner in patch_core13.SEARCH_CALLBACK_METHODS}
+SEARCH_OWNERS = {'L' + owner[:-6] + ';' for owner in patch_core13.SEARCH_OWNERS}
+SEARCH_OWNER_PATHS = set(patch_core13.SEARCH_OWNERS)
+SEARCH_MIGRATED = set(patch_core13.SEARCH_MIGRATED)
+SEARCH_CALLBACK_OWNERS_INTERNAL = {owner[:-6] for owner in patch_core13.SEARCH_CALLBACK_METHODS}
+SEARCH_CALLBACK_METHODS_INTERNAL = {owner[:-6]: set(targets)
+                                    for owner, targets in patch_core13.SEARCH_CALLBACK_METHODS.items()}
+SEARCH_MIGRATED_IDENTITIES = {name.split('->', 1)[1] for name in patch_core13.SEARCH_MIGRATED}
+# 108 members are declared across the four search owners; the 12 migrated bodies leave 96 intact.
+SEARCH_PRESERVED_METHOD_COUNT = 96
+SEARCH_CASES, SEARCH_ASSERTIONS = 51, 222
+SEARCH_NEGATIVES = {
+    'absxml-split-limit', 'dispatch-quick-flag',
+    'json-search-channel-branch', 'json-static-token',
+    'minify-fallback-value', 'post-empty-search-channel',
+    'post-result-fallback-direct', 'search-detail-flag-dropped',
+    'search-empty-result-channel', 'search-no-source-guard',
+    'search-wd-parameter-renamed', 'success-xml-uses-json',
+}
 SOURCE_BEAN_INTERNAL = 'com/github/tvbox/osc/bean/SourceBean'
 SOURCE_BEAN_NEGATIVES = {
     'sourcebean-null-string-not-safe', 'sourcebean-timeout-no-lower-clamp',
@@ -66,6 +88,64 @@ SOURCELINE_MUTANTS = {
     'store-read-key-changed', 'store-write-key-changed', 'store-drop-write',
     'codec-build-fallback-removed', 'codec-url-skips-tab-split',
 }
+SOURCE_VISIBILITY_OWNERS = {'L' + patch_ui13.SOURCE_VISIBILITY + ';'}
+SOURCE_VISIBILITY_METHOD = patch_ui13.SOURCE_VISIBILITY_METHOD
+SOURCE_VISIBILITY_NEGATIVES = {'hide-branch-inverted'}
+SOURCE_VISIBILITY_SOURCES = (patch_ui13.SOURCE_VISIBILITY_JAVA, patch_ui13.SOURCE_VISIBILITY_STUB)
+SOURCE_VISIBILITY_RUNNER_SOURCES = (
+    'host/tests/ui_source_visibility_check.py',
+    'host/tests/ui_source_visibility_jvm/SourceVisibilityHarness.java',
+    'host/tests/ui_source_visibility_jvm/com/github/tvbox/osc/bean/SourceBean.java',
+    'host/tests/ui_source_visibility_jvm/kotlin/collections/CollectionsKt__CollectionsKt.java',
+    'host/tests/jvm/FrameFix.java',
+    'tools/patch_ui13.py',
+    'tools/build_release13.py',
+)
+SEARCH_VIEW_OWNER = patch_ui13.SEARCH_VIEW_OWNER
+SEARCH_VIEW_CLASS_OWNER = patch_ui13.SEARCH_VIEW
+SEARCH_VIEW_METHODS = set(patch_ui13.SEARCH_VIEW_METHODS)
+SEARCH_VIEW_SOURCES = (patch_ui13.SEARCH_VIEW_JAVA, *patch_ui13.SEARCH_VIEW_STUBS)
+SEARCH_SCHEDULER_OWNERS = 8
+SEARCH_SCHEDULER_CASES, SEARCH_SCHEDULER_ASSERTIONS = 75, 840
+SEARCH_SCHEDULER_NEGATIVES = {
+    'capacity-inverted', 'take-token-not-compared',
+    'mark-finished-adds', 'finish-keeps-searching',
+}
+SEARCH_SCHEDULER_RUNNER = 'host/tests/ui_search_scheduler_check.py'
+SEARCH_SCHEDULER_RUNNER_SOURCES = (
+    SEARCH_SCHEDULER_RUNNER,
+    'host/tests/ui_search_scheduler_jvm/SchedulerHarness.java',
+    'host/tests/jvm/FrameFix.java',
+)
+SEARCH_HISTORY_CASES, SEARCH_HISTORY_ASSERTIONS = 10, 120
+SEARCH_HISTORY_NEGATIVES = {
+    'search-history-key', 'delete-history-mask', 'clear-history-mask', 'delete-null-check',
+}
+SEARCH_HISTORY_RUNNER = 'host/tests/ui_search_history_check.py'
+SEARCH_HISTORY_HARNESS_DIR = 'host/tests/ui_search_history_jvm'
+SEARCH_HISTORY_RUNNER_SOURCES = (SEARCH_HISTORY_RUNNER, 'host/tests/jvm/FrameFix.java')
+SEARCH_HISTORY_OWNERS = 5
+SEARCH_HISTORY_METHODS = {
+    'searchHistory()Ljava/util/List;',
+    'deleteHistoryItem(Ljava/lang/String;)V',
+    'clearHistory()V',
+}
+SEARCH_AGGREGATE_CASES, SEARCH_AGGREGATE_STEPS, SEARCH_AGGREGATE_ASSERTIONS = 13, 15, 870
+SEARCH_AGGREGATE_NEGATIVES = {
+    'tab-dedup-removed', 'aggregated-sort-neutralized', 'items-filter-removed',
+    'order-counter-read-only', 'empty-items-tab-guard-removed', 'copy-mask-widened',
+}
+SEARCH_AGGREGATE_RUNNER = 'host/tests/ui_search_aggregate_check.py'
+SEARCH_AGGREGATE_HARNESS_DIR = 'host/tests/ui_search_aggregate_jvm'
+SEARCH_AGGREGATE_RUNNER_SOURCES = (SEARCH_AGGREGATE_RUNNER, 'host/tests/jvm/FrameFix.java')
+SEARCH_AGGREGATE_OWNERS = 7
+SEARCH_AGGREGATE_FIELDS = 29
+SEARCH_AGGREGATE_METHODS = {
+    'publishResult(Lcom/github/tvbox/osc/mobile/data/SearchViewModel$SearchTask;Ljava/util/List;)V',
+}
+SEARCH_AGGREGATE_COMPARATOR = ('com/github/tvbox/osc/mobile/data/SearchViewModel'
+                               '$publishResult$lambda$1$$inlined$sortedBy$1')
+SEARCH_SCHEDULER_METHODS = SEARCH_VIEW_METHODS - SEARCH_HISTORY_METHODS - SEARCH_AGGREGATE_METHODS
 
 
 def require(value, message):
@@ -270,6 +350,41 @@ def verify_core_source(report, core, root, host_dex=None):
             and report.get('sourceBeanReferenceDexSha256') == SOURCE_BEAN_BASELINE_SHA
             and Path(sourcebean.get('sourceBeanReferenceArtifact', '')).resolve() == sourcebean_reference.resolve(),
             'SourceBean reference artifact differs from the frozen baseline')
+    search_baseline = report['searchBaseline']
+    require(search_baseline.get('status') == 'PASS'
+            and set(search_baseline.get('changedOwners', [])) <= SEARCH_OWNER_PATHS
+            and SEARCH_SMALI_OWNER in search_baseline.get('changedOwners', [])
+            and set(search_baseline.get('changedMethods', [])) <= SEARCH_MIGRATED_IDENTITIES
+            and set(search_baseline.get('changedMembers', [])) |
+                set(search_baseline.get('migratedMethodsIdenticalToReference', [])) == SEARCH_MIGRATED
+            and set(search_baseline.get('migratedMethods', [])) == SEARCH_MIGRATED
+            and search_baseline.get('preservedMethodCount') == SEARCH_PRESERVED_METHOD_COUNT
+            and search_baseline.get('classShellAnnotationsAndFieldsPreserved') is True
+            and search_baseline.get('ownerSetEqual') is True
+            and all(search_baseline.get('dexFacts', {}).get(name) is True
+                    for name in ('symbolsEqual', 'referencesEqual', 'budgetEqual')),
+            'Core search baseline delta differs from the frozen contract')
+    search = report['searchSource']
+    require(search.get('status') == 'PASS'
+            and set(search.get('completeSourceOwners', [])) == SEARCH_CALLBACK_OWNERS
+            and search.get('partialSourceOwner') is True
+            and search.get('partialSourceOwners') == [SEARCH_OWNER]
+            and set(search.get('migratedMethods', [])) == SEARCH_MIGRATED
+            and set(search.get('rebuiltFromSource', {})) == SEARCH_OWNERS
+            and search.get('rebuiltFromSource', {}).get(SEARCH_OWNER) is True
+            and search.get('classShellAndMetadataPreserved') is True
+            and search.get('nonTargetOwnerPreserved') is True
+            and set(search.get('compilation', {}).get('owners', [])) == SEARCH_OWNERS
+            and search.get('compilation', {}).get('sourceOwnerCount') == len(SEARCH_OWNERS)
+            and search.get('compilation', {}).get('compileOnlyStubsExcluded') is True
+            and set(search.get('compilation', {}).get('migratedMethods', [])) == SEARCH_MIGRATED
+            and {owner: sorted(methods) for owner, methods in
+                 search.get('compilation', {}).get('migratedMethodsByOwner', {}).items()}
+                == {('L' + name[:-6] + ';'): sorted(targets)
+                    for name, targets in patch_core13.SEARCH_OWNERS.items()}
+            and search.get('sourceReferences', {}).get('status') == 'PASS'
+            and search.get('sourceReferences', {}).get('missingReferences') == [],
+            'Core search source/ABI/reference gate did not pass')
     require(report.get('fullSmaliReadbackMatches') is True,
             'Core full Smali readback differs from assembled owners')
     require(report['sourceSha256'] == patch_core13.source_snapshot(Path(root)),
@@ -300,6 +415,8 @@ def verify_core_source(report, core, root, host_dex=None):
              'sourceBeanReferenceArtifact': str(sourcebean_reference),
              'sourceBeanReferenceDexSha256': SOURCE_BEAN_BASELINE_SHA,
              'sourceBeanBaseline': sourcebean_baseline, 'sourceBeanSource': sourcebean,
+             'searchOwners': sorted(SEARCH_OWNERS), 'searchMethods': sorted(SEARCH_MIGRATED),
+             'searchBaseline': search_baseline, 'searchSource': search,
              'exactReleaseBytesVerified': True, 'coreBehaviorTestsExecuted': False}
 
 
@@ -488,7 +605,14 @@ def verify_sourcebean_regression(report, core_report, core, root):
     require(baseline.get('status') == 'PASS' and baseline.get('owner') == SOURCE_BEAN_INTERNAL
             and baseline.get('referenceClassCount') == baseline.get('candidateClassCount') == 512
             and baseline.get('comparedClassCount') == 512 and baseline.get('nonTargetOwnerCount') == 511
-            and baseline.get('changedExistingOwners') == [SOURCE_BEAN_INTERNAL]
+            and set(baseline.get('changedExistingOwners', [])) == (
+                {SOURCE_BEAN_INTERNAL, SEARCH_SMALI_OWNER[:-6]} | SEARCH_CALLBACK_OWNERS_INTERNAL)
+            and baseline.get('searchOwner') == SEARCH_SMALI_OWNER[:-6]
+            and baseline.get('searchOwnerChanged') is True
+            and set(baseline.get('searchChangedMethods', [])) <= SEARCH_METHODS
+            and set(baseline.get('searchCallbackChangedMethods', {})) == SEARCH_CALLBACK_OWNERS_INTERNAL
+            and all(set(methods) <= SEARCH_CALLBACK_METHODS_INTERNAL[owner]
+                    for owner, methods in baseline.get('searchCallbackChangedMethods', {}).items())
             and baseline.get('candidateAddedOwners') == [] and baseline.get('modelAbiPreserved') is True
             and baseline.get('fieldCount') == 22 and baseline.get('methodCount') == 42,
             'SourceBean actual-DEX owner/ABI delta differs from the frozen contract')
@@ -597,6 +721,78 @@ def run_sourcebean_regression(ctx, core_report, core):
     return result
 
 
+def run_search_regression(ctx, core_report, core):
+    runner = ctx.root / 'host/tests/core_search_check.py'
+    require(runner.is_file(), 'Independent search behavior runner is missing')
+    report_path = ctx.out / 'reports/actual-search-regression.json'
+    config = ctx.out / 'reports/regression-paths.json'
+    candidate = Path(core_report['artifact'])
+    require(candidate.is_file() and package_build13.sha(candidate.read_bytes()) == package_build13.sha(core),
+            'Search behavior candidate file differs from release bytes')
+    reference = Path(core_report['referenceArtifact'])
+    require(reference.is_file() and package_build13.sha(reference.read_bytes()) == patch_core13.S1_BASELINE_SHA,
+            'Frozen S1-0 search behavior reference is missing')
+    with tempfile.TemporaryDirectory(prefix='rev-kore-search-final-', dir='/tmp') as directory:
+        work = Path(directory).resolve()
+        require(work.parent == Path('/tmp') and work.name.startswith('rev-kore-search-')
+                and not any(work.iterdir()), 'Search replay work path differs from the allocated empty directory')
+        work.rmdir()
+        evidence = ctx.out / 'search-regression-evidence' / work.name
+        try:
+            ctx.run([sys.executable, '-B', runner,
+                     '--reference-dex', reference, '--candidate-dex', candidate,
+                     '--work', work, '--report', report_path, '--config', config, '--negatives'],
+                    'release13-search-regression')
+        finally:
+            if work.is_dir():
+                evidence.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copytree(work, evidence)
+        report = json.loads(report_path.read_text())
+        result = verify_search_regression(report, core_report, core, ctx.root)
+        result.update(report=str(report_path), evidenceDirectory=str(evidence))
+        report.update(evidenceDirectory=str(evidence), originalWorkDirectory=str(work))
+        report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n')
+    return result
+
+
+def verify_search_regression(report, core_report, core, root):
+    """Reject a stale, unbound or non-differential search behavior replay."""
+    core_sha = package_build13.sha(core)
+    require(report.get('status') == 'PASS' and report.get('failures') == [],
+            'Search behavior differential failed')
+    reference = Path(core_report['referenceArtifact'])
+    require(report.get('referenceDexSha256') == patch_core13.S1_BASELINE_SHA and reference.is_file()
+            and package_build13.sha(reference.read_bytes()) == patch_core13.S1_BASELINE_SHA,
+            'Search behavior reference differs from the frozen S1-0 core')
+    candidate = Path(core_report['artifact'])
+    require(report.get('candidateDexSha256') == core_sha and candidate.is_file()
+            and package_build13.sha(candidate.read_bytes()) == core_sha,
+            'Search behavior candidate differs from the release-consumed core bytes')
+    require(report.get('caseCount') == SEARCH_CASES and report.get('assertionCount') == SEARCH_ASSERTIONS,
+            'Search behavior case/assertion count differs from the frozen contract')
+    require(report.get('deviceTestsExecuted') is False and report.get('networkExecuted') is False
+            and report.get('pluginExecuted') is False,
+            'Search runner crossed its device/network/plugin boundary')
+    cases = report.get('cases') or []
+    require(len(cases) == SEARCH_CASES
+            and all(row.get('expected') == row.get('observed') for row in cases),
+            'Search behavior replay did not reproduce every recorded expectation')
+    controls = report.get('negativeControls') or []
+    require(len(controls) == len(SEARCH_NEGATIVES)
+            and {row.get('name') for row in controls} == SEARCH_NEGATIVES
+            and all(row.get('detected') is True and row.get('divergedCount', 0) > 0 for row in controls),
+            'Search bytecode negative controls did not detect every mutation')
+    runner = Path(root) / 'host/tests/core_search_check.py'
+    return {'status': 'PASS', 'referenceDexSha256': patch_core13.S1_BASELINE_SHA,
+            'candidateCoreSha256': core_sha, 'caseCount': SEARCH_CASES,
+            'assertionCount': SEARCH_ASSERTIONS,
+            'negativeControls': {row['name']: row['divergedCount'] for row in controls},
+            'fixtureSha256': report.get('fixtureSha256'),
+            'runnerSha256': package_build13.sha(runner.read_bytes()),
+            'dependencyApkSha256': report.get('dependencyApkSha256'),
+            'deviceTestsExecuted': False, 'networkExecuted': False, 'pluginExecuted': False}
+
+
 def verify_ui_source(report, ui, root):
     """Gate the source-config seam: the three owners exist only here, two methods delegate."""
     require(report.get('status') == 'PASS', 'UI source build did not pass')
@@ -617,6 +813,58 @@ def verify_ui_source(report, ui, root):
     require(report['sourceSha256'].get(patch_ui13.HAWK_STUB) ==
             package_build13.sha((Path(root) / patch_ui13.HAWK_STUB).read_bytes()),
             'Source-config compile stub changed')
+    visibility = report.get('sourceVisibility', {})
+    require(visibility.get('owner') == patch_ui13.SOURCE_VISIBILITY_OWNER
+            and visibility.get('javaSource') == patch_ui13.SOURCE_VISIBILITY_JAVA
+            and visibility.get('compileStub') == patch_ui13.SOURCE_VISIBILITY_STUB
+            and visibility.get('compileStubExcludedFromDex') is True,
+            'SourceVisibility owner/source/stub contract changed')
+    require(visibility.get('methodMigration', {}).get('method') == SOURCE_VISIBILITY_METHOD
+            and visibility.get('methodMigration', {}).get('resolution') ==
+                patch_ui13.SOURCE_VISIBILITY_RESOLUTION
+            and visibility.get('methodMigration', {}).get('compiledMethodSha256'),
+            'SourceVisibility target method migration differs')
+    migrations = [row for row in report.get('methodMigrations', [])
+                  if row.get('class') == patch_ui13.SOURCE_VISIBILITY_OWNER
+                  and row.get('method') == SOURCE_VISIBILITY_METHOD]
+    require(len(migrations) == 1 and migrations[0] == visibility['methodMigration'],
+            'SourceVisibility migration inventory differs')
+    for name in SOURCE_VISIBILITY_SOURCES:
+        digest = report['sourceSha256'].get(name)
+        require(digest is not None and package_build13.sha((Path(root) / name).read_bytes()) == digest,
+                'SourceVisibility Java/stub input changed: ' + name)
+    visibility_reference = Path(visibility.get('preSourceVisibilityDex', ''))
+    require(visibility_reference.is_file()
+            and package_build13.sha(visibility_reference.read_bytes()) ==
+                visibility.get('preSourceVisibilityDexSha256'),
+            'Pre-SourceVisibility reference DEX is missing or changed')
+    search_view = report.get('sourceSearchView', {})
+    require(search_view.get('owner') == SEARCH_VIEW_OWNER
+            and search_view.get('javaSource') == patch_ui13.SEARCH_VIEW_JAVA
+            and search_view.get('compileOnlyStubs') == list(patch_ui13.SEARCH_VIEW_STUBS)
+            and search_view.get('compileStubExcludedFromDex') is True
+            and set(search_view.get('migratedMethods', [])) == SEARCH_VIEW_METHODS
+            and set(search_view.get('compiledMethodSha256', {})) == SEARCH_VIEW_METHODS,
+            'SearchViewModel owner/source/stub/method contract changed')
+    scheduler_migrations = search_view.get('methodMigrations') or []
+    require(len(scheduler_migrations) == len(SEARCH_VIEW_METHODS)
+            and {row.get('method') for row in scheduler_migrations} == SEARCH_VIEW_METHODS
+            and all(row.get('class') == SEARCH_VIEW_OWNER
+                    and row.get('resolution') == patch_ui13.SEARCH_VIEW_RESOLUTION
+                    and all(isinstance(row.get(name), str) and len(row.get(name)) == 64
+                            for name in ('originalCanonicalSha256', 'compiledMethodSha256',
+                                         'mergedCanonicalSha256'))
+                    for row in scheduler_migrations),
+            'SearchViewModel scheduler method migrations differ')
+    for name in SEARCH_VIEW_SOURCES:
+        digest = report['sourceSha256'].get(name)
+        require(digest is not None and package_build13.sha((Path(root) / name).read_bytes()) == digest,
+                'SearchViewModel Java/stub input changed: ' + name)
+    search_reference = Path(search_view.get('preSearchViewDex', ''))
+    require(search_reference.is_file()
+            and package_build13.sha(search_reference.read_bytes()) ==
+                search_view.get('preSearchViewDexSha256'),
+            'Pre-SearchViewModel reference DEX is missing or changed')
     reference = Path(store.get('preLineStoreDex', ''))
     require(reference.is_file() and package_build13.sha(reference.read_bytes()) == store.get('preLineStoreDexSha256'),
             'Pre-line-store reference DEX is missing or changed')
@@ -627,6 +875,7 @@ def verify_ui_source(report, ui, root):
     require(all(row.split('|', 2)[1].split('->', 1)[0] in allowed for row in report['addedDeclarations']),
             'UI added a declaration outside the reviewed owner set')
     require(all(value <= 65536 for value in report['budget'].values()), 'UI DEX budget exceeded')
+    method_migration = visibility['methodMigration']
     return {'status': 'PASS', 'uiDexSha256': report['dexSha256'],
             'uiDexPath': report['artifact'],
             'sourceConfigOwners': sorted(SOURCELINE_OWNERS),
@@ -634,6 +883,19 @@ def verify_ui_source(report, ui, root):
             'preferenceKey': 'api_line_list',
             'preLineStoreDex': str(reference),
             'preLineStoreDexSha256': store['preLineStoreDexSha256'],
+            'sourceVisibility': {'owner': patch_ui13.SOURCE_VISIBILITY_OWNER,
+                                 'method': SOURCE_VISIBILITY_METHOD,
+                                 'preSourceVisibilityDex': str(visibility_reference),
+                                 'preSourceVisibilityDexSha256': visibility['preSourceVisibilityDexSha256'],
+                                 'referenceMethodCanonicalSha256': method_migration['originalCanonicalSha256'],
+                                 'candidateMethodCanonicalSha256': method_migration['mergedCanonicalSha256']},
+            'sourceSearchView': {'owner': SEARCH_VIEW_OWNER,
+                                 'methods': sorted(SEARCH_VIEW_METHODS),
+                                 'preSearchViewDex': str(search_reference),
+                                 'preSearchViewDexSha256': search_view['preSearchViewDexSha256'],
+                                 'compiledMethodSha256': search_view['compiledMethodSha256'],
+                                 'mergedMethodSha256': {row['method']: row['mergedCanonicalSha256']
+                                                        for row in scheduler_migrations}},
             'classCounts': counts, 'sourceJavaInputs': list(patch_ui13.LINE_STORE_JAVA),
             'deviceTestsExecuted': False}
 
@@ -705,11 +967,336 @@ def run_sourceline_regression(ctx, ui_source, ui):
     return result
 
 
-def verify_packaged_core(result, core_source, collection, history, sourcebean):
+def verify_packaged_core(result, core_source, collection, history, sourcebean, search):
     require(result['dexSha256']['core'] == core_source['coreDexSha256']
             == collection['candidateCoreSha256'] == history['candidateCoreSha256']
-            == sourcebean['candidateCoreSha256'] and result['authentication']['finalHostAndCore'] is True,
+            == sourcebean['candidateCoreSha256'] == search['candidateCoreSha256']
+            and result['authentication']['finalHostAndCore'] is True,
             'Packaged/readback core differs from source-built and independently behavior-tested bytes')
+
+
+def verify_visibility_regression(report, ui_source, ui, root):
+    """Reject a stale or unbound source-visibility replay."""
+    require(report.get('status') == 'PASS', 'Source-visibility replay is not PASS')
+    visibility = ui_source['sourceVisibility']
+    require(report['candidateOwner']['fullDexSha256'] == package_build13.sha(ui)
+            == ui_source['uiDexSha256'], 'Source-visibility candidate differs from the built UI DEX')
+    require(report['referenceOwner']['fullDexSha256'] == visibility['preSourceVisibilityDexSha256'],
+            'Source-visibility reference differs from the pre-source-visibility DEX')
+    require(report.get('owner') == patch_ui13.SOURCE_VISIBILITY
+            and report.get('method') == SOURCE_VISIBILITY_METHOD,
+            'Source-visibility replay owner/method differs')
+    require(report['candidateOwner']['methodCanonicalSha256'] ==
+            visibility['candidateMethodCanonicalSha256']
+            and report['referenceOwner']['methodCanonicalSha256'] ==
+            visibility['referenceMethodCanonicalSha256'],
+            'Source-visibility replay method hash differs from the build migration')
+    cases = report.get('caseNames') or []
+    require(len(cases) > 0 and report.get('caseCount') == len(cases),
+            'Source-visibility replay case inventory is empty or inconsistent')
+    require(report.get('differential', {}).get('outputsEqual') is True
+            and report.get('independentExpected', {}).get('status') == 'PASS',
+            'Source-visibility reference/candidate behavior differs')
+    controls = report.get('negativeControls', {})
+    require(controls.get('count') == len(SOURCE_VISIBILITY_NEGATIVES)
+            and controls.get('allDetected') is True,
+            'Source-visibility negative controls are incomplete')
+    require({row['name'] for row in controls.get('results', [])} == SOURCE_VISIBILITY_NEGATIVES,
+            'Source-visibility negative control names differ')
+    require(all(row['detected'] for row in controls['results']), 'A source-visibility mutant escaped')
+    for name in SOURCE_VISIBILITY_RUNNER_SOURCES:
+        digest = report.get('sourceHashes', {}).get(name)
+        require(digest is not None and package_build13.sha((Path(root) / name).read_bytes()) == digest,
+                'Source-visibility runner input changed: ' + name)
+    for boundary in ('deviceTestsExecuted', 'androidArtExecuted', 'networkExecuted'):
+        require(report.get(boundary) is False, 'Source-visibility replay crossed its boundary: ' + boundary)
+    return {'status': 'PASS', 'caseCount': report['caseCount'], 'behaviorChecks': report['behaviorChecks'],
+            'negativeControlsDetected': controls['count'],
+            'candidateUiSha256': report['candidateOwner']['fullDexSha256'],
+            'referenceUiSha256': report['referenceOwner']['fullDexSha256'],
+            'deviceTestsExecuted': False, 'androidArtExecuted': False, 'networkExecuted': False}
+
+
+def run_visibility_regression(ctx, ui_source, ui):
+    runner = ctx.root / 'host/tests/ui_source_visibility_check.py'
+    require(runner.is_file(), 'Independent source-visibility behavior runner is missing')
+    report_path = ctx.out / 'reports/actual-ui-source-visibility.json'
+    config = ctx.out / 'reports/regression-paths.json'
+    candidate = Path(ui_source['uiDexPath'])
+    require(candidate.is_file() and package_build13.sha(candidate.read_bytes()) == package_build13.sha(ui)
+            == ui_source['uiDexSha256'], 'Source-visibility candidate differs from UI bytes')
+    reference = Path(ui_source['sourceVisibility']['preSourceVisibilityDex'])
+    require(reference.is_file(), 'Pre-source-visibility reference DEX is missing before replay')
+    with tempfile.TemporaryDirectory(prefix='rev-kore-ui-source-visibility-', dir='/tmp') as directory:
+        work = Path(directory).resolve()
+        require(work.parent == Path('/tmp') and work.name.startswith('rev-kore-ui-source-visibility-')
+                and not any(work.iterdir()), 'Source-visibility work path differs from the allocated empty directory')
+        work.rmdir()
+        evidence = ctx.out / 'ui-source-visibility-evidence' / work.name
+        try:
+            ctx.run([sys.executable, '-B', runner,
+                     '--candidate-ui', ui_source['uiDexPath'], '--reference-ui', reference,
+                     '--work', work, '--report', report_path, '--config', config,
+                     '--expected-reference-method-sha256',
+                     ui_source['sourceVisibility']['referenceMethodCanonicalSha256'],
+                     '--expected-candidate-method-sha256',
+                     ui_source['sourceVisibility']['candidateMethodCanonicalSha256']],
+                    'release13-ui-source-visibility-regression')
+        finally:
+            if work.is_dir():
+                evidence.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copytree(work, evidence)
+        report = json.loads(report_path.read_text())
+        result = verify_visibility_regression(report, ui_source, ui, ctx.root)
+        result.update(report=str(report_path), evidenceDirectory=str(evidence))
+        report.update(evidenceDirectory=str(evidence), originalWorkDirectory=str(work))
+        report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n')
+    return result
+
+
+def run_search_scheduler_regression(ctx, ui_source, ui):
+    runner = ctx.root / SEARCH_SCHEDULER_RUNNER
+    require(runner.is_file(), 'Independent SearchViewModel scheduler behavior runner is missing')
+    report_path = ctx.out / 'reports/actual-ui-search-scheduler.json'
+    config = ctx.out / 'reports/regression-paths.json'
+    candidate = Path(ui_source['uiDexPath'])
+    require(candidate.is_file() and package_build13.sha(candidate.read_bytes()) == package_build13.sha(ui)
+            == ui_source['uiDexSha256'], 'Scheduler candidate differs from UI bytes')
+    reference = Path(ui_source['sourceSearchView']['preSearchViewDex'])
+    require(reference.is_file(), 'Pre-SearchViewModel reference DEX is missing before replay')
+    with tempfile.TemporaryDirectory(prefix='rev-kore-ui-search-scheduler-', dir='/tmp') as directory:
+        work = Path(directory).resolve()
+        require(work.parent == Path('/tmp') and work.name.startswith('rev-kore-ui-search-scheduler-')
+                and not any(work.iterdir()), 'Scheduler work path differs from the allocated empty directory')
+        work.rmdir()
+        evidence = ctx.out / 'ui-search-scheduler-evidence' / work.name
+        try:
+            ctx.run([sys.executable, '-B', runner,
+                     '--reference-dex', reference, '--candidate-dex', candidate,
+                     '--work', work, '--report', report_path, '--config', config,
+                     '--expected-reference-sha256',
+                     ui_source['sourceSearchView']['preSearchViewDexSha256'], '--negatives'],
+                    'release13-ui-search-scheduler-regression')
+        finally:
+            if work.is_dir():
+                evidence.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copytree(work, evidence)
+        report = json.loads(report_path.read_text())
+        result = verify_search_scheduler_regression(report, ui_source, ui, ctx.root)
+        result.update(report=str(report_path), evidenceDirectory=str(evidence))
+        report.update(evidenceDirectory=str(evidence), originalWorkDirectory=str(work))
+        report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n')
+    return result
+
+
+def verify_search_scheduler_regression(report, ui_source, ui, root):
+    """Reject a stale, unbound or non-differential SearchViewModel scheduler replay."""
+    require(report.get('status') == 'PASS', 'SearchViewModel scheduler replay is not PASS')
+    search_view = ui_source['sourceSearchView']
+    require(report['candidateDexSha256'] == package_build13.sha(ui) == ui_source['uiDexSha256'],
+            'Scheduler candidate differs from the built UI DEX')
+    require(report['referenceDexSha256'] == search_view['preSearchViewDexSha256']
+            and package_build13.sha(Path(search_view['preSearchViewDex']).read_bytes()) ==
+                search_view['preSearchViewDexSha256'],
+            'Scheduler reference differs from the pre-search-view DEX')
+    require(report.get('classCount') == SEARCH_SCHEDULER_OWNERS
+            and SEARCH_VIEW_CLASS_OWNER in report.get('owners', [])
+            and set(report.get('migratedMethods', [])) == SEARCH_SCHEDULER_METHODS,
+            'Scheduler owner/method inventory differs')
+    require(report.get('caseCount') == SEARCH_SCHEDULER_CASES
+            and report.get('assertionCount') == SEARCH_SCHEDULER_ASSERTIONS,
+            'Scheduler case/assertion count differs from the frozen contract')
+    require(report.get('targetOwnerChanged') is True
+            and set(report.get('changedOwners', [])) == {SEARCH_VIEW_CLASS_OWNER},
+            'Scheduler replay changed a non-target owner or nothing at all')
+    require(report.get('fixtureSha256'), 'Scheduler fixture hash is missing')
+    for name in SEARCH_SCHEDULER_RUNNER_SOURCES:
+        digest = report.get('sourceHashes', {}).get(name)
+        require(digest is not None and package_build13.sha((Path(root) / name).read_bytes()) == digest,
+                'Scheduler runner input changed: ' + name)
+    controls = report.get('negatives') or []
+    require(len(controls) == len(SEARCH_SCHEDULER_NEGATIVES)
+            and {row.get('mutation') for row in controls} == SEARCH_SCHEDULER_NEGATIVES
+            and all(row.get('detected') is True and row.get('cases') for row in controls),
+            'Scheduler bytecode negative controls did not detect every mutation')
+    for boundary in ('deviceTestsExecuted', 'networkExecuted', 'pluginExecuted', 'dispatcherExecuted'):
+        require(report.get(boundary) is False, 'Scheduler replay crossed its boundary: ' + boundary)
+    return {'status': 'PASS', 'caseCount': report['caseCount'],
+            'assertionCount': report['assertionCount'],
+            'negativeControlsDetected': len(controls),
+            'candidateUiSha256': report['candidateDexSha256'],
+            'referenceUiSha256': report['referenceDexSha256'],
+            'fixtureSha256': report['fixtureSha256'],
+            'runnerSha256': package_build13.sha((Path(root) / SEARCH_SCHEDULER_RUNNER).read_bytes()),
+            'deviceTestsExecuted': False, 'networkExecuted': False,
+            'pluginExecuted': False, 'dispatcherExecuted': False}
+
+
+def run_search_history_regression(ctx, ui_source, ui):
+    runner = ctx.root / SEARCH_HISTORY_RUNNER
+    require(runner.is_file(), 'Independent SearchViewModel history behavior runner is missing')
+    report_path = ctx.out / 'reports/actual-ui-search-history.json'
+    config = ctx.out / 'reports/regression-paths.json'
+    candidate = Path(ui_source['uiDexPath'])
+    require(candidate.is_file() and package_build13.sha(candidate.read_bytes()) == package_build13.sha(ui)
+            == ui_source['uiDexSha256'], 'History candidate differs from UI bytes')
+    reference = Path(ui_source['sourceSearchView']['preSearchViewDex'])
+    require(reference.is_file(), 'Pre-SearchViewModel reference DEX is missing before history replay')
+    with tempfile.TemporaryDirectory(prefix='rev-kore-ui-search-history-', dir='/tmp') as directory:
+        work = Path(directory).resolve()
+        require(work.parent == Path('/tmp') and work.name.startswith('rev-kore-ui-search-history-')
+                and not any(work.iterdir()), 'History work path differs from the allocated empty directory')
+        work.rmdir()
+        evidence = ctx.out / 'ui-search-history-evidence' / work.name
+        try:
+            ctx.run([sys.executable, '-B', runner,
+                     '--reference-dex', reference, '--candidate-dex', candidate,
+                     '--work', work, '--report', report_path, '--config', config,
+                     '--expected-reference-sha256',
+                     ui_source['sourceSearchView']['preSearchViewDexSha256'], '--negatives'],
+                    'release13-ui-search-history-regression')
+        finally:
+            if work.is_dir():
+                evidence.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copytree(work, evidence)
+        report = json.loads(report_path.read_text())
+        result = verify_search_history_regression(report, ui_source, ui, ctx.root)
+        result.update(report=str(report_path), evidenceDirectory=str(evidence))
+        report.update(evidenceDirectory=str(evidence), originalWorkDirectory=str(work))
+        report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n')
+    return result
+
+
+def verify_search_history_regression(report, ui_source, ui, root):
+    """Reject a stale, unbound or non-differential SearchViewModel history replay."""
+    require(report.get('status') == 'PASS', 'SearchViewModel history replay is not PASS')
+    search_view = ui_source['sourceSearchView']
+    require(report['candidateDexSha256'] == package_build13.sha(ui) == ui_source['uiDexSha256'],
+            'History candidate differs from the built UI DEX')
+    require(report['referenceDexSha256'] == search_view['preSearchViewDexSha256']
+            and package_build13.sha(Path(search_view['preSearchViewDex']).read_bytes()) ==
+                search_view['preSearchViewDexSha256'],
+            'History reference differs from the pre-search-view DEX')
+    require(report.get('classCount') == SEARCH_HISTORY_OWNERS
+            and len(set(report.get('owners', []))) == SEARCH_HISTORY_OWNERS
+            and SEARCH_VIEW_CLASS_OWNER in report.get('owners', [])
+            and set(report.get('migratedMethods', [])) == SEARCH_HISTORY_METHODS,
+            'History owner/method inventory differs')
+    require(report.get('caseCount') == SEARCH_HISTORY_CASES
+            and report.get('assertionCount') == SEARCH_HISTORY_ASSERTIONS,
+            'History case/assertion count differs from the frozen contract')
+    require(report.get('targetOwnerChanged') is True
+            and set(report.get('changedOwners', [])) == {SEARCH_VIEW_CLASS_OWNER},
+            'History replay changed a non-target owner or nothing at all')
+    harness = sorted(path.relative_to(root).as_posix()
+                     for path in (Path(root) / SEARCH_HISTORY_HARNESS_DIR).rglob('*.java'))
+    require(len(harness) >= 20, 'History harness double inventory is incomplete')
+    for name in [*SEARCH_HISTORY_RUNNER_SOURCES, *harness]:
+        digest = report.get('sourceHashes', {}).get(name)
+        require(digest is not None and package_build13.sha((Path(root) / name).read_bytes()) == digest,
+                'History runner input changed: ' + name)
+    controls = report.get('negatives') or []
+    require(len(controls) == len(SEARCH_HISTORY_NEGATIVES)
+            and {row.get('mutation') for row in controls} == SEARCH_HISTORY_NEGATIVES
+            and all(row.get('detected') is True and row.get('steps') for row in controls),
+            'History bytecode negative controls did not detect every mutation')
+    for boundary in ('deviceTestsExecuted', 'networkExecuted', 'pluginExecuted',
+                     'dispatcherExecuted', 'androidArtExecuted'):
+        require(report.get(boundary) is False, 'History replay crossed its boundary: ' + boundary)
+    return {'status': 'PASS', 'caseCount': report['caseCount'],
+            'assertionCount': report['assertionCount'],
+            'negativeControlsDetected': len(controls),
+            'candidateUiSha256': report['candidateDexSha256'],
+            'referenceUiSha256': report['referenceDexSha256'],
+            'runnerSha256': package_build13.sha((Path(root) / SEARCH_HISTORY_RUNNER).read_bytes()),
+            'deviceTestsExecuted': False, 'networkExecuted': False, 'pluginExecuted': False,
+            'dispatcherExecuted': False, 'androidArtExecuted': False}
+
+def run_search_aggregate_regression(ctx, ui_source, ui):
+    runner = ctx.root / SEARCH_AGGREGATE_RUNNER
+    require(runner.is_file(), 'Independent SearchViewModel aggregate runner is missing')
+    report_path = ctx.out / 'reports/actual-ui-search-aggregate.json'
+    config = ctx.out / 'reports/regression-paths.json'
+    candidate = Path(ui_source['uiDexPath'])
+    require(candidate.is_file() and package_build13.sha(candidate.read_bytes()) == package_build13.sha(ui)
+            == ui_source['uiDexSha256'], 'Aggregate candidate differs from UI bytes')
+    reference = Path(ui_source['sourceSearchView']['preSearchViewDex'])
+    require(reference.is_file(), 'Pre-SearchViewModel reference DEX is missing before aggregate replay')
+    with tempfile.TemporaryDirectory(prefix='rev-kore-ui-search-aggregate-', dir='/tmp') as directory:
+        work = Path(directory).resolve()
+        require(work.parent == Path('/tmp') and work.name.startswith('rev-kore-ui-search-aggregate-')
+                and not any(work.iterdir()), 'Aggregate work path differs from the allocated empty directory')
+        work.rmdir()
+        evidence = ctx.out / 'ui-search-aggregate-evidence' / work.name
+        try:
+            ctx.run([sys.executable, '-B', runner,
+                     '--reference-dex', reference, '--candidate-dex', candidate,
+                     '--work', work, '--report', report_path, '--config', config,
+                     '--expected-reference-sha256',
+                     ui_source['sourceSearchView']['preSearchViewDexSha256'], '--negatives'],
+                    'release13-ui-search-aggregate-regression')
+        finally:
+            if work.is_dir():
+                evidence.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copytree(work, evidence)
+        report = json.loads(report_path.read_text())
+        result = verify_search_aggregate_regression(report, ui_source, ui, ctx.root)
+        result.update(report=str(report_path), evidenceDirectory=str(evidence))
+        report.update(evidenceDirectory=str(evidence), originalWorkDirectory=str(work))
+        report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n')
+    return result
+
+
+def verify_search_aggregate_regression(report, ui_source, ui, root):
+    """Reject a stale, unbound or non-differential SearchViewModel aggregate replay."""
+    require(report.get('status') == 'PASS', 'SearchViewModel aggregate replay is not PASS')
+    search_view = ui_source['sourceSearchView']
+    require(report['candidateDexSha256'] == package_build13.sha(ui) == ui_source['uiDexSha256'],
+            'Aggregate candidate differs from the built UI DEX')
+    require(report['referenceDexSha256'] == search_view['preSearchViewDexSha256']
+            and package_build13.sha(Path(search_view['preSearchViewDex']).read_bytes()) ==
+                search_view['preSearchViewDexSha256'],
+            'Aggregate reference differs from the pre-search-view DEX')
+    owners = report.get('owners', [])
+    require(report.get('classCount') == SEARCH_AGGREGATE_OWNERS
+            and len(set(owners)) == SEARCH_AGGREGATE_OWNERS
+            and SEARCH_VIEW_CLASS_OWNER in owners
+            and SEARCH_AGGREGATE_COMPARATOR in owners
+            and set(report.get('migratedMethods', [])) == SEARCH_AGGREGATE_METHODS,
+            'Aggregate owner/method inventory differs')
+    require(report.get('caseCount') == SEARCH_AGGREGATE_CASES
+            and report.get('stepCount') == SEARCH_AGGREGATE_STEPS
+            and report.get('assertionCount') == SEARCH_AGGREGATE_ASSERTIONS
+            and report.get('checkedFields') == SEARCH_AGGREGATE_FIELDS,
+            'Aggregate case/step/field count differs from the frozen contract')
+    require(report.get('targetOwnerChanged') is True
+            and set(report.get('changedOwners', [])) == {SEARCH_VIEW_CLASS_OWNER},
+            'Aggregate replay changed a non-target owner or nothing at all')
+    require(report.get('referenceComparatorSha256') and report.get('candidateComparatorSha256'),
+            'Aggregate comparator is missing from one side of the replay')
+    harness = sorted(path.relative_to(root).as_posix()
+                     for path in (Path(root) / SEARCH_AGGREGATE_HARNESS_DIR).rglob('*.java'))
+    require(len(harness) >= 20, 'Aggregate harness double inventory is incomplete')
+    for name in [*SEARCH_AGGREGATE_RUNNER_SOURCES, *harness]:
+        digest = report.get('sourceHashes', {}).get(name)
+        require(digest is not None and package_build13.sha((Path(root) / name).read_bytes()) == digest,
+                'Aggregate runner input changed: ' + name)
+    controls = report.get('negatives') or []
+    require(len(controls) == len(SEARCH_AGGREGATE_NEGATIVES)
+            and {row.get('mutation') for row in controls} == SEARCH_AGGREGATE_NEGATIVES
+            and all(row.get('detected') is True and row.get('steps') for row in controls),
+            'Aggregate bytecode negative controls did not detect every mutation')
+    for boundary in ('deviceTestsExecuted', 'networkExecuted', 'pluginExecuted',
+                     'dispatcherExecuted', 'androidArtExecuted'):
+        require(report.get(boundary) is False, 'Aggregate replay crossed its boundary: ' + boundary)
+    return {'status': 'PASS', 'caseCount': report['caseCount'],
+            'assertionCount': report['assertionCount'],
+            'negativeControlsDetected': len(controls),
+            'candidateUiSha256': report['candidateDexSha256'],
+            'referenceUiSha256': report['referenceDexSha256'],
+            'runnerSha256': package_build13.sha((Path(root) / SEARCH_AGGREGATE_RUNNER).read_bytes()),
+            'deviceTestsExecuted': False, 'networkExecuted': False, 'pluginExecuted': False,
+            'dispatcherExecuted': False, 'androidArtExecuted': False}
 
 
 def build(ctx):
@@ -777,12 +1364,18 @@ def build(ctx):
     core_regression = run_core_regression(ctx, core_report, core)
     history_regression = run_history_regression(ctx, core_report, core)
     sourcebean_regression = run_sourcebean_regression(ctx, core_report, core)
+    search_regression = run_search_regression(ctx, core_report, core)
     sourceline_regression = run_sourceline_regression(ctx, ui_source, ui)
+    visibility_regression = run_visibility_regression(ctx, ui_source, ui)
+    scheduler_regression = run_search_scheduler_regression(ctx, ui_source, ui)
+    history_ui_regression = run_search_history_regression(ctx, ui_source, ui)
+    aggregate_ui_regression = run_search_aggregate_regression(ctx, ui_source, ui)
     verify_regression_snapshot(snapshot, ctx.root)
     verify_core_source(core_report, core, ctx.root, host_dex)
     verify_ui_source(ui_report, ui, ctx.root)
     result = package_build13.package_release(ctx, dex)
-    verify_packaged_core(result, core_source, core_regression, history_regression, sourcebean_regression)
+    verify_packaged_core(result, core_source, core_regression, history_regression,
+                         sourcebean_regression, search_regression)
     require(result['dexSha256']['ui'] == ui_source['uiDexSha256'],
             'Packaged UI DEX differs from the source-built and behavior-tested bytes')
     require(result['authentication']['finalUiAndMedia3'] is True, 'Packaged UI authentication failed')
@@ -792,15 +1385,31 @@ def build(ctx):
     core_regression.update(releaseSnapshot=snapshot)
     history_regression.update(releaseSnapshot=snapshot)
     core_source.update(coreBehaviorTestsExecuted=True, coreHistoryBehaviorTestsExecuted=True,
-                       coreSourceBeanBehaviorTestsExecuted=True,
+                       coreSourceBeanBehaviorTestsExecuted=True, coreSearchBehaviorTestsExecuted=True,
                        packagedCoreBytesIdentical=True, authenticatedContainerReadback=True)
     result.update(regression=regression, coreRegression=core_regression,
                   historyRegression=history_regression, sourceBeanRegression=sourcebean_regression,
+                  searchRegression=search_regression,
                   sourceLineRegression=sourceline_regression,
+                  sourceVisibilityRegression=visibility_regression,
+                  searchSchedulerRegression=scheduler_regression,
+                  searchHistoryRegression=history_ui_regression,
+                  searchAggregateRegression=aggregate_ui_regression,
                   coreSource=core_source, uiSource=ui_source,
                   currentSourceRebuilt=True, sourceModules=11,
                   sourceModuleCountScope='Existing host module groups; source core owners are counted separately.',
                   sourceCoreClasses=5, coreCollectionWrapperMethods=4, coreHistoryWrapperMethods=3,
+                  coreSearchSourceOwners=len(SEARCH_OWNERS),
+                  coreSearchMigratedMethods=len(SEARCH_MIGRATED),
+                  uiSearchSchedulerSourceOwners=1, uiSearchSchedulerMigratedMethods=len(SEARCH_SCHEDULER_METHODS),
+                  uiSearchHistorySourceOwners=1,
+                  uiSearchHistoryMigratedMethods=len(SEARCH_HISTORY_METHODS),
+                  uiSearchHistoryBehaviorCases=SEARCH_HISTORY_CASES,
+                  uiSearchAggregateSourceOwners=1,
+                  uiSearchAggregateMigratedMethods=len(SEARCH_AGGREGATE_METHODS),
+                  uiSearchAggregateBehaviorCases=SEARCH_AGGREGATE_CASES,
+                  uiSearchAggregateNegativeControls=len(SEARCH_AGGREGATE_NEGATIVES),
+                  uiSearchSchedulerBehaviorCases=SEARCH_SCHEDULER_CASES,
                   wholeRoomDataMangerSourceRestored=False, screenRawSmaliClasses=5,
                   versionsChangedFromPinnedOwnInputs=True)
     return result

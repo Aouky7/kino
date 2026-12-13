@@ -100,6 +100,26 @@ class HistoryReleaseTests(unittest.TestCase):
         report.update(sourceBeanReferenceArtifact=str(self.sourcebean_reference),
                       sourceBeanReferenceDexSha256=release.SOURCE_BEAN_BASELINE_SHA,
                       sourceBeanBaseline=sourcebean_baseline, sourceBeanSource=sourcebean_source)
+        migrated = sorted(release.SEARCH_MIGRATED)
+        owners = sorted(release.SEARCH_OWNERS)
+        search_baseline = self.canonical_baseline(release.patch_core13.S1_BASELINE_SHA, 513)
+        search_baseline.update(changedOwners=[release.SEARCH_SMALI_OWNER],
+                               changedMethods=[migrated[0].split('->', 1)[1]],
+                               changedMembers=[migrated[0]],
+                               migratedMethods=migrated, migratedMethodsIdenticalToReference=migrated[1:],
+                               preservedMethodCount=release.SEARCH_PRESERVED_METHOD_COUNT,
+                               classShellAnnotationsAndFieldsPreserved=True,
+                               dexFacts=dict(symbolsEqual=True, referencesEqual=True, budgetEqual=True))
+        report.update(searchBaseline=search_baseline, searchSource=dict(
+            status='PASS', completeSourceOwners=sorted(release.SEARCH_CALLBACK_OWNERS),
+            partialSourceOwner=True, partialSourceOwners=[release.SEARCH_OWNER],
+            migratedMethods=migrated, classShellAndMetadataPreserved=True, nonTargetOwnerPreserved=True,
+            rebuiltFromSource={owner: True for owner in owners},
+            compilation=dict(owners=owners, sourceOwnerCount=len(owners), compileOnlyStubsExcluded=True,
+                             migratedMethods=migrated,
+                             migratedMethodsByOwner={('L' + name[:-6] + ';'): sorted(targets)
+                                                     for name, targets in release.patch_core13.SEARCH_OWNERS.items()}),
+            sourceReferences=dict(status='PASS', missingReferences=[])))
         return report
 
     def origins(self, owners, side):
@@ -165,7 +185,13 @@ class HistoryReleaseTests(unittest.TestCase):
             referenceCore=dict(path=str(self.sourcebean_reference.resolve()), sha256=release.SOURCE_BEAN_BASELINE_SHA),
             candidateCore=dict(path=str(self.candidate.resolve()), sha256=sha(self.core)),
             sourceBeanBaseline=dict(status='PASS', owner=owner, referenceClassCount=512, candidateClassCount=512,
-                comparedClassCount=512, nonTargetOwnerCount=511, changedExistingOwners=[owner],
+                comparedClassCount=512, nonTargetOwnerCount=511,
+                changedExistingOwners=sorted([owner, release.SEARCH_SMALI_OWNER[:-6]]
+                                             + sorted(release.SEARCH_CALLBACK_OWNERS_INTERNAL)),
+                searchOwner=release.SEARCH_SMALI_OWNER[:-6], searchOwnerChanged=True,
+                searchChangedMethods=sorted(release.SEARCH_METHODS),
+                searchCallbackChangedMethods={name: sorted(methods) for name, methods
+                                              in release.SEARCH_CALLBACK_METHODS_INTERNAL.items()},
                 candidateAddedOwners=[], modelAbiPreserved=True, fieldCount=22, methodCount=42),
             independentExpected=dict(status='PASS', failures=[]), differential=dict(status='PASS', differences=[]),
             caseCount=case_count, stepCount=case_count,
@@ -272,6 +298,35 @@ class HistoryReleaseTests(unittest.TestCase):
                 baseline['nonTargetOwnerCount'] = 508
             else:
                 baseline['actualChangedExistingOwners'].append(release.CACHE + 'VodCollectStore;')
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                self.verify_source(report)
+
+    def test_search_baseline_and_source_owner_form_drift_fail(self):
+        result = self.verify_source()
+        self.assertEqual(result['searchOwners'], sorted(release.SEARCH_OWNERS))
+        self.assertEqual(set(result['searchMethods']), release.SEARCH_MIGRATED)
+        self.assertEqual(result['searchBaseline']['preservedMethodCount'],
+                         release.SEARCH_PRESERVED_METHOD_COUNT)
+
+        changes = ('descriptor-owner', 'no-owner', 'extra-method', 'dropped-method',
+                   'preserved-count', 'symbols', 'source-owner-form')
+        for change in changes:
+            report = copy.deepcopy(self.core_report)
+            baseline, source = report['searchBaseline'], report['searchSource']
+            if change == 'descriptor-owner':
+                baseline['changedOwners'] = [release.SEARCH_OWNER]
+            elif change == 'no-owner':
+                baseline['changedOwners'] = []
+            elif change == 'extra-method':
+                baseline['changedMethods'].append('L' + release.SEARCH_SMALI_OWNER[1:-1] + ';->getSearch(')
+            elif change == 'dropped-method':
+                baseline['migratedMethodsIdenticalToReference'] = []
+            elif change == 'preserved-count':
+                baseline['preservedMethodCount'] = 97
+            elif change == 'symbols':
+                baseline['dexFacts']['symbolsEqual'] = False
+            else:
+                source['completeSourceOwners'] = [release.SEARCH_SMALI_OWNER]
             with self.subTest(change=change), self.assertRaises(ValueError):
                 self.verify_source(report)
 
@@ -522,7 +577,12 @@ class HistoryReleaseTests(unittest.TestCase):
                 release, 'run_core_regression', side_effect=regression), patch.object(
                 release, 'run_history_regression', side_effect=regression), patch.object(
                  release, 'run_sourcebean_regression', side_effect=regression), patch.object(
+                release, 'run_search_regression', side_effect=regression), patch.object(
                 release, 'run_sourceline_regression', return_value={'candidateUiSha256': sha(b'ui')}), patch.object(
+                release, 'run_visibility_regression', return_value={'candidateUiSha256': sha(b'ui')}), patch.object(
+                release, 'run_search_scheduler_regression', return_value={'candidateUiSha256': sha(b'ui')}), patch.object(
+                release, 'run_search_history_regression', return_value={'candidateUiSha256': sha(b'ui')}), patch.object(
+                release, 'run_search_aggregate_regression', return_value={'candidateUiSha256': sha(b'ui')}), patch.object(
                 release.package_build13, 'package_release', return_value={
                     'dexSha256': {'core': sha(self.core), 'ui': sha(b'ui')},
                     'authentication': {'finalHostAndCore': True, 'finalUiAndMedia3': True}}):
@@ -534,6 +594,11 @@ class HistoryReleaseTests(unittest.TestCase):
         self.assertEqual(result['historyRegression']['candidateCoreSha256'], sha(self.core))
         self.assertEqual(result['coreRegression']['candidateCoreSha256'], sha(self.core))
         self.assertEqual(result['sourceBeanRegression']['candidateCoreSha256'], sha(self.core))
+        self.assertEqual(result['searchRegression']['candidateCoreSha256'], sha(self.core))
+        self.assertEqual(result['searchSchedulerRegression']['candidateUiSha256'], sha(b'ui'))
+        self.assertEqual(result['searchHistoryRegression']['candidateUiSha256'], sha(b'ui'))
+        self.assertEqual(result['searchAggregateRegression']['candidateUiSha256'], sha(b'ui'))
+        self.assertTrue(result['coreSource']['coreSearchBehaviorTestsExecuted'])
         self.assertTrue(result['coreSource']['authenticatedContainerReadback'])
         self.assertTrue(result['coreSource']['coreSourceBeanBehaviorTestsExecuted'])
         self.assertFalse(result['wholeRoomDataMangerSourceRestored'])
@@ -557,18 +622,19 @@ class HistoryReleaseTests(unittest.TestCase):
     def test_collection_history_sourcebean_and_authenticated_package_must_share_core_sha(self):
         result = dict(dexSha256={'core': sha(self.core)}, authentication={'finalHostAndCore': True})
         source = dict(coreDexSha256=sha(self.core))
-        collection, history, sourcebean = (dict(candidateCoreSha256=sha(self.core)) for _ in range(3))
-        release.verify_packaged_core(result, source, collection, history, sourcebean)
+        collection, history, sourcebean, search = (dict(candidateCoreSha256=sha(self.core)) for _ in range(4))
+        release.verify_packaged_core(result, source, collection, history, sourcebean, search)
         for row, key in ((collection, 'candidateCoreSha256'), (history, 'candidateCoreSha256'),
-                         (sourcebean, 'candidateCoreSha256'), (source, 'coreDexSha256')):
+                         (sourcebean, 'candidateCoreSha256'), (search, 'candidateCoreSha256'),
+                         (source, 'coreDexSha256')):
             old = row[key]
             row[key] = 'prehistory-sha'
             with self.assertRaisesRegex(ValueError, 'independently behavior-tested bytes'):
-                release.verify_packaged_core(result, source, collection, history, sourcebean)
+                release.verify_packaged_core(result, source, collection, history, sourcebean, search)
             row[key] = old
         result['authentication']['finalHostAndCore'] = False
         with self.assertRaises(ValueError):
-            release.verify_packaged_core(result, source, collection, history, sourcebean)
+            release.verify_packaged_core(result, source, collection, history, sourcebean, search)
 
 
 if __name__ == '__main__':
