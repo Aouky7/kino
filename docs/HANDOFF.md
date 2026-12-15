@@ -85,3 +85,4 @@
 1. 同机恢复环境已提供完整构建证据，但它仍共享本机内核/PRoot 挂载；若需要独立机器/VM 结论，按[E3 清单](<source-e3-recovery.md>)在第二环境重跑并如实记录共享层。不能把当前结果扩大为跨设备或 Android/ART 验收。
 2. S1-14 已接管 `SourceViewModel.hasPlayableDetail`；S1 后续先盘点详情/选集/回退调用链的其余固定部分（`postDetailResponse` 与 `resolvePushDetail` 调用点及副作用、`checkPush`、`checkThunder`、`SourceViewModel` 其余方法、宿主 `ApiConfig`），保持 UI 的 `getDetail`/`getPlay` 固定入口；页面级 S2 按[路线图](<source-roadmap.md#s1-详情与播放之后的安排>)评估插件管理页高层源码。S3 native/JNI 和 P2-E 品牌仍按实际修改需求分派。
 3. 继续沿用[仓库外备份说明](<repository.md#仓库之外还需备份>)：Core 参考 DEX 现为八份（含 `core-vodinfo-s1.dex` 与 `core-playabledetail-s1.dex`）并单独备份，`tools/baselines/` 在 Git 外；只跑顶层预检覆盖不到这些文件。构建不自动安装或覆盖用户数据。
+4. 上游已于 2026-12-15 到 `v1.6.0-build.20`（本体 1.0.17、UI 1.0.19、Media3 1.0.8），盘点见[上游 build.20 核对](<upstream-build20-review-20261215.md>)；仅发行说明层面，未下载包。是否先做“官方 build.20 接入”批次由用户决定，未决定前继续以 build.13 为基线。
