@@ -26,7 +26,7 @@ python3 -B tools/build.py build release13 \
 1. **路径配置已由 E1 贯通。** 当前[构建后端](<../tools/build_release13.py>)将最终解析路径写入持久配置，传给[回归器](<../tools/regress_host13.py>)及全部九套测试；实际消费路径和摘要在前后、报告与续跑时复核。默认路径及非默认位置各 fresh 九套 651 场景 / 3858 断言通过，非默认位置完整重封、签名和回读通过，见[E1 结果](<source-e1.md>)。替代位置仍在原 proot 环境；跨机器恢复另属 E3。
 2. **历史 build.13 基线曾有 124 项工具测试与生成夹具依赖。** E2 已把自包含语义测试与真实装配/回读检查分离；当前源码可由明确入口生成 roundtrip 夹具，当前 checkout pair 通过，primary 11/11、secondary 37/37 owner 完整回读，负向 mutation 被门禁拒绝。历史反编译树仍留在 Git 外；新克隆按 E2 入口准备真实装配材料。
 
-3. **冻结 core 基线放在 `tools/baselines/`，不再放在可清理的 `out/` 里。** S1-0 路由、S1-1 历史、S1-3 SourceBean、S1-10 AppData、S1-11 HistoryHelper、S1-12 RoomDataManger 六份参考 DEX（`core-route-s1.dex`、`core-history-s1.dex`、`core-sourcebean-s1.dex`、`core-appdata-s1.dex`、`core-historyhelper-s1.dex`、`core-roomdata-s1.dex`）与 S1-1 冻结规范行（`history-s1-canonical.json`）曾随 2026-12-13 的 `out/` 清理被删掉，只能从辅助工作树和重建证据里恢复，过程见[冻结基线恢复记录](<../reports/source-s1-8-20261213/frozen-baseline-restore.json>)。这些文件由 `patch_core13.py` 的 `S1_BASELINE_PATH`、`S1_HISTORY_BASELINE_PATH`、`S1_SOURCE_BEAN_BASELINE_PATH`、`S1_APPDATA_BASELINE_PATH`、`S1_HISTORYHELPER_BASELINE_PATH`、`S1_ROOMDATA_BASELINE_PATH`、`S1_HISTORY_CANONICAL_PATH` 解析并以 SHA 钉住；这些二进制按仓库策略不入 Git，新克隆仍需按该记录恢复同摘要文件。同一阶段的重建**不能**逐字节复现参考 DEX（d8 输出顺序与 debug 数据会变），所以历史基线现在同时校验参考文件的规范行与聚合摘要，字节摘要只用于确认文件本身没被替换。
+3. **单独恢复 `tools/baselines/` 下的六份 Core 参考 DEX。** 2026-12-13 的清理影响了前三份参考 DEX，详见[恢复记录](<../reports/source-s1-8-20261213/frozen-baseline-restore.json>)。S1-10 至 S1-12 又增加三份。六份 DEX 在 Git 外，`history-s1-canonical.json` 随 Git 提供。按 [E3 清单](<source-e3-recovery.md>)准备文件，对照 [Core 构建器](<../tools/patch_core13.py#L260-L287>)核验七项摘要。顶层 `check release13` 未覆盖这些文件。D8 的输出顺序和调试信息可能变化，重建结果按对应门禁比较规范化内容。
 
 上述 E2 夹具限制已完成拆分；release13-final-3 统一门禁承接 173 项历史工具测试，fresh 宿主九套实际回归为 651 场景 / 3858 断言，收藏 70/104、历史 41/792、SourceBean 62/62、源配置 23 项检查均通过。S1-3 生产源码、报告与实际 DEX 绑定见[本批归档](<../reports/source-s1-20261210/README.md>)；历史 build.13 的 124 项结果仍作为旧基线保留。
 
@@ -35,8 +35,8 @@ python3 -B tools/build.py build release13 \
 | 层 | 本轮处理 |
 | --- | --- |
 | 宿主 | 十一个 Java 模块及 Screen 五个完整 raw Smali 类从当前源码进入新版两份 DEX；保留官方类分区、公开 ABI、MobileApp 与 VideoView 实现；更新 Bootstrap/ReleaseIntegrity 的 10010 版本约束 |
-| core | 以新版 510 类为基底，迁入播放器/直播路由的六个 Own 方法；S1-1 恢复 `VodCollect` 与 `VodCollectStore` 两个源码 owner，并接入四个收藏 wrapper；S1-2 再恢复 `VodRecord` 与 `VodHistoryStore` 两个历史 owner，并接入三个历史 wrapper；S1-3 恢复 `SourceBean`。当前候选 SourceBean 62/62、历史 41/792、收藏 70/104 均通过，fresh release13 最终集成状态见[S1-3 归档](<../reports/source-s1-20261210/README.md>)。搜索链已随后续批次源码化（Core `getSearch` 与 `json(...)`/`xml(...)` 解析链、UI `SearchViewModel` 调度/历史/聚合各有独立构建），详情 fallback 仍由固定 core/UI DEX 提供。
-| UI | 以新版 8834 类为基底，保留新版预告片、评分、主题和静音/播放变化；迁入三十个 Own helper 及 MPV 音频、字幕、原生面板和解码设置；S1-3 新增 `ApiLine` / `ApiLineCodec` / `ApiLineStore` 三个 Java owner并仅委派 `ApiConfigViewModel` 两个源配置方法；两个全屏实际渲染路径保留进度条条件。S1-4 首先恢复 `SourceVisibilityKt.visibleSources`，SearchViewModel 全调度另批。
+| Core | 在新版 510 类基础上迁入播放器和直播路由的六个 Own 方法。已接管收藏、历史、`SourceBean`、`getSearch`、`getDetailFallbackSearch`、搜索回调与 JSON/XML 解析，以及 `AppDataManager`、`HistoryHelper`、`RoomDataManger` 的指定方法。最终 Core 共 512 类，详见[源码交接](<HANDOFF.md#2-已完成基线>)。 |
+| UI | 保留新版 8834 类中的预告片、评分、主题和播放变化，迁入三十个 Own helper 及 MPV 设置，保留两条全屏进度条渲染路径。已接管 `ApiLine`、`ApiLineCodec`、`ApiLineStore`、两个源配置委派方法、可见源过滤、`SearchViewModel` 的 15 个方法与 `SearchUiState` 的 26 个方法。[其余固定实现](<HANDOFF.md#仍依赖固定实现的部分>)分开记录。 |
 | 旧扩展兼容 | 新版 WindowLayout 多出 boolean 参数，为旧追剧插件补两个旧签名入口，以 false 转发新版方法；新版方法本身保持 |
 | Media3 | 采用 build.13 配套新版实际 DEX 与全部资源，补足旧版缺少的七个预告片缓存声明；UI 新增的第八项 first-frame 接口旧版已具备 |
 | MPV | 1.0.9 容器逐字节保持，不重新编译 native，不改变既有本地续播实现 |

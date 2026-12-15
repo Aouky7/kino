@@ -1,26 +1,28 @@
 # E3：第二环境恢复清单
 
-更新：2026-12-08。**状态：恢复材料盘点完成；第二环境恢复、预检与构建尚未执行。** 当任务是迁移机器、恢复独立 rootfs/VM 或验证工具链备份时使用本文；当前机器改路径见 [E1](<source-e1.md>)，仅去掉历史生成目录的源码副本验证由 E2 负责。
+更新于 2026-12-15。**已在同机干净源码副本通过工具测试和宿主双 DEX 回读。独立环境的恢复、预检和完整构建待执行。** 本轮以 [S1-12](<../reports/source-s1-12-20261214/release13-s1-12e-binding.json>) 为工程基线，目标为 `release13`。先核对[本机准备结果](<#本机准备结果>)，再按下文恢复。
 
 ## 先确定本轮证明什么
 
 | 情况 | 证明范围 | 当前证据 |
 | --- | --- | --- |
-| E1：同机替代路径 | 父配置贯通到完整构建与九套子回归，固定身份不变 | 已通过；[替代位置记录](<../out/source-e1-20261208/relocation-record.json>)明确使用同机硬链接，私有材料未复制 |
-| E2：干净源码副本 | 当前源码/自包含测试及显式生成入口脱离历史 `out/` 夹具 | 并行实施中；具体命令、计数与最终报告由主控在 E2 回报后补入；仍使用本机工具链 |
-| E3：独立运行环境 | 从声明的材料恢复独立用户空间、工具与依赖，再完成同一基线的检查和构建 | 待执行；本文件及本批公开材料身份盘点不计作 E3 通过 |
+| E1 同机替代路径 | 路径配置贯通完整构建与九套子回归，固定身份不变 | [已通过](<../reports/source-e1-20261208/validation.json>)，使用同机硬链接和既有运行时 |
+| E2 干净源码副本 | 自包含单测脱离历史输出，真实宿主夹具可从源码生成 | [本次复测通过](<../reports/source-e3-20261215/readiness.json>)，沿用本机工具链与两份外部 APK |
+| E3 独立运行环境 | 恢复独立用户空间、工具与依赖，再完成同一基线的检查和构建 | 待确认第二环境及其共享层，未运行独立构建 |
 
 第二环境可以是独立机器或独立 rootfs/VM；若共享宿主内核，应如实记录这一层共享。运行所需的 Python/JDK/系统库/工具从材料恢复，在隔离环境内解析；记录指向原工作树、原 `/usr` 工具目录或原运行时的链接/挂载就仍有宿主依赖。源码换一个目录、建立 venv 或复用宿主工具目录，只证明相应范围的隔离。
 
 ## 恢复材料：按来源分开准备
 
-固定身份的唯一来源是 [build-inputs.json](<../tools/build-inputs.json>)；本机 JSON 仅改变路径，[load_settings](<../tools/build.py>) 第 34 行限定其字段。本文不复制全部摘要，避免形成第二份锁定清单。
+[构建输入清单](<../tools/build-inputs.json>)锁定目标输入、工具和依赖。[Core 构建器](<../tools/patch_core13.py#L260-L287>)另行锁定参考 DEX 和历史规范记录。路径配置仅覆盖 [load_settings](<../tools/build.py#L34-L48>) 接受的字段。`check release13` 不检查这组 Core 基线，须在启动完整构建前另行核对。
 
 | 材料 | 准备动作 | 完成条件 |
 | --- | --- | --- |
-| 当前完整源码 | 冻结提交及未提交补丁、当前新增源码和文件清单；保留完整根目录历史 helper、host、mpv-channel、native-recovery 中实际参与构建的脚本 | 源码快照摘要一致；仅有 Git HEAD 不足以代表当前未提交的 E1/E2 状态。构建采用 [source_inventory](<../tools/build.py>) 第 114 行记录源码 |
+| 完整源码 | 记录提交、树和实际补丁，包括 `core-src/`、`ui-src/`、`host/`、测试、工具及构建依赖的历史脚本 | 本次干净副本取自 `2e8bb26`。除[顶层源码快照](<../tools/build.py#L114-L125>)外，单独核对 [UI 源码与构建记录](<../tools/build_release13.py#L1303>)，顶层遍历未包含 `ui-src/` |
 | release13 固定输入 | 按清单 `targets.release13.inputs` 准备 15 项：原始 RAR、官方 host/UI/Media3、Own 对照 host/UI/Media3/MPV 及七个 provider | 每项 SHA-256 与清单一致。公开 RAR 作为固定输入处理，与下表的签名归档内容分开 |
-| 历史三目标输入 | 仅在恢复 `host` / `ui` / `mpv` / `all` 时按对应 target 追加，例如 Hotfix1、Hotfix2 快照、UI1.0.25 | 以所选 target 的输入集合为准；`all` 仍是历史三目标，不是 release13 |
+| Core 基线 | 在源码根的 `tools/baselines/` 恢复 `core-route-s1.dex`、`core-history-s1.dex`、`core-sourcebean-s1.dex`、`core-appdata-s1.dex`、`core-historyhelper-s1.dex`、`core-roomdata-s1.dex` | 六份 DEX 均在 Git 外。[历史规范记录](<../tools/baselines/history-s1-canonical.json>)随 Git 提供。七项 SHA-256 均须与 Core 构建器一致，不能用新编候选代替参考文件 |
+| E2 真实装配 | [宿主检查器](<../tools/check_host13_roundtrip.py#L23-L25>)需要 `host` 和 `host_base` | `host` 已在 `release13` 输入内，另补 `host_base`（Hotfix1）。两份 APK 在装配前后均须符合锁定摘要 |
+| 历史三目标 | 恢复 `host`、`ui`、`mpv` 或 `all` 时按对应目标追加材料 | `all` 是旧三目标的组合。旧版 `ui_base`（UI 1.0.25）仅供 `ui` 和 `all` 使用 |
 | 固定工具与 JAR | 恢复清单的 11 个工具入口、8 项库、完整 dex2jar 目录，并保留可执行位与相对布局 | 单文件摘要一致；dex2jar 的 23 个 JAR 按“文件名 + NUL + 摘要字节”聚合身份一致，规则见 [preflight](<../tools/build.py>) 第 68 行 |
 | Python | 恢复清单指定的解释器版本和四个 distribution 版本；同时保管适合目标平台的依赖/wheel 材料及其校验记录 | 本轮锁定 Python3.12.15、cryptography50.0.2、pycryptodome4.6.0、androguard4.1.4、loguru0.8.0；解释器、原生扩展与传递依赖另有启动/import 证据 |
 | 运行环境 | 恢复完整 JDK、系统动态加载器/共享库、Java wrapper 布局、libarchive 和项目使用的本地辅助命令 | 见下一节逐项检查；固定入口文件摘要相同不代表运行时已恢复 |
@@ -39,7 +41,7 @@
 
 ## 清单之外，必须显式补证的运行依赖
 
-以下是静态确认的消费路径或清单边界，不等于已在第二环境验证。当前环境的部分公开文件身份记在[盘点结果](<../out/source-e3-20261208/public-materials-current.json>)，其中 `IDENTITY_ONLY` 表示本机观测，没有升级为生产锁定项。
+下表列出在第二环境需要核对的运行时依赖。旧版盘点中的 `IDENTITY_ONLY` 仅表示已观察到本机文件身份。
 
 | 依赖 | 确认依据 | 第二环境所需动作与完成证据 |
 | --- | --- | --- |
@@ -52,13 +54,13 @@
 | Python 传递依赖和原生扩展 | [preflight](<../tools/build.py>) 第 78 行只检查解释器版本与四个 distribution 版本，没有锁定 wheel 哈希、传递闭包或共享库。公开盘点仅列出元数据中的依赖名称，包含条件/可选项 | 保存目标平台实际启用的依赖闭包及来源/摘要，验证实际使用的 Crypto、cryptography、androguard、loguru 可导入。按条件求值，不把元数据内所有测试/文档 extra 都当作构建必需项 |
 | 环境变量、工作路径与资源 | Context 保留继承 PATH、LD_LIBRARY_PATH 等，仅显式移除两类 Java 注入选项；部分回归工作目录固定为新 `/tmp/rev-kore-*`，原始证据另写本源码根下的 regression 目录 | 记录与构建有关的变量及解析结果，检查 PYTHONPATH/JAVA_CLASSPATH/JAVA_JARPATH/LD_PRELOAD 等残留是否改变依赖来源；记录工作目录权限、符号链接、可用空间与内存。避免整份环境变量转储和口令输出 |
 
-JDK 同机别名问题直接复用 [java-environment-check.json](<../out/source-e1-20261208/java-environment-check.json>)：相同锁定字节经别名和实际 JDK 路径启动有不同结果；E1 的显式 JDK 环境测试已通过。该记录不是第二环境测试，也不是完整动态库/环境锁定清单。E3 应记录新环境自己的解析与启动结果，而非仅沿用“显式环境=true”的布尔标记。
+[E1 的 JDK 记录](<source-e1.md#当前环境与边界>)显示，相同锁定字节经别名和 JDK 实际路径启动时结果可能不同。E3 需记录新环境自身的解析路径和启动结果。
 
 ## 恢复执行顺序
 
-下面的预检、测试和构建命令是**待执行步骤**。本次只做了最后一节列出的盘点操作。
+在独立环境的源码根目录执行。以下命令均需为该环境重新运行。每轮选用全新的工作和产物目录。
 
-1. **冻结源码与材料。** 由主控记录本批源码身份、未提交补丁/新增文件和材料身份；按所选 target 收齐固定文件。恢复后的源树以这份快照为准。完成条件：源码和所需固定字节均可核对，E2 最终入口与报告引用已由主控补齐。
+1. **冻结源码与材料。** 记录提交和实际变更，按上表备齐目标输入、Core 基线和 E2 的额外输入。核对每项身份，记录缺失项所属的目标。
 2. **准备独立环境。** 在新环境恢复解释器、完整工具链与上表运行依赖，填写本地路径配置。记录独立用户空间/挂载来源、CPU/OS/运行时信息，以及各工具解析路径。完成条件：没有隐含回指原环境工具/源码的依赖；声明了共享内核等剩余共享层。
 3. **先检查公开材料。** 核对所选 target 固定文件、JAR 集合、Python 版本及辅助路径；缺项、摘要或架构失配先保留报告，补齐后重查。读取签名材料留到第 5 步。完成条件：公开材料身份匹配，且将静态存在、启动成功、功能执行三类证据分开。
 4. **检查启动与运行闭包。** 在受控 PATH/JAVA_HOME 下保存 java/javac/javap、smali/baksmali、D8/dex2jar、签包工具的版本/帮助输出和退出码；检查 libarchive RAR5 API 与动态库解析。此处只做工具启动/能力探测。完成条件：脚本实际选用的解释器/JAR/共享库来自已声明的恢复材料，无未解释的原环境回退。
@@ -68,33 +70,39 @@ JDK 同机别名问题直接复用 [java-environment-check.json](<../out/source-
    python3 -B tools/build.py check release13 --config local-paths.json
    ```
 
-6. **先测试入口，再完整构建。** 执行 E2 最终确认的自包含工具测试，以及从当前源码生成真实装配检查的入口；此处不猜测并行代理尚未冻结的命令或计数。通过后，以全新且互不嵌套的 work/out 运行：
+6. **运行单测、宿主装配和全量构建。** 先执行以下两项。第二条命令的三个路径必须是绝对路径，产物目录须尚不存在。
+
+   ```bash
+   python3 -B -m unittest discover -s tools -p 'test_*.py'
+   python3 -B tools/check_host13_roundtrip.py \
+     --source "$PWD" --config "$PWD/local-paths.json" \
+     --out "$PWD/out/source-e3/host13-new-run"
+   ```
+
+   核对 `host13-roundtrip.json` 的 `status=PASS`、两个 `canonicalRoundtrip=true`、`canonicalGateRejected=true` 和 `sourceHashesStable=true`。通过后另开目录运行完整构建。
 
    ```bash
    python3 -B tools/build.py build release13 \
      --config local-paths.json \
      --work /tmp/rev-kore-e3-new-run \
-     --out out/source-e3-20261208/new-run
+     --out out/source-e3/release13-new-run
    ```
 
-   每轮使用新的 run 名，构建目录与固定输入、签名归档保持分离。完成条件：build-record 的总状态/目标状态通过，源码快照保持，组件构建及 fresh 九套回归通过，再通过签名、资源/合同和最终回读。九套只证明它们标注的受控 JVM 边界，core/S1 新目标按届时独立门禁另验。
-7. **核对新结果并形成恢复记录。** 逐件重算最终文件摘要，与本轮构建记录一致；保留实际 DEX/源码/配置、依赖路径与摘要、套件原报告和工作归档。回归原始输出仍会生成在新源码根下历史命名的 regression 目录，其目录名不代表复用了旧观察，见 [run_regression](<../tools/build_release13.py>) 第 53 行。完成条件：新环境消费路径与来源完整可追溯；失配已解释，没有用旧报告代替新执行。
+   检查顶层及 `release13` 的 `build-record.json` 均为 `passed`，前后源码快照一致。S1-12 基线要求 15 项门禁通过，含宿主九套、Core 七项及 UI 七项。按[构建说明](<build13.md#封包门禁>)核对资源、引用、签名和封包。
+7. **核对新结果并形成恢复记录。** 重算本轮 APK、UI、Media3、MPV 和实际 DEX 摘要，与本轮记录逐件核对。保留实际解析路径、共享层、工具和源码摘要、[本轮回归](<../tools/build_release13.py#L296>)及差异说明。旧构建记录只作对照。
 
 外层加密封包使用随机 IV，其 SHA-256 可与另一环境产物不同；按各门禁规定比较实际 DEX、canonical/非目标内容、资源及合同，参见 [构建相等性说明](<p2d-build.md>)。最终验收结论应写“独立环境恢复并重建通过”及共享层，不由此扩展为 Android/ART、Compose、真实 JNI、播放或 native 源码重编验收。
 
-## 本次已执行与待执行
+## 本机准备结果
 
-| 项目 | 本次状态 | 记录 |
-| --- | --- | --- |
-| 清单、Context、前置准备与封包调用静态审查 | 已执行 | 源码位置与确认依据见上表；未修改生产工具 |
-| 本机全部清单公开文件身份 | 已执行，37 条单文件匹配；另有 23 个 dex2jar JAR 集合匹配 | [public-materials-current.json](<../out/source-e3-20261208/public-materials-current.json>)；单文件为 inputs18/tools11/libraries8，覆盖整个清单，较 release13 必需集合更广 |
-| Python 解释器/四包版本元数据 | 已执行，均与清单匹配 | 同一盘点记录；仅元数据身份，不是完整 import/原生库启动测试 |
-| 包装脚本、部分额外 JAR/JDK 支持文件及 helper 身份 | 已读取/记录本机路径和公开摘要 | `baselineKnownSupportPaths` / `pathHelpers`；这部分未成为生产锁定项，也未证明闭包完整 |
-| JDK 别名实际启动差异 | 复用 E1 既有已实测记录；本次未重跑 | [JDK 环境记录](<../out/source-e1-20261208/java-environment-check.json>) |
-| 签名归档存在、内容、私有摘要、签名身份 | 本次未检查 | 仅按代码列出所需文件与角色 |
-| 第二环境、工具 smoke/import、RAR5 功能、正式 check、E2 新入口及完整构建 | 待执行 | 无本次通过记录；安装、联网和手机操作均未执行 |
+2026-12-15 在同一台 AArch64 主机上完成[准备检查](<../reports/source-e3-20261215/readiness.json>)。使用 `git archive` 导出 `2e8bb26`，没有带入历史 `out/`、`build/` 或六份外部参考 DEX。
 
-本批本地附带的[公开材料盘点脚本](<../out/source-e3-20261208/inventory_public.py>)只调用路径解析、公开文件摘要及 Python 包元数据，不调用 preflight/构建。若以后要在第二环境复用，先将它随本批恢复材料带入相同 `out/source-e3-20261208/` 位置，再执行：
+- 干净副本通过 397 项工具测试。另以本机两份 APK 生成宿主夹具，主 DEX 11/11、次 DEX 37/37 个类回读通过，寄存器数量变异被拒，源码摘要稳定。
+- 在原工作树按默认路径核对，`release13` 的 15 项输入、11 个工具入口、8 项库、23 个 dex2jar JAR 的集合、Python 与四包版本均匹配。六份外部 Core DEX 和 Git 内历史规范记录也与锁定值一致。
+- 2026-12-08 全清单曾有 37/37 个文件匹配。本次为 36/37，默认位置缺少旧目标的 `ui_base`，故全清单状态为 `MISMATCH`。这不影响 `release13` 或 E2。复现旧 `ui` 或 `all` 前须恢复该输入。
+- **E3 待执行。** 尚未在独立用户空间恢复运行时、执行正式预检或重建 `release13`。本轮仅复核旧候选摘要，未读取私有签名材料，未安装、联网测试或执行设备验收。
+
+本次使用的本机辅助脚本 `out/source-e3-20261208/inventory_public.py` 不随 Git 提供。若有该脚本，可在相同相对位置复用它核对全清单公开文件与 Python 包元数据。
 
 ```bash
 python3 -B out/source-e3-20261208/inventory_public.py \
@@ -102,6 +110,4 @@ python3 -B out/source-e3-20261208/inventory_public.py \
   --out out/source-e3-20261208/public-materials-new-env.json
 ```
 
-输出路径使用全新文件；读取 `publicPinnedMaterialsStatus` 和逐项状态，进程退出码 0 本身只表示盘点完成。该脚本盘点整个清单，历史目标的缺项与 release13 所选目标的缺项应分别解释。它位于忽略的本地 `out/`，不是克隆仓库后自带的生产入口；本机的 `MATCH` 以及脚本内部分支持路径都不代替第二环境的重新盘点。
-
-E3 的通过条件是恢复执行顺序第 1 至 7 步在声明的独立环境形成可核验记录。当前只完成本文件和本机公开材料盘点，**E3 仍待执行**。其他文档的导航与 E2 精确引用由主控更新。
+输出路径使用全新文件。退出码 0 只表示盘点结束，需按目标检查逐项结果，并单独核对 Core 基线。独立环境完成上述七步且证据可核对后，才可将 E3 标记为通过。
