@@ -1,6 +1,6 @@
 # 后续开发计划：源码化与可复现构建
 
-更新于 2026-12-15。E1、E2、同机恢复的隔离 ARM64 用户空间构建和 S1-0 至 S1-13 的计划范围已完成。[当前工程候选](<../reports/source-s1-13-20261215/release13-s1-13c-binding.json>)为 `release13-s1-13c`。[本次 E3 构建](<../reports/source-e3-20261215/README.md>)与宿主共享内核/PRoot 挂载，独立机器/VM 仍待执行；后续可先推进 S1 详情/播放业务盘点，再按需安排 S2、S3、P2-E。
+更新于 2026-12-15。E1、E2、同机恢复的隔离 ARM64 用户空间构建和 S1-0 至 S1-14 的计划范围已完成。[当前工程候选](<../reports/source-s1-14-20261215/release13-s1-14d-binding.json>)为 `release13-s1-14d`。[本次 E3 构建](<../reports/source-e3-20261215/README.md>)与宿主共享内核/PRoot 挂载，独立机器/VM 仍待执行；后续可先推进 S1 详情/播放业务盘点，再按需安排 S2、S3、P2-E。
 
 用户本轮反馈“当前功能都没什么问题”。据此将后续主线确定为：**保持现有使用行为，逐模块把固定业务实现替换为可编辑、可编译并进入正式产物的源码**。该反馈记录当前使用感受；具体安装版本尚未核对，原候选及历史验收身份继续以 [LATEST.json](<../LATEST.json>) 为准。
 
@@ -40,6 +40,7 @@
 | 9g | S1-11：`HistoryHelper` 搜索/线路历史与 API 线路工具 | **已完成**：`HistoryHelper` 1 个 owner 的 10 个声明方法（`<clinit>` / 搜索历史 / API 历史 / 直播 API 历史 / 线路编解码与合并 / 清空）Java 源码，1 个编译 stub 不进 DEX，actual core DEX 行为回放 runner（16 用例 / 175 断言 / 11 负控）、`run_historyhelper_regression` 门禁；release13-s1-11b 完整重建把 core DEX `3e95f2cc…`（变化 1 owner）、UI DEX `918e648a…`、APK `6241a4bb…` 绑定进 build record | 30/50/100 上限数组、历史项前移/去重/30 条裁剪、空值与错误存储类型、API 线路 trim/分隔符/按 URL 去重/清空键差分通过；11 组真实字节码负控全部检出；类壳与 `hisNumArray` 字段保持，511 个非目标 owner 逐字节一致；APK v2/v3、zipalign 与插件成员表读回通过；设备/ART/真实 Hawk 存储/网络未执行，见 [S1-11 记录](<../reports/source-s1-11-20261214/README.md>) |
 | 9h | S1-12：`RoomDataManger` 收藏/历史门面与公共源工具 | **已完成**：`RoomDataManger` 1 个 owner 的 13 个业务方法（`<clinit>` / `currentHistoryApi` / `getVodInfoGson` / `getVodRecordName` / `setVodCollect` / 四个收藏 wrapper / `insertVodRecord` / 三个历史 wrapper）Java 源码，2 个 R8 合成 lambda 桥与类壳/字段冻结，22 个编译 stub 不进 DEX，actual core DEX 行为回放 runner（17 用例 / 67 断言 / 8 负控）、`run_roomdata_regression` 门禁；release13-s1-12e 完整重建把 core DEX `9bcf0a3f…`（变化 1 owner）、UI DEX `11843b3d…`、APK `e39decc4…` 绑定进 build record | 事务内收藏/历史写入与异常路径、Gson 策略字段读取、`api_url` 缺省/trim/null/错误类型、记录名 trim、四个收藏与三个历史 wrapper 委派、`AppDataManager.get()` 返回 null 的 NPE 差分通过；8 组真实字节码负控全部检出；类壳与 `vodInfoStrategy` 字段保持，511 个非目标 owner 逐字节一致；APK v2/v3、zipalign 与插件成员表读回通过；设备/ART/真实 Room/SQLite/网络未执行，见 [S1-12 记录](<../reports/source-s1-12-20261214/README.md>) |
 | 9i | S1-13：`VodInfo` 剧集排序与播放资料 | **已完成**：`VodInfo` 1 个 owner 的四个业务方法（`extractNumber` / `isReverse` / `reverse` / `setVideo`）Java 源码，`<clinit>`、`<init>`、28 个实例字段、类壳与 511 个其余 owner 冻结；7 个编译 stub 仅编译不进 DEX；`core_vodinfo_check.py` 双 DEX 回放（48 用例 / 869 断言 / 7 负控）；release13-s1-13c 完整重建把 core `43dadb8c…`（规范化仅 `VodInfo` 变化）、UI `93556299…`（8867 类规范化不变）、APK `a018e796…` 绑定进 build record | 四个方法的数字/倒序/反转/14 字段与部分异常写入通过；7 组真实字节码负控全部检出；修正搜索工具对最终 Core 51/222 与 12 负控通过；独立绑定 551 项通过；源码编译时过滤 javac `Signature` 元数据引用并保留最终 DEX 实际引用校验；设备/ART/真实 Room/SQLite/网络未执行，见 [S1-13 记录](<../reports/source-s1-13-20261215/README.md>) |
+| 9j | S1-14：`SourceViewModel.hasPlayableDetail` 可播详情判断 | **已完成**：`SourceViewModel` 的 `hasPlayableDetail(AbsXml)` 方法体 Java 源码，与搜索 owner 同批编译后按 `PLAYABLEDETAIL_METHODS` 单独拼接；`SourceViewModel` 其余 98 个成员、`VodInfo`、类壳字段与 511 个其余 owner 冻结；`core_playabledetail_check.py` 双 DEX 回放（33 用例 / 198 断言 / 8 负控）；release13-s1-14d 完整重建把 core `11b486ad…`（规范化仅 `SourceViewModel` 变化）、UI `f75dbdd0…`（8867 类规范化不变）、APK `fadf0017…` 绑定进 build record | 空链、首条视频、空项跳过、空白 URL 与异常传播通过；8 组真实字节码负控全部检出；独立绑定 561 项通过；三次失败构建（收藏门禁允许清单、用例名比较、Gson 来源路径）均修正后重跑通过；设备/ART/真实 Room/SQLite/网络未执行，见 [S1-14 记录](<../reports/source-s1-14-20261215/README.md>) |
 | 按需穿插 | S2：高层界面 | 为业务接管或持续编辑确有需要的一页恢复 Kotlin / Compose 及构建配置 | 从高层源码生成并落入实际使用的 UI 插件或宿主 fallback；入口、回调、资源和合同检查通过，渲染结论单独记录 |
 | 独立验证 | [E3 环境恢复](<source-e3-recovery.md>) | 同机恢复的隔离 ARM64 用户空间已完成预检、测试、完整构建和产物绑定；共享本机内核/PRoot 挂载。见[本次记录](<../reports/source-e3-20261215/README.md>) | 在独立机器或独立 VM 恢复运行时重跑并记录共享层；不把同机用户空间结果扩大为跨设备验收 |
 | 长期批次 | S3：native / JNI | 每次选定一个确需编辑或替换的固定库，建立锁定源码构建 | 来源版本、ABI、JNI、依赖、封包回读及必要设备装载/播放结论分别成立 |
@@ -68,7 +69,7 @@
 
 ## 后续里程碑
 
-[S1-4 设计](<source-search-20261211.md>)划分了 UI 调度与 Core 请求、解析的职责。S1-4a 至 S1-9 完成表中所列的搜索方法。S1-10 至 S1-12 继续接管数据库生命周期、历史与线路工具、收藏与历史门面；S1-13 接管 `VodInfo` 剧集排序与播放资料转换。逐批产物和验证链接见[交接表](<HANDOFF.md#2-已完成基线>)。
+[S1-4 设计](<source-search-20261211.md>)划分了 UI 调度与 Core 请求、解析的职责。S1-4a 至 S1-9 完成表中所列的搜索方法。S1-10 至 S1-12 继续接管数据库生命周期、历史与线路工具、收藏与历史门面；S1-13 接管 `VodInfo` 剧集排序与播放资料转换；S1-14 接管 `SourceViewModel.hasPlayableDetail` 可播详情判断。逐批产物和验证链接见[交接表](<HANDOFF.md#2-已完成基线>)。
 
 ## S1 详情与播放之后的安排
 

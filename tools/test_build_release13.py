@@ -633,6 +633,207 @@ class SearchRegressionGateTests(unittest.TestCase):
                                              Path(release.__file__).parents[1], self.work)
 
 
+class PlayableDetailRegressionGateTests(unittest.TestCase):
+    """The hasPlayableDetail replay must reject drift, escapes and crossed boundaries."""
+
+    CORE = b'core13 playabledetail candidate'
+
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory(prefix='rev-kore-playabledetail-gate-')
+        self.root = Path(self.temporary.name)
+        self.reference = self.root / 'tools/baselines/core-playabledetail-s1.dex'
+        self.reference.parent.mkdir(parents=True, exist_ok=True)
+        self.reference.write_bytes(b'frozen s1-13 core')
+        self.candidate = self.root / 'classes.dex'
+        self.candidate.write_bytes(self.CORE)
+        self.work = self.root / 'work'
+        self.reference_jar = self.work / 'reference-core/actual.jar'
+        self.candidate_jar = self.work / 'candidate-core/actual.jar'
+        for jar, content in ((self.reference_jar, b'reference playabledetail jar'),
+                             (self.candidate_jar, b'candidate playabledetail jar')):
+            jar.parent.mkdir(parents=True, exist_ok=True)
+            jar.write_bytes(content)
+        self.library_jar = self.work / 'libraries/libs.jar'
+        self.library_jar.parent.mkdir(parents=True, exist_ok=True)
+        self.library_jar.write_bytes(b'issued library playabledetail jar')
+        self.reference_sha = sha(self.reference.read_bytes())
+        self.candidate_sha = sha(self.CORE)
+        self.patch = patch.object(release, 'PLAYABLEDETAIL_BASELINE_SHA', self.reference_sha)
+        self.patch.start()
+        self.addCleanup(self.patch.stop)
+        self.repo_root = Path(release.__file__).parents[1]
+        self.core_report = {
+            'artifact': str(self.candidate),
+            'playableDetailReferenceArtifact': str(self.reference),
+            'playableDetailSource': {
+                'referenceSha256': self.reference_sha,
+                'candidateCoreSha256': self.candidate_sha,
+            },
+        }
+
+    def tearDown(self):
+        self.temporary.cleanup()
+
+    def report(self):
+        cases = []
+        for index in range(release.PLAYABLEDETAIL_CASES):
+            expected = {'returned': False, 'exception': None, 'inputUnchanged': True,
+                        'inputBefore': None, 'inputAfter': None}
+            cases.append({'name': 'case-' + str(index), 'expected': dict(expected),
+                          'observed': dict(expected), 'candidateObserved': dict(expected)})
+        replays = {}
+        for side, jar in (('reference', self.reference_jar), ('candidate', self.candidate_jar)):
+            replays[side] = {
+                'dexSha256': self.reference_sha if side == 'reference' else self.candidate_sha,
+                'jarSha256': sha(jar.read_bytes()),
+                'targetOriginsVerified': True,
+                'gsonOriginVerified': True,
+                'origins': dict({name: str(jar) for name in release.PLAYABLEDETAIL_CLASSES},
+                                **{'com.google.gson.Gson': str(self.library_jar)}),
+                'expectedJar': str(jar.resolve()),
+            }
+        return {
+            'status': 'PASS', 'failures': [],
+            'referenceDexSha256': self.reference_sha,
+            'candidateDexSha256': self.candidate_sha,
+            'dependencyApkSha256': 'd' * 64,
+            'libraryJarSha256': sha(self.library_jar.read_bytes()),
+            'caseCount': release.PLAYABLEDETAIL_CASES,
+            'assertionCount': release.PLAYABLEDETAIL_ASSERTIONS,
+            'fixtureSha256': 'f' * 64,
+            'cases': cases,
+            'replays': replays,
+            'negativeControls': [{'name': name, 'detected': True, 'divergedCount': 3}
+                                 for name in sorted(release.PLAYABLEDETAIL_NEGATIVES)],
+            'sourceHashes': release.playabledetail_source_hashes(self.repo_root),
+            'deviceTestsExecuted': False, 'networkExecuted': False,
+            'pluginExecuted': False, 'androidArtExecuted': False,
+            'referenceDexUnchanged': True, 'candidateDexUnchanged': True,
+            'dependencyApkUnchanged': True, 'sourceHashesUnchanged': True,
+        }
+
+    def test_bound_playabledetail_replay_passes(self):
+        result = release.verify_playabledetail_regression(
+            self.report(), self.core_report, self.CORE, self.repo_root, self.work)
+        self.assertEqual(result['caseCount'], release.PLAYABLEDETAIL_CASES)
+        self.assertEqual(result['assertionCount'], release.PLAYABLEDETAIL_ASSERTIONS)
+        self.assertEqual(set(result['negativeControls']), release.PLAYABLEDETAIL_NEGATIVES)
+        self.assertEqual(result['runnerSha256'], sha(
+            (self.repo_root / 'host/tests/core_playabledetail_check.py').read_bytes()))
+
+    def test_playabledetail_gate_accepts_runner_named_observations(self):
+        report = self.report()
+        for row in report['cases']:
+            row['observed'] = dict(row['observed'], name=row['name'])
+            row['candidateObserved'] = dict(row['candidateObserved'], name=row['name'])
+        result = release.verify_playabledetail_regression(
+            report, self.core_report, self.CORE, self.repo_root, self.work)
+        self.assertEqual(result['caseCount'], release.PLAYABLEDETAIL_CASES)
+        bad = self.report()
+        bad['cases'][3]['observed'] = dict(bad['cases'][3]['observed'],
+                                           name='wrong-name')
+        with self.assertRaisesRegex(ValueError, 'every recorded expectation'):
+            release.verify_playabledetail_regression(
+                bad, self.core_report, self.CORE, self.repo_root, self.work)
+
+    def test_playabledetail_gate_rejects_unbound_incomplete_or_undetected_replay(self):
+        for mutate, message in (
+                (lambda r: r.update(status='FAIL'), 'differential failed'),
+                (lambda r: r.update(failures=[{'case': 'x'}]), 'differential failed'),
+                (lambda r: r.update(referenceDexSha256='0' * 64), 'reference differs'),
+                (lambda r: r.update(candidateDexSha256='0' * 64), 'candidate differs'),
+                (lambda r: r.update(caseCount=32), 'case/assertion count'),
+                (lambda r: r.update(assertionCount=197), 'case/assertion count'),
+                (lambda r: r.update(deviceTestsExecuted=True), 'runtime boundary'),
+                (lambda r: r.update(networkExecuted=True), 'runtime boundary'),
+                (lambda r: r.update(pluginExecuted=True), 'runtime boundary'),
+                (lambda r: r.update(androidArtExecuted=True), 'runtime boundary'),
+                (lambda r: r['cases'][3].pop('candidateObserved'), 'candidate observations'),
+                (lambda r: r['cases'][3].update(observed={'returned': True}),
+                 'every recorded expectation'),
+                (lambda r: r['cases'][3].update(candidateObserved={'returned': True}),
+                 'every recorded expectation'),
+                (lambda r: r.pop('replays'), 'both-side replay provenance'),
+                (lambda r: r['replays'].pop('candidate'), 'lacks candidate replay provenance'),
+                (lambda r: r['replays'].pop('reference'), 'lacks reference replay provenance'),
+                (lambda r: r['replays']['reference'].update(dexSha256='0' * 64),
+                 'reference replay DEX differs'),
+                (lambda r: r['replays']['candidate'].update(dexSha256='0' * 64),
+                 'candidate replay DEX differs'),
+                (lambda r: r['replays']['reference'].update(jarSha256='g' * 64),
+                 'reference replay JAR digest'),
+                (lambda r: r['replays']['candidate'].update(jarSha256='g' * 64),
+                 'candidate replay JAR digest'),
+                (lambda r: r['replays']['candidate'].update(
+                    jarSha256=r['replays']['reference']['jarSha256']), 'not distinct'),
+                (lambda r: r['replays']['reference'].update(targetOriginsVerified=False),
+                 'origins were not verified'),
+                (lambda r: r['replays']['candidate'].update(gsonOriginVerified=False),
+                 'origins were not verified'),
+                (lambda r: r['replays']['candidate']['origins'].pop(
+                    'com.github.tvbox.osc.bean.AbsXml'), 'origin owner set differs'),
+                (lambda r: r['replays']['candidate']['origins'].update(
+                    {'com.google.gson.Gson': str(self.candidate_jar)}),
+                 'origin paths differ from the work JARs'),
+                (lambda r: r['replays']['reference']['origins'].update(
+                    {'com.github.tvbox.osc.viewmodel.SourceViewModel': str(self.library_jar)}),
+                 'origin paths differ from the work JARs'),
+                (lambda r: r['replays']['candidate'].update(expectedJar=str(self.library_jar)),
+                 'origin paths differ from the work JARs'),
+                (lambda r: r.update(libraryJarSha256='0' * 64),
+                 'library JAR differs from the actual work file'),
+                (lambda r: r['negativeControls'].pop(), 'negative controls'),
+                (lambda r: r['negativeControls'][0].update(detected=False), 'negative controls'),
+                (lambda r: r['negativeControls'][0].update(divergedCount=0), 'negative controls'),
+                (lambda r: r['sourceHashes'].update(
+                    {'host/tests/core_playabledetail_check.py': '0' * 64}),
+                 'runner source inventory changed'),
+                (lambda r: r.update(candidateDexUnchanged=False), 'proven unchanged'),
+                (lambda r: r.update(referenceDexUnchanged=False), 'proven unchanged'),
+                (lambda r: r.update(dependencyApkUnchanged=False), 'proven unchanged'),
+                (lambda r: r.update(sourceHashesUnchanged=False), 'proven unchanged'),
+                (lambda r: r.update(cases=[]), 'candidate observations')):
+            report = self.report()
+            mutate(report)
+            with self.assertRaisesRegex(ValueError, message):
+                release.verify_playabledetail_regression(
+                    report, self.core_report, self.CORE, self.repo_root, self.work)
+
+    def test_playabledetail_gate_recomputes_actual_work_jars(self):
+        report = self.report()
+        self.candidate_jar.write_bytes(b'tampered candidate playabledetail jar')
+        with self.assertRaisesRegex(ValueError, 'candidate replay JAR differs from the actual work file'):
+            release.verify_playabledetail_regression(
+                report, self.core_report, self.CORE, self.repo_root, self.work)
+        self.candidate_jar.unlink()
+        with self.assertRaisesRegex(ValueError, 'candidate replay JAR differs from the actual work file'):
+            release.verify_playabledetail_regression(
+                report, self.core_report, self.CORE, self.repo_root, self.work)
+        self.reference_jar.unlink()
+        with self.assertRaisesRegex(ValueError, 'reference replay JAR differs from the actual work file'):
+            release.verify_playabledetail_regression(
+                report, self.core_report, self.CORE, self.repo_root, self.work)
+        self.reference_jar.write_bytes(b'reference playabledetail jar')
+        self.library_jar.write_bytes(b'tampered library playabledetail jar')
+        with self.assertRaisesRegex(ValueError, 'library JAR differs from the actual work file'):
+            release.verify_playabledetail_regression(
+                report, self.core_report, self.CORE, self.repo_root, self.work)
+        self.library_jar.unlink()
+        with self.assertRaisesRegex(ValueError, 'library JAR differs from the actual work file'):
+            release.verify_playabledetail_regression(
+                report, self.core_report, self.CORE, self.repo_root, self.work)
+
+    def test_playabledetail_gate_rejects_unbound_core_report(self):
+        for key, value, message in (
+                ('referenceSha256', 'wrong', 'reference differs'),
+                ('candidateCoreSha256', 'wrong', 'candidate differs')):
+            core_report = copy.deepcopy(self.core_report)
+            core_report['playableDetailSource'][key] = value
+            with self.subTest(key=key), self.assertRaisesRegex(ValueError, message):
+                release.verify_playabledetail_regression(
+                    self.report(), core_report, self.CORE, self.repo_root, self.work)
+
+
 class SearchHistoryGateTests(unittest.TestCase):
     """The SearchViewModel history replay must reject drift, escapes and crossed boundaries."""
 

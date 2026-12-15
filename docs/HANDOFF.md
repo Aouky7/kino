@@ -1,19 +1,19 @@
 # Kore Own 会话交接与未完工程
 
-更新于 2026-12-15。**E1、E2、同机恢复的隔离 ARM64 用户空间构建（共享本机内核/PRoot 挂载）和 S1-0 至 S1-13 的计划范围已完成。** 当前工程候选是 `release13-s1-13c`。独立机器/VM 或跨环境备份恢复仍未执行。
+更新于 2026-12-15。**E1、E2、同机恢复的隔离 ARM64 用户空间构建（共享本机内核/PRoot 挂载）和 S1-0 至 S1-14 的计划范围已完成。** 当前工程候选是 `release13-s1-14d`。独立机器/VM 或跨环境备份恢复仍未执行。
 
 ## 1. 接手入口
 
-1. 在目标仓库执行 `pwd`、`git status --short --branch`、`git log -1`，确认提交与本地改动。本机工作树为 `/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel`，分支 `sync/daily-20261206` 跟踪 [origin/main](<https://github.com/Aouky7/kore-own/tree/main>)。S1-12 及此前代码与报告已入库；**S1-13 改动目前仍在工作树未提交**。后续提交以实际 Git 状态为准。
-2. 核对 [LATEST.json](<../LATEST.json>) 的 `release13EngineeringBuild` 与 [S1-13 构建绑定](<../reports/source-s1-13-20261215/release13-s1-13c-binding.json>)。顶层 `baseline` 记录用户验收过的 Hotfix2，工程候选另列。当前手机安装组合未核对。
+1. 在目标仓库执行 `pwd`、`git status --short --branch`、`git log -1`，确认提交与本地改动。本机工作树为 `/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel`，分支 `sync/daily-20261206` 跟踪 [origin/main](<https://github.com/Aouky7/kore-own/tree/main>)。S1-13 及此前代码与报告已入库；**S1-14 改动目前仍在工作树未提交**。后续提交以实际 Git 状态为准。
+2. 核对 [LATEST.json](<../LATEST.json>) 的 `release13EngineeringBuild` 与 [S1-14 构建绑定](<../reports/source-s1-14-20261215/release13-s1-14d-binding.json>)。顶层 `baseline` 记录用户验收过的 Hotfix2，工程候选另列。当前手机安装组合未核对。
 3. 复现构建先读 [E3 恢复清单](<source-e3-recovery.md>)。继续源码化先查[下表](<#2-已完成基线>)与[路线图](<source-roadmap.md>)，确认目标方法、保留成员和分发位置。历史批次的待办以本页和后续绑定记录为准。
 
 ## 2. 已完成基线
 
-**工程候选** `release13-s1-13c` 已完整重建。宿主 `1.6.0 / 10010`，UI `1.0.27`，Media3 `1.0.7`，MPV `1.0.9`。包名 `com.koreplay.ownapp` 和自有签名保持不变。本体与插件[独立分发](<distribution.md>)，本体不内嵌插件，启动不播种。
+**工程候选** `release13-s1-14d` 已完整重建。宿主 `1.6.0 / 10010`，UI `1.0.27`，Media3 `1.0.7`，MPV `1.0.9`。包名 `com.koreplay.ownapp` 和自有签名保持不变。本体与插件[独立分发](<distribution.md>)，本体不内嵌插件，启动不播种。
 
-- [S1-13 报告](<../reports/source-s1-13-20261215/README.md>)记录了 431 项工具测试、16 项构建门禁通过。宿主九套回归覆盖 651 个场景、3858 条断言；Core/UI 回放包含新增 `VodInfo` 48 用例 / 869 断言和 7 组负控；独立绑定核验 551 项断言通过。
-- APK `a018e796…`，Core DEX `43dadb8c…`，UI DEX `93556299…`；见 [S1-13 构建绑定](<../reports/source-s1-13-20261215/release13-s1-13c-binding.json>)。S1-13 最终 Core 相对 S1-12 只改变 `VodInfo` 一个 owner，UI 的 8,867 个 owner 规范化逐类一致；详见 [规范化对照](<../reports/source-s1-13-20261215/s1-13-vs-s1-12-canonical.json>)。
+- [S1-14 报告](<../reports/source-s1-14-20261215/README.md>)记录了 463 项工具测试、16 项构建门禁通过。宿主九套回归覆盖 651 个场景、3858 条断言；Core/UI 回放包含新增 `hasPlayableDetail` 33 用例 / 198 断言和 8 组负控；独立绑定核验 561 项断言通过。
+- APK `fadf0017…`，Core DEX `11b486ad…`，UI DEX `f75dbdd0…`；见 [S1-14 构建绑定](<../reports/source-s1-14-20261215/release13-s1-14d-binding.json>)。S1-14 最终 Core 相对 S1-13 只改变 `SourceViewModel` 一个 owner，UI 的 8,867 个 owner 规范化逐类一致；详见 [规范化对照](<../reports/source-s1-14-20261215/s1-14-vs-s1-13-canonical.json>)。
 - [E3 恢复记录](<../reports/source-e3-20261215/README.md>)：同机恢复的 ARM64 用户空间完成预检、397/399 项工具测试、两次宿主回读、完整 `release13` 重建、15 项回归、修正搜索补验和绑定核验。与宿主共享内核、PRoot 挂载及设备节点，不是独立机器/VM。
 - [用户验收](<acceptance.md>)保留 Hotfix2 `10009` 仅本体启动、MPV `1.0.8` 本地重选续播、UI `1.0.26` 全屏进度条及 P0/P1 整体反馈。S1-12 未自动安装，未替换用户验收基线。
 
@@ -41,10 +41,11 @@
 | [S1-11](<../reports/source-s1-11-20261214/README.md>) | `HistoryHelper` 全部 10 个声明方法，覆盖搜索与 API 历史、线路编解码、合并与清空 | 16 / 175 | 11/11 | [release13-s1-11b](<../reports/source-s1-11-20261214/release13-s1-11b-binding.json>) |
 | [S1-12](<../reports/source-s1-12-20261214/README.md>) | `RoomDataManger` 的 13 个业务方法，含先前的收藏与历史委派、事务写入、当前 API、Gson 与记录名处理 | 17 / 67 | 8/8 | [release13-s1-12e](<../reports/source-s1-12-20261214/release13-s1-12e-binding.json>) |
 | [S1-13](<../reports/source-s1-13-20261215/README.md>) | `VodInfo` 四个业务方法：数字提取、剧集倒序判断、原地反转和 14 个资料字段转换 | 48 / 869 | 7/7 | [release13-s1-13c](<../reports/source-s1-13-20261215/release13-s1-13c-binding.json>) |
+| [S1-14](<../reports/source-s1-14-20261215/README.md>) | `SourceViewModel.hasPlayableDetail`：首条视频可播详情判断 | 33 / 198 | 8/8 | [release13-s1-14d](<../reports/source-s1-14-20261215/release13-s1-14d-binding.json>) |
 
 ### 仍依赖固定实现的部分
 
-- 详情回退**搜索入口**已接管，`VodInfo` 四个剧集/播放资料方法已接管；完整详情业务、`SourceViewModel.hasPlayableDetail`、`checkPush`、`checkThunder`、宿主 `ApiConfig` 及页面仍需单独盘点。
+- 详情回退**搜索入口**已接管，`VodInfo` 四个剧集/播放资料方法和 `SourceViewModel.hasPlayableDetail` 已接管；完整详情业务、`checkPush`、`checkThunder`、宿主 `ApiConfig` 及页面仍需单独盘点。
 - `SearchViewModel` 的 83 个方法中 15 个来自 Java，68 个保持冻结。聚合排序仍复用原比较器。`SearchUiState` 保留 `<clinit>`、默认参数构造桥和 `copy$default`。源码范围见 [UI 构建器](<../tools/patch_ui13.py>)。
 - `AppDataManager` 相关类保留 4 个构造或初始化成员。`RoomDataManger` 保留两个 R8 合成桥及类壳、字段，`RoomDataManger$1`、`AppDataBase_Impl` 和 Room 生成的 DAO 实现仍来自固定字节码。S1-12 对比 S1-11 只改变了一个类，另外 511 个类保持一致。见 [Core 构建器](<../tools/patch_core13.py>)及[回放记录](<../reports/source-s1-12-20261214/actual-roomdata-regression.json>)。
 

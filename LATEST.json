@@ -266,9 +266,9 @@
   },
   "release13EngineeringBuild": {
     "date": "2026-12-15",
-    "status": "fresh-build-verified-S1-13-vodinfo-episode-source-takeover",
-    "build": "release13-s1-13c",
-    "stage": "S1-13 (Core VodInfo episode ordering and playback data conversion)",
+    "status": "fresh-build-verified-S1-14-hasPlayableDetail-source-takeover",
+    "build": "release13-s1-14d",
+    "stage": "S1-14 (Core SourceViewModel.hasPlayableDetail playable-detail predicate)",
     "host": "build.13 / 1.6.0 (10010)",
     "ui": "1.0.27",
     "media3": "1.0.7",
@@ -276,52 +276,49 @@
     "signerSha256": "dc00781f56d0d448d54a156594604a5866a254cd06b0a31bcf7164c2c504579d",
     "artifacts": {
       "Kore-Own-build13-arm64.apk": {
-        "path": "out/source-s1-13-20261215/release13-s1-13c/release13/Kore-Own-build13-arm64.apk",
+        "path": "out/source-s1-14-20261215/release13-s1-14d/release13/Kore-Own-build13-arm64.apk",
         "bytes": 17139814,
-        "sha256": "a018e796e92cc6262165580c772aeb1c3756e009ce8d4823eec63e610ee2795a"
+        "sha256": "fadf00172126faf8a331b8d20f799a9dc3643ebc7db19c2b77afcd0c2df1d058"
       },
       "ui-arm64-v8a-own-1.0.27.koreplugin": {
-        "path": "out/source-s1-13-20261215/release13-s1-13c/release13/ui-arm64-v8a-own-1.0.27.koreplugin",
-        "bytes": 6160257,
-        "sha256": "4b0305f7b5188186b5a6c8b8f8c9cbd786afd3bcb0c752da3ab7925d67f3f8b6"
+        "path": "out/source-s1-14-20261215/release13-s1-14d/release13/ui-arm64-v8a-own-1.0.27.koreplugin",
+        "bytes": 6160270,
+        "sha256": "8f7df6273380c6e4b203a11cf5b33ddbcd9643e2853a9af675a9bd3271eeea89"
       },
       "media3-arm64-v8a-own-1.0.7.koreplugin": {
-        "path": "out/source-s1-13-20261215/release13-s1-13c/release13/media3-arm64-v8a-own-1.0.7.koreplugin",
-        "bytes": 14343772,
-        "sha256": "db80ca11937d65ca73820fca006ab82d26b735cb6e280ce5ca0c38df62b08e07"
+        "path": "out/source-s1-14-20261215/release13-s1-14d/release13/media3-arm64-v8a-own-1.0.7.koreplugin",
+        "bytes": 14343770,
+        "sha256": "19ad03908c6a8ee71e86bf665c15719acd7f3d1bc5b0695d95837342f4dc8229"
       },
       "mpv-arm64-v8a-own-1.0.9.koreplugin": {
-        "path": "out/source-s1-13-20261215/release13-s1-13c/release13/mpv-arm64-v8a-own-1.0.9.koreplugin",
+        "path": "out/source-s1-14-20261215/release13-s1-14d/release13/mpv-arm64-v8a-own-1.0.9.koreplugin",
         "bytes": 20754072,
         "sha256": "853eb5075f8d4cb4db211e2e4ef73110ad092eaf96d04f785f9fbbfd51f78401"
       }
     },
     "dex": {
-      "core": "43dadb8c514dcb970621c79e0ccf853729323a32d955de40979e7faa35515b75",
-      "ui": "935562994ecd5b47ff84e46360fe11d304c63f4d01881116a00b9dc8941fc7c8",
-      "primary": "67059e0ee742a093aceaddb48c9b0065828e6e5b9cb5f98407160c410d25b7a3",
-      "secondary": "47e9d97541666c7190813ed2475a3ac9d81d71829411fbde500e8bee5b143313"
+      "core": "11b486ad5b0553f2bc47352f57bfad0148a5c6bbc62d3e11a9d0403fae64c6a3",
+      "ui": "f75dbdd01ca407bc4fd2039aa517a141e354529aaa992a8bc52c2143accb64c4",
+      "primary": "6ca2e3fb31a6573a2db9f236b699293056e684b5ae80ba91576126578497b4e3",
+      "secondary": "0ac9f6c02f050fc33964c8781a3ed7e077518538bfbefae5b789d3bd1d2d7b72"
     },
     "sourceTakeover": {
-      "owner": "VodInfo",
+      "owner": "SourceViewModel",
       "owners": 1,
-      "migratedMethods": 4,
+      "migratedMethods": 1,
       "migratedMethodNames": [
-        "extractNumber",
-        "isReverse",
-        "reverse",
-        "setVideo"
+        "hasPlayableDetail"
       ],
-      "frozenMethods": 2,
+      "preservedMethodCount": 98,
       "preservedNonTargetOwners": 511,
       "changedOwners": 1,
-      "caseCount": 48,
-      "assertionCount": 869,
-      "negativeControlCount": 7,
-      "sourceDexSha256": "61eb91de746e2c98ab196efef7d1bfe01fe45c6c5a4681d9c9f6d4f4f218c40d",
-      "sourceJarSha256": "1e7d388a1e23e1b37d6f3e414f4be12436e3067b47f8026959837331427fadc9",
-      "compileStubClassCount": 7,
-      "compileStubJarSha256": "d222c51cecd7185f9fd5b02df189b32ed8f62ee651447a604f7993ca616bccbd"
+      "caseCount": 33,
+      "assertionCount": 198,
+      "negativeControlCount": 8,
+      "sourceDexSha256": "641785f6636f4d32e73f220c7feefa562a4fe794b5e4865cfd4d4b9f03ef7414",
+      "sourceJarSha256": "8ac47a0a21d449b70af7e86d1a2ce88d7d73f36935dd7600d49b001b54920f30",
+      "compileStubJarSha256": "ecac1538832d54457e48538e8d832ed3d628dda9c9a3c1870a0a29e7e9e911d6",
+      "finalOwnerSha256": "29b15ee9de6be36f3e005950f6f77bc2bb14fc665b00c6f1e9424e33f8a2d485"
     },
     "gates": {
       "hostFreshSuites": 9,
@@ -351,18 +348,21 @@
       "uiSearchAggregateCases": 13,
       "uiSearchPrefsCases": 16,
       "uiSearchUiStateCases": 50,
-      "toolTests": 431
+      "toolTests": 463,
+      "playableDetailCases": 33,
+      "playableDetailAssertions": 198,
+      "playableDetailNegativeControls": 8
     },
-    "frozenBaselines": "tools/baselines/ (S1-0 route, S1-1 history + canonical rows, S1-3 SourceBean, S1-10 AppData, S1-11 HistoryHelper, S1-12 RoomDataManger, S1-13 pre-VodInfo Core); restore record reports/source-s1-8-20261213/frozen-baseline-restore.json",
-    "binding": "reports/source-s1-13-20261215/release13-s1-13c-binding.json",
-    "report": "reports/source-s1-13-20261215/README.md",
-    "canonicalComparison": "reports/source-s1-13-20261215/s1-13-vs-s1-12-canonical.json",
+    "frozenBaselines": "tools/baselines/ (S1-0 route, S1-1 history + canonical rows, S1-3 SourceBean, S1-10 AppData, S1-11 HistoryHelper, S1-12 RoomDataManger, S1-13 pre-VodInfo Core, S1-14 pre-hasPlayableDetail Core); restore record reports/source-s1-8-20261213/frozen-baseline-restore.json",
+    "binding": "reports/source-s1-14-20261215/release13-s1-14d-binding.json",
+    "report": "reports/source-s1-14-20261215/README.md",
+    "canonicalComparison": "reports/source-s1-14-20261215/s1-14-vs-s1-13-canonical.json",
     "installedAutomatically": false,
     "deviceTestsExecuted": false,
     "networkExecuted": false,
     "userDataChanged": false,
     "replacesUserAcceptedBaseline": false,
     "subtitleIssuePaused": true,
-    "limitations": "Static DEX/archive/signature and declared-contract gates only; Android/ART, real Room/SQLite, real Hawk storage, real network, Compose rendering and device/playback verification remain open; VodInfo <clinit>, <init>, fields and the remaining 511 Core owners stay frozen; two R8 synthetic lambda bridges and RoomDataManger$1 remain fixed bytecode."
+    "limitations": "Static DEX/archive/signature and declared-contract gates only; Android/ART, real Room/SQLite, real Hawk storage, real network, Compose rendering and device/playback verification remain open; SourceViewModel hasPlayableDetail only, its two call sites, the other 98 methods, VodInfo and the remaining 511 Core owners stay frozen; two R8 synthetic lambda bridges and RoomDataManger$1 remain fixed bytecode."
   }
 }

@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | `tools/` | 日常构建入口、后端、锁定清单和测试 | 是 |
 | `core-src/`、`ui-src/` | Core 与 UI 的 Java 源码和编译占位类 | 是，编译占位类不进入最终 DEX |
-| `tools/baselines/` | Core 回归使用的固定参考材料 | 历史规范 JSON 在 Git 中，S1-12 需要六份外部 DEX，S1-13 需要七份 |
+| `tools/baselines/` | Core 回归使用的固定参考材料 | 历史规范 JSON 在 Git 中，S1-13 需要七份外部 DEX，S1-14 需要八份 |
 | `host/` | 宿主可编辑 Java / Smali、仅编译 ABI 夹具和实际 DEX 差分测试 | 是；正式产物和完整日志留在 `out/` |
 | `mpv-channel/` | 适配器、宿主桥、UI 补丁、测试及精简报告 | 是；原始证据和本地产物除外 |
 | `docs/` | 当前说明、计划、验收及历史导航 | 是 |

@@ -65,6 +65,11 @@ SEARCH_METHODS = {
     'postSearchResult(Landroidx/lifecycle/MutableLiveData;Lcom/github/tvbox/osc/bean/AbsXml;)V',
     'postEmptySearchResult(Landroidx/lifecycle/MutableLiveData;Ljava/lang/String;Ljava/lang/String;)V',
 }
+# S1-14: hasPlayableDetail is spliced into the same SourceViewModel owner after
+# the search/S1-6 stages, so frozen-baseline deltas see it beside the search
+# methods. It is not part of the search contract itself.
+PLAYABLEDETAIL_METHODS = {'hasPlayableDetail(Lcom/github/tvbox/osc/bean/AbsXml;)Z'}
+SEARCH_VIEW_MODEL_METHODS = SEARCH_METHODS | PLAYABLEDETAIL_METHODS
 SEARCH_CALLBACKS = {
     SEARCH_VIEW_MODEL + '$17': {
         'convertResponse(Lokhttp3/Response;)Ljava/lang/String;',
@@ -259,7 +264,7 @@ def history_declarations(text):
     return compat.METHODS.sub(metadata, text)
 
 
-def search_owner_delta(reference, candidate, allowed=SEARCH_METHODS, label='Search'):
+def search_owner_delta(reference, candidate, allowed=SEARCH_VIEW_MODEL_METHODS, label='Search'):
     """Require a search owner's delta to stay inside its migrated method contract."""
     require(declaration(reference) == declaration(candidate),
             label + ' owner shell/field/declaration drift')
@@ -397,7 +402,8 @@ def history_static_projection(collection_reference, history_reference, candidate
                            searchOwner=SEARCH_VIEW_MODEL, searchOwnerChanged=SEARCH_VIEW_MODEL in changed,
                            searchMigratedMethods=sorted(SEARCH_METHODS),
                            searchChangedMethods=search_delta,
-                           searchChangedMethodsWithinContract=set(search_delta) <= SEARCH_METHODS,
+                           searchChangedMethodsWithinContract=set(search_delta) <= SEARCH_VIEW_MODEL_METHODS,
+                           playableDetailChangedMethods=sorted(set(search_delta) & PLAYABLEDETAIL_METHODS),
                            searchCallbackOwners=sorted(SEARCH_CALLBACKS),
                            searchCallbackChangedOwners=sorted(callback_delta),
                            searchCallbackChangedMethods=callback_delta,

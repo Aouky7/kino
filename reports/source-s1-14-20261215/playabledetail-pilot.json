@@ -1,0 +1,51 @@
+{
+  "stage": "S1-14",
+  "scope": "Pre-package pilot and rejected build record",
+  "pilot": {
+    "candidate": "out/source-s1-14-20261215/release13-s1-14a/release13/dex/core13/classes.dex",
+    "referenceCoreSha256": "43dadb8c514dcb970621c79e0ccf853729323a32d955de40979e7faa35515b75",
+    "candidateCoreSha256": "a9873baabb2037eeae2af745e9b83dde12658c1ca4f6b72ce4ffdb3f46e4f734",
+    "status": "PASS",
+    "caseCount": 33,
+    "assertionCount": 198,
+    "negativeControls": {
+      "playable-default-true": 30,
+      "playable-empty-url-inverted": 14,
+      "playable-empty-video-list-inverted": 15,
+      "playable-first-video-index-second": 28,
+      "playable-null-bean-skip-inverted": 14,
+      "playable-null-info-skip-inverted": 14,
+      "playable-urlbean-null-skip-inverted": 15,
+      "playable-valid-url-stays-false": 12
+    },
+    "targetOriginsVerified": true,
+    "gsonOriginVerified": true,
+    "rawReportSha256": "0c823e6479f5031028b4d6844e577770ba89429df1891a7b326b1b9c7e5316bb"
+  },
+  "rejectedBuild": {
+    "build": "release13-s1-14b",
+    "candidateCoreSha256": "29d00dbacb464a547919faa2d3f35ab54a87b7e5adbdf9615099b008ccbb4341",
+    "runnerStatus": "PASS",
+    "caseCount": 33,
+    "assertionCount": 198,
+    "runnerReportSha256": "a8a7bed8d02f83bab06cb05aae65299c33b67546eb7bc8f491b211d61d889987",
+    "message": "PlayableDetail behavior replay did not reproduce every recorded expectation",
+    "cause": "The runner labels observed and candidateObserved with the case name; the gate compared those dicts with the name-less expected dict. The corrected gate ignores the name when comparing and checks it separately.",
+    "recheckWithCorrectedGate": "PASS"
+  },
+  "rejectedCollectBuild": {
+    "build": "release13-s1-14a",
+    "candidateCoreSha256": "a9873baabb2037eeae2af745e9b83dde12658c1ca4f6b72ce4ffdb3f46e4f734",
+    "message": "CORE_COLLECT_CHECK_FAILED: Non-search method changed: hasPlayableDetail(Lcom/github/tvbox/osc/bean/AbsXml;)Z",
+    "cause": "The collection gate still treated hasPlayableDetail as an un-migrated search-owner method; the reviewed method was added to its allowed list."
+  },
+  "rejectedOriginBuild": {
+    "build": "release13-s1-14c",
+    "candidateCoreSha256": "77046b0581dacd43f678e6de72cbf165f58e5e41a17772d08cc508ce8803fc48",
+    "message": "PlayableDetail behavior reference origin paths differ from the work JAR",
+    "cause": "Gson must load from work/libraries/libs.jar while the target classes load from the work JAR; the origin check now expects those paths."
+  },
+  "finalBuild": "release13-s1-14d",
+  "deviceTestsExecuted": false,
+  "networkExecuted": false
+}

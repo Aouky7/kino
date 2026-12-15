@@ -2,7 +2,10 @@
 //
 // The build compiles this file and splices only the members listed in
 // patch_core13.SEARCH_METHODS into the reference Smali; every other
-// SourceViewModel member, field and annotation stays byte-identical. Declarations
+// SourceViewModel member, field and annotation stays byte-identical. The
+// hasPlayableDetail body compiles here as well but is spliced only after all
+// existing stages (including VodInfo), per patch_core13.PLAYABLEDETAIL_METHODS.
+// Declarations
 // whose bodies throw AssertionError are compile-only stubs so javac can check the
 // migrated bodies against the fixed ABI of the shipped class.
 package com.github.tvbox.osc.viewmodel;
@@ -229,6 +232,25 @@ public class SourceViewModel extends ViewModel {
         if (result != null) {
             postSearchResult(result, empty);
         }
+    }
+
+    public final boolean hasPlayableDetail(AbsXml absXml) {
+        if (absXml != null && absXml.movie != null && absXml.movie.videoList != null
+                && !absXml.movie.videoList.isEmpty()) {
+            Movie$Video video = (Movie$Video) absXml.movie.videoList.get(0);
+            if (video != null && video.urlBean != null && video.urlBean.infoList != null) {
+                for (Movie$Video$UrlBean$UrlInfo urlInfo : video.urlBean.infoList) {
+                    if (urlInfo != null && urlInfo.beanList != null) {
+                        for (Movie$Video$UrlBean$UrlInfo$InfoBean bean : urlInfo.beanList) {
+                            if (bean != null && !TextUtils.isEmpty(bean.url)) {
+                                return true;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        return false;
     }
 
     // ---- compile-only declarations below this line ----

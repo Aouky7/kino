@@ -360,15 +360,38 @@ class SearchStagingTests(unittest.TestCase):
                 self.staged(reference={self.OWNER: text[:start] + text[end:]}, compiled_only=False)
 
     def test_declared_member_contract_covers_every_compile_only_method(self):
-        compile_only = set(core.SEARCH_DECLARED) - set(core.SEARCH_METHODS)
-        self.assertEqual(compile_only, set(self.EXTRA) | {
+        delayed = set(core.PLAYABLEDETAIL_METHODS)
+        self.assertEqual(delayed, {'hasPlayableDetail(Lcom/github/tvbox/osc/bean/AbsXml;)Z'})
+        self.assertIn(core.PLAYABLEDETAIL_METHOD, core.SEARCH_DECLARED)
+        self.assertNotIn(core.PLAYABLEDETAIL_METHOD, core.SEARCH_METHODS)
+        compile_only = set(core.SEARCH_DECLARED) - set(core.SEARCH_METHODS) - delayed
+        expected = set(self.EXTRA) | {
             '<init>()V', '<clinit>()V',
             'checkPush(Lcom/github/tvbox/osc/bean/AbsXml;)Lcom/github/tvbox/osc/bean/AbsXml;',
             'checkThunder(Lcom/github/tvbox/osc/bean/AbsXml;I)V',
             'summarizeXml(Lcom/github/tvbox/osc/bean/AbsXml;)Ljava/lang/String;',
             'getFixUrlDirect(Ljava/lang/String;)Ljava/lang/String;',
-        })
+        }
+        self.assertEqual(compile_only, expected)
+        self.assertEqual(core.SEARCH_COMPILE_ONLY, expected)
+        self.assertNotIn(core.PLAYABLEDETAIL_METHOD, core.SEARCH_COMPILE_ONLY)
         self.assertEqual(len(core.SEARCH_METHODS), 10)
+
+    def test_delayed_playabledetail_member_is_not_spliced_at_search_stage(self):
+        owner = self.owner(extra=[*self.EXTRA, core.PLAYABLEDETAIL_METHOD])
+        compiled = self.owner(bodies={core.PLAYABLEDETAIL_METHOD: 'compiled-playable'},
+                              extra=[*self.EXTRA, core.PLAYABLEDETAIL_METHOD])
+        baseline = self.tree({self.OWNER: owner})
+        compiled_tree = {name: baseline[name] for name in [self.OWNER, *self.CALLBACKS]}
+        compiled_tree[self.OWNER] = compiled
+        staged, report = core.stage_search(baseline, compiled_tree)
+        self.assertIn('# baseline',
+                      core.methods(staged[self.OWNER])[core.PLAYABLEDETAIL_METHOD].group())
+        self.assertEqual(core.methods(staged[self.OWNER])[core.PLAYABLEDETAIL_METHOD].group(),
+                         core.methods(owner)[core.PLAYABLEDETAIL_METHOD].group())
+        self.assertNotIn(core.PLAYABLEDETAIL_METHOD, report['migratedMethods'])
+        self.assertNotIn('L' + self.OWNER[:-6] + ';->' + core.PLAYABLEDETAIL_METHOD,
+                         report['migratedMethods'])
 
     def test_callback_member_contract_matches_the_frozen_classes(self):
         self.assertEqual(sorted(core.SEARCH_CALLBACK_METHODS), self.CALLBACKS)
@@ -649,6 +672,117 @@ class RoomDataMangerStagingTests(unittest.TestCase):
             '    invoke-static {}, Lcom/example/New;->x()V\n'))
         with self.assertRaisesRegex(ValueError, 'resolved reference'):
             core.stage_roomdata(baseline, {self.OWNER: changed})
+
+
+class PlayableDetailStagingTests(unittest.TestCase):
+    OWNER = core.SEARCH_OWNER
+    TARGET = core.PLAYABLEDETAIL_METHOD
+    OTHER = 'safe(Ljava/lang/String;)Ljava/lang/String;'
+    REFERENCE = 'Landroid/text/TextUtils;->isEmpty(Ljava/lang/CharSequence;)Z'
+
+    @classmethod
+    def owner(cls, body='reference', other_body='baseline', source='SourceFile',
+              superclass='Landroidx/lifecycle/ViewModel;', target=True, extra=None,
+              reference=REFERENCE, annotation=True):
+        text = ('.source "' + source + '"\n.class public L' + cls.OWNER[:-6] + ';\n'
+                '.super ' + superclass + '\n')
+        if annotation:
+            text += ('.annotation system Ldalvik/annotation/MemberClasses;\n'
+                     '    value = {"L' + cls.OWNER[:-6] + '$PushUrl;"}\n.end annotation\n')
+        text += ('.field public gson:Lcom/google/gson/Gson;\n'
+                 '.field public static final httpPrepareThreadPool:Ljava/util/concurrent/ExecutorService;\n')
+        if target:
+            if body == 'reference':
+                target_body = ('    .registers 2\n    invoke-static {v0}, ' + reference + '\n'
+                               '    return v0\n')
+            else:
+                target_body = ('    .registers 2\n    nop\n    invoke-static {v1}, ' + reference + '\n'
+                               '    const/4 v0, 0x0\n    return v0\n')
+            text += ('.method public final ' + cls.TARGET + '\n' + target_body +
+                     '.end method\n')
+        for signature in ([cls.OTHER] if extra is None else extra):
+            text += ('.method public final ' + signature + '\n    .registers 1\n'
+                     '    # ' + other_body + '\n    return-void\n.end method\n')
+        return text
+
+    @classmethod
+    def baseline(cls, owner):
+        tree = {f'fixture/Owner{index}.smali': f'owner-{index}' for index in range(511)}
+        tree[cls.OWNER] = owner
+        return tree
+
+    def test_staging_splices_only_playable_detail_and_preserves_metadata(self):
+        original = self.owner(body='reference', other_body='baseline', source='SourceFile')
+        compiled = self.owner(body='compiled', other_body='compiled-other',
+                              source='RecompiledSourceViewModel.java')
+        baseline = self.baseline(original)
+        staged, report = core.stage_playabledetail(baseline, {self.OWNER: compiled})
+        self.assertEqual(len(staged), 512)
+        self.assertEqual(staged['fixture/Owner17.smali'], baseline['fixture/Owner17.smali'])
+        self.assertIn('.source "SourceFile"', staged[self.OWNER])
+        self.assertIn('.annotation system Ldalvik/annotation/MemberClasses;', staged[self.OWNER])
+        self.assertEqual(
+            [line for line in original.splitlines() if line.startswith('.field ')],
+            [line for line in staged[self.OWNER].splitlines() if line.startswith('.field ')])
+        staged_methods = {key: value.group() for key, value in core.methods(staged[self.OWNER]).items()}
+        compiled_methods = {key: value.group() for key, value in core.methods(compiled).items()}
+        self.assertEqual(staged_methods[self.TARGET], compiled_methods[self.TARGET])
+        self.assertEqual(staged_methods[self.OTHER],
+                         core.methods(original)[self.OTHER].group())
+        self.assertNotIn('compiled-other', staged[self.OWNER])
+        self.assertEqual(report['owner'], 'L' + self.OWNER[:-6] + ';')
+        self.assertEqual(report['migratedMethods'], [self.TARGET])
+        self.assertEqual(report['changedMethods'], [self.TARGET])
+        self.assertEqual(report['preservedMethodCount'], 1)
+        self.assertTrue(report['classShellAndFieldMetadataPreserved'])
+        self.assertTrue(report['memberReferencesPreserved'])
+        self.assertEqual(set(report['methodSha256']), set(staged_methods))
+        self.assertEqual(report['methodSha256'][self.TARGET],
+                         core.text_sha(compiled_methods[self.TARGET]))
+
+    def test_staging_rejects_shell_declaration_reference_and_owner_drift(self):
+        original = self.owner()
+        baseline = self.baseline(original)
+        cases = (
+            ({self.OWNER: self.owner(superclass='Ljava/lang/Object;')}, 'type differs'),
+            ({self.OWNER: self.owner().replace('.method public final ' + self.TARGET,
+                                                '.method public ' + self.TARGET, 1)},
+             'declaration differs'),
+            ({self.OWNER: self.owner(body='compiled', reference='LOther;->bad()V')},
+             'member references differ'),
+            ({self.OWNER: self.owner(target=False)}, 'Compiled playableDetail method is missing'),
+            ({self.OWNER: self.owner(extra=[self.OTHER, 'surprise()V'])},
+             'absent from the reference class'),
+            ({self.OWNER: self.owner(), 'fixture/Other.smali': 'other'}, 'owner set differs'),
+            ({}, 'owner set differs'),
+        )
+        for compiled, message in cases:
+            with self.subTest(message=message), self.assertRaisesRegex(ValueError, message):
+                core.stage_playabledetail(baseline, compiled)
+        missing_target = self.baseline(self.owner(target=False))
+        with self.assertRaisesRegex(ValueError, 'Reference playableDetail method missing'):
+            core.stage_playabledetail(missing_target, {self.OWNER: self.owner()})
+        with self.assertRaisesRegex(ValueError, 'owner set differs'):
+            core.stage_playabledetail({'fixture/Other.smali': 'other'},
+                                      {self.OWNER: self.owner()})
+        annotated = self.owner(body='compiled').replace(
+            '    return v0\n.end method\n',
+            '    return v0\n.annotation runtime Ldalvik/annotation/Throws;\n.end annotation\n.end method\n', 1)
+        with self.assertRaisesRegex(ValueError, 'declaration differs'):
+            core.stage_playabledetail(baseline, {self.OWNER: annotated})
+
+    def test_declaration_sets_keep_delayed_method_out_of_search_migration(self):
+        self.assertEqual(self.TARGET, 'hasPlayableDetail(Lcom/github/tvbox/osc/bean/AbsXml;)Z')
+        self.assertEqual(core.PLAYABLEDETAIL_METHODS, {self.TARGET})
+        self.assertNotIn(self.TARGET, core.SEARCH_METHODS)
+        self.assertIn(self.TARGET, core.SEARCH_DECLARED)
+        self.assertNotIn(self.TARGET, core.SEARCH_COMPILE_ONLY)
+        self.assertNotIn('L' + self.OWNER[:-6] + ';->' + self.TARGET, core.SEARCH_MIGRATED)
+        self.assertEqual(core.S1_PLAYABLEDETAIL_BASELINE_PATH,
+                         'tools/baselines/core-playabledetail-s1.dex')
+        self.assertEqual(
+            core.S1_PLAYABLEDETAIL_BASELINE_SHA,
+            '43dadb8c514dcb970621c79e0ccf853729323a32d955de40979e7faa35515b75')
 
 
 if __name__ == '__main__':

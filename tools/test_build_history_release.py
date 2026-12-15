@@ -31,6 +31,9 @@ class HistoryReleaseTests(unittest.TestCase):
                                             b'roomdata reference fixture')
         self.vodinfo_reference = self.file(release.patch_core13.S1_VODINFO_BASELINE_PATH,
                                            b'vodinfo reference fixture')
+        self.playabledetail_reference = self.file(
+            release.patch_core13.S1_PLAYABLEDETAIL_BASELINE_PATH,
+            b'playabledetail reference fixture')
         self.addCleanup(patch.stopall)
         patch.object(release.patch_core13, 'S1_BASELINE_SHA', sha(self.reference.read_bytes())).start()
         patch.object(release, 'HISTORY_BASELINE_SHA', sha(self.history_reference.read_bytes())).start()
@@ -42,6 +45,8 @@ class HistoryReleaseTests(unittest.TestCase):
                      sha(self.roomdata_reference.read_bytes())).start()
         patch.object(release.patch_core13, 'S1_VODINFO_BASELINE_SHA',
                      sha(self.vodinfo_reference.read_bytes())).start()
+        patch.object(release, 'PLAYABLEDETAIL_BASELINE_SHA',
+                     sha(self.playabledetail_reference.read_bytes())).start()
         self.runner = self.file('host/tests/core_history_check.py', b'# frozen fixture runner\n')
         self.file('host/tests/core_collect_check.py', b'# collection fixture runner\n')
         self.tool = self.file('external/tool', b'pinned tool fixture')
@@ -174,6 +179,23 @@ class HistoryReleaseTests(unittest.TestCase):
             referenceArtifact=str(self.vodinfo_reference), referenceSha256=release.patch_core13.S1_VODINFO_BASELINE_SHA,
             compilation=dict(owners=[vodinfo], sourceOwnerCount=1, compileStubClassCount=7,
                              compileOnlyStubsExcluded=True, migratedMethods=[vodinfo + '->' + m for m in methods]))
+        playable = 'L' + release.patch_core13.SEARCH_OWNER[:-6] + ';'
+        playable_methods = sorted(release.patch_core13.PLAYABLEDETAIL_METHODS)
+        report['playableDetailSource'] = dict(
+            status='PASS', owner=playable,
+            migratedMethods=playable_methods, changedMethods=playable_methods,
+            classShellAndFieldMetadataPreserved=True, memberReferencesPreserved=True,
+            preSpliceTreeMatchesReference=True, preservedOwnerCount=511,
+            finalClassCount=512, ownerSetEqual=True, referenceSetUnchanged=True,
+            dexSymbolsPreserved=True, dexReferencesPreserved=True, dexBudgetPreserved=True,
+            candidateCoreSha256=sha(self.core),
+            referenceArtifact=str(self.playabledetail_reference),
+            referenceSha256=release.PLAYABLEDETAIL_BASELINE_SHA)
+        report.update(
+            playableDetailReferenceArtifact=str(self.playabledetail_reference),
+            playableDetailReferenceDexSha256=release.PLAYABLEDETAIL_BASELINE_SHA,
+            playableDetailReference=dict(status='PASS', classCount=512, rebuiltClassCount=512,
+                                         smaliTextEquality=True))
         migrated = sorted(release.SEARCH_MIGRATED)
         owners = sorted(release.SEARCH_OWNERS)
         search_baseline = self.canonical_baseline(release.patch_core13.S1_BASELINE_SHA, 513)
@@ -300,6 +322,27 @@ class HistoryReleaseTests(unittest.TestCase):
                 self.verify_source(report)
         self.vodinfo_reference.write_bytes(b'unexpected replacement')
         with self.assertRaisesRegex(ValueError, 'VodInfo frozen'):
+            self.verify_source()
+
+    def test_playabledetail_source_rejects_unbound_stage_and_unreviewed_members(self):
+        self.assertEqual(self.verify_source()['playableDetailSource']['changedMethods'],
+                         sorted(release.patch_core13.PLAYABLEDETAIL_METHODS))
+        for key, value in (('owner', 'other'), ('migratedMethods', []),
+                           ('changedMethods', ['<init>()V']),
+                           ('preservedOwnerCount', 510), ('finalClassCount', 511),
+                           ('candidateCoreSha256', 'wrong'),
+                           ('preSpliceTreeMatchesReference', False),
+                           ('memberReferencesPreserved', False),
+                           ('classShellAndFieldMetadataPreserved', False),
+                           ('dexSymbolsPreserved', False),
+                           ('dexBudgetPreserved', False),
+                           ('ownerSetEqual', False)):
+            report = copy.deepcopy(self.core_report)
+            report['playableDetailSource'][key] = value
+            with self.subTest(key=key), self.assertRaisesRegex(ValueError, 'PlayableDetail'):
+                self.verify_source(report)
+        self.playabledetail_reference.write_bytes(b'unexpected replacement')
+        with self.assertRaisesRegex(ValueError, 'PlayableDetail'):
             self.verify_source()
 
     def test_vodinfo_replay_rejects_calibration_old_candidate_and_incomplete_static_gate(self):
@@ -938,6 +981,8 @@ class HistoryReleaseTests(unittest.TestCase):
                                                                         side_effect=regression)),
                     ((release, 'run_vodinfo_regression'), patch.object(release, 'run_vodinfo_regression',
                                                                        side_effect=regression)),
+                    ((release, 'run_playabledetail_regression'),
+                     patch.object(release, 'run_playabledetail_regression', side_effect=regression)),
                     ((release, 'run_search_regression'), patch.object(release, 'run_search_regression',
                                                                      side_effect=regression)),
                     ((release, 'run_sourceline_regression'), patch.object(release, 'run_sourceline_regression',
@@ -968,6 +1013,12 @@ class HistoryReleaseTests(unittest.TestCase):
         self.assertEqual(result['coreVodInfoNegativeControls'], 7)
         self.assertEqual(result['vodInfoRegression']['candidateCoreSha256'], sha(self.core))
         self.assertTrue(result['coreSource']['coreVodInfoBehaviorTestsExecuted'])
+        self.assertEqual(result['corePlayableDetailMigratedMethods'], 1)
+        self.assertEqual(result['corePlayableDetailBehaviorCases'], release.PLAYABLEDETAIL_CASES)
+        self.assertEqual(result['corePlayableDetailNegativeControls'],
+                         len(release.PLAYABLEDETAIL_NEGATIVES))
+        self.assertEqual(result['playableDetailRegression']['candidateCoreSha256'], sha(self.core))
+        self.assertTrue(result['coreSource']['corePlayableDetailBehaviorTestsExecuted'])
         self.assertEqual(result['coreCollectionWrapperMethods'], 4)
         self.assertEqual(result['coreHistoryWrapperMethods'], 3)
         self.assertEqual(result['historyRegression']['candidateCoreSha256'], sha(self.core))
@@ -1013,26 +1064,27 @@ class HistoryReleaseTests(unittest.TestCase):
     def test_collection_history_sourcebean_and_authenticated_package_must_share_core_sha(self):
         result = dict(dexSha256={'core': sha(self.core)}, authentication={'finalHostAndCore': True})
         source = dict(coreDexSha256=sha(self.core))
-        collection, history, sourcebean, appdata, historyhelper, roomdata, search, vodinfo = (
-            dict(candidateCoreSha256=sha(self.core)) for _ in range(8))
+        collection, history, sourcebean, appdata, historyhelper, roomdata, search, vodinfo, playable = (
+            dict(candidateCoreSha256=sha(self.core)) for _ in range(9))
         release.verify_packaged_core(result, source, collection, history, sourcebean, appdata,
-                                     historyhelper, roomdata, search, vodinfo)
+                                     historyhelper, roomdata, search, vodinfo, playable)
         for row, key in ((collection, 'candidateCoreSha256'), (history, 'candidateCoreSha256'),
                          (sourcebean, 'candidateCoreSha256'), (appdata, 'candidateCoreSha256'),
                          (historyhelper, 'candidateCoreSha256'),
                          (roomdata, 'candidateCoreSha256'),
                          (vodinfo, 'candidateCoreSha256'),
+                         (playable, 'candidateCoreSha256'),
                          (search, 'candidateCoreSha256'), (source, 'coreDexSha256')):
             old = row[key]
             row[key] = 'prehistory-sha'
             with self.assertRaisesRegex(ValueError, 'independently behavior-tested bytes'):
                 release.verify_packaged_core(result, source, collection, history, sourcebean, appdata,
-                                             historyhelper, roomdata, search, vodinfo)
+                                             historyhelper, roomdata, search, vodinfo, playable)
             row[key] = old
         result['authentication']['finalHostAndCore'] = False
         with self.assertRaises(ValueError):
             release.verify_packaged_core(result, source, collection, history, sourcebean, appdata,
-                                         historyhelper, roomdata, search, vodinfo)
+                                         historyhelper, roomdata, search, vodinfo, playable)
 
 
 if __name__ == '__main__':

@@ -1,0 +1,143 @@
+{
+  "status": "PASS",
+  "mode": "s1",
+  "release": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/out/source-s1-14-20261215/release13-s1-14d/release13",
+  "outerBuildRecordSha256": "2d489abf3060b7cc84fce5b2db376c68e5281549c85bfcc2a95d37181882a8e6",
+  "build": {
+    "startedAt": "2026-12-15T12:15:09.035661+00:00",
+    "finishedAt": "2026-12-15T13:22:15.878872+00:00",
+    "status": "passed",
+    "target": "passed"
+  },
+  "source": {
+    "snapshotFileCount": 652,
+    "snapshotSha256": "3087564350fd2359ddba3084e1ddad5dcc71ec5ac1cfffdd55a6e4758264d06b",
+    "coreSnapshotFileCount": 85
+  },
+  "versions": {
+    "host": "build.13 / 1.6.0 (10010)",
+    "ui": "1.0.27",
+    "media3": "1.0.7",
+    "mpv": "1.0.9"
+  },
+  "artifacts": {
+    "Kore-Own-build13-arm64.apk": {
+      "bytes": 17139814,
+      "sha256": "fadf00172126faf8a331b8d20f799a9dc3643ebc7db19c2b77afcd0c2df1d058"
+    },
+    "ui-arm64-v8a-own-1.0.27.koreplugin": {
+      "bytes": 6160270,
+      "sha256": "8f7df6273380c6e4b203a11cf5b33ddbcd9643e2853a9af675a9bd3271eeea89"
+    },
+    "media3-arm64-v8a-own-1.0.7.koreplugin": {
+      "bytes": 14343770,
+      "sha256": "19ad03908c6a8ee71e86bf665c15719acd7f3d1bc5b0695d95837342f4dc8229"
+    },
+    "mpv-arm64-v8a-own-1.0.9.koreplugin": {
+      "bytes": 20754072,
+      "sha256": "853eb5075f8d4cb4db211e2e4ef73110ad092eaf96d04f785f9fbbfd51f78401"
+    }
+  },
+  "dex": {
+    "primary": "6ca2e3fb31a6573a2db9f236b699293056e684b5ae80ba91576126578497b4e3",
+    "secondary": "0ac9f6c02f050fc33964c8781a3ed7e077518538bfbefae5b789d3bd1d2d7b72",
+    "core": "11b486ad5b0553f2bc47352f57bfad0148a5c6bbc62d3e11a9d0403fae64c6a3",
+    "ui": "f75dbdd01ca407bc4fd2039aa517a141e354529aaa992a8bc52c2143accb64c4"
+  },
+  "signature": {
+    "apksignerExit": 0,
+    "schemes": [
+      2,
+      3
+    ],
+    "certificateSha256": "dc00781f56d0d448d54a156594604a5866a254cd06b0a31bcf7164c2c504579d",
+    "zipalignExit": 0
+  },
+  "gates": {
+    "collection": {
+      "caseCount": 70,
+      "stepCount": 104,
+      "negativeControls": 5
+    },
+    "history": {
+      "caseCount": 41,
+      "stepCount": 41,
+      "negativeControls": 6
+    },
+    "sourcebean": {
+      "caseCount": 62,
+      "stepCount": 62,
+      "negativeControls": 6
+    },
+    "appdata": {
+      "caseCount": 12,
+      "stepCount": 12,
+      "negativeControls": 7
+    },
+    "historyhelper": {
+      "caseCount": 16,
+      "stepCount": 16,
+      "negativeControls": 11
+    },
+    "roomdata": {
+      "caseCount": 17,
+      "stepCount": 17,
+      "negativeControls": 8
+    },
+    "search": {
+      "caseCount": 51,
+      "assertionCount": 222,
+      "negativeControls": 12
+    },
+    "vodinfo": {
+      "caseCount": 48,
+      "assertionCount": 869,
+      "negativeControls": 7
+    },
+    "playabledetail": {
+      "caseCount": 33,
+      "assertionCount": 198,
+      "negativeControls": 8
+    },
+    "ui_sourceline": {
+      "behaviourChecks": 23,
+      "negativeControls": 5
+    },
+    "ui_visibility": {
+      "caseCount": 3,
+      "negativeControls": 1
+    },
+    "ui_scheduler": {
+      "caseCount": 75,
+      "assertionCount": 840,
+      "negativeControls": 4
+    },
+    "ui_history": {
+      "caseCount": 10,
+      "assertionCount": 120,
+      "negativeControls": 4
+    },
+    "ui_aggregate": {
+      "caseCount": 13,
+      "assertionCount": 870,
+      "negativeControls": 6
+    },
+    "ui_prefs": {
+      "caseCount": 16,
+      "assertionCount": 288,
+      "negativeControls": 6
+    },
+    "ui_state": {
+      "caseCount": 50,
+      "assertionCount": 200,
+      "negativeControls": 9
+    }
+  },
+  "checksPassed": 561,
+  "boundaries": [
+    "No private signing archive or payload-root key was read.",
+    "APK signatures and alignment were independently rechecked with public tools.",
+    "Core/UI/Media3 encrypted container authentication is recorded by the build; this verifier does not decrypt it.",
+    "No Android/ART, device, network, Compose rendering or playback test was executed."
+  ]
+}

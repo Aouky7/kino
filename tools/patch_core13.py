@@ -70,6 +70,8 @@ HISTORY_JAVA_SOURCES = {name: 'core-src/java/' + name[:-6] + '.java' for name in
 SOURCE_BEAN = PREFIX + 'bean/SourceBean.smali'
 SOURCE_BEAN_JAVA_SOURCES = {SOURCE_BEAN: 'core-src/java/' + SOURCE_BEAN[:-6] + '.java'}
 SEARCH_OWNER = PREFIX + 'viewmodel/SourceViewModel.smali'
+PLAYABLEDETAIL_METHOD = 'hasPlayableDetail(Lcom/github/tvbox/osc/bean/AbsXml;)Z'
+PLAYABLEDETAIL_METHODS = {PLAYABLEDETAIL_METHOD}
 SEARCH_METHODS = {
     'getSearch(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Landroidx/lifecycle/MutableLiveData;Ljava/lang/String;)V',
     'getDetailFallbackSearch(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V',
@@ -91,7 +93,10 @@ SEARCH_DECLARED = SEARCH_METHODS | {
     'checkThunder(Lcom/github/tvbox/osc/bean/AbsXml;I)V',
     'summarizeXml(Lcom/github/tvbox/osc/bean/AbsXml;)Ljava/lang/String;',
     'getFixUrlDirect(Ljava/lang/String;)Ljava/lang/String;',
+    # Delayed migration: compiled with the search owner, spliced after VodInfo.
+    PLAYABLEDETAIL_METHOD,
 }
+SEARCH_COMPILE_ONLY = SEARCH_DECLARED - SEARCH_METHODS - PLAYABLEDETAIL_METHODS
 # S1-6 callback owners: the frozen anonymous classes keep their shell, fields and
 # constructor; only the response/run bodies are spliced from the Java sources.
 SEARCH_CALLBACK_METHODS = {
@@ -299,6 +304,9 @@ S1_ROOMDATA_BASELINE_SHA = '3e95f2cc72bf6ee624fab9059cc97b44b9ba0b67a5a5e42314b2
 # S1-12 release13-s1-12e, before the four episode methods are replaced.
 S1_VODINFO_BASELINE_PATH = 'tools/baselines/core-vodinfo-s1.dex'
 S1_VODINFO_BASELINE_SHA = '9bcf0a3f21282525d833687dbad42d240e8a641cef92cf44825dd5b2acf4019f'
+# S1-13 final core (512 owners), before hasPlayableDetail is replaced.
+S1_PLAYABLEDETAIL_BASELINE_PATH = 'tools/baselines/core-playabledetail-s1.dex'
+S1_PLAYABLEDETAIL_BASELINE_SHA = '43dadb8c514dcb970621c79e0ccf853729323a32d955de40979e7faa35515b75'
 
 
 def require(ok, message):
@@ -607,7 +615,8 @@ def compile_search(ctx, work):
         'migratedMethods': sorted(SEARCH_MIGRATED),
         'migratedMethodsByOwner': {('L' + owner[:-6] + ';'): sorted(targets)
                                    for owner, targets in SEARCH_OWNERS.items()},
-        'compileOnlyMembers': sorted(expected - SEARCH_METHODS),
+        'compileOnlyMembers': sorted(SEARCH_COMPILE_ONLY),
+        'delayedMigrationMembers': sorted(PLAYABLEDETAIL_METHODS),
         'sourceDexSha256': digest(dex), 'sourceJarSha256': digest(source_jar.read_bytes()),
         'compileStubJarSha256': digest(stub_jar.read_bytes()), 'jointStubJarSha256': digest(joint_jar.read_bytes()),
         'ownerShapeSha256': digest((shim / 'com/github/tvbox/osc/viewmodel/SourceViewModel.class').read_bytes()),
@@ -1139,6 +1148,73 @@ def verify_vodinfo_reference(ctx, work, staged):
     require(len(staged) == 512, 'Pre-VodInfo class count differs')
     verify_readback(staged, read_tree(tree))
     return reference
+
+
+def stage_playabledetail(baseline, compiled):
+    """Splice only hasPlayableDetail into the final pre-playable SourceViewModel tree."""
+    require(set(compiled) == {SEARCH_OWNER} and SEARCH_OWNER in baseline,
+            'PlayableDetail owner set differs')
+    original, source = baseline[SEARCH_OWNER], compiled[SEARCH_OWNER]
+    for directive in ('.class', '.super', '.implements'):
+        pattern = '^' + re.escape(directive) + r' [^\n]+$'
+        require(re.findall(pattern, original, re.M) == re.findall(pattern, source, re.M),
+                'SourceViewModel type differs: ' + directive)
+    old, new = methods(original), methods(source)
+    targets = set(PLAYABLEDETAIL_METHODS)
+    require(targets <= old.keys(), 'Reference playableDetail method missing: ' + SEARCH_OWNER)
+    require(targets <= new.keys(), 'Compiled playableDetail method is missing: ' + SEARCH_OWNER)
+    require(set(new) <= set(old), 'Compiled playableDetail method is absent from the reference class: ' +
+            SEARCH_OWNER)
+    refs = re.compile(r'L[^\s{},;]+;->[^\s,]+')
+    for name in sorted(targets):
+        before, after = old[name].group(), new[name].group()
+        require(before.splitlines()[0] == after.splitlines()[0] and '.annotation ' not in after,
+                'PlayableDetail method declaration differs: ' + name)
+        require(set(refs.findall(before)) == set(refs.findall(after)),
+                'PlayableDetail member references differ: ' + name)
+
+    def replace(match):
+        name = match.group().splitlines()[0].split()[-1]
+        return new[name].group() if name in targets else match.group()
+
+    owner = METHOD.sub(replace, original)
+    bodies = methods(owner)
+    require(METHOD.sub('', owner) == METHOD.sub('', original)
+            and all(bodies[name].group() == old[name].group()
+                    for name in old if name not in targets),
+            'PlayableDetail splice changed the class shell, fields, annotations or another method')
+    require(all(bodies[name].group() == new[name].group() for name in targets)
+            and set(bodies) == set(old),
+            'PlayableDetail staged method differs from the compiled source')
+    staged = {**baseline, SEARCH_OWNER: owner}
+    require(all(text == staged[name] for name, text in baseline.items() if name != SEARCH_OWNER),
+            'PlayableDetail staging changed a non-target owner')
+    return staged, {
+        'owner': 'L' + SEARCH_OWNER[:-6] + ';',
+        'migratedMethods': sorted(targets),
+        'preservedMethodCount': len(old) - len(targets),
+        'classShellAndFieldMetadataPreserved': True,
+        'memberReferencesPreserved': True,
+        'methodSha256': {name: text_sha(bodies[name].group()) for name in sorted(bodies)},
+        'changedMethods': sorted(name for name in bodies if old[name].group() != bodies[name].group()),
+    }
+
+
+def verify_playabledetail_reference(ctx, work, staged):
+    """Prove the fresh pre-playable core is text-identical to the frozen S1-13 core."""
+    reference = Path(ctx.root) / S1_PLAYABLEDETAIL_BASELINE_PATH
+    require(reference.is_file() and digest(reference.read_bytes()) == S1_PLAYABLEDETAIL_BASELINE_SHA,
+            'Missing or changed frozen S1-13 core reference: ' + str(reference))
+    tree = work / 'playabledetail-reference-smali'
+    ctx.run([ctx.tools['baksmali'], 'disassemble', '-a', '26', '-j', '2', '-o', tree, reference],
+            'core13-readback-playabledetail-baseline')
+    frozen = read_tree(tree)
+    require(len(staged) == len(frozen) == 512, 'Pre-PlayableDetail class count differs')
+    verify_readback(staged, frozen)
+    return reference, {'status': 'PASS', 'path': S1_PLAYABLEDETAIL_BASELINE_PATH,
+                       'sha256': S1_PLAYABLEDETAIL_BASELINE_SHA,
+                       'classCount': len(frozen), 'rebuiltClassCount': len(staged),
+                       'ownerSetEqual': True, 'smaliTextEquality': True}
 
 
 def verify_roomdata_reference(ctx, work, rebuilt_tree):
@@ -1831,7 +1907,26 @@ def build_dex(ctx, inputs_dir, *, host_dex=None):
     vodinfo_reference = verify_vodinfo_reference(ctx, work, pre_vodinfo)
     vodinfo_compiled, vodinfo_facts, vodinfo_compilation = compile_vodinfo(ctx, work)
     staged, vodinfo = stage_vodinfo(pre_vodinfo, vodinfo_compiled)
-    staged_path = work / 'merged-vodinfo-smali'
+    pre_playabledetail_stage = work / 'pre-playabledetail-smali'
+    for name, text in staged.items():
+        path = pre_playabledetail_stage / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding='utf-8')
+    pre_playabledetail_dex = work / 'pre-playabledetail.dex'
+    ctx.run([ctx.tools['smali'], 'assemble', '-a', '26', '-j', '2', '-o', pre_playabledetail_dex,
+             pre_playabledetail_stage], 'core13-assemble-pre-playabledetail', expected=0)
+    pre_playabledetail_readback = work / 'pre-playabledetail-readback-smali'
+    ctx.run([ctx.tools['baksmali'], 'disassemble', '-a', '26', '-j', '2', '-o',
+             pre_playabledetail_readback, pre_playabledetail_dex],
+            'core13-readback-pre-playabledetail', expected=0)
+    pre_playabledetail_actual = read_tree(pre_playabledetail_readback)
+    verify_readback(staged, pre_playabledetail_actual)
+    playable_reference, playable_reference_report = verify_playabledetail_reference(
+        ctx, work, pre_playabledetail_actual)
+    pre_playabledetail_blob = pre_playabledetail_dex.read_bytes()
+    staged, playable = stage_playabledetail(pre_playabledetail_actual,
+                                            {SEARCH_OWNER: search_compiled[SEARCH_OWNER]})
+    staged_path = work / 'merged-playabledetail-smali'
     for name, text in staged.items():
         path = staged_path / name
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -1868,6 +1963,16 @@ def build_dex(ctx, inputs_dir, *, host_dex=None):
     budget = {name: struct.unpack_from('<I', blob, offset)[0] for name, offset in
               (('types', 64), ('protos', 72), ('fields', 80), ('methods', 88), ('classes', 96))}
     require(all(count <= 65536 for count in budget.values()), 'Core13 exceeds DEX identifier budget')
+    pre_playabledetail_facts = dex_facts(pre_playabledetail_blob, 'pre-playable-core')
+    pre_playabledetail_budget = {
+        name: struct.unpack_from('<I', pre_playabledetail_blob, offset)[0] for name, offset in
+        (('types', 64), ('protos', 72), ('fields', 80), ('methods', 88), ('classes', 96))}
+    require(pre_playabledetail_facts['symbols'] == after['symbols'],
+            'PlayableDetail changed the DEX symbol table')
+    require(pre_playabledetail_facts['references'] == after['references'],
+            'PlayableDetail changed the DEX reference table')
+    require(pre_playabledetail_budget == budget,
+            'PlayableDetail changed the DEX identifier budget')
     readback = work / 'readback-smali'
     ctx.run([ctx.tools['baksmali'], 'disassemble', '-a', '26', '-j', '2', '-o', readback, output],
             'core13-readback', expected=0)
@@ -1893,12 +1998,34 @@ def build_dex(ctx, inputs_dir, *, host_dex=None):
             'HistoryHelper owner was not rebuilt from source')
     require(actual[ROOMDATA_OWNER] != pre_roomdata_actual[ROOMDATA_OWNER],
             'RoomDataManger owner was not rebuilt from source')
-    require({name for name in actual if actual[name] != pre_vodinfo[name]} == {VODINFO_OWNER},
+    require({name for name in pre_playabledetail_actual
+             if pre_playabledetail_actual[name] != pre_vodinfo[name]} == {VODINFO_OWNER},
             'VodInfo migration changed an unrelated owner or failed to replace VodInfo')
+    require({name for name in actual if actual[name] != pre_playabledetail_actual[name]} == {SEARCH_OWNER},
+            'PlayableDetail migration changed an unrelated owner or failed to replace SourceViewModel')
     vodinfo.update(status='PASS', compilation=vodinfo_compilation,
                    referenceArtifact=str(vodinfo_reference), referenceSha256=S1_VODINFO_BASELINE_SHA,
                    preSpliceTreeMatchesReference=True, preservedOwnerCount=len(actual) - 1,
                    finalOwnerSha256=text_sha(actual[VODINFO_OWNER]), candidateCoreSha256=digest(blob))
+    playable_before_methods = methods(pre_playabledetail_actual[SEARCH_OWNER])
+    playable_final_methods = methods(actual[SEARCH_OWNER])
+    playable_changed_methods = sorted(
+        name for name in playable_before_methods
+        if playable_before_methods[name].group() != playable_final_methods[name].group())
+    require(playable_changed_methods == sorted(PLAYABLEDETAIL_METHODS),
+            'PlayableDetail changed-method set differs from the reviewed member')
+    require(playable.get('changedMethods') == playable_changed_methods,
+            'PlayableDetail staged changed-method set differs from the final output')
+    playable.update(
+        status='PASS', referenceArtifact=str(playable_reference),
+        referenceSha256=S1_PLAYABLEDETAIL_BASELINE_SHA,
+        preSpliceTreeMatchesReference=True, preservedOwnerCount=len(actual) - 1,
+        finalOwnerSha256=text_sha(actual[SEARCH_OWNER]), candidateCoreSha256=digest(blob),
+        changedMethods=playable_changed_methods,
+        methodSha256={name: text_sha(body.group()) for name, body in playable_final_methods.items()},
+        dexSymbolsPreserved=True, dexReferencesPreserved=True, dexBudgetPreserved=True,
+        dexBudget=budget, ownerSetEqual=True, referenceSetUnchanged=True,
+        finalClassCount=len(actual))
     roomdata_baseline.update(
         finalClassCount=len(pre_vodinfo),
         actualChangedExistingOwners=sorted('L' + name[:-6] + ';' for name in pre_roomdata_actual
@@ -2093,6 +2220,10 @@ def build_dex(ctx, inputs_dir, *, host_dex=None):
         'roomDataBaseline': roomdata_baseline,
         'roomDataSource': roomdata,
         'roomDataCompilation': roomdata_compilation,
+        'playableDetailReferenceArtifact': str(playable_reference),
+        'playableDetailReferenceDexSha256': S1_PLAYABLEDETAIL_BASELINE_SHA,
+        'playableDetailReference': playable_reference_report,
+        'playableDetailSource': playable,
         'vodInfoSource': vodinfo,
         'inputDexSha256': INPUT_SHA, 'preparation': preparation, 'signerSha256': signer,
         'sourceSha256': source_hashes, 'manifestCanonicalSha256': manifest_sha,
@@ -2118,6 +2249,8 @@ def build_dex(ctx, inputs_dir, *, host_dex=None):
             'VodCollect, VodCollectStore, VodRecord and VodHistoryStore are complete Java source owners; four collection and three history facade methods forward to Stores.',
             'SourceViewModel is a partial source owner: the search entry and the json(...)/xml(...)/post... parse chain compile from Java; '
             'SourceViewModel$17, $18 and $18$1 keep their frozen shell, fields and constructor, and only their convertResponse/onSuccess/onError/run bodies compile from Java.',
+            'SourceViewModel hasPlayableDetail also compiles from Java with the search owner, but is spliced only after the pre-playable core '
+            'matches the frozen S1-13 core; its class shell, fields, annotations and every other SourceViewModel method stay frozen.',
             'RoomDataManger business methods and <clinit> are a complete Java source owner; '
             'the two D8 synthetic lambda bridges stay frozen and the class shell/field metadata come from the reference. '
             'Collection/history wrappers forward to the Java Stores; Room/DAO/Gson/Hawk and all UI code stay fixed.',

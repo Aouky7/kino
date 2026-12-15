@@ -32,6 +32,8 @@ SOURCE_BEAN_OWNERS = {'Lcom/github/tvbox/osc/bean/SourceBean;'}
 SEARCH_OWNER = 'Lcom/github/tvbox/osc/viewmodel/SourceViewModel;'
 SEARCH_SMALI_OWNER = patch_core13.SEARCH_OWNER
 SEARCH_METHODS = set(patch_core13.SEARCH_METHODS)
+PLAYABLEDETAIL_METHODS = set(patch_core13.PLAYABLEDETAIL_METHODS)
+SEARCH_VIEW_MODEL_METHODS = SEARCH_METHODS | PLAYABLEDETAIL_METHODS
 SEARCH_CALLBACK_OWNERS = {'L' + owner[:-6] + ';' for owner in patch_core13.SEARCH_CALLBACK_METHODS}
 SEARCH_OWNERS = {'L' + owner[:-6] + ';' for owner in patch_core13.SEARCH_OWNERS}
 SEARCH_OWNER_PATHS = set(patch_core13.SEARCH_OWNERS)
@@ -80,6 +82,35 @@ VODINFO_RUNNER_SOURCES = {
     'host/tests/core_collect_adapters.py', 'host/tests/core_collect_sqlite.py',
     *(name for name in SOURCE_BEAN_RUNNER_SOURCES if not name.endswith('SourceBeanHarness.java')),
 }
+PLAYABLEDETAIL_OWNER = 'L' + patch_core13.SEARCH_OWNER[:-6] + ';'
+PLAYABLEDETAIL_BASELINE_SHA = patch_core13.S1_PLAYABLEDETAIL_BASELINE_SHA
+PLAYABLEDETAIL_CASES, PLAYABLEDETAIL_ASSERTIONS = 33, 198
+PLAYABLEDETAIL_NEGATIVES = {
+    'playable-default-true', 'playable-empty-url-inverted',
+    'playable-empty-video-list-inverted', 'playable-first-video-index-second',
+    'playable-null-bean-skip-inverted', 'playable-null-info-skip-inverted',
+    'playable-urlbean-null-skip-inverted', 'playable-valid-url-stays-false',
+}
+PLAYABLEDETAIL_CLASSES = {
+    'com.github.tvbox.osc.viewmodel.SourceViewModel',
+    'com.github.tvbox.osc.bean.AbsXml', 'com.github.tvbox.osc.bean.Movie',
+    'com.github.tvbox.osc.bean.Movie$Video', 'com.github.tvbox.osc.bean.Movie$Video$UrlBean',
+    'com.github.tvbox.osc.bean.Movie$Video$UrlBean$UrlInfo',
+    'com.github.tvbox.osc.bean.Movie$Video$UrlBean$UrlInfo$InfoBean',
+}
+PLAYABLEDETAIL_RUNNER_FILES = (
+    'host/tests/core_playabledetail_check.py',
+    'host/tests/core_playabledetail_jvm/PlayableDetailHarness.java',
+    'tools/test_core_playabledetail_check.py',
+    'host/tests/core_search_check.py',
+    'host/tests/core_sourcebean_check.py',
+    'host/tests/compatibility_check.py',
+    'host/tests/core_collect_check.py',
+    'host/tests/core_collect_sqlite.py',
+    'host/tests/core_collect_adapters.py',
+    'host/tests/jvm/FrameFix.java',
+)
+PLAYABLEDETAIL_HARNESS_DIRS = ('host/tests/core_search_jvm', 'host/tests/core_playabledetail_jvm')
 APPDATA_BASELINE_SHA = patch_core13.S1_APPDATA_BASELINE_SHA
 APPDATA_OWNERS_INTERNAL = {owner[:-6] for owner in patch_core13.APPDATA_OWNERS}
 APPDATA_CASES, APPDATA_ASSERTIONS = 12, 77
@@ -381,6 +412,19 @@ def verify_file_records(records, label):
         require(path.is_file() and driver.sha(path) == row['sha256'], label + ' identity changed: ' + name)
 
 
+def playabledetail_source_hashes(root):
+    """Hash the PlayableDetail runner, harness, test doubles and FrameFix."""
+    root = Path(root)
+    paths = {root / name for name in PLAYABLEDETAIL_RUNNER_FILES}
+    for directory in PLAYABLEDETAIL_HARNESS_DIRS:
+        paths.update((root / directory).rglob('*.java'))
+    result = {}
+    for path in sorted(paths):
+        require(path.is_file(), 'PlayableDetail runner source is missing: ' + str(path))
+        result[path.relative_to(root).as_posix()] = driver.sha(path)
+    return dict(sorted(result.items()))
+
+
 def regression_snapshot(ctx):
     records = {group + '/' + name: {'path': str(path), 'sha256': driver.sha(path)}
                for group in ('tools', 'libraries') for name, path in getattr(ctx, group).items()}
@@ -588,6 +632,32 @@ def verify_core_source(report, core, root, host_dex=None):
     require(Path(vodinfo.get('referenceArtifact', '')).resolve() == reference_path.resolve()
             and reference_path.is_file() and driver.sha(reference_path) == vodinfo.get('referenceSha256')
             == patch_core13.S1_VODINFO_BASELINE_SHA, 'VodInfo frozen S1-12 reference differs')
+    playable = report.get('playableDetailSource', {})
+    owner = 'L' + patch_core13.SEARCH_OWNER[:-6] + ';'
+    methods = sorted(patch_core13.PLAYABLEDETAIL_METHODS)
+    reference_path = Path(root) / patch_core13.S1_PLAYABLEDETAIL_BASELINE_PATH
+    require(
+        playable.get('status') == 'PASS' and playable.get('owner') == owner
+        and playable.get('migratedMethods') == playable.get('changedMethods') == methods
+        and playable.get('classShellAndFieldMetadataPreserved') is True
+        and playable.get('memberReferencesPreserved') is True
+        and playable.get('preSpliceTreeMatchesReference') is True
+        and playable.get('preservedOwnerCount') == 511
+        and playable.get('finalClassCount') == 512
+        and playable.get('ownerSetEqual') is True
+        and playable.get('referenceSetUnchanged') is True
+        and playable.get('dexSymbolsPreserved') is True
+        and playable.get('dexReferencesPreserved') is True
+        and playable.get('dexBudgetPreserved') is True
+        and playable.get('candidateCoreSha256') == core_sha
+        and playable.get('referenceSha256') == PLAYABLEDETAIL_BASELINE_SHA
+        and Path(playable.get('referenceArtifact', '')).resolve() == reference_path.resolve()
+        and reference_path.is_file() and driver.sha(reference_path) == PLAYABLEDETAIL_BASELINE_SHA
+        and report.get('playableDetailReferenceDexSha256') == PLAYABLEDETAIL_BASELINE_SHA
+        and report.get('playableDetailReference', {}).get('smaliTextEquality') is True
+        and report.get('playableDetailReference', {}).get('classCount') == 512
+        and report.get('playableDetailReference', {}).get('rebuiltClassCount') == 512,
+        'PlayableDetail source owner, methods or preservation contract differs')
     require(report.get('fullSmaliReadbackMatches') is True,
             'Core full Smali readback differs from assembled owners')
     require(report['sourceSha256'] == patch_core13.source_snapshot(Path(root)),
@@ -625,6 +695,10 @@ def verify_core_source(report, core, root, host_dex=None):
              'roomDataReferenceDexSha256': ROOMDATA_BASELINE_SHA,
              'roomDataBaseline': roomdata_baseline, 'roomDataSource': roomdata,
              'vodInfoSource': vodinfo,
+             'playableDetailSource': playable,
+             'playableDetailReferenceArtifact': str(reference_path),
+             'playableDetailReferenceDexSha256': PLAYABLEDETAIL_BASELINE_SHA,
+             'playableDetailReference': report.get('playableDetailReference'),
              'exactReleaseBytesVerified': True, 'coreBehaviorTestsExecuted': False}
 
 
@@ -817,7 +891,7 @@ def verify_sourcebean_regression(report, core_report, core, root):
                 {SOURCE_BEAN_INTERNAL, SEARCH_SMALI_OWNER[:-6]} | SEARCH_CALLBACK_OWNERS_INTERNAL)
             and baseline.get('searchOwner') == SEARCH_SMALI_OWNER[:-6]
             and baseline.get('searchOwnerChanged') is True
-            and set(baseline.get('searchChangedMethods', [])) <= SEARCH_METHODS
+            and set(baseline.get('searchChangedMethods', [])) <= SEARCH_VIEW_MODEL_METHODS
             and set(baseline.get('searchCallbackChangedMethods', {})) == SEARCH_CALLBACK_OWNERS_INTERNAL
             and all(set(methods) <= SEARCH_CALLBACK_METHODS_INTERNAL[owner]
                     for owner, methods in baseline.get('searchCallbackChangedMethods', {}).items())
@@ -1275,7 +1349,11 @@ def verify_vodinfo_regression(report, core_report, core, root, work):
             and candidate_sha != reference_sha, 'VodInfo candidate or reference is unbound or calibration-only')
     gate = report.get('staticGate', {})
     require(gate.get('status') == 'PASS' and gate.get('targetChanged') is True
-            and gate.get('changedOwners') == [VODINFO] and gate.get('preservedOwnerCount') == 511
+            and set(gate.get('changedOwners', [])) == {VODINFO, SEARCH_SMALI_OWNER[:-6]}
+            and gate.get('preservedOwnerCount') == 510
+            and {owner: set(methods) for owner, methods in
+                 gate.get('playableDetailChangedMethods', {}).items()}
+                == {SEARCH_SMALI_OWNER[:-6]: PLAYABLEDETAIL_METHODS}
             and gate.get('changedMethods') == source['changedMethods'] == sorted(patch_core13.VODINFO_METHODS)
             and gate.get('methodAbiPreserved') is True and gate.get('dependencyClassesIdentical') is True
             and gate.get('methodCount') == 6 and len(gate.get('referenceFieldDeclarations', [])) == 29
@@ -1362,6 +1440,144 @@ def run_vodinfo_regression(ctx, core_report, core):
                 shutil.copytree(work, evidence)
         report = json.loads(path.read_text())
         result = verify_vodinfo_regression(report, core_report, core, ctx.root, work)
+        report.update(evidenceDirectory=str(evidence), originalWorkDirectory=str(work))
+        path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n')
+        result.update(report=str(path), evidenceDirectory=str(evidence))
+    return result
+
+
+def verify_playabledetail_regression(report, core_report, core, root, work=None):
+    """Reject a stale, unbound or non-differential hasPlayableDetail replay."""
+    core_sha = package_build13.sha(core)
+    source = core_report.get('playableDetailSource', {})
+    require(report.get('status') == 'PASS' and report.get('failures') == [],
+            'PlayableDetail behavior differential failed')
+    reference = Path(core_report.get('playableDetailReferenceArtifact', ''))
+    require(report.get('referenceDexSha256') == source.get('referenceSha256')
+            == PLAYABLEDETAIL_BASELINE_SHA and reference.is_file()
+            and driver.sha(reference) == PLAYABLEDETAIL_BASELINE_SHA,
+            'PlayableDetail behavior reference differs from the frozen S1-13 core')
+    candidate = Path(core_report.get('artifact', ''))
+    require(report.get('candidateDexSha256') == source.get('candidateCoreSha256') == core_sha
+            and candidate.is_file() and driver.sha(candidate) == core_sha,
+            'PlayableDetail behavior candidate differs from the release-consumed core bytes')
+    require(report.get('referenceDexSha256') != report.get('candidateDexSha256'),
+            'PlayableDetail candidate equals the pre-migration reference')
+    require(report.get('caseCount') == PLAYABLEDETAIL_CASES
+            and report.get('assertionCount') == PLAYABLEDETAIL_ASSERTIONS,
+            'PlayableDetail behavior case/assertion count differs from the frozen contract')
+    require(all(report.get(key) is False for key in
+                ('deviceTestsExecuted', 'networkExecuted', 'pluginExecuted', 'androidArtExecuted')),
+            'PlayableDetail replay crossed its runtime boundary')
+    cases = report.get('cases') or []
+    require(len(cases) == PLAYABLEDETAIL_CASES
+            and all(isinstance(row, dict) and 'candidateObserved' in row for row in cases),
+            'PlayableDetail behavior replay lacks both-side candidate observations')
+
+    def observation_matches(row, key):
+        observed = row.get(key)
+        return (isinstance(observed, dict)
+                and {name: value for name, value in observed.items() if name != 'name'}
+                == row.get('expected')
+                and observed.get('name', row.get('name')) == row.get('name'))
+
+    require(all(observation_matches(row, 'observed')
+                and observation_matches(row, 'candidateObserved') for row in cases),
+            'PlayableDetail behavior replay did not reproduce every recorded expectation')
+    replays = report.get('replays')
+    require(isinstance(replays, dict), 'PlayableDetail behavior replay lacks both-side replay provenance')
+    for side, dex_sha in (('reference', report.get('referenceDexSha256')),
+                          ('candidate', report.get('candidateDexSha256'))):
+        row = replays.get(side)
+        require(isinstance(row, dict),
+                'PlayableDetail behavior replay lacks ' + side + ' replay provenance')
+        require(row.get('dexSha256') == dex_sha,
+                'PlayableDetail behavior ' + side + ' replay DEX differs from its fixed DEX digest')
+        digest = row.get('jarSha256')
+        require(isinstance(digest, str) and len(digest) == 64
+                and all(char in '0123456789abcdef' for char in digest),
+                'PlayableDetail behavior ' + side + ' replay JAR digest is not a valid SHA-256')
+        require(row.get('targetOriginsVerified') is True and row.get('gsonOriginVerified') is True,
+                'PlayableDetail behavior ' + side + ' class or Gson origins were not verified')
+        origins = row.get('origins')
+        require(isinstance(origins, dict)
+                and set(origins) == PLAYABLEDETAIL_CLASSES | {'com.google.gson.Gson'},
+                'PlayableDetail behavior ' + side + ' origin owner set differs')
+    require(replays['reference']['jarSha256'] != replays['candidate']['jarSha256'],
+            'PlayableDetail behavior reference and candidate replay JAR digests are not distinct')
+    if work is not None:
+        work = Path(work)
+        library = (work / 'libraries' / 'libs.jar').resolve()
+        require(library.is_file() and driver.sha(library) == report.get('libraryJarSha256'),
+                'PlayableDetail behavior library JAR differs from the actual work file')
+        for side, directory, digest in (('reference', 'reference-core', replays['reference']['jarSha256']),
+                                        ('candidate', 'candidate-core', replays['candidate']['jarSha256'])):
+            jar = (work / directory / 'actual.jar').resolve()
+            require(jar.is_file() and driver.sha(jar) == digest,
+                    'PlayableDetail behavior ' + side + ' replay JAR differs from the actual work file')
+            row = replays[side]
+            origins = row['origins']
+            require(Path(row.get('expectedJar', '')).resolve() == jar
+                    and all(Path(origins[name]).resolve() == jar for name in PLAYABLEDETAIL_CLASSES)
+                    and Path(origins['com.google.gson.Gson']).resolve() == library,
+                    'PlayableDetail behavior ' + side + ' origin paths differ from the work JARs')
+    controls = report.get('negativeControls') or []
+    require(len(controls) == len(PLAYABLEDETAIL_NEGATIVES)
+            and {row.get('name') for row in controls} == PLAYABLEDETAIL_NEGATIVES
+            and all(row.get('detected') is True and row.get('divergedCount', 0) > 0 for row in controls),
+            'PlayableDetail bytecode negative controls did not detect every mutation')
+    require(report.get('sourceHashes') == playabledetail_source_hashes(root),
+            'PlayableDetail runner source inventory changed')
+    require(all(report.get(key) is True for key in
+                ('referenceDexUnchanged', 'candidateDexUnchanged', 'dependencyApkUnchanged',
+                 'sourceHashesUnchanged')),
+            'PlayableDetail replay inputs were not proven unchanged')
+    return {'status': 'PASS', 'referenceDexSha256': PLAYABLEDETAIL_BASELINE_SHA,
+            'candidateCoreSha256': core_sha, 'caseCount': PLAYABLEDETAIL_CASES,
+            'assertionCount': PLAYABLEDETAIL_ASSERTIONS,
+            'replays': {side: {'dexSha256': replays[side]['dexSha256'],
+                               'jarSha256': replays[side]['jarSha256'],
+                               'targetOriginsVerified': True,
+                               'gsonOriginVerified': True}
+                        for side in ('reference', 'candidate')},
+            'negativeControls': {row['name']: row['divergedCount'] for row in controls},
+            'fixtureSha256': report.get('fixtureSha256'),
+            'runnerSha256': driver.sha(Path(root) / 'host/tests/core_playabledetail_check.py'),
+            'dependencyApkSha256': report.get('dependencyApkSha256'),
+            'deviceTestsExecuted': False, 'networkExecuted': False,
+            'pluginExecuted': False, 'androidArtExecuted': False}
+
+
+def run_playabledetail_regression(ctx, core_report, core):
+    runner = ctx.root / 'host/tests/core_playabledetail_check.py'
+    require(runner.is_file(), 'Independent PlayableDetail behavior runner is missing')
+    reports = ctx.out / 'reports'
+    path = reports / 'actual-playabledetail-regression.json'
+    config = reports / 'regression-paths.json'
+    candidate = Path(core_report['artifact'])
+    require(candidate.is_file() and package_build13.sha(candidate.read_bytes()) == package_build13.sha(core),
+            'PlayableDetail behavior candidate file differs from release bytes')
+    reference = Path(core_report['playableDetailReferenceArtifact'])
+    require(reference.is_file() and driver.sha(reference) == PLAYABLEDETAIL_BASELINE_SHA,
+            'Frozen S1-13 PlayableDetail behavior reference is missing')
+    with tempfile.TemporaryDirectory(prefix='rev-kore-playabledetail-final-', dir='/tmp') as directory:
+        work = Path(directory).resolve()
+        require(work.parent == Path('/tmp') and work.name.startswith('rev-kore-playabledetail-')
+                and not any(work.iterdir()),
+                'PlayableDetail replay work path differs from the allocated empty directory')
+        work.rmdir()
+        evidence = ctx.out / 'playabledetail-regression-evidence' / work.name
+        try:
+            ctx.run([sys.executable, '-B', runner,
+                     '--reference-core', reference, '--candidate-core', candidate,
+                     '--work', work, '--report', path, '--config', config, '--negatives'],
+                    'release13-playabledetail-regression')
+        finally:
+            if work.is_dir():
+                evidence.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copytree(work, evidence)
+        report = json.loads(path.read_text())
+        result = verify_playabledetail_regression(report, core_report, core, ctx.root, work=work)
         report.update(evidenceDirectory=str(evidence), originalWorkDirectory=str(work))
         path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n')
         result.update(report=str(path), evidenceDirectory=str(evidence))
@@ -1691,7 +1907,7 @@ def run_sourceline_regression(ctx, ui_source, ui):
 
 
 def verify_packaged_core(result, core_source, collection, history, sourcebean, appdata,
-                         historyhelper, roomdata, search, vodinfo):
+                         historyhelper, roomdata, search, vodinfo, playable):
     require(result['dexSha256']['core'] == core_source['coreDexSha256']
             == collection['candidateCoreSha256'] == history['candidateCoreSha256']
             == sourcebean['candidateCoreSha256'] == appdata['candidateCoreSha256']
@@ -1699,6 +1915,7 @@ def verify_packaged_core(result, core_source, collection, history, sourcebean, a
             == roomdata['candidateCoreSha256']
             == search['candidateCoreSha256']
             == vodinfo['candidateCoreSha256']
+            == playable['candidateCoreSha256']
             and result['authentication']['finalHostAndCore'] is True,
             'Packaged/readback core differs from source-built and independently behavior-tested bytes')
 
@@ -2266,6 +2483,7 @@ def build(ctx):
     roomdata_regression = run_roomdata_regression(ctx, core_report, core)
     search_regression = run_search_regression(ctx, core_report, core)
     vodinfo_regression = run_vodinfo_regression(ctx, core_report, core)
+    playabledetail_regression = run_playabledetail_regression(ctx, core_report, core)
     sourceline_regression = run_sourceline_regression(ctx, ui_source, ui)
     visibility_regression = run_visibility_regression(ctx, ui_source, ui)
     scheduler_regression = run_search_scheduler_regression(ctx, ui_source, ui)
@@ -2279,7 +2497,7 @@ def build(ctx):
     result = package_build13.package_release(ctx, dex)
     verify_packaged_core(result, core_source, core_regression, history_regression,
                          sourcebean_regression, appdata_regression, historyhelper_regression, roomdata_regression,
-                         search_regression, vodinfo_regression)
+                         search_regression, vodinfo_regression, playabledetail_regression)
     require(result['dexSha256']['ui'] == ui_source['uiDexSha256'],
             'Packaged UI DEX differs from the source-built and behavior-tested bytes')
     require(result['authentication']['finalUiAndMedia3'] is True, 'Packaged UI authentication failed')
@@ -2293,6 +2511,7 @@ def build(ctx):
                        coreHistoryHelperBehaviorTestsExecuted=True,
                        coreRoomDataBehaviorTestsExecuted=True, coreSearchBehaviorTestsExecuted=True,
                        coreVodInfoBehaviorTestsExecuted=True,
+                       corePlayableDetailBehaviorTestsExecuted=True,
                        packagedCoreBytesIdentical=True, authenticatedContainerReadback=True)
     result.update(regression=regression, coreRegression=core_regression,
                   historyRegression=history_regression, sourceBeanRegression=sourcebean_regression,
@@ -2300,6 +2519,7 @@ def build(ctx):
                   historyHelperRegression=historyhelper_regression,
                   roomDataRegression=roomdata_regression,
                   vodInfoRegression=vodinfo_regression,
+                  playableDetailRegression=playabledetail_regression,
                   searchRegression=search_regression,
                   sourceLineRegression=sourceline_regression,
                   sourceVisibilityRegression=visibility_regression,
@@ -2314,6 +2534,9 @@ def build(ctx):
                   sourceCoreClasses=9, coreCollectionWrapperMethods=4, coreHistoryWrapperMethods=3,
                   coreVodInfoMigratedMethods=len(patch_core13.VODINFO_METHODS),
                   coreVodInfoBehaviorCases=VODINFO_CASES, coreVodInfoNegativeControls=len(VODINFO_NEGATIVES),
+                  corePlayableDetailMigratedMethods=len(patch_core13.PLAYABLEDETAIL_METHODS),
+                  corePlayableDetailBehaviorCases=PLAYABLEDETAIL_CASES,
+                  corePlayableDetailNegativeControls=len(PLAYABLEDETAIL_NEGATIVES),
                   coreHistoryHelperSourceOwners=1,
                   coreHistoryHelperMigratedMethods=len(patch_core13.HISTORYHELPER_METHODS),
                   coreHistoryHelperBehaviorCases=HISTORYHELPER_CASES,

@@ -592,9 +592,21 @@ def static_gate(reference, candidate, calibration=False):
     require(ref_methods == can_methods, 'VodInfo method ABI changed')
     changed_methods = sourcebean.collect.search_owner_delta(
         ref_text, can_text, sourcebean.collect.VODINFO_METHODS, 'VodInfo')
-    require(ref_classes.keys() == can_classes.keys() and all(
-        ref_classes[name] == can_classes[name] for name in ref_classes if name != OWNER),
-        'Non-target class changed outside VodInfo')
+    require(ref_classes.keys() == can_classes.keys(), 'VodInfo class set differs')
+    # S1-14 adds hasPlayableDetail on SourceViewModel after the S1-12 baseline
+    # used here. That single reviewed method is the only other permitted delta.
+    late = {}
+    for name in ref_classes:
+        if name == OWNER or ref_classes[name] == can_classes[name]:
+            continue
+        require(name == sourcebean.collect.SEARCH_VIEW_MODEL,
+                'Non-target class changed outside VodInfo: ' + name)
+        delta = sourcebean.collect.search_owner_delta(
+            ref_classes[name], can_classes[name],
+            sourcebean.collect.PLAYABLEDETAIL_METHODS, 'PlayableDetail')
+        require(set(delta) <= sourcebean.collect.PLAYABLEDETAIL_METHODS,
+                'Late SourceViewModel delta exceeds hasPlayableDetail')
+        late[name] = delta
     target_changed = ref_text != can_text
     if calibration:
         require(not target_changed, 'Calibration run must not differ at VodInfo')
@@ -602,8 +614,11 @@ def static_gate(reference, candidate, calibration=False):
         require(target_changed, 'Candidate VodInfo is unchanged from the reference')
     return dict(status='PASS', owner=OWNER, targetChanged=target_changed,
                 methodAbiPreserved=True, dependencyClassesIdentical=True,
-                changedOwners=[OWNER] if target_changed else [], changedMethods=changed_methods,
-                preservedOwnerCount=len(ref_classes)-1, methodCount=len(ref_methods),
+                changedOwners=sorted(([OWNER] if target_changed else []) + list(late)),
+                changedMethods=changed_methods,
+                playableDetailChangedMethods=late,
+                preservedOwnerCount=len(ref_classes) - 1 - len(late),
+                methodCount=len(ref_methods),
                 dependencyOwners=list(DEPENDENCIES),
                 referenceMethodDeclarations=ref_methods,
                 referenceFieldDeclarations=field_declarations(ref_text),
