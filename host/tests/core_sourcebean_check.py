@@ -243,9 +243,20 @@ def static_gate(reference, candidate, calibration=False):
     search_owner = collect.SEARCH_VIEW_MODEL
     callbacks = {owner: collect.search_owner_delta(reference[owner], candidate[owner], allowed)
                  for owner, allowed in collect.SEARCH_CALLBACKS.items() if owner in reference}
-    changed = sorted(owner for owner in reference if reference[owner] != candidate[owner])
+    appdata = {owner: collect.search_owner_delta(reference[owner], candidate[owner], allowed)
+               for owner, allowed in collect.APPDATA_MIGRATED.items() if owner in reference}
+    historyhelper = {owner: collect.search_owner_delta(reference[owner], candidate[owner], allowed)
+                     for owner, allowed in collect.HISTORYHELPER_MIGRATED.items() if owner in reference}
+    roomdata = {owner: collect.search_owner_delta(reference[owner], candidate[owner], allowed)
+                for owner, allowed in collect.ROOMDATA_MIGRATED.items() if owner in reference}
+    changed = sorted(owner for owner in reference if reference[owner] != candidate[owner]
+                     and owner not in collect.APPDATA_MIGRATED
+                     and owner not in collect.HISTORYHELPER_MIGRATED
+                     and owner not in collect.ROOMDATA_MIGRATED)
     require(all(reference[owner] == candidate[owner] for owner in reference
-                if owner not in (OWNER, search_owner, *collect.SEARCH_CALLBACKS)),
+                if owner not in (OWNER, search_owner, *collect.SEARCH_CALLBACKS,
+                                 *collect.APPDATA_MIGRATED, *collect.HISTORYHELPER_MIGRATED,
+                                 *collect.ROOMDATA_MIGRATED)),
             'A non-SourceBean core owner changed')
     search_changed = (collect.search_owner_delta(reference[search_owner], candidate[search_owner])
                       if search_owner in reference else [])
@@ -259,6 +270,9 @@ def static_gate(reference, candidate, calibration=False):
                 searchOwner=search_owner, searchOwnerChanged=search_owner in changed,
                 searchChangedMethods=search_changed,
                 searchCallbackChangedMethods=callbacks,
+                appDataChangedMethods=appdata,
+                historyHelperChangedMethods=historyhelper,
+                roomDataChangedMethods=roomdata,
                 modelAbiPreserved=True, fieldCount=22, methodCount=42)
 
 

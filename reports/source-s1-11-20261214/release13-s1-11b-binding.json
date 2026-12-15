@@ -1,0 +1,194 @@
+{
+  "stage": "S1-11",
+  "date": "2026-12-14",
+  "buildRecord": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/out/source-s1-11-20261214/release13-s1-11b/build-record.json",
+  "releaseBuildRecord": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/out/source-s1-11-20261214/release13-s1-11b/release13/build-record.json",
+  "status": "passed",
+  "versions": {
+    "host": "build.13 / 1.6.0 (10010)",
+    "ui": "1.0.27",
+    "media3": "1.0.7",
+    "mpv": "1.0.9"
+  },
+  "coreDex": {
+    "sha256": "3e95f2cc72bf6ee624fab9059cc97b44b9ba0b67a5a5e42314b231c9ec9208b0",
+    "bytes": 821560,
+    "referenceSha256": "3abcd9c6efc1a1bc8059be110d1807fbe8f97a63ecda381d8b99a82f065b8bc4",
+    "referenceArtifact": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/tools/baselines/core-historyhelper-s1.dex",
+    "referenceCanonicalTreeEquality": true,
+    "referenceClassCount": 512,
+    "classCount": 512,
+    "changedOwners": [
+      "Lcom/github/tvbox/osc/util/HistoryHelper;"
+    ],
+    "addedOwners": [],
+    "changedMethodsByOwner": {
+      "Lcom/github/tvbox/osc/util/HistoryHelper;": [
+        "<clinit>()V",
+        "buildApiLine(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;",
+        "clearApiLineList()V",
+        "clearSearchHistory()V",
+        "getApiLineName(Ljava/lang/String;)Ljava/lang/String;",
+        "getApiLineUrl(Ljava/lang/String;)Ljava/lang/String;",
+        "mergeApiLines(Ljava/util/List;Ljava/util/List;)Ljava/util/ArrayList;",
+        "setApiHistory(Ljava/lang/String;)V",
+        "setLiveApiHistory(Ljava/lang/String;)V",
+        "setSearchHistory(Ljava/lang/String;)V"
+      ]
+    },
+    "frozenMethodsByOwner": {
+      "Lcom/github/tvbox/osc/util/HistoryHelper;": []
+    },
+    "preservedNonTargetOwners": 511,
+    "preHistoryHelperReferenceMatchesRebuild": true,
+    "historyHelperBaselineStatus": "PASS"
+  },
+  "uiDex": {
+    "sha256": "918e648a4e9669be7ee29bc271f1cb87fb7d7a8e53b5e46311c48ec3ef11a2ad",
+    "bytes": 9334276,
+    "note": "Fresh release13 rebuild of the S1-10 UI source; unchanged UI source scope."
+  },
+  "apk": {
+    "path": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/out/source-s1-11-20261214/release13-s1-11b/release13/Kore-Own-build13-arm64.apk",
+    "bytes": 17139814,
+    "sha256": "6241a4bbd602dc344f93c705e7d0597505e92867377b18109776fab2931278b6",
+    "signerSha256": "dc00781f56d0d448d54a156594604a5866a254cd06b0a31bcf7164c2c504579d",
+    "zipAlignVerified": true,
+    "signatureSchemes": [
+      2,
+      3
+    ],
+    "corePayload": {
+      "path": "assets/koreplay/core.kpg",
+      "bytes": 337024,
+      "sha256": "4d59375fbd045872f9db3b02658ce86af9e51f437a231b74217d28276626dde2",
+      "plainSha256": "3104b7a1c0daca2609de53a2ee74e349c2ba65dd901d36ae431032de9c65143f",
+      "classesDexSha256": "3e95f2cc72bf6ee624fab9059cc97b44b9ba0b67a5a5e42314b231c9ec9208b0",
+      "classesDexSize": 821560
+    },
+    "changedApkMembers": [
+      "AndroidManifest.xml",
+      "assets/koreplay/core.kpg",
+      "assets/koreplay/protection.json",
+      "assets/koreplay/protection.sig",
+      "classes.dex",
+      "classes2.dex",
+      "resources.arsc"
+    ]
+  },
+  "plugins": {
+    "ui": {
+      "version": "1.0.27",
+      "bytes": 6160267,
+      "sha256": "6239c5024d1874d8e21eb055880b33252a617982cbefc460b1712aa5ea6bb2e8",
+      "classesDexSha256": "918e648a4e9669be7ee29bc271f1cb87fb7d7a8e53b5e46311c48ec3ef11a2ad"
+    },
+    "media3": {
+      "version": "1.0.7",
+      "bytes": 14343770,
+      "sha256": "a0671df26fe65c264ec12841de82920587b72367c8ade8204b08147df0e954d7"
+    },
+    "mpv": {
+      "version": "1.0.9",
+      "bytes": 20754072,
+      "sha256": "853eb5075f8d4cb4db211e2e4ef73110ad092eaf96d04f785f9fbbfd51f78401",
+      "unchanged": true
+    }
+  },
+  "historyHelper": {
+    "owner": "HistoryHelper",
+    "owners": 1,
+    "sourceOwners": [
+      "Lcom/github/tvbox/osc/util/HistoryHelper;"
+    ],
+    "migratedMethods": 10,
+    "frozenMethods": 0,
+    "compileStubClasses": 1,
+    "sourceDexSha256": "54d5698ac83eb8e2a093921a1d59e20208ce02d4b8d70e01978c8005454727e7",
+    "sourceJarSha256": "55d8f68b7afc923d84e54513148044d4f9cd43cb2d31b181e4fd0246ba14dff4",
+    "compileStubJarSha256": "6f621705231c4677f6ca8cae0accc41bd135ad88ac2d009a49591d3e5b564205",
+    "classSha256": {
+      "com/github/tvbox/osc/util/HistoryHelper.class": "ac90876256010e18a825606bbaca5c518dfae3070a5ae0899d466c498fb6f7e9"
+    },
+    "discardedCompileMembers": [
+      "Lcom/github/tvbox/osc/util/HistoryHelper;-><init>()V"
+    ],
+    "clinitMigratedFromSource": true,
+    "classShellAndFieldMetadataPreserved": true,
+    "sourceSha256": {
+      "core-src/java/com/github/tvbox/osc/util/HistoryHelper.java": "132ab403cbcbdd695f54aa6b4efd6b7e7d65ff94f30ff33397b5e1bdc04a0e8a",
+      "core-src/compile-stubs/com/orhanobut/hawk/Hawk.java": "890bf7f3a494e4bf4dfddb96648e5a95f8e3e72ba420d6427f10d4a077b534f6"
+    },
+    "regression": {
+      "status": "PASS",
+      "caseCount": 16,
+      "assertionCount": 175,
+      "independentExpected": true,
+      "differential": true,
+      "completeDexReplay": true,
+      "targetOriginsVerified": true,
+      "negativeControlsDetected": 11,
+      "negativeControls": [
+        "historyhelper-clinit-limits",
+        "historyhelper-build-separator",
+        "historyhelper-parse-name-chop",
+        "historyhelper-parse-url-no-trim",
+        "historyhelper-merge-overwrites-duplicates",
+        "historyhelper-search-history-append",
+        "historyhelper-search-history-cap-threshold",
+        "historyhelper-api-history-key",
+        "historyhelper-live-api-history-key",
+        "historyhelper-clear-search-key",
+        "historyhelper-clear-api-line-source"
+      ],
+      "report": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/out/source-s1-11-20261214/release13-s1-11b/release13/reports/actual-historyhelper-regression.json",
+      "evidenceDirectory": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/out/source-s1-11-20261214/release13-s1-11b/release13/historyhelper-regression-evidence/rev-kore-historyhelper-final-fu1eudcc"
+    }
+  },
+  "gates": {
+    "hostFreshSuites": 9,
+    "hostCases": 651,
+    "hostAssertions": 3858,
+    "coreCases": 70,
+    "coreAssertions": 104,
+    "historyCases": 41,
+    "sourceBeanCases": 62,
+    "appDataCases": 12,
+    "historyHelperCases": 16,
+    "historyHelperAssertions": 175,
+    "historyHelperNegativeControls": 11,
+    "searchCases": 51,
+    "searchAssertions": 222,
+    "sourceLineChecks": 23,
+    "sourceVisibilityCases": 3,
+    "searchSchedulerCases": 75,
+    "searchHistoryCases": 10,
+    "searchAggregateCases": 13,
+    "searchPrefsCases": 16,
+    "searchUiStateCases": 50,
+    "toolTests": 378
+  },
+  "referenceClosure": {
+    "actualCrossProviderMemberIdsChecked": {
+      "host": 22,
+      "ui": 3194,
+      "media3": 1594,
+      "mpv": 18
+    },
+    "missingMembers": [],
+    "platformMemberIdsDelegatedToAndroidBootClasspath": {
+      "host": 10048,
+      "ui": 1457,
+      "media3": 1676,
+      "mpv": 152
+    },
+    "scope": "Final host/core/UI/Media3/MPV DEX member IDs; platform parent APIs remain an explicit boundary."
+  },
+  "deviceTestsExecuted": false,
+  "networkExecuted": false,
+  "limitations": [
+    "Static DEX, archive, signature and declared-contract gates; Android/ART rendering and playback remain unexecuted.",
+    "Hawk is a recording JVM double; no Android code, real Hawk storage or preferences run in the replay.",
+    "Original-size inline subtitle issue remains paused; no new fix or device acceptance is claimed."
+  ]
+}

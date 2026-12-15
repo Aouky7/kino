@@ -10,7 +10,7 @@
     "host_base": {"path": "mpv-channel/out/open-plugins/host/Kore-Own-Open-Hotfix1-arm64-20261205-112409-851274.apk", "sha256": "de54c7b1c7eadfd8575e8cce1d99ae0969974e1a7574127b02e5981acc6706c7"},
     "host_snapshot": {"path": "mpv-channel/out/open-plugins/rebuild-inputs-hotfix2.zip", "sha256": "3d115f7a5b699731aa7472d139cfe530e3ae8b7cfc5f44b9032aecd41a00ac40"},
     "ui_base": {"path": "out/viewport-refresh/ui-arm64-v8a-own-1.0.25.koreplugin", "sha256": "5bec965a4344eb1b6afcd2a51464b4f3c57fecab93be0aef0029372ec9ce481f"},
-    "ui": {"path": "out/progress-controls/ui-arm64-v8a-own-1.0.26.koreplugin", "sha256": "514ba5ef991fd3175fe1cee57028bc6446ca1d74f8bdee9933814a8f27bee132"},
+    "ui": {"path": "out/progress-controls/ui-arm64-v8a-own-1.0.26.koreplugin", "sha256": "632f5983fcf5bb2e3abf41493b52257d97db9f01310037812447a9d9a7a32774"},
     "mpv": {"path": "out/portrait-subtitles/mpv-arm64-v8a-own-1.0.9.koreplugin", "sha256": "853eb5075f8d4cb4db211e2e4ef73110ad092eaf96d04f785f9fbbfd51f78401"},
     "host_original": {"path": "/root/archive/kore-own-stage1/originals/KORE-1201.rar", "sha256": "e8114277bd8ea5c96d4ec3c3192c7348fc31606030f2c9846936db181ddbbe50"},
     "host_upstream": {"path": "out/upstream-build13-20261207/Koreplay-mobile-universal-v1.0.10.apk", "sha256": "7579635d411e4713425cf6743a51459ee45254d8994977c3963291dde1fa35a4"},

@@ -36,6 +36,7 @@ OWNERS = (
     'com/github/tvbox/osc/mobile/data/SearchUiState',
     'com/github/tvbox/osc/mobile/data/TrendingState',
 )
+MIGRATED = {OWNER, 'com/github/tvbox/osc/mobile/data/SearchUiState'}
 METHODS = (
     'searchHistory()Ljava/util/List;',
     'deleteHistoryItem(Ljava/lang/String;)V',
@@ -241,7 +242,7 @@ def main(argv=None):
         reference = extract(run, work, args.reference_dex.resolve(), 'reference')
         candidate = extract(run, work, candidate_dex, 'candidate')
         changed = [name for name in OWNERS if reference['texts'][name] != candidate['texts'][name]]
-        require(set(changed) <= {OWNER}, 'Candidate changed a non-target owner: ' + repr(changed))
+        require(set(changed) <= MIGRATED, 'Candidate changed a non-target owner: ' + repr(changed))
         ref_jar = build_jar(run, work, reference['tree'], 'reference')
         can_jar = build_jar(run, work, candidate['tree'], 'candidate')
         doubles, harness = compile_harness(run, work)

@@ -1,0 +1,1883 @@
+{
+  "status": "PASS",
+  "deviceTestsExecuted": false,
+  "androidArtExecuted": false,
+  "networkExecuted": false,
+  "caseCount": 16,
+  "stepCount": 16,
+  "assertionCount": 175,
+  "independentExpected": {
+    "status": "PASS",
+    "assertionCount": 175,
+    "failures": []
+  },
+  "differential": {
+    "status": "PASS",
+    "differences": []
+  },
+  "negativeControls": {
+    "status": "PASS",
+    "count": 11,
+    "names": [
+      "historyhelper-clinit-limits",
+      "historyhelper-build-separator",
+      "historyhelper-parse-name-chop",
+      "historyhelper-parse-url-no-trim",
+      "historyhelper-merge-overwrites-duplicates",
+      "historyhelper-search-history-append",
+      "historyhelper-search-history-cap-threshold",
+      "historyhelper-api-history-key",
+      "historyhelper-live-api-history-key",
+      "historyhelper-clear-search-key",
+      "historyhelper-clear-api-line-source"
+    ],
+    "allDetected": true
+  },
+  "negativeControlResults": [
+    {
+      "name": "historyhelper-clinit-limits",
+      "detected": true,
+      "failures": [
+        {
+          "case": "static-init",
+          "field": "array",
+          "actual": [
+            31,
+            50,
+            100
+          ],
+          "expected": [
+            30,
+            50,
+            100
+          ]
+        }
+      ],
+      "cases": [
+        "static-init"
+      ],
+      "owner": "com/github/tvbox/osc/util/HistoryHelper",
+      "assertionCount": 3,
+      "observations": "/tmp/rev-kore-historyhelper-final-fu1eudcc/replay-historyhelper-clinit-limits/observations.json",
+      "observationsSha256": "63a380db87fbb32da07b4bf4d1c767cc1dffae7620c96668624012dab5f63352",
+      "mutantJarSha256": "00c440d07a791c357627e1a1c739fc1dae21f7606f0005c635558cc57e175f8d",
+      "mutantSmaliSha256": {
+        "com/github/tvbox/osc/util/HistoryHelper": "2ac74929b582402a1e5d4f19a97c4c7d2186f8ce0ee16d2a448f44a4412db0b7"
+      },
+      "candidateCoreSha256": "3e95f2cc72bf6ee624fab9059cc97b44b9ba0b67a5a5e42314b231c9ec9208b0",
+      "candidateDexMutated": false,
+      "sourceCoreSha256": "3abcd9c6efc1a1bc8059be110d1807fbe8f97a63ecda381d8b99a82f065b8bc4",
+      "evidenceType": "actual-bytecode behavior"
+    },
+    {
+      "name": "historyhelper-build-separator",
+      "detected": true,
+      "failures": [
+        {
+          "case": "build-api-line",
+          "field": "lines",
+          "actual": [
+            ":",
+            "http://b:http://b",
+            "name:",
+            "url:url",
+            "a\tb:u",
+            ":"
+          ],
+          "expected": [
+            "\t",
+            "http://b\thttp://b",
+            "name\t",
+            "url\turl",
+            "a\tb\tu",
+            "\t"
+          ]
+        }
+      ],
+      "cases": [
+        "build-api-line"
+      ],
+      "owner": "com/github/tvbox/osc/util/HistoryHelper",
+      "assertionCount": 6,
+      "observations": "/tmp/rev-kore-historyhelper-final-fu1eudcc/replay-historyhelper-build-separator/observations.json",
+      "observationsSha256": "21165afb7a562570369d14520594683f54d3770430e25f97d8c4b588b0ba602d",
+      "mutantJarSha256": "69c1b11a6ab88e3f2c76a122b9b5681633f855932d84607175e281dbd89ad864",
+      "mutantSmaliSha256": {
+        "com/github/tvbox/osc/util/HistoryHelper": "f1a7e6a2c9431ab4ad8c94e9fa27d649c451d6b6b18d84e926e742f0b1d927a2"
+      },
+      "candidateCoreSha256": "3e95f2cc72bf6ee624fab9059cc97b44b9ba0b67a5a5e42314b231c9ec9208b0",
+      "candidateDexMutated": false,
+      "sourceCoreSha256": "3abcd9c6efc1a1bc8059be110d1807fbe8f97a63ecda381d8b99a82f065b8bc4",
+      "evidenceType": "actual-bytecode behavior"
+    },
+    {
+      "name": "historyhelper-parse-name-chop",
+      "detected": true,
+      "failures": [
+        {
+          "case": "parse-api-line",
+          "field": "exceptionClass",
+          "error": "unexpected",
+          "actual": "java.lang.StringIndexOutOfBoundsException"
+        },
+        {
+          "case": "parse-api-line",
+          "field": "names",
+          "error": "missing",
+          "expected": [
+            "",
+            "",
+            "name",
+            "name",
+            "name",
+            "a",
+            "",
+            "name",
+            ""
+          ]
+        },
+        {
+          "case": "parse-api-line",
+          "field": "urls",
+          "error": "missing",
+          "expected": [
+            "",
+            "",
+            "name",
+            "url",
+            "url",
+            "b\tc",
+            "url",
+            "",
+            ""
+          ]
+        }
+      ],
+      "cases": [
+        "parse-api-line"
+      ],
+      "owner": "com/github/tvbox/osc/util/HistoryHelper",
+      "assertionCount": 18,
+      "observations": "/tmp/rev-kore-historyhelper-final-fu1eudcc/replay-historyhelper-parse-name-chop/observations.json",
+      "observationsSha256": "51a6d0f1ce6e1819dc07f98cb04aac3316f915005796fbe36d8660a88d84f440",
+      "mutantJarSha256": "8e94d97a20c83779c635dd7beee8562088c3bf55e5d267176dfcc93da1044a78",
+      "mutantSmaliSha256": {
+        "com/github/tvbox/osc/util/HistoryHelper": "2ae6841ff228e4a4322d9680b0eba2ad41f47a9cabc879be843e053ea2921334"
+      },
+      "candidateCoreSha256": "3e95f2cc72bf6ee624fab9059cc97b44b9ba0b67a5a5e42314b231c9ec9208b0",
+      "candidateDexMutated": false,
+      "sourceCoreSha256": "3abcd9c6efc1a1bc8059be110d1807fbe8f97a63ecda381d8b99a82f065b8bc4",
+      "evidenceType": "actual-bytecode behavior"
+    },
+    {
+      "name": "historyhelper-parse-url-no-trim",
+      "detected": true,
+      "failures": [
+        {
+          "case": "parse-api-line",
+          "field": "urls",
+          "actual": [
+            "",
+            "",
+            "  name  ",
+            "url",
+            "  url  ",
+            "b\tc",
+            "url",
+            "",
+            ""
+          ],
+          "expected": [
+            "",
+            "",
+            "name",
+            "url",
+            "url",
+            "b\tc",
+            "url",
+            "",
+            ""
+          ]
+        }
+      ],
+      "cases": [
+        "parse-api-line"
+      ],
+      "owner": "com/github/tvbox/osc/util/HistoryHelper",
+      "assertionCount": 18,
+      "observations": "/tmp/rev-kore-historyhelper-final-fu1eudcc/replay-historyhelper-parse-url-no-trim/observations.json",
+      "observationsSha256": "a578117c68e67952e6fe505d345d25a941ac67e85dda03c1c94e31cc962f893a",
+      "mutantJarSha256": "92b9a249e01ea21731ab12dc951a0d18a24fdbe240269de0bece30b8e3b19172",
+      "mutantSmaliSha256": {
+        "com/github/tvbox/osc/util/HistoryHelper": "a5e760b012735dc90aaacb90d88bf8b2a9a5b64c4cf50d572af0966684a070bb"
+      },
+      "candidateCoreSha256": "3e95f2cc72bf6ee624fab9059cc97b44b9ba0b67a5a5e42314b231c9ec9208b0",
+      "candidateDexMutated": false,
+      "sourceCoreSha256": "3abcd9c6efc1a1bc8059be110d1807fbe8f97a63ecda381d8b99a82f065b8bc4",
+      "evidenceType": "actual-bytecode behavior"
+    },
+    {
+      "name": "historyhelper-merge-overwrites-duplicates",
+      "detected": true,
+      "failures": [
+        {
+          "case": "merge-api-lines",
+          "field": "merged",
+          "actual": [
+            "C\thttp://a",
+            "F\thttp://b",
+            "E\thttp://c",
+            "G\t  http://d  "
+          ],
+          "expected": [
+            " A \thttp://a ",
+            "B\thttp://b",
+            "E\thttp://c",
+            "G\t  http://d  "
+          ]
+        }
+      ],
+      "cases": [
+        "merge-api-lines"
+      ],
+      "owner": "com/github/tvbox/osc/util/HistoryHelper",
+      "assertionCount": 4,
+      "observations": "/tmp/rev-kore-historyhelper-final-fu1eudcc/replay-historyhelper-merge-overwrites-duplicates/observations.json",
+      "observationsSha256": "8c0b6c3eb698d5d4a0d4f839308f3bbb032d3e66066c40b4f153d2ebb1c1cda7",
+      "mutantJarSha256": "ef0caf57fd3439b7ae8f23d7d5e78dc1a7790ab66413591601d1b6fb4b266de7",
+      "mutantSmaliSha256": {
+        "com/github/tvbox/osc/util/HistoryHelper": "4959b305991c3a35622a187eb816d6e559d9470403e85e1bc022a4d038425751"
+      },
+      "candidateCoreSha256": "3e95f2cc72bf6ee624fab9059cc97b44b9ba0b67a5a5e42314b231c9ec9208b0",
+      "candidateDexMutated": false,
+      "sourceCoreSha256": "3abcd9c6efc1a1bc8059be110d1807fbe8f97a63ecda381d8b99a82f065b8bc4",
+      "evidenceType": "actual-bytecode behavior"
+    },
+    {
+      "name": "historyhelper-search-history-append",
+      "detected": true,
+      "failures": [
+        {
+          "case": "search-history-move-front",
+          "field": "events",
+          "actual": [
+            "get:search_history:java.util.ArrayList"
+          ],
+          "expected": [
+            "get:search_history:java.util.ArrayList",
+            "put:search_history"
+          ]
+        },
+        {
+          "case": "search-history-move-front",
+          "field": "exceptionClass",
+          "error": "unexpected",
+          "actual": "java.lang.NoSuchMethodError"
+        },
+        {
+          "case": "search-history-move-front",
+          "field": "stored",
+          "error": "missing",
+          "expected": [
+            "alpha",
+            "old1",
+            "old2"
+          ]
+        },
+        {
+          "case": "search-history-move-front",
+          "field": "storedClass",
+          "error": "missing",
+          "expected": "java.util.ArrayList"
+        },
+        {
+          "case": "search-history-cap",
+          "field": "events",
+          "actual": [
+            "get:search_history:java.util.ArrayList"
+          ],
+          "expected": [
+            "get:search_history:java.util.ArrayList",
+            "put:search_history"
+          ]
+        },
+        {
+          "case": "search-history-cap",
+          "field": "exceptionClass",
+          "error": "unexpected",
+          "actual": "java.lang.NoSuchMethodError"
+        },
+        {
+          "case": "search-history-cap",
+          "field": "stored",
+          "error": "missing",
+          "expected": [
+            "new",
+            "v0",
+            "v1",
+            "v2",
+            "v3",
+            "v4",
+            "v5",
+            "v6",
+            "v7",
+            "v8",
+            "v9",
+            "v10",
+            "v11",
+            "v12",
+            "v13",
+            "v14",
+            "v15",
+            "v16",
+            "v17",
+            "v18",
+            "v19",
+            "v20",
+            "v21",
+            "v22",
+            "v23",
+            "v24",
+            "v25",
+            "v26",
+            "v27",
+            "v28"
+          ]
+        },
+        {
+          "case": "search-history-cap",
+          "field": "storedClass",
+          "error": "missing",
+          "expected": "java.util.ArrayList"
+        }
+      ],
+      "cases": [
+        "search-history-move-front",
+        "search-history-cap"
+      ],
+      "owner": "com/github/tvbox/osc/util/HistoryHelper",
+      "assertionCount": 39,
+      "observations": "/tmp/rev-kore-historyhelper-final-fu1eudcc/replay-historyhelper-search-history-append/observations.json",
+      "observationsSha256": "f15fea428e095e1640765d23b9dc412e488254b1056eebc28bf144a04260b354",
+      "mutantJarSha256": "decc5a0be367c0b4b03134cd32db034634c04276081d38c3bf986675aaa8a82f",
+      "mutantSmaliSha256": {
+        "com/github/tvbox/osc/util/HistoryHelper": "004c09c942566be9aa116ecbfe3e9fb870d8dc06afd9ca3916035ef63e20b9d6"
+      },
+      "candidateCoreSha256": "3e95f2cc72bf6ee624fab9059cc97b44b9ba0b67a5a5e42314b231c9ec9208b0",
+      "candidateDexMutated": false,
+      "sourceCoreSha256": "3abcd9c6efc1a1bc8059be110d1807fbe8f97a63ecda381d8b99a82f065b8bc4",
+      "evidenceType": "actual-bytecode behavior"
+    },
+    {
+      "name": "historyhelper-search-history-cap-threshold",
+      "detected": true,
+      "failures": [
+        {
+          "case": "search-history-cap",
+          "field": "stored",
+          "actual": [
+            "new",
+            "v0",
+            "v1",
+            "v2",
+            "v3",
+            "v4",
+            "v5",
+            "v6",
+            "v7",
+            "v8",
+            "v9",
+            "v10",
+            "v11",
+            "v12",
+            "v13",
+            "v14",
+            "v15",
+            "v16",
+            "v17",
+            "v18",
+            "v19",
+            "v20",
+            "v21",
+            "v22",
+            "v23",
+            "v24",
+            "v25",
+            "v26",
+            "v27",
+            "v28",
+            "v29"
+          ],
+          "expected": [
+            "new",
+            "v0",
+            "v1",
+            "v2",
+            "v3",
+            "v4",
+            "v5",
+            "v6",
+            "v7",
+            "v8",
+            "v9",
+            "v10",
+            "v11",
+            "v12",
+            "v13",
+            "v14",
+            "v15",
+            "v16",
+            "v17",
+            "v18",
+            "v19",
+            "v20",
+            "v21",
+            "v22",
+            "v23",
+            "v24",
+            "v25",
+            "v26",
+            "v27",
+            "v28"
+          ]
+        }
+      ],
+      "cases": [
+        "search-history-cap"
+      ],
+      "owner": "com/github/tvbox/osc/util/HistoryHelper",
+      "assertionCount": 33,
+      "observations": "/tmp/rev-kore-historyhelper-final-fu1eudcc/replay-historyhelper-search-history-cap-threshold/observations.json",
+      "observationsSha256": "ea5442dc7dec39ce25e51c752da60daae6095e207da6d06c9003bf81427a42c2",
+      "mutantJarSha256": "2f09cd86a5d3700da27972e8912792705e587cec4591e4bda0c72f255c34413e",
+      "mutantSmaliSha256": {
+        "com/github/tvbox/osc/util/HistoryHelper": "6f9020d71200060211efaafca5beb44aac4938b1c7c793ecbd74e41110a71a38"
+      },
+      "candidateCoreSha256": "3e95f2cc72bf6ee624fab9059cc97b44b9ba0b67a5a5e42314b231c9ec9208b0",
+      "candidateDexMutated": false,
+      "sourceCoreSha256": "3abcd9c6efc1a1bc8059be110d1807fbe8f97a63ecda381d8b99a82f065b8bc4",
+      "evidenceType": "actual-bytecode behavior"
+    },
+    {
+      "name": "historyhelper-api-history-key",
+      "detected": true,
+      "failures": [
+        {
+          "case": "api-history",
+          "field": "events",
+          "actual": [
+            "get:api_history_x:java.util.ArrayList",
+            "put:api_history_x",
+            "get:api_history_x:java.util.ArrayList",
+            "put:api_history_x"
+          ],
+          "expected": [
+            "get:api_history:java.util.ArrayList",
+            "put:api_history",
+            "get:api_history:java.util.ArrayList",
+            "put:api_history"
+          ]
+        },
+        {
+          "case": "api-history",
+          "field": "stored",
+          "actual": null,
+          "expected": [
+            "b",
+            "a"
+          ]
+        },
+        {
+          "case": "api-history",
+          "field": "storedAfterA",
+          "actual": null,
+          "expected": [
+            "a"
+          ]
+        },
+        {
+          "case": "api-history",
+          "field": "storedAfterAClass",
+          "actual": null,
+          "expected": "java.util.ArrayList"
+        },
+        {
+          "case": "api-history",
+          "field": "storedClass",
+          "actual": null,
+          "expected": "java.util.ArrayList"
+        },
+        {
+          "case": "api-history-existing-no-move",
+          "field": "events",
+          "actual": [
+            "get:api_history_x:java.util.ArrayList",
+            "put:api_history_x"
+          ],
+          "expected": [
+            "get:api_history:java.util.ArrayList",
+            "put:api_history"
+          ]
+        },
+        {
+          "case": "api-history-cap",
+          "field": "events",
+          "actual": [
+            "get:api_history_x:java.util.ArrayList",
+            "put:api_history_x"
+          ],
+          "expected": [
+            "get:api_history:java.util.ArrayList",
+            "put:api_history"
+          ]
+        },
+        {
+          "case": "api-history-cap",
+          "field": "stored",
+          "actual": [
+            "v0",
+            "v1",
+            "v2",
+            "v3",
+            "v4",
+            "v5",
+            "v6",
+            "v7",
+            "v8",
+            "v9",
+            "v10",
+            "v11",
+            "v12",
+            "v13",
+            "v14",
+            "v15",
+            "v16",
+            "v17",
+            "v18",
+            "v19",
+            "v20",
+            "v21",
+            "v22",
+            "v23",
+            "v24",
+            "v25",
+            "v26",
+            "v27",
+            "v28",
+            "v29"
+          ],
+          "expected": [
+            "new",
+            "v0",
+            "v1",
+            "v2",
+            "v3",
+            "v4",
+            "v5",
+            "v6",
+            "v7",
+            "v8",
+            "v9",
+            "v10",
+            "v11",
+            "v12",
+            "v13",
+            "v14",
+            "v15",
+            "v16",
+            "v17",
+            "v18",
+            "v19",
+            "v20",
+            "v21",
+            "v22",
+            "v23",
+            "v24",
+            "v25",
+            "v26",
+            "v27",
+            "v28"
+          ]
+        }
+      ],
+      "cases": [
+        "api-history",
+        "api-history-existing-no-move",
+        "api-history-cap"
+      ],
+      "owner": "com/github/tvbox/osc/util/HistoryHelper",
+      "assertionCount": 47,
+      "observations": "/tmp/rev-kore-historyhelper-final-fu1eudcc/replay-historyhelper-api-history-key/observations.json",
+      "observationsSha256": "88ef95b99f267153fa6b15c9da804329506422d1112ccd03b17d1bf692e56977",
+      "mutantJarSha256": "56b02d5873fe577b61f90becffdf70b832cdc7e8ad5a23b746143fa09b6a1b4f",
+      "mutantSmaliSha256": {
+        "com/github/tvbox/osc/util/HistoryHelper": "604cf632955d67e26984b3f565888b96686289c8ab8d020c66ca5581bb24b78f"
+      },
+      "candidateCoreSha256": "3e95f2cc72bf6ee624fab9059cc97b44b9ba0b67a5a5e42314b231c9ec9208b0",
+      "candidateDexMutated": false,
+      "sourceCoreSha256": "3abcd9c6efc1a1bc8059be110d1807fbe8f97a63ecda381d8b99a82f065b8bc4",
+      "evidenceType": "actual-bytecode behavior"
+    },
+    {
+      "name": "historyhelper-live-api-history-key",
+      "detected": true,
+      "failures": [
+        {
+          "case": "live-api-history",
+          "field": "events",
+          "actual": [
+            "get:live_api_history_x:java.util.ArrayList",
+            "put:live_api_history_x",
+            "get:live_api_history_x:java.util.ArrayList",
+            "put:live_api_history_x",
+            "get:live_api_history_x:java.util.ArrayList",
+            "put:live_api_history_x"
+          ],
+          "expected": [
+            "get:live_api_history:java.util.ArrayList",
+            "put:live_api_history",
+            "get:live_api_history:java.util.ArrayList",
+            "put:live_api_history",
+            "get:live_api_history:java.util.ArrayList",
+            "put:live_api_history"
+          ]
+        },
+        {
+          "case": "live-api-history",
+          "field": "stored",
+          "actual": null,
+          "expected": [
+            "b",
+            "a"
+          ]
+        },
+        {
+          "case": "live-api-history",
+          "field": "storedClass",
+          "actual": null,
+          "expected": "java.util.ArrayList"
+        },
+        {
+          "case": "live-api-history-cap",
+          "field": "events",
+          "actual": [
+            "get:live_api_history_x:java.util.ArrayList",
+            "put:live_api_history_x"
+          ],
+          "expected": [
+            "get:live_api_history:java.util.ArrayList",
+            "put:live_api_history"
+          ]
+        },
+        {
+          "case": "live-api-history-cap",
+          "field": "stored",
+          "actual": [
+            "v0",
+            "v1",
+            "v2",
+            "v3",
+            "v4",
+            "v5",
+            "v6",
+            "v7",
+            "v8",
+            "v9",
+            "v10",
+            "v11",
+            "v12",
+            "v13",
+            "v14",
+            "v15",
+            "v16",
+            "v17",
+            "v18",
+            "v19",
+            "v20",
+            "v21",
+            "v22",
+            "v23",
+            "v24",
+            "v25",
+            "v26",
+            "v27",
+            "v28",
+            "v29"
+          ],
+          "expected": [
+            "new",
+            "v0",
+            "v1",
+            "v2",
+            "v3",
+            "v4",
+            "v5",
+            "v6",
+            "v7",
+            "v8",
+            "v9",
+            "v10",
+            "v11",
+            "v12",
+            "v13",
+            "v14",
+            "v15",
+            "v16",
+            "v17",
+            "v18",
+            "v19",
+            "v20",
+            "v21",
+            "v22",
+            "v23",
+            "v24",
+            "v25",
+            "v26",
+            "v27",
+            "v28"
+          ]
+        }
+      ],
+      "cases": [
+        "live-api-history",
+        "live-api-history-cap"
+      ],
+      "owner": "com/github/tvbox/osc/util/HistoryHelper",
+      "assertionCount": 42,
+      "observations": "/tmp/rev-kore-historyhelper-final-fu1eudcc/replay-historyhelper-live-api-history-key/observations.json",
+      "observationsSha256": "c2cadb9a1ecffbe50f09b50db0624d91ccfc15f581faf09db8415cc0fa607df2",
+      "mutantJarSha256": "1393fa1e313a36da58b95276d6fb2d8d6080be4dda997adcfbe28167b67e768f",
+      "mutantSmaliSha256": {
+        "com/github/tvbox/osc/util/HistoryHelper": "b086bd69b6afe88e4c0d0a210d7726c5ff4528937d7dfc0e5e09cb74d4b15bc7"
+      },
+      "candidateCoreSha256": "3e95f2cc72bf6ee624fab9059cc97b44b9ba0b67a5a5e42314b231c9ec9208b0",
+      "candidateDexMutated": false,
+      "sourceCoreSha256": "3abcd9c6efc1a1bc8059be110d1807fbe8f97a63ecda381d8b99a82f065b8bc4",
+      "evidenceType": "actual-bytecode behavior"
+    },
+    {
+      "name": "historyhelper-clear-search-key",
+      "detected": true,
+      "failures": [
+        {
+          "case": "clear-search-history",
+          "field": "events",
+          "actual": [
+            "put:search_history_x"
+          ],
+          "expected": [
+            "put:search_history"
+          ]
+        },
+        {
+          "case": "clear-search-history",
+          "field": "stored",
+          "actual": [
+            "old"
+          ],
+          "expected": []
+        }
+      ],
+      "cases": [
+        "clear-search-history"
+      ],
+      "owner": "com/github/tvbox/osc/util/HistoryHelper",
+      "assertionCount": 2,
+      "observations": "/tmp/rev-kore-historyhelper-final-fu1eudcc/replay-historyhelper-clear-search-key/observations.json",
+      "observationsSha256": "40ce1ddd066b9d427b329f684b54cc21207460c22d0b917745ca344827c342bc",
+      "mutantJarSha256": "c7f98491df382c0e5a75280cd7686d80572b1234dac36b207d10654da95f4f67",
+      "mutantSmaliSha256": {
+        "com/github/tvbox/osc/util/HistoryHelper": "e02b6ec2b07e11979787694424f242c5291020d06b26c64282a7f5b83b64e0c3"
+      },
+      "candidateCoreSha256": "3e95f2cc72bf6ee624fab9059cc97b44b9ba0b67a5a5e42314b231c9ec9208b0",
+      "candidateDexMutated": false,
+      "sourceCoreSha256": "3abcd9c6efc1a1bc8059be110d1807fbe8f97a63ecda381d8b99a82f065b8bc4",
+      "evidenceType": "actual-bytecode behavior"
+    },
+    {
+      "name": "historyhelper-clear-api-line-source",
+      "detected": true,
+      "failures": [
+        {
+          "case": "clear-api-line-list",
+          "field": "apiLineSource",
+          "actual": "x",
+          "expected": ""
+        }
+      ],
+      "cases": [
+        "clear-api-line-list"
+      ],
+      "owner": "com/github/tvbox/osc/util/HistoryHelper",
+      "assertionCount": 4,
+      "observations": "/tmp/rev-kore-historyhelper-final-fu1eudcc/replay-historyhelper-clear-api-line-source/observations.json",
+      "observationsSha256": "eaec2b0b0058b3e6913604ee9d38a45a93a80f91675db42477bc3c9cdd076230",
+      "mutantJarSha256": "a648cd22da4301e3996975da00f267c1a09b44f778e2c455540121590038f017",
+      "mutantSmaliSha256": {
+        "com/github/tvbox/osc/util/HistoryHelper": "02a690c9d806e2f53f44c923df06235597947bed101db5ed3bb999a9b4beef58"
+      },
+      "candidateCoreSha256": "3e95f2cc72bf6ee624fab9059cc97b44b9ba0b67a5a5e42314b231c9ec9208b0",
+      "candidateDexMutated": false,
+      "sourceCoreSha256": "3abcd9c6efc1a1bc8059be110d1807fbe8f97a63ecda381d8b99a82f065b8bc4",
+      "evidenceType": "actual-bytecode behavior"
+    }
+  ],
+  "boundaries": [
+    "The HistoryHelper owner is disassembled from the exact input DEX and never compiled from core-src Java.",
+    "Hawk is a recording JVM double; no Android code, real Hawk storage or preferences run.",
+    "Eleven negative controls mutate only the frozen reference Smali; the candidate DEX is never modified.",
+    "Android ART, Hawk disk persistence and UI/Compose consumers are outside this replay."
+  ],
+  "referenceCore": {
+    "path": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/tools/baselines/core-historyhelper-s1.dex",
+    "sha256": "3abcd9c6efc1a1bc8059be110d1807fbe8f97a63ecda381d8b99a82f065b8bc4"
+  },
+  "candidateCore": {
+    "path": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/out/source-s1-11-20261214/release13-s1-11b/release13/dex/core13/classes.dex",
+    "sha256": "3e95f2cc72bf6ee624fab9059cc97b44b9ba0b67a5a5e42314b231c9ec9208b0"
+  },
+  "calibrationOnly": false,
+  "sourceHashes": {
+    "host/tests/core_historyhelper_check.py": "71d419ebeb6b8af840cb0fc1eee1e4136417a4efbc5a977b8d0a9ca2c0e0b547",
+    "host/tests/core_historyhelper_jvm/HistoryHelperHarness.java": "4d6575714f7c4c4d85365d940304cefcbc4d6d1322bae148e6295d0907731bdb",
+    "host/tests/compatibility_check.py": "2a75199af871ed6e87831e637a66eea71b9a5b22f333cebbd01430872efb1c30",
+    "host/tests/jvm/FrameFix.java": "547e87664fbc901b095d7c56e354d268a4fe33442b0da51b20744e324d2ad334",
+    "tools/build.py": "8749c5af645fa51ad97a3ef18cf5bdcb3fa340e0bec94664595581db824daab6",
+    "host/tests/core_historyhelper_jvm/fixtures/com/orhanobut/hawk/Hawk.java": "411deb2dcbbee00dd54686b3436a1714dc92d034728df67088d372e941adafdf"
+  },
+  "inputsAndTools": {
+    "java": {
+      "path": "/usr/lib/jvm/java-21-openjdk-arm64/bin/java",
+      "sha256": "ada2cb29ad6317526e5d07b256527052fa294337fd38e67def54d23aba91b81c"
+    },
+    "javac": {
+      "path": "/usr/lib/jvm/java-21-openjdk-arm64/bin/javac",
+      "sha256": "9579e92bc36cc165bb69c022829d8665e4b0fd94d5d0118931f4f6d4b4236fe7"
+    },
+    "baksmali": {
+      "path": "/usr/bin/baksmali",
+      "sha256": "dcdae52d49e105045bd403e87487f91c8cfd2d25f9f752bd2c21240405a9fe5f"
+    },
+    "smali": {
+      "path": "/usr/bin/smali",
+      "sha256": "b9d8205d8610bf670c19db203c59ceaf0fff8e32c754e876c5ee6b9218396678"
+    },
+    "dex2jar": {
+      "path": "/root/tools/dex-tools-v2.4/d2j-dex2jar.sh",
+      "sha256": "e83651d63a388e989f602b51b262460d9bd777346ebc67674970793be695ef50"
+    },
+    "asm-9.5.jar": {
+      "path": "/root/tools/dex-tools-v2.4/lib/asm-9.5.jar",
+      "sha256": "b62e84b5980729751b0458c534cf1366f727542bb8d158621335682a460f0353"
+    }
+  },
+  "fixtureSet": {
+    "path": "/tmp/rev-kore-historyhelper-final-fu1eudcc/fixture.jar",
+    "sha256": "8ef2e64e8a464a8055e91177ca52abf50a7865e2ed540d9f1da6d531ef8f8d62",
+    "classes": [
+      "com/orhanobut/hawk/Hawk"
+    ],
+    "count": 1
+  },
+  "actualCoreOrigins": {
+    "reference": {
+      "jar": "/tmp/rev-kore-historyhelper-final-fu1eudcc/reference/actual.jar",
+      "jarSha256": "607981896376553d65a26d8435a9c8285a6a45fd46f773ce377327ba517c3e64",
+      "dexSha256": "3abcd9c6efc1a1bc8059be110d1807fbe8f97a63ecda381d8b99a82f065b8bc4",
+      "origin": {
+        "com/github/tvbox/osc/util/HistoryHelper": {
+          "smaliPath": "/tmp/rev-kore-historyhelper-final-fu1eudcc/reference/smali/com/github/tvbox/osc/util/HistoryHelper.smali",
+          "smaliSha256": "e624b9a204611de03f690b60e8955b4448ee59e381a6d0ef3ed22c6d677c4079",
+          "methodDeclarations": [
+            ".method static constructor <clinit>()V",
+            ".method public static buildApiLine(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;",
+            ".method public static clearApiLineList()V",
+            ".method public static clearSearchHistory()V",
+            ".method public static getApiLineName(Ljava/lang/String;)Ljava/lang/String;",
+            ".method public static getApiLineUrl(Ljava/lang/String;)Ljava/lang/String;",
+            ".method public static mergeApiLines(Ljava/util/List;Ljava/util/List;)Ljava/util/ArrayList;",
+            ".method public static setApiHistory(Ljava/lang/String;)V",
+            ".method public static setLiveApiHistory(Ljava/lang/String;)V",
+            ".method public static setSearchHistory(Ljava/lang/String;)V"
+          ],
+          "classBytecodeSha256": "7d7195a6bb6986b3346af4e6b89931ef7cd06c94866b5f93fa6c31bb63f3e38e"
+        }
+      }
+    },
+    "candidate": {
+      "jar": "/tmp/rev-kore-historyhelper-final-fu1eudcc/candidate/actual.jar",
+      "jarSha256": "eeef68cfd2490dde31ef5fa8d480642442c51784ecf0166f0a914e3dbda22165",
+      "dexSha256": "3e95f2cc72bf6ee624fab9059cc97b44b9ba0b67a5a5e42314b231c9ec9208b0",
+      "origin": {
+        "com/github/tvbox/osc/util/HistoryHelper": {
+          "smaliPath": "/tmp/rev-kore-historyhelper-final-fu1eudcc/candidate/smali/com/github/tvbox/osc/util/HistoryHelper.smali",
+          "smaliSha256": "79b294377b9df8713029345f30e894b410b612f6f973d7014fa4f669e722e0d5",
+          "methodDeclarations": [
+            ".method static constructor <clinit>()V",
+            ".method public static buildApiLine(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;",
+            ".method public static clearApiLineList()V",
+            ".method public static clearSearchHistory()V",
+            ".method public static getApiLineName(Ljava/lang/String;)Ljava/lang/String;",
+            ".method public static getApiLineUrl(Ljava/lang/String;)Ljava/lang/String;",
+            ".method public static mergeApiLines(Ljava/util/List;Ljava/util/List;)Ljava/util/ArrayList;",
+            ".method public static setApiHistory(Ljava/lang/String;)V",
+            ".method public static setLiveApiHistory(Ljava/lang/String;)V",
+            ".method public static setSearchHistory(Ljava/lang/String;)V"
+          ],
+          "classBytecodeSha256": "e75fa67cb63bede7816e0f1ea0d1a9a056ee309f4ed28d9d79ba7edb3e88c7a0"
+        }
+      }
+    }
+  },
+  "targetBytecode": {
+    "reference": {
+      "classes": {
+        "com/github/tvbox/osc/util/HistoryHelper": "7d7195a6bb6986b3346af4e6b89931ef7cd06c94866b5f93fa6c31bb63f3e38e"
+      },
+      "smali": {
+        "com/github/tvbox/osc/util/HistoryHelper": "e624b9a204611de03f690b60e8955b4448ee59e381a6d0ef3ed22c6d677c4079"
+      }
+    },
+    "candidate": {
+      "classes": {
+        "com/github/tvbox/osc/util/HistoryHelper": "e75fa67cb63bede7816e0f1ea0d1a9a056ee309f4ed28d9d79ba7edb3e88c7a0"
+      },
+      "smali": {
+        "com/github/tvbox/osc/util/HistoryHelper": "79b294377b9df8713029345f30e894b410b612f6f973d7014fa4f669e722e0d5"
+      }
+    }
+  },
+  "sourceOwned": {
+    "com/github/tvbox/osc/util/HistoryHelper": true
+  },
+  "convertedBytecodeIdentical": {
+    "com/github/tvbox/osc/util/HistoryHelper": false
+  },
+  "behaviorObservations": {
+    "reference": {
+      "observations": "/tmp/rev-kore-historyhelper-final-fu1eudcc/replay-reference/observations.json",
+      "observationsSha256": "2d27475ec5b543f58fad846452413067048e211f1f4134c0b904e587e3e2a48a",
+      "caseCount": 16,
+      "normalized": [
+        {
+          "name": "static-init",
+          "array": [
+            30,
+            50,
+            100
+          ],
+          "events": []
+        },
+        {
+          "name": "build-api-line",
+          "lines": [
+            "\t",
+            "http://b\thttp://b",
+            "name\t",
+            "url\turl",
+            "a\tb\tu",
+            "\t"
+          ],
+          "events": []
+        },
+        {
+          "name": "parse-api-line",
+          "names": [
+            "",
+            "",
+            "name",
+            "name",
+            "name",
+            "a",
+            "",
+            "name",
+            ""
+          ],
+          "urls": [
+            "",
+            "",
+            "name",
+            "url",
+            "url",
+            "b\tc",
+            "url",
+            "",
+            ""
+          ],
+          "events": []
+        },
+        {
+          "name": "merge-api-lines",
+          "merged": [
+            " A \thttp://a ",
+            "B\thttp://b",
+            "E\thttp://c",
+            "G\t  http://d  "
+          ],
+          "events": []
+        },
+        {
+          "name": "search-history-default",
+          "stored": [
+            "alpha"
+          ],
+          "storedClass": "java.util.ArrayList",
+          "events": [
+            "get:search_history:java.util.ArrayList",
+            "put:search_history"
+          ]
+        },
+        {
+          "name": "search-history-move-front",
+          "stored": [
+            "alpha",
+            "old1",
+            "old2"
+          ],
+          "storedClass": "java.util.ArrayList",
+          "events": [
+            "get:search_history:java.util.ArrayList",
+            "put:search_history"
+          ]
+        },
+        {
+          "name": "search-history-cap",
+          "stored": [
+            "new",
+            "v0",
+            "v1",
+            "v2",
+            "v3",
+            "v4",
+            "v5",
+            "v6",
+            "v7",
+            "v8",
+            "v9",
+            "v10",
+            "v11",
+            "v12",
+            "v13",
+            "v14",
+            "v15",
+            "v16",
+            "v17",
+            "v18",
+            "v19",
+            "v20",
+            "v21",
+            "v22",
+            "v23",
+            "v24",
+            "v25",
+            "v26",
+            "v27",
+            "v28"
+          ],
+          "storedClass": "java.util.ArrayList",
+          "events": [
+            "get:search_history:java.util.ArrayList",
+            "put:search_history"
+          ]
+        },
+        {
+          "name": "search-history-null",
+          "stored": [
+            null
+          ],
+          "storedClass": "java.util.ArrayList",
+          "events": [
+            "get:search_history:java.util.ArrayList",
+            "put:search_history"
+          ]
+        },
+        {
+          "name": "clear-search-history",
+          "stored": [],
+          "storedClass": "java.util.ArrayList",
+          "events": [
+            "put:search_history"
+          ]
+        },
+        {
+          "name": "api-history",
+          "storedAfterA": [
+            "a"
+          ],
+          "storedAfterAClass": "java.util.ArrayList",
+          "stored": [
+            "b",
+            "a"
+          ],
+          "storedClass": "java.util.ArrayList",
+          "events": [
+            "get:api_history:java.util.ArrayList",
+            "put:api_history",
+            "get:api_history:java.util.ArrayList",
+            "put:api_history"
+          ]
+        },
+        {
+          "name": "api-history-existing-no-move",
+          "stored": [
+            "a",
+            "b"
+          ],
+          "storedClass": "java.util.ArrayList",
+          "events": [
+            "get:api_history:java.util.ArrayList",
+            "put:api_history"
+          ]
+        },
+        {
+          "name": "api-history-cap",
+          "stored": [
+            "new",
+            "v0",
+            "v1",
+            "v2",
+            "v3",
+            "v4",
+            "v5",
+            "v6",
+            "v7",
+            "v8",
+            "v9",
+            "v10",
+            "v11",
+            "v12",
+            "v13",
+            "v14",
+            "v15",
+            "v16",
+            "v17",
+            "v18",
+            "v19",
+            "v20",
+            "v21",
+            "v22",
+            "v23",
+            "v24",
+            "v25",
+            "v26",
+            "v27",
+            "v28"
+          ],
+          "storedClass": "java.util.ArrayList",
+          "events": [
+            "get:api_history:java.util.ArrayList",
+            "put:api_history"
+          ]
+        },
+        {
+          "name": "live-api-history",
+          "stored": [
+            "b",
+            "a"
+          ],
+          "storedClass": "java.util.ArrayList",
+          "events": [
+            "get:live_api_history:java.util.ArrayList",
+            "put:live_api_history",
+            "get:live_api_history:java.util.ArrayList",
+            "put:live_api_history",
+            "get:live_api_history:java.util.ArrayList",
+            "put:live_api_history"
+          ]
+        },
+        {
+          "name": "live-api-history-cap",
+          "stored": [
+            "new",
+            "v0",
+            "v1",
+            "v2",
+            "v3",
+            "v4",
+            "v5",
+            "v6",
+            "v7",
+            "v8",
+            "v9",
+            "v10",
+            "v11",
+            "v12",
+            "v13",
+            "v14",
+            "v15",
+            "v16",
+            "v17",
+            "v18",
+            "v19",
+            "v20",
+            "v21",
+            "v22",
+            "v23",
+            "v24",
+            "v25",
+            "v26",
+            "v27",
+            "v28"
+          ],
+          "storedClass": "java.util.ArrayList",
+          "events": [
+            "get:live_api_history:java.util.ArrayList",
+            "put:live_api_history"
+          ]
+        },
+        {
+          "name": "clear-api-line-list",
+          "stored": [],
+          "storedClass": "java.util.ArrayList",
+          "apiLineSource": "",
+          "events": [
+            "put:api_line_list",
+            "put:api_line_source"
+          ]
+        },
+        {
+          "name": "hawk-wrong-type",
+          "exceptionClass": "java.lang.ClassCastException",
+          "events": [
+            "get:search_history:java.util.ArrayList"
+          ]
+        }
+      ]
+    },
+    "candidate": {
+      "observations": "/tmp/rev-kore-historyhelper-final-fu1eudcc/replay-candidate/observations.json",
+      "observationsSha256": "2d27475ec5b543f58fad846452413067048e211f1f4134c0b904e587e3e2a48a",
+      "caseCount": 16,
+      "normalized": [
+        {
+          "name": "static-init",
+          "array": [
+            30,
+            50,
+            100
+          ],
+          "events": []
+        },
+        {
+          "name": "build-api-line",
+          "lines": [
+            "\t",
+            "http://b\thttp://b",
+            "name\t",
+            "url\turl",
+            "a\tb\tu",
+            "\t"
+          ],
+          "events": []
+        },
+        {
+          "name": "parse-api-line",
+          "names": [
+            "",
+            "",
+            "name",
+            "name",
+            "name",
+            "a",
+            "",
+            "name",
+            ""
+          ],
+          "urls": [
+            "",
+            "",
+            "name",
+            "url",
+            "url",
+            "b\tc",
+            "url",
+            "",
+            ""
+          ],
+          "events": []
+        },
+        {
+          "name": "merge-api-lines",
+          "merged": [
+            " A \thttp://a ",
+            "B\thttp://b",
+            "E\thttp://c",
+            "G\t  http://d  "
+          ],
+          "events": []
+        },
+        {
+          "name": "search-history-default",
+          "stored": [
+            "alpha"
+          ],
+          "storedClass": "java.util.ArrayList",
+          "events": [
+            "get:search_history:java.util.ArrayList",
+            "put:search_history"
+          ]
+        },
+        {
+          "name": "search-history-move-front",
+          "stored": [
+            "alpha",
+            "old1",
+            "old2"
+          ],
+          "storedClass": "java.util.ArrayList",
+          "events": [
+            "get:search_history:java.util.ArrayList",
+            "put:search_history"
+          ]
+        },
+        {
+          "name": "search-history-cap",
+          "stored": [
+            "new",
+            "v0",
+            "v1",
+            "v2",
+            "v3",
+            "v4",
+            "v5",
+            "v6",
+            "v7",
+            "v8",
+            "v9",
+            "v10",
+            "v11",
+            "v12",
+            "v13",
+            "v14",
+            "v15",
+            "v16",
+            "v17",
+            "v18",
+            "v19",
+            "v20",
+            "v21",
+            "v22",
+            "v23",
+            "v24",
+            "v25",
+            "v26",
+            "v27",
+            "v28"
+          ],
+          "storedClass": "java.util.ArrayList",
+          "events": [
+            "get:search_history:java.util.ArrayList",
+            "put:search_history"
+          ]
+        },
+        {
+          "name": "search-history-null",
+          "stored": [
+            null
+          ],
+          "storedClass": "java.util.ArrayList",
+          "events": [
+            "get:search_history:java.util.ArrayList",
+            "put:search_history"
+          ]
+        },
+        {
+          "name": "clear-search-history",
+          "stored": [],
+          "storedClass": "java.util.ArrayList",
+          "events": [
+            "put:search_history"
+          ]
+        },
+        {
+          "name": "api-history",
+          "storedAfterA": [
+            "a"
+          ],
+          "storedAfterAClass": "java.util.ArrayList",
+          "stored": [
+            "b",
+            "a"
+          ],
+          "storedClass": "java.util.ArrayList",
+          "events": [
+            "get:api_history:java.util.ArrayList",
+            "put:api_history",
+            "get:api_history:java.util.ArrayList",
+            "put:api_history"
+          ]
+        },
+        {
+          "name": "api-history-existing-no-move",
+          "stored": [
+            "a",
+            "b"
+          ],
+          "storedClass": "java.util.ArrayList",
+          "events": [
+            "get:api_history:java.util.ArrayList",
+            "put:api_history"
+          ]
+        },
+        {
+          "name": "api-history-cap",
+          "stored": [
+            "new",
+            "v0",
+            "v1",
+            "v2",
+            "v3",
+            "v4",
+            "v5",
+            "v6",
+            "v7",
+            "v8",
+            "v9",
+            "v10",
+            "v11",
+            "v12",
+            "v13",
+            "v14",
+            "v15",
+            "v16",
+            "v17",
+            "v18",
+            "v19",
+            "v20",
+            "v21",
+            "v22",
+            "v23",
+            "v24",
+            "v25",
+            "v26",
+            "v27",
+            "v28"
+          ],
+          "storedClass": "java.util.ArrayList",
+          "events": [
+            "get:api_history:java.util.ArrayList",
+            "put:api_history"
+          ]
+        },
+        {
+          "name": "live-api-history",
+          "stored": [
+            "b",
+            "a"
+          ],
+          "storedClass": "java.util.ArrayList",
+          "events": [
+            "get:live_api_history:java.util.ArrayList",
+            "put:live_api_history",
+            "get:live_api_history:java.util.ArrayList",
+            "put:live_api_history",
+            "get:live_api_history:java.util.ArrayList",
+            "put:live_api_history"
+          ]
+        },
+        {
+          "name": "live-api-history-cap",
+          "stored": [
+            "new",
+            "v0",
+            "v1",
+            "v2",
+            "v3",
+            "v4",
+            "v5",
+            "v6",
+            "v7",
+            "v8",
+            "v9",
+            "v10",
+            "v11",
+            "v12",
+            "v13",
+            "v14",
+            "v15",
+            "v16",
+            "v17",
+            "v18",
+            "v19",
+            "v20",
+            "v21",
+            "v22",
+            "v23",
+            "v24",
+            "v25",
+            "v26",
+            "v27",
+            "v28"
+          ],
+          "storedClass": "java.util.ArrayList",
+          "events": [
+            "get:live_api_history:java.util.ArrayList",
+            "put:live_api_history"
+          ]
+        },
+        {
+          "name": "clear-api-line-list",
+          "stored": [],
+          "storedClass": "java.util.ArrayList",
+          "apiLineSource": "",
+          "events": [
+            "put:api_line_list",
+            "put:api_line_source"
+          ]
+        },
+        {
+          "name": "hawk-wrong-type",
+          "exceptionClass": "java.lang.ClassCastException",
+          "events": [
+            "get:search_history:java.util.ArrayList"
+          ]
+        }
+      ]
+    }
+  },
+  "historyHelperSource": {
+    "dynamicCandidateDexSha256": "3e95f2cc72bf6ee624fab9059cc97b44b9ba0b67a5a5e42314b231c9ec9208b0",
+    "dynamicCandidateUnmodified": true,
+    "completeDexReplay": true,
+    "staticProjectionOnly": false
+  },
+  "runtime": {
+    "python": "3.12.15 (main, Oct 21 2026, 17:46:20) [Clang 23.1.3 ]",
+    "java": "/usr/lib/jvm/java-21-openjdk-arm64/bin/java",
+    "javaSha256": "ada2cb29ad6317526e5d07b256527052fa294337fd38e67def54d23aba91b81c"
+  },
+  "commands": [
+    {
+      "label": "frame",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-historyhelper-final-fu1eudcc/logs/0-frame.log",
+      "timedOut": false
+    },
+    {
+      "label": "fixtures",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-historyhelper-final-fu1eudcc/logs/1-fixtures.log",
+      "timedOut": false
+    },
+    {
+      "label": "harness",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-historyhelper-final-fu1eudcc/logs/2-harness.log",
+      "timedOut": false
+    },
+    {
+      "label": "disassemble-all",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-historyhelper-final-fu1eudcc/logs/3-disassemble-all.log",
+      "timedOut": false
+    },
+    {
+      "label": "core-dex2jar",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-historyhelper-final-fu1eudcc/logs/4-core-dex2jar.log",
+      "timedOut": false
+    },
+    {
+      "label": "frames",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-historyhelper-final-fu1eudcc/logs/5-frames.log",
+      "timedOut": false
+    },
+    {
+      "label": "disassemble-all",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-historyhelper-final-fu1eudcc/logs/6-disassemble-all.log",
+      "timedOut": false
+    },
+    {
+      "label": "core-dex2jar",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-historyhelper-final-fu1eudcc/logs/7-core-dex2jar.log",
+      "timedOut": false
+    },
+    {
+      "label": "frames",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-historyhelper-final-fu1eudcc/logs/8-frames.log",
+      "timedOut": false
+    },
+    {
+      "label": "reference-jvm",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-historyhelper-final-fu1eudcc/logs/9-reference-jvm.log",
+      "timedOut": false
+    },
+    {
+      "label": "candidate-jvm",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-historyhelper-final-fu1eudcc/logs/10-candidate-jvm.log",
+      "timedOut": false
+    },
+    {
+      "label": "mutant-historyhelper-clinit-limits-smali",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-historyhelper-final-fu1eudcc/logs/11-mutant-historyhelper-clinit-limits-smali.log",
+      "timedOut": false
+    },
+    {
+      "label": "mutant-historyhelper-clinit-limits-dex2jar",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-historyhelper-final-fu1eudcc/logs/12-mutant-historyhelper-clinit-limits-dex2jar.log",
+      "timedOut": false
+    },
+    {
+      "label": "frames",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-historyhelper-final-fu1eudcc/logs/13-frames.log",
+      "timedOut": false
+    },
+    {
+      "label": "historyhelper-clinit-limits-jvm",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-historyhelper-final-fu1eudcc/logs/14-historyhelper-clinit-limits-jvm.log",
+      "timedOut": false
+    },
+    {
+      "label": "mutant-historyhelper-build-separator-smali",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-historyhelper-final-fu1eudcc/logs/15-mutant-historyhelper-build-separator-smali.log",
+      "timedOut": false
+    },
+    {
+      "label": "mutant-historyhelper-build-separator-dex2jar",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-historyhelper-final-fu1eudcc/logs/16-mutant-historyhelper-build-separator-dex2jar.log",
+      "timedOut": false
+    },
+    {
+      "label": "frames",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-historyhelper-final-fu1eudcc/logs/17-frames.log",
+      "timedOut": false
+    },
+    {
+      "label": "historyhelper-build-separator-jvm",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-historyhelper-final-fu1eudcc/logs/18-historyhelper-build-separator-jvm.log",
+      "timedOut": false
+    },
+    {
+      "label": "mutant-historyhelper-parse-name-chop-smali",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-historyhelper-final-fu1eudcc/logs/19-mutant-historyhelper-parse-name-chop-smali.log",
+      "timedOut": false
+    },
+    {
+      "label": "mutant-historyhelper-parse-name-chop-dex2jar",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-historyhelper-final-fu1eudcc/logs/20-mutant-historyhelper-parse-name-chop-dex2jar.log",
+      "timedOut": false
+    },
+    {
+      "label": "frames",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-historyhelper-final-fu1eudcc/logs/21-frames.log",
+      "timedOut": false
+    },
+    {
+      "label": "historyhelper-parse-name-chop-jvm",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-historyhelper-final-fu1eudcc/logs/22-historyhelper-parse-name-chop-jvm.log",
+      "timedOut": false
+    },
+    {
+      "label": "mutant-historyhelper-parse-url-no-trim-smali",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-historyhelper-final-fu1eudcc/logs/23-mutant-historyhelper-parse-url-no-trim-smali.log",
+      "timedOut": false
+    },
+    {
+      "label": "mutant-historyhelper-parse-url-no-trim-dex2jar",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-historyhelper-final-fu1eudcc/logs/24-mutant-historyhelper-parse-url-no-trim-dex2jar.log",
+      "timedOut": false
+    },
+    {
+      "label": "frames",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-historyhelper-final-fu1eudcc/logs/25-frames.log",
+      "timedOut": false
+    },
+    {
+      "label": "historyhelper-parse-url-no-trim-jvm",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-historyhelper-final-fu1eudcc/logs/26-historyhelper-parse-url-no-trim-jvm.log",
+      "timedOut": false
+    },
+    {
+      "label": "mutant-historyhelper-merge-overwrites-duplicates-smali",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-historyhelper-final-fu1eudcc/logs/27-mutant-historyhelper-merge-overwrites-duplicates-smali.log",
+      "timedOut": false
+    },
+    {
+      "label": "mutant-historyhelper-merge-overwrites-duplicates-dex2jar",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-historyhelper-final-fu1eudcc/logs/28-mutant-historyhelper-merge-overwrites-duplicates-dex2jar.log",
+      "timedOut": false
+    },
+    {
+      "label": "frames",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-historyhelper-final-fu1eudcc/logs/29-frames.log",
+      "timedOut": false
+    },
+    {
+      "label": "historyhelper-merge-overwrites-duplicates-jvm",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-historyhelper-final-fu1eudcc/logs/30-historyhelper-merge-overwrites-duplicates-jvm.log",
+      "timedOut": false
+    },
+    {
+      "label": "mutant-historyhelper-search-history-append-smali",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-historyhelper-final-fu1eudcc/logs/31-mutant-historyhelper-search-history-append-smali.log",
+      "timedOut": false
+    },
+    {
+      "label": "mutant-historyhelper-search-history-append-dex2jar",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-historyhelper-final-fu1eudcc/logs/32-mutant-historyhelper-search-history-append-dex2jar.log",
+      "timedOut": false
+    },
+    {
+      "label": "frames",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-historyhelper-final-fu1eudcc/logs/33-frames.log",
+      "timedOut": false
+    },
+    {
+      "label": "historyhelper-search-history-append-jvm",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-historyhelper-final-fu1eudcc/logs/34-historyhelper-search-history-append-jvm.log",
+      "timedOut": false
+    },
+    {
+      "label": "mutant-historyhelper-search-history-cap-threshold-smali",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-historyhelper-final-fu1eudcc/logs/35-mutant-historyhelper-search-history-cap-threshold-smali.log",
+      "timedOut": false
+    },
+    {
+      "label": "mutant-historyhelper-search-history-cap-threshold-dex2jar",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-historyhelper-final-fu1eudcc/logs/36-mutant-historyhelper-search-history-cap-threshold-dex2jar.log",
+      "timedOut": false
+    },
+    {
+      "label": "frames",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-historyhelper-final-fu1eudcc/logs/37-frames.log",
+      "timedOut": false
+    },
+    {
+      "label": "historyhelper-search-history-cap-threshold-jvm",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-historyhelper-final-fu1eudcc/logs/38-historyhelper-search-history-cap-threshold-jvm.log",
+      "timedOut": false
+    },
+    {
+      "label": "mutant-historyhelper-api-history-key-smali",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-historyhelper-final-fu1eudcc/logs/39-mutant-historyhelper-api-history-key-smali.log",
+      "timedOut": false
+    },
+    {
+      "label": "mutant-historyhelper-api-history-key-dex2jar",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-historyhelper-final-fu1eudcc/logs/40-mutant-historyhelper-api-history-key-dex2jar.log",
+      "timedOut": false
+    },
+    {
+      "label": "frames",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-historyhelper-final-fu1eudcc/logs/41-frames.log",
+      "timedOut": false
+    },
+    {
+      "label": "historyhelper-api-history-key-jvm",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-historyhelper-final-fu1eudcc/logs/42-historyhelper-api-history-key-jvm.log",
+      "timedOut": false
+    },
+    {
+      "label": "mutant-historyhelper-live-api-history-key-smali",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-historyhelper-final-fu1eudcc/logs/43-mutant-historyhelper-live-api-history-key-smali.log",
+      "timedOut": false
+    },
+    {
+      "label": "mutant-historyhelper-live-api-history-key-dex2jar",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-historyhelper-final-fu1eudcc/logs/44-mutant-historyhelper-live-api-history-key-dex2jar.log",
+      "timedOut": false
+    },
+    {
+      "label": "frames",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-historyhelper-final-fu1eudcc/logs/45-frames.log",
+      "timedOut": false
+    },
+    {
+      "label": "historyhelper-live-api-history-key-jvm",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-historyhelper-final-fu1eudcc/logs/46-historyhelper-live-api-history-key-jvm.log",
+      "timedOut": false
+    },
+    {
+      "label": "mutant-historyhelper-clear-search-key-smali",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-historyhelper-final-fu1eudcc/logs/47-mutant-historyhelper-clear-search-key-smali.log",
+      "timedOut": false
+    },
+    {
+      "label": "mutant-historyhelper-clear-search-key-dex2jar",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-historyhelper-final-fu1eudcc/logs/48-mutant-historyhelper-clear-search-key-dex2jar.log",
+      "timedOut": false
+    },
+    {
+      "label": "frames",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-historyhelper-final-fu1eudcc/logs/49-frames.log",
+      "timedOut": false
+    },
+    {
+      "label": "historyhelper-clear-search-key-jvm",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-historyhelper-final-fu1eudcc/logs/50-historyhelper-clear-search-key-jvm.log",
+      "timedOut": false
+    },
+    {
+      "label": "mutant-historyhelper-clear-api-line-source-smali",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-historyhelper-final-fu1eudcc/logs/51-mutant-historyhelper-clear-api-line-source-smali.log",
+      "timedOut": false
+    },
+    {
+      "label": "mutant-historyhelper-clear-api-line-source-dex2jar",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-historyhelper-final-fu1eudcc/logs/52-mutant-historyhelper-clear-api-line-source-dex2jar.log",
+      "timedOut": false
+    },
+    {
+      "label": "frames",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-historyhelper-final-fu1eudcc/logs/53-frames.log",
+      "timedOut": false
+    },
+    {
+      "label": "historyhelper-clear-api-line-source-jvm",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-historyhelper-final-fu1eudcc/logs/54-historyhelper-clear-api-line-source-jvm.log",
+      "timedOut": false
+    }
+  ],
+  "evidenceDirectory": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/out/source-s1-11-20261214/release13-s1-11b/release13/historyhelper-regression-evidence/rev-kore-historyhelper-final-fu1eudcc",
+  "originalWorkDirectory": "/tmp/rev-kore-historyhelper-final-fu1eudcc"
+}

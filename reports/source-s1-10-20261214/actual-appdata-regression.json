@@ -1,0 +1,1038 @@
+{
+  "status": "PASS",
+  "deviceTestsExecuted": false,
+  "androidArtExecuted": false,
+  "networkExecuted": false,
+  "actualDaoImplExecuted": false,
+  "caseCount": 12,
+  "stepCount": 12,
+  "assertionCount": 77,
+  "independentExpected": {
+    "status": "PASS",
+    "assertionCount": 77,
+    "failures": []
+  },
+  "differential": {
+    "status": "PASS",
+    "differences": []
+  },
+  "negativeControls": {
+    "status": "PASS",
+    "count": 7,
+    "names": [
+      "appdata-db-path-suffix",
+      "appdata-allow-uninitialized",
+      "appdata-rebuild-each-get",
+      "appdata-skip-migration",
+      "appdata-backup-ignore-missing",
+      "appdata-restore-skip-copy",
+      "appdata-callback-drops-super"
+    ],
+    "allDetected": true
+  },
+  "negativeControlResults": [
+    {
+      "name": "appdata-db-path-suffix",
+      "detected": true,
+      "failures": [
+        {
+          "case": "dbpath",
+          "field": "return",
+          "actual": "koreplay.v3x.db",
+          "expected": "koreplay.v3.db"
+        }
+      ],
+      "cases": [
+        "dbpath"
+      ],
+      "owner": "com/github/tvbox/osc/data/AppDataManager",
+      "assertionCount": 1,
+      "observations": "/tmp/rev-kore-appdata-final-h26_4f90/replay-appdata-db-path-suffix/observations.json",
+      "observationsSha256": "05c0ee294a118c3be77f9831fa2de02a24e363a36371ff591c6b223f2deead67",
+      "mutantJarSha256": "19bc89de0b365128c2d2766c3c80aa12c0d1ab014b8944a66254c98b615ca16e",
+      "mutantSmaliSha256": {
+        "com/github/tvbox/osc/data/AppDataManager": "eb7e2b7aa8b8cab9b186c5772ce77ff4ad573e5faddc310a48d78e8677081bad",
+        "com/github/tvbox/osc/data/AppDataManager$1": "ee5a0af5eab14624ae706c9cbf0613cd2147fd42debf1a6af12c1112edf0897f",
+        "com/github/tvbox/osc/data/AppDataManager$2": "cf8b50228146e90165af3cc4411bc6bdef5c7bb0bfb3413884f71d33a54ea0f1"
+      },
+      "candidateCoreSha256": "3abcd9c6efc1a1bc8059be110d1807fbe8f97a63ecda381d8b99a82f065b8bc4",
+      "candidateDexMutated": false,
+      "sourceCoreSha256": "2ccace53de39aa3f300ee59ca946acc3bd05b1257db0e11093e4429776196dcf",
+      "evidenceType": "actual-bytecode behavior"
+    },
+    {
+      "name": "appdata-allow-uninitialized",
+      "detected": true,
+      "failures": [
+        {
+          "case": "get-before-init",
+          "field": "exception",
+          "error": "missing",
+          "expected": "java.lang.RuntimeException: AppDataManager is no init"
+        },
+        {
+          "case": "get-before-init",
+          "field": "return",
+          "error": "unexpected",
+          "actual": null
+        }
+      ],
+      "cases": [
+        "get-before-init"
+      ],
+      "owner": "com/github/tvbox/osc/data/AppDataManager",
+      "assertionCount": 1,
+      "observations": "/tmp/rev-kore-appdata-final-h26_4f90/replay-appdata-allow-uninitialized/observations.json",
+      "observationsSha256": "d2b41f37a038abd9bf114b4825e897cb9c7341e2d6885f4e2be6068bf079d5fc",
+      "mutantJarSha256": "138de2d2aa1c3b9d43b6574f2e44a408ad01bdd6756b3c5d392bc4afaa62bf5e",
+      "mutantSmaliSha256": {
+        "com/github/tvbox/osc/data/AppDataManager": "d5b453044a3577216173c604644571aa7c9764c5ab950c66d85b9fee2b80ead3",
+        "com/github/tvbox/osc/data/AppDataManager$1": "ee5a0af5eab14624ae706c9cbf0613cd2147fd42debf1a6af12c1112edf0897f",
+        "com/github/tvbox/osc/data/AppDataManager$2": "cf8b50228146e90165af3cc4411bc6bdef5c7bb0bfb3413884f71d33a54ea0f1"
+      },
+      "candidateCoreSha256": "3abcd9c6efc1a1bc8059be110d1807fbe8f97a63ecda381d8b99a82f065b8bc4",
+      "candidateDexMutated": false,
+      "sourceCoreSha256": "2ccace53de39aa3f300ee59ca946acc3bd05b1257db0e11093e4429776196dcf",
+      "evidenceType": "actual-bytecode behavior"
+    },
+    {
+      "name": "appdata-rebuild-each-get",
+      "detected": true,
+      "failures": [
+        {
+          "case": "get-builds-once",
+          "field": "events",
+          "actual": [
+            "app.getInstance",
+            "room.builder:koreplay.v3.db:com.github.tvbox.osc.data.AppDataBase",
+            "builder.journal:TRUNCATE",
+            "builder.migrations:1:1->2",
+            "builder.callback:com.github.tvbox.osc.data.AppDataManager$2",
+            "builder.mainThread",
+            "builder.build",
+            "app.getInstance",
+            "room.builder:koreplay.v3.db:com.github.tvbox.osc.data.AppDataBase",
+            "builder.journal:TRUNCATE",
+            "builder.migrations:1:1->2",
+            "builder.callback:com.github.tvbox.osc.data.AppDataManager$2",
+            "builder.mainThread",
+            "builder.build"
+          ],
+          "expected": [
+            "app.getInstance",
+            "room.builder:koreplay.v3.db:com.github.tvbox.osc.data.AppDataBase",
+            "builder.journal:TRUNCATE",
+            "builder.migrations:1:1->2",
+            "builder.callback:com.github.tvbox.osc.data.AppDataManager$2",
+            "builder.mainThread",
+            "builder.build"
+          ]
+        },
+        {
+          "case": "get-builds-once",
+          "field": "sameInstance",
+          "actual": false,
+          "expected": true
+        }
+      ],
+      "cases": [
+        "get-builds-once"
+      ],
+      "owner": "com/github/tvbox/osc/data/AppDataManager",
+      "assertionCount": 9,
+      "observations": "/tmp/rev-kore-appdata-final-h26_4f90/replay-appdata-rebuild-each-get/observations.json",
+      "observationsSha256": "31787040705888cf413d82080c842acac1a9513426102ffd6c5e1a1555a955fa",
+      "mutantJarSha256": "1cf5eaae61ac7a882366197e6ade65d9d702b11fcc0dc6f7c854eb4f27ed9494",
+      "mutantSmaliSha256": {
+        "com/github/tvbox/osc/data/AppDataManager": "856739bf7502e01bdc616116354928de102664a571817dd17c4efd2aba84069b",
+        "com/github/tvbox/osc/data/AppDataManager$1": "ee5a0af5eab14624ae706c9cbf0613cd2147fd42debf1a6af12c1112edf0897f",
+        "com/github/tvbox/osc/data/AppDataManager$2": "cf8b50228146e90165af3cc4411bc6bdef5c7bb0bfb3413884f71d33a54ea0f1"
+      },
+      "candidateCoreSha256": "3abcd9c6efc1a1bc8059be110d1807fbe8f97a63ecda381d8b99a82f065b8bc4",
+      "candidateDexMutated": false,
+      "sourceCoreSha256": "2ccace53de39aa3f300ee59ca946acc3bd05b1257db0e11093e4429776196dcf",
+      "evidenceType": "actual-bytecode behavior"
+    },
+    {
+      "name": "appdata-skip-migration",
+      "detected": true,
+      "failures": [
+        {
+          "case": "migration",
+          "field": "events",
+          "actual": [
+            "db.execSQL:CREATE UNIQUE INDEX `index_vodRecord_apiUrl_sourceKey_vodId` ON `vodRecord` (`apiUrl`, `sourceKey`, `vodId`)"
+          ],
+          "expected": [
+            "db.execSQL:ALTER TABLE `vodRecord` ADD COLUMN `apiUrl` TEXT",
+            "db.execSQL:CREATE UNIQUE INDEX `index_vodRecord_apiUrl_sourceKey_vodId` ON `vodRecord` (`apiUrl`, `sourceKey`, `vodId`)"
+          ]
+        }
+      ],
+      "cases": [
+        "migration"
+      ],
+      "owner": "com/github/tvbox/osc/data/AppDataManager$1",
+      "assertionCount": 4,
+      "observations": "/tmp/rev-kore-appdata-final-h26_4f90/replay-appdata-skip-migration/observations.json",
+      "observationsSha256": "d0f05ad0962d36af6444376114e13269c728dd8d1b38626601e4748ae36a2da6",
+      "mutantJarSha256": "cd42af27771b39fe9245437d083f3cac8f7fbde2cf8c23796d40de20530882e1",
+      "mutantSmaliSha256": {
+        "com/github/tvbox/osc/data/AppDataManager": "f3bce1403ced4a9c8a629cc7a7e5700c64760f0ff167060efda321d8cd1f2083",
+        "com/github/tvbox/osc/data/AppDataManager$1": "9d648767859e8e18e4e8db4acbe428a686c53eb251fb34c9ec30e0eff72210e4",
+        "com/github/tvbox/osc/data/AppDataManager$2": "cf8b50228146e90165af3cc4411bc6bdef5c7bb0bfb3413884f71d33a54ea0f1"
+      },
+      "candidateCoreSha256": "3abcd9c6efc1a1bc8059be110d1807fbe8f97a63ecda381d8b99a82f065b8bc4",
+      "candidateDexMutated": false,
+      "sourceCoreSha256": "2ccace53de39aa3f300ee59ca946acc3bd05b1257db0e11093e4429776196dcf",
+      "evidenceType": "actual-bytecode behavior"
+    },
+    {
+      "name": "appdata-backup-ignore-missing",
+      "detected": true,
+      "failures": [
+        {
+          "case": "backup-missing",
+          "field": "return",
+          "actual": true,
+          "expected": false
+        }
+      ],
+      "cases": [
+        "backup-missing"
+      ],
+      "owner": "com/github/tvbox/osc/data/AppDataManager",
+      "assertionCount": 4,
+      "observations": "/tmp/rev-kore-appdata-final-h26_4f90/replay-appdata-backup-ignore-missing/observations.json",
+      "observationsSha256": "39a8ba099600b4db30e3d9b5a4d472316eac2791c14c85ac4970fbc94e587d2e",
+      "mutantJarSha256": "3c22771a79dcccb98d3a635befc3854d1715c7b0afc8dc2ccaef15686dc3ca98",
+      "mutantSmaliSha256": {
+        "com/github/tvbox/osc/data/AppDataManager": "d1756caf02ba42c3fc9051854fc8e89c79460c72a416533685044b34c9d495b4",
+        "com/github/tvbox/osc/data/AppDataManager$1": "ee5a0af5eab14624ae706c9cbf0613cd2147fd42debf1a6af12c1112edf0897f",
+        "com/github/tvbox/osc/data/AppDataManager$2": "cf8b50228146e90165af3cc4411bc6bdef5c7bb0bfb3413884f71d33a54ea0f1"
+      },
+      "candidateCoreSha256": "3abcd9c6efc1a1bc8059be110d1807fbe8f97a63ecda381d8b99a82f065b8bc4",
+      "candidateDexMutated": false,
+      "sourceCoreSha256": "2ccace53de39aa3f300ee59ca946acc3bd05b1257db0e11093e4429776196dcf",
+      "evidenceType": "actual-bytecode behavior"
+    },
+    {
+      "name": "appdata-restore-skip-copy",
+      "detected": true,
+      "failures": [
+        {
+          "case": "restore-existing",
+          "field": "databaseIsFile",
+          "actual": false,
+          "expected": true
+        },
+        {
+          "case": "restore-existing",
+          "field": "databaseText",
+          "actual": null,
+          "expected": "restore-bytes"
+        },
+        {
+          "case": "restore-existing",
+          "field": "events",
+          "actual": [
+            "app.getInstance",
+            "context.getDatabasePath:koreplay.v3.db"
+          ],
+          "expected": [
+            "app.getInstance",
+            "context.getDatabasePath:koreplay.v3.db",
+            "fileutils.copy:source.bin->koreplay.v3.db"
+          ]
+        }
+      ],
+      "cases": [
+        "restore-existing"
+      ],
+      "owner": "com/github/tvbox/osc/data/AppDataManager",
+      "assertionCount": 7,
+      "observations": "/tmp/rev-kore-appdata-final-h26_4f90/replay-appdata-restore-skip-copy/observations.json",
+      "observationsSha256": "4cde059163aaf908bf1bbe85a72e5cc081b15867c61d8b13b6d21248ecbcd41d",
+      "mutantJarSha256": "ceb9c547f86d6bd3fb736c10f1f97a0cc1dd71c89233dd515e994d02b87a4864",
+      "mutantSmaliSha256": {
+        "com/github/tvbox/osc/data/AppDataManager": "c84bbc393811dd3269254b998c0997fce9ab5804e0a86fb1ddf3a3e74224b567",
+        "com/github/tvbox/osc/data/AppDataManager$1": "ee5a0af5eab14624ae706c9cbf0613cd2147fd42debf1a6af12c1112edf0897f",
+        "com/github/tvbox/osc/data/AppDataManager$2": "cf8b50228146e90165af3cc4411bc6bdef5c7bb0bfb3413884f71d33a54ea0f1"
+      },
+      "candidateCoreSha256": "3abcd9c6efc1a1bc8059be110d1807fbe8f97a63ecda381d8b99a82f065b8bc4",
+      "candidateDexMutated": false,
+      "sourceCoreSha256": "2ccace53de39aa3f300ee59ca946acc3bd05b1257db0e11093e4429776196dcf",
+      "evidenceType": "actual-bytecode behavior"
+    },
+    {
+      "name": "appdata-callback-drops-super",
+      "detected": true,
+      "failures": [
+        {
+          "case": "callback",
+          "field": "events",
+          "actual": [
+            "callback.super.onCreate"
+          ],
+          "expected": [
+            "callback.super.onCreate",
+            "callback.super.onOpen"
+          ]
+        }
+      ],
+      "cases": [
+        "callback"
+      ],
+      "owner": "com/github/tvbox/osc/data/AppDataManager$2",
+      "assertionCount": 2,
+      "observations": "/tmp/rev-kore-appdata-final-h26_4f90/replay-appdata-callback-drops-super/observations.json",
+      "observationsSha256": "b2d469d771416c6663e76f9173a06dbb8d771906724ee9c42ac6e06766a6084d",
+      "mutantJarSha256": "7028134a9d5fc7c93ec73b1ae7241eb58d86b97ae173c02331f7d9b4a0d98b6e",
+      "mutantSmaliSha256": {
+        "com/github/tvbox/osc/data/AppDataManager": "f3bce1403ced4a9c8a629cc7a7e5700c64760f0ff167060efda321d8cd1f2083",
+        "com/github/tvbox/osc/data/AppDataManager$1": "ee5a0af5eab14624ae706c9cbf0613cd2147fd42debf1a6af12c1112edf0897f",
+        "com/github/tvbox/osc/data/AppDataManager$2": "fe2e7b7cbf1f119a7bd7dd624c842345aa51e8fe7a69ca6f70f11e3f6166420c"
+      },
+      "candidateCoreSha256": "3abcd9c6efc1a1bc8059be110d1807fbe8f97a63ecda381d8b99a82f065b8bc4",
+      "candidateDexMutated": false,
+      "sourceCoreSha256": "2ccace53de39aa3f300ee59ca946acc3bd05b1257db0e11093e4429776196dcf",
+      "evidenceType": "actual-bytecode behavior"
+    }
+  ],
+  "boundaries": [
+    "The three AppData owners are disassembled from the exact input DEX and never compiled from core-src Java.",
+    "AndroidX Room, Context, App, FileUtils, the DAO shapes and the crashed-log seam are recording doubles; no Android code runs.",
+    "get-before-init observes the double that throws on the frozen log seam, so the frozen null return and its message stay visible.",
+    "Seven negative controls mutate only the frozen reference Smali; the candidate DEX is never modified.",
+    "Android ART, Room DAO_Impl, LiveData/Compose and real user databases are outside this replay."
+  ],
+  "referenceCore": {
+    "path": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/tools/baselines/core-appdata-s1.dex",
+    "sha256": "2ccace53de39aa3f300ee59ca946acc3bd05b1257db0e11093e4429776196dcf"
+  },
+  "candidateCore": {
+    "path": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/out/source-s1-10-20261214/release13-s1-10d/release13/dex/core13/classes.dex",
+    "sha256": "3abcd9c6efc1a1bc8059be110d1807fbe8f97a63ecda381d8b99a82f065b8bc4"
+  },
+  "calibrationOnly": false,
+  "sourceHashes": {
+    "host/tests/core_appdata_check.py": "64dd3383fdcaf29a31aa40ebfdb73e1f5f6a8477b3ea94c00d2a018e2936b522",
+    "host/tests/core_appdata_jvm/AppDataHarness.java": "ea7414d104319ecb93371a3dc7304c4f71e080662123a3ecda954e34173c71de",
+    "host/tests/compatibility_check.py": "2a75199af871ed6e87831e637a66eea71b9a5b22f333cebbd01430872efb1c30",
+    "host/tests/jvm/FrameFix.java": "547e87664fbc901b095d7c56e354d268a4fe33442b0da51b20744e324d2ad334",
+    "tools/build.py": "8749c5af645fa51ad97a3ef18cf5bdcb3fa340e0bec94664595581db824daab6",
+    "host/tests/core_appdata_jvm/fixtures/android/content/Context.java": "d70964920edf6c5c16aad76dd4aff7df8384a876348b5d644c8616077603e719",
+    "host/tests/core_appdata_jvm/fixtures/androidx/room/Room.java": "46efc371a33a5bb473fdba4fce90c832368be85a7b5c77dd99e4b50ac5d752d4",
+    "host/tests/core_appdata_jvm/fixtures/androidx/room/RoomDatabase.java": "0a80c63fab0af79c65e3f097db98b162bab85e2b752b88b0b2c5820c89ba8b8f",
+    "host/tests/core_appdata_jvm/fixtures/androidx/room/migration/Migration.java": "d2623fa42b73d29866fb1b3660abc4c18e74e42dc08bb84a3c0f6d2554e96549",
+    "host/tests/core_appdata_jvm/fixtures/androidx/sqlite/db/SupportSQLiteDatabase.java": "3ff856fc600a6f36e8e5320d76bde751fc30ebd975f45cf84ef42d589e385772",
+    "host/tests/core_appdata_jvm/fixtures/com/github/tvbox/osc/base/App.java": "c365ee61d3add7a9701b4cd610cc007a6f46874eb5109e6fb00abcc9e6a0364d",
+    "host/tests/core_appdata_jvm/fixtures/com/github/tvbox/osc/data/FakeAppDataBase.java": "a72f7cffc763532f05ec40be1aaaad468de577d753e7380008470eb39e972604",
+    "host/tests/core_appdata_jvm/fixtures/com/github/tvbox/osc/util/FileUtils.java": "add5c694ceeb9bc717dc2dbe204d2e0f36cc8781de42c2b98fa1d97fddd9f6b3",
+    "host/tests/core_appdata_jvm/fixtures/fixture/FakeDb.java": "f842ab32fe9f678c441f4e3860c69428c436ef7dd21de67f2b4934d01e183a77",
+    "host/tests/core_appdata_jvm/fixtures/fixture/Trace.java": "3d6d549853e9ff5d4411cccd63427485bfe64899abe37566bb9cdb3259fddcca",
+    "host/tests/core_appdata_jvm/shapes/com/github/tvbox/osc/cache/CacheDao.java": "cde5b633f07d8988d6216a5ad3e4e30951e63489735f79622ce05d38c9d116d0",
+    "host/tests/core_appdata_jvm/shapes/com/github/tvbox/osc/cache/VodCollectDao.java": "e22e71f36919ffaca9e29e5cceac886835761cd2b00756b9f0dd6900a7f930be",
+    "host/tests/core_appdata_jvm/shapes/com/github/tvbox/osc/cache/VodRecordDao.java": "12b79ee7bc59085654b71f033eeece2fcb2245bb42231131998fffd13029f09b",
+    "host/tests/core_appdata_jvm/shapes/com/github/tvbox/osc/data/AppDataBase.java": "8cc7e6e013039f284c6913005b219a1e425a6ffca4eb8b7a8309bc27c57375b8"
+  },
+  "inputsAndTools": {
+    "java": {
+      "path": "/usr/lib/jvm/java-21-openjdk-arm64/bin/java",
+      "sha256": "ada2cb29ad6317526e5d07b256527052fa294337fd38e67def54d23aba91b81c"
+    },
+    "javac": {
+      "path": "/usr/lib/jvm/java-21-openjdk-arm64/bin/javac",
+      "sha256": "9579e92bc36cc165bb69c022829d8665e4b0fd94d5d0118931f4f6d4b4236fe7"
+    },
+    "baksmali": {
+      "path": "/usr/bin/baksmali",
+      "sha256": "dcdae52d49e105045bd403e87487f91c8cfd2d25f9f752bd2c21240405a9fe5f"
+    },
+    "smali": {
+      "path": "/usr/bin/smali",
+      "sha256": "b9d8205d8610bf670c19db203c59ceaf0fff8e32c754e876c5ee6b9218396678"
+    },
+    "dex2jar": {
+      "path": "/root/tools/dex-tools-v2.4/d2j-dex2jar.sh",
+      "sha256": "e83651d63a388e989f602b51b262460d9bd777346ebc67674970793be695ef50"
+    },
+    "asm-9.5.jar": {
+      "path": "/root/tools/dex-tools-v2.4/lib/asm-9.5.jar",
+      "sha256": "b62e84b5980729751b0458c534cf1366f727542bb8d158621335682a460f0353"
+    }
+  },
+  "fixtureSet": {
+    "path": "/tmp/rev-kore-appdata-final-h26_4f90/fixture.jar",
+    "sha256": "3b4696a9df8780f0d97d7bfcaef7908a77795ece248738ed5bd376fd21aefd3c",
+    "classes": [
+      "android/content/Context",
+      "androidx/room/Room",
+      "androidx/room/RoomDatabase",
+      "androidx/room/RoomDatabase$Builder",
+      "androidx/room/RoomDatabase$Callback",
+      "androidx/room/RoomDatabase$JournalMode",
+      "androidx/room/migration/Migration",
+      "androidx/sqlite/db/SupportSQLiteDatabase",
+      "com/github/tvbox/osc/base/App",
+      "com/github/tvbox/osc/data/FakeAppDataBase",
+      "com/github/tvbox/osc/util/FileUtils",
+      "fixture/FakeDb",
+      "fixture/Trace"
+    ],
+    "count": 13
+  },
+  "actualCoreOrigins": {
+    "reference": {
+      "jar": "/tmp/rev-kore-appdata-final-h26_4f90/reference/actual.jar",
+      "jarSha256": "adeb27d7a958629c2d7787a8383857fb902370d5b30c2405adaa1789b918c0a6",
+      "dexSha256": "2ccace53de39aa3f300ee59ca946acc3bd05b1257db0e11093e4429776196dcf",
+      "origin": {
+        "com/github/tvbox/osc/data/AppDataManager": {
+          "smaliPath": "/tmp/rev-kore-appdata-final-h26_4f90/reference/smali/com/github/tvbox/osc/data/AppDataManager.smali",
+          "smaliSha256": "f3bce1403ced4a9c8a629cc7a7e5700c64760f0ff167060efda321d8cd1f2083",
+          "methodDeclarations": [
+            ".method static constructor <clinit>()V",
+            ".method private constructor <init>()V",
+            ".method public static backup(Ljava/io/File;)Z",
+            ".method public static dbPath()Ljava/lang/String;",
+            ".method public static get()Lcom/github/tvbox/osc/data/AppDataBase;",
+            ".method public static init()V",
+            ".method public static restore(Ljava/io/File;)Z"
+          ],
+          "classBytecodeSha256": "71c5c1cfe4da50f536c1fcd5ab155c1bd3106746f822198a47c0c2c831173251"
+        },
+        "com/github/tvbox/osc/data/AppDataManager$1": {
+          "smaliPath": "/tmp/rev-kore-appdata-final-h26_4f90/reference/smali/com/github/tvbox/osc/data/AppDataManager$1.smali",
+          "smaliSha256": "ee5a0af5eab14624ae706c9cbf0613cd2147fd42debf1a6af12c1112edf0897f",
+          "methodDeclarations": [
+            ".method public constructor <init>(II)V",
+            ".method public migrate(Landroidx/sqlite/db/SupportSQLiteDatabase;)V"
+          ],
+          "classBytecodeSha256": "a478f852cfe980bb3d8eaf8fc6e476a1627e8c5cab36a012d6ddc868cfd204c3"
+        },
+        "com/github/tvbox/osc/data/AppDataManager$2": {
+          "smaliPath": "/tmp/rev-kore-appdata-final-h26_4f90/reference/smali/com/github/tvbox/osc/data/AppDataManager$2.smali",
+          "smaliSha256": "cf8b50228146e90165af3cc4411bc6bdef5c7bb0bfb3413884f71d33a54ea0f1",
+          "methodDeclarations": [
+            ".method public constructor <init>()V",
+            ".method public onCreate(Landroidx/sqlite/db/SupportSQLiteDatabase;)V",
+            ".method public onOpen(Landroidx/sqlite/db/SupportSQLiteDatabase;)V"
+          ],
+          "classBytecodeSha256": "b5b7e7be7669bb7dd93b728a542031ffdd09c579ccefc9cca52148fa3e3436f1"
+        }
+      }
+    },
+    "candidate": {
+      "jar": "/tmp/rev-kore-appdata-final-h26_4f90/candidate/actual.jar",
+      "jarSha256": "90d2f0584027dc1f75a73bafd1bfdcf88de6a7d17272b0125197a26cfa7be095",
+      "dexSha256": "3abcd9c6efc1a1bc8059be110d1807fbe8f97a63ecda381d8b99a82f065b8bc4",
+      "origin": {
+        "com/github/tvbox/osc/data/AppDataManager": {
+          "smaliPath": "/tmp/rev-kore-appdata-final-h26_4f90/candidate/smali/com/github/tvbox/osc/data/AppDataManager.smali",
+          "smaliSha256": "09e4319b312022e73b2086cbfe1d389011ff3cc553ee7e7e2564f178cabf5016",
+          "methodDeclarations": [
+            ".method static constructor <clinit>()V",
+            ".method private constructor <init>()V",
+            ".method public static backup(Ljava/io/File;)Z",
+            ".method public static dbPath()Ljava/lang/String;",
+            ".method public static get()Lcom/github/tvbox/osc/data/AppDataBase;",
+            ".method public static init()V",
+            ".method public static restore(Ljava/io/File;)Z"
+          ],
+          "classBytecodeSha256": "95db9b0662e87382098f779948943d6d4985b46776c1f9363fe84f2c32cc07cf"
+        },
+        "com/github/tvbox/osc/data/AppDataManager$1": {
+          "smaliPath": "/tmp/rev-kore-appdata-final-h26_4f90/candidate/smali/com/github/tvbox/osc/data/AppDataManager$1.smali",
+          "smaliSha256": "7846d2f397c89b5847f4b10cb6db757c6392a3a505d0a52fadcdd208e746d331",
+          "methodDeclarations": [
+            ".method public constructor <init>(II)V",
+            ".method public migrate(Landroidx/sqlite/db/SupportSQLiteDatabase;)V"
+          ],
+          "classBytecodeSha256": "a478f852cfe980bb3d8eaf8fc6e476a1627e8c5cab36a012d6ddc868cfd204c3"
+        },
+        "com/github/tvbox/osc/data/AppDataManager$2": {
+          "smaliPath": "/tmp/rev-kore-appdata-final-h26_4f90/candidate/smali/com/github/tvbox/osc/data/AppDataManager$2.smali",
+          "smaliSha256": "3e7bdcf91530b5a5b4e41b17e9cd82c8749a5d5cb0e72d0005fa932918a3f1b5",
+          "methodDeclarations": [
+            ".method public constructor <init>()V",
+            ".method public onCreate(Landroidx/sqlite/db/SupportSQLiteDatabase;)V",
+            ".method public onOpen(Landroidx/sqlite/db/SupportSQLiteDatabase;)V"
+          ],
+          "classBytecodeSha256": "b5b7e7be7669bb7dd93b728a542031ffdd09c579ccefc9cca52148fa3e3436f1"
+        }
+      }
+    }
+  },
+  "targetBytecode": {
+    "reference": {
+      "classes": {
+        "com/github/tvbox/osc/data/AppDataManager": "71c5c1cfe4da50f536c1fcd5ab155c1bd3106746f822198a47c0c2c831173251",
+        "com/github/tvbox/osc/data/AppDataManager$1": "a478f852cfe980bb3d8eaf8fc6e476a1627e8c5cab36a012d6ddc868cfd204c3",
+        "com/github/tvbox/osc/data/AppDataManager$2": "b5b7e7be7669bb7dd93b728a542031ffdd09c579ccefc9cca52148fa3e3436f1"
+      },
+      "smali": {
+        "com/github/tvbox/osc/data/AppDataManager": "f3bce1403ced4a9c8a629cc7a7e5700c64760f0ff167060efda321d8cd1f2083",
+        "com/github/tvbox/osc/data/AppDataManager$1": "ee5a0af5eab14624ae706c9cbf0613cd2147fd42debf1a6af12c1112edf0897f",
+        "com/github/tvbox/osc/data/AppDataManager$2": "cf8b50228146e90165af3cc4411bc6bdef5c7bb0bfb3413884f71d33a54ea0f1"
+      }
+    },
+    "candidate": {
+      "classes": {
+        "com/github/tvbox/osc/data/AppDataManager": "95db9b0662e87382098f779948943d6d4985b46776c1f9363fe84f2c32cc07cf",
+        "com/github/tvbox/osc/data/AppDataManager$1": "a478f852cfe980bb3d8eaf8fc6e476a1627e8c5cab36a012d6ddc868cfd204c3",
+        "com/github/tvbox/osc/data/AppDataManager$2": "b5b7e7be7669bb7dd93b728a542031ffdd09c579ccefc9cca52148fa3e3436f1"
+      },
+      "smali": {
+        "com/github/tvbox/osc/data/AppDataManager": "09e4319b312022e73b2086cbfe1d389011ff3cc553ee7e7e2564f178cabf5016",
+        "com/github/tvbox/osc/data/AppDataManager$1": "7846d2f397c89b5847f4b10cb6db757c6392a3a505d0a52fadcdd208e746d331",
+        "com/github/tvbox/osc/data/AppDataManager$2": "3e7bdcf91530b5a5b4e41b17e9cd82c8749a5d5cb0e72d0005fa932918a3f1b5"
+      }
+    }
+  },
+  "sourceOwned": {
+    "com/github/tvbox/osc/data/AppDataManager": true,
+    "com/github/tvbox/osc/data/AppDataManager$1": true,
+    "com/github/tvbox/osc/data/AppDataManager$2": true
+  },
+  "convertedBytecodeIdentical": {
+    "com/github/tvbox/osc/data/AppDataManager": false,
+    "com/github/tvbox/osc/data/AppDataManager$1": true,
+    "com/github/tvbox/osc/data/AppDataManager$2": true
+  },
+  "behaviorObservations": {
+    "reference": {
+      "observations": "/tmp/rev-kore-appdata-final-h26_4f90/replay-reference/observations.json",
+      "observationsSha256": "53210e129c071901c2a42b20d03df626ed3e26debc0a0f7e340afb92b19dc841",
+      "caseCount": 12,
+      "normalized": [
+        {
+          "name": "dbpath",
+          "return": "koreplay.v3.db",
+          "events": []
+        },
+        {
+          "name": "get-before-init",
+          "exception": "java.lang.RuntimeException: AppDataManager is no init",
+          "events": []
+        },
+        {
+          "name": "get-builds-once",
+          "instanceClass": "com.github.tvbox.osc.data.FakeAppDataBase",
+          "sameInstance": true,
+          "events": [
+            "app.getInstance",
+            "room.builder:koreplay.v3.db:com.github.tvbox.osc.data.AppDataBase",
+            "builder.journal:TRUNCATE",
+            "builder.migrations:1:1->2",
+            "builder.callback:com.github.tvbox.osc.data.AppDataManager$2",
+            "builder.mainThread",
+            "builder.build"
+          ]
+        },
+        {
+          "name": "migration",
+          "startVersion": 1,
+          "endVersion": 2,
+          "events": [
+            "db.execSQL:ALTER TABLE `vodRecord` ADD COLUMN `apiUrl` TEXT",
+            "db.execSQL:CREATE UNIQUE INDEX `index_vodRecord_apiUrl_sourceKey_vodId` ON `vodRecord` (`apiUrl`, `sourceKey`, `vodId`)"
+          ]
+        },
+        {
+          "name": "callback",
+          "events": [
+            "callback.super.onCreate",
+            "callback.super.onOpen"
+          ]
+        },
+        {
+          "name": "backup-missing",
+          "return": false,
+          "targetExists": false,
+          "events": [
+            "app.getInstance",
+            "context.getDatabasePath:koreplay.v3.db"
+          ]
+        },
+        {
+          "name": "backup-copies",
+          "return": true,
+          "targetText": "db-bytes",
+          "events": [
+            "app.getInstance",
+            "context.getDatabasePath:koreplay.v3.db",
+            "fileutils.copy:koreplay.v3.db->copy.bin"
+          ]
+        },
+        {
+          "name": "backup-open",
+          "return": true,
+          "targetText": "db-bytes",
+          "events": [
+            "app.getInstance",
+            "room.builder:koreplay.v3.db:com.github.tvbox.osc.data.AppDataBase",
+            "builder.journal:TRUNCATE",
+            "builder.migrations:1:1->2",
+            "builder.callback:com.github.tvbox.osc.data.AppDataManager$2",
+            "builder.mainThread",
+            "builder.build",
+            "db.isOpen:true",
+            "db.close",
+            "app.getInstance",
+            "context.getDatabasePath:koreplay.v3.db",
+            "fileutils.copy:koreplay.v3.db->copy.bin"
+          ]
+        },
+        {
+          "name": "restore-existing",
+          "return": true,
+          "rootExists": true,
+          "databaseIsFile": true,
+          "databaseText": "restore-bytes",
+          "events": [
+            "app.getInstance",
+            "context.getDatabasePath:koreplay.v3.db",
+            "fileutils.copy:source.bin->koreplay.v3.db"
+          ]
+        },
+        {
+          "name": "restore-directory",
+          "return": true,
+          "rootExists": true,
+          "databaseIsFile": true,
+          "databaseText": "restore-bytes",
+          "events": [
+            "app.getInstance",
+            "context.getDatabasePath:koreplay.v3.db",
+            "fileutils.copy:source.bin->koreplay.v3.db"
+          ]
+        },
+        {
+          "name": "restore-missing-parent",
+          "return": true,
+          "rootExists": true,
+          "databaseIsFile": true,
+          "databaseText": "restore-bytes",
+          "events": [
+            "app.getInstance",
+            "context.getDatabasePath:koreplay.v3.db",
+            "fileutils.copy:source.bin->koreplay.v3.db"
+          ]
+        },
+        {
+          "name": "restore-open",
+          "return": true,
+          "rootExists": true,
+          "databaseIsFile": true,
+          "databaseText": "restore-bytes",
+          "events": [
+            "app.getInstance",
+            "room.builder:koreplay.v3.db:com.github.tvbox.osc.data.AppDataBase",
+            "builder.journal:TRUNCATE",
+            "builder.migrations:1:1->2",
+            "builder.callback:com.github.tvbox.osc.data.AppDataManager$2",
+            "builder.mainThread",
+            "builder.build",
+            "db.isOpen:true",
+            "db.close",
+            "app.getInstance",
+            "context.getDatabasePath:koreplay.v3.db",
+            "fileutils.copy:source.bin->koreplay.v3.db"
+          ]
+        }
+      ]
+    },
+    "candidate": {
+      "observations": "/tmp/rev-kore-appdata-final-h26_4f90/replay-candidate/observations.json",
+      "observationsSha256": "53210e129c071901c2a42b20d03df626ed3e26debc0a0f7e340afb92b19dc841",
+      "caseCount": 12,
+      "normalized": [
+        {
+          "name": "dbpath",
+          "return": "koreplay.v3.db",
+          "events": []
+        },
+        {
+          "name": "get-before-init",
+          "exception": "java.lang.RuntimeException: AppDataManager is no init",
+          "events": []
+        },
+        {
+          "name": "get-builds-once",
+          "instanceClass": "com.github.tvbox.osc.data.FakeAppDataBase",
+          "sameInstance": true,
+          "events": [
+            "app.getInstance",
+            "room.builder:koreplay.v3.db:com.github.tvbox.osc.data.AppDataBase",
+            "builder.journal:TRUNCATE",
+            "builder.migrations:1:1->2",
+            "builder.callback:com.github.tvbox.osc.data.AppDataManager$2",
+            "builder.mainThread",
+            "builder.build"
+          ]
+        },
+        {
+          "name": "migration",
+          "startVersion": 1,
+          "endVersion": 2,
+          "events": [
+            "db.execSQL:ALTER TABLE `vodRecord` ADD COLUMN `apiUrl` TEXT",
+            "db.execSQL:CREATE UNIQUE INDEX `index_vodRecord_apiUrl_sourceKey_vodId` ON `vodRecord` (`apiUrl`, `sourceKey`, `vodId`)"
+          ]
+        },
+        {
+          "name": "callback",
+          "events": [
+            "callback.super.onCreate",
+            "callback.super.onOpen"
+          ]
+        },
+        {
+          "name": "backup-missing",
+          "return": false,
+          "targetExists": false,
+          "events": [
+            "app.getInstance",
+            "context.getDatabasePath:koreplay.v3.db"
+          ]
+        },
+        {
+          "name": "backup-copies",
+          "return": true,
+          "targetText": "db-bytes",
+          "events": [
+            "app.getInstance",
+            "context.getDatabasePath:koreplay.v3.db",
+            "fileutils.copy:koreplay.v3.db->copy.bin"
+          ]
+        },
+        {
+          "name": "backup-open",
+          "return": true,
+          "targetText": "db-bytes",
+          "events": [
+            "app.getInstance",
+            "room.builder:koreplay.v3.db:com.github.tvbox.osc.data.AppDataBase",
+            "builder.journal:TRUNCATE",
+            "builder.migrations:1:1->2",
+            "builder.callback:com.github.tvbox.osc.data.AppDataManager$2",
+            "builder.mainThread",
+            "builder.build",
+            "db.isOpen:true",
+            "db.close",
+            "app.getInstance",
+            "context.getDatabasePath:koreplay.v3.db",
+            "fileutils.copy:koreplay.v3.db->copy.bin"
+          ]
+        },
+        {
+          "name": "restore-existing",
+          "return": true,
+          "rootExists": true,
+          "databaseIsFile": true,
+          "databaseText": "restore-bytes",
+          "events": [
+            "app.getInstance",
+            "context.getDatabasePath:koreplay.v3.db",
+            "fileutils.copy:source.bin->koreplay.v3.db"
+          ]
+        },
+        {
+          "name": "restore-directory",
+          "return": true,
+          "rootExists": true,
+          "databaseIsFile": true,
+          "databaseText": "restore-bytes",
+          "events": [
+            "app.getInstance",
+            "context.getDatabasePath:koreplay.v3.db",
+            "fileutils.copy:source.bin->koreplay.v3.db"
+          ]
+        },
+        {
+          "name": "restore-missing-parent",
+          "return": true,
+          "rootExists": true,
+          "databaseIsFile": true,
+          "databaseText": "restore-bytes",
+          "events": [
+            "app.getInstance",
+            "context.getDatabasePath:koreplay.v3.db",
+            "fileutils.copy:source.bin->koreplay.v3.db"
+          ]
+        },
+        {
+          "name": "restore-open",
+          "return": true,
+          "rootExists": true,
+          "databaseIsFile": true,
+          "databaseText": "restore-bytes",
+          "events": [
+            "app.getInstance",
+            "room.builder:koreplay.v3.db:com.github.tvbox.osc.data.AppDataBase",
+            "builder.journal:TRUNCATE",
+            "builder.migrations:1:1->2",
+            "builder.callback:com.github.tvbox.osc.data.AppDataManager$2",
+            "builder.mainThread",
+            "builder.build",
+            "db.isOpen:true",
+            "db.close",
+            "app.getInstance",
+            "context.getDatabasePath:koreplay.v3.db",
+            "fileutils.copy:source.bin->koreplay.v3.db"
+          ]
+        }
+      ]
+    }
+  },
+  "appDataSource": {
+    "dynamicCandidateDexSha256": "3abcd9c6efc1a1bc8059be110d1807fbe8f97a63ecda381d8b99a82f065b8bc4",
+    "dynamicCandidateUnmodified": true,
+    "completeDexReplay": true,
+    "staticProjectionOnly": false
+  },
+  "runtime": {
+    "python": "3.12.15 (main, Oct 21 2026, 17:46:20) [Clang 23.1.3 ]",
+    "java": "/usr/lib/jvm/java-21-openjdk-arm64/bin/java",
+    "javaSha256": "ada2cb29ad6317526e5d07b256527052fa294337fd38e67def54d23aba91b81c"
+  },
+  "commands": [
+    {
+      "label": "frame",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-appdata-final-h26_4f90/logs/0-frame.log",
+      "timedOut": false
+    },
+    {
+      "label": "fixtures",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-appdata-final-h26_4f90/logs/1-fixtures.log",
+      "timedOut": false
+    },
+    {
+      "label": "harness",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-appdata-final-h26_4f90/logs/2-harness.log",
+      "timedOut": false
+    },
+    {
+      "label": "disassemble-all",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-appdata-final-h26_4f90/logs/3-disassemble-all.log",
+      "timedOut": false
+    },
+    {
+      "label": "core-dex2jar",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-appdata-final-h26_4f90/logs/4-core-dex2jar.log",
+      "timedOut": false
+    },
+    {
+      "label": "frames",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-appdata-final-h26_4f90/logs/5-frames.log",
+      "timedOut": false
+    },
+    {
+      "label": "disassemble-all",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-appdata-final-h26_4f90/logs/6-disassemble-all.log",
+      "timedOut": false
+    },
+    {
+      "label": "core-dex2jar",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-appdata-final-h26_4f90/logs/7-core-dex2jar.log",
+      "timedOut": false
+    },
+    {
+      "label": "frames",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-appdata-final-h26_4f90/logs/8-frames.log",
+      "timedOut": false
+    },
+    {
+      "label": "reference-jvm",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-appdata-final-h26_4f90/logs/9-reference-jvm.log",
+      "timedOut": false
+    },
+    {
+      "label": "candidate-jvm",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-appdata-final-h26_4f90/logs/10-candidate-jvm.log",
+      "timedOut": false
+    },
+    {
+      "label": "mutant-appdata-db-path-suffix-smali",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-appdata-final-h26_4f90/logs/11-mutant-appdata-db-path-suffix-smali.log",
+      "timedOut": false
+    },
+    {
+      "label": "mutant-appdata-db-path-suffix-dex2jar",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-appdata-final-h26_4f90/logs/12-mutant-appdata-db-path-suffix-dex2jar.log",
+      "timedOut": false
+    },
+    {
+      "label": "frames",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-appdata-final-h26_4f90/logs/13-frames.log",
+      "timedOut": false
+    },
+    {
+      "label": "appdata-db-path-suffix-jvm",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-appdata-final-h26_4f90/logs/14-appdata-db-path-suffix-jvm.log",
+      "timedOut": false
+    },
+    {
+      "label": "mutant-appdata-allow-uninitialized-smali",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-appdata-final-h26_4f90/logs/15-mutant-appdata-allow-uninitialized-smali.log",
+      "timedOut": false
+    },
+    {
+      "label": "mutant-appdata-allow-uninitialized-dex2jar",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-appdata-final-h26_4f90/logs/16-mutant-appdata-allow-uninitialized-dex2jar.log",
+      "timedOut": false
+    },
+    {
+      "label": "frames",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-appdata-final-h26_4f90/logs/17-frames.log",
+      "timedOut": false
+    },
+    {
+      "label": "appdata-allow-uninitialized-jvm",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-appdata-final-h26_4f90/logs/18-appdata-allow-uninitialized-jvm.log",
+      "timedOut": false
+    },
+    {
+      "label": "mutant-appdata-rebuild-each-get-smali",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-appdata-final-h26_4f90/logs/19-mutant-appdata-rebuild-each-get-smali.log",
+      "timedOut": false
+    },
+    {
+      "label": "mutant-appdata-rebuild-each-get-dex2jar",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-appdata-final-h26_4f90/logs/20-mutant-appdata-rebuild-each-get-dex2jar.log",
+      "timedOut": false
+    },
+    {
+      "label": "frames",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-appdata-final-h26_4f90/logs/21-frames.log",
+      "timedOut": false
+    },
+    {
+      "label": "appdata-rebuild-each-get-jvm",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-appdata-final-h26_4f90/logs/22-appdata-rebuild-each-get-jvm.log",
+      "timedOut": false
+    },
+    {
+      "label": "mutant-appdata-skip-migration-smali",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-appdata-final-h26_4f90/logs/23-mutant-appdata-skip-migration-smali.log",
+      "timedOut": false
+    },
+    {
+      "label": "mutant-appdata-skip-migration-dex2jar",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-appdata-final-h26_4f90/logs/24-mutant-appdata-skip-migration-dex2jar.log",
+      "timedOut": false
+    },
+    {
+      "label": "frames",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-appdata-final-h26_4f90/logs/25-frames.log",
+      "timedOut": false
+    },
+    {
+      "label": "appdata-skip-migration-jvm",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-appdata-final-h26_4f90/logs/26-appdata-skip-migration-jvm.log",
+      "timedOut": false
+    },
+    {
+      "label": "mutant-appdata-backup-ignore-missing-smali",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-appdata-final-h26_4f90/logs/27-mutant-appdata-backup-ignore-missing-smali.log",
+      "timedOut": false
+    },
+    {
+      "label": "mutant-appdata-backup-ignore-missing-dex2jar",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-appdata-final-h26_4f90/logs/28-mutant-appdata-backup-ignore-missing-dex2jar.log",
+      "timedOut": false
+    },
+    {
+      "label": "frames",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-appdata-final-h26_4f90/logs/29-frames.log",
+      "timedOut": false
+    },
+    {
+      "label": "appdata-backup-ignore-missing-jvm",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-appdata-final-h26_4f90/logs/30-appdata-backup-ignore-missing-jvm.log",
+      "timedOut": false
+    },
+    {
+      "label": "mutant-appdata-restore-skip-copy-smali",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-appdata-final-h26_4f90/logs/31-mutant-appdata-restore-skip-copy-smali.log",
+      "timedOut": false
+    },
+    {
+      "label": "mutant-appdata-restore-skip-copy-dex2jar",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-appdata-final-h26_4f90/logs/32-mutant-appdata-restore-skip-copy-dex2jar.log",
+      "timedOut": false
+    },
+    {
+      "label": "frames",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-appdata-final-h26_4f90/logs/33-frames.log",
+      "timedOut": false
+    },
+    {
+      "label": "appdata-restore-skip-copy-jvm",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-appdata-final-h26_4f90/logs/34-appdata-restore-skip-copy-jvm.log",
+      "timedOut": false
+    },
+    {
+      "label": "mutant-appdata-callback-drops-super-smali",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-appdata-final-h26_4f90/logs/35-mutant-appdata-callback-drops-super-smali.log",
+      "timedOut": false
+    },
+    {
+      "label": "mutant-appdata-callback-drops-super-dex2jar",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-appdata-final-h26_4f90/logs/36-mutant-appdata-callback-drops-super-dex2jar.log",
+      "timedOut": false
+    },
+    {
+      "label": "frames",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-appdata-final-h26_4f90/logs/37-frames.log",
+      "timedOut": false
+    },
+    {
+      "label": "appdata-callback-drops-super-jvm",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-appdata-final-h26_4f90/logs/38-appdata-callback-drops-super-jvm.log",
+      "timedOut": false
+    }
+  ],
+  "evidenceDirectory": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/out/source-s1-10-20261214/release13-s1-10d/release13/appdata-regression-evidence/rev-kore-appdata-final-h26_4f90",
+  "originalWorkDirectory": "/tmp/rev-kore-appdata-final-h26_4f90"
+}

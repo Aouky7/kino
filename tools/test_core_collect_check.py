@@ -100,6 +100,13 @@ def history_trees():
  model += fake_method('getId()I', 'public', '    const/4 v0, 0x0\n    return v0')
  model += fake_method('setId(I)V', 'public')
  before[core.HISTORY_MODEL] = history[core.HISTORY_MODEL] = model
+ history_helper = ('.class public abstract L' + core.HISTORYHELPER + ';\n.super Ljava/lang/Object;\n'
+                   '.field public static final hisNumArray:[Ljava/lang/Integer;\n')
+ for signature in sorted(core.HISTORYHELPER_MIGRATED[core.HISTORYHELPER]):
+  body = ('    const/4 v0, 0x0\n    return-object v0'
+          if signature.endswith(';') and not signature.endswith(')V') else '    return-void')
+  history_helper += fake_method(signature, 'public static', body)
+ before[core.HISTORYHELPER] = history[core.HISTORYHELPER] = history_helper
  for index in range(511 - len(history)):
   owner = 'Fixture' + str(index)
   before[owner] = history[owner] = '.class L' + owner + ';\n.super Ljava/lang/Object;\n'
@@ -115,6 +122,9 @@ def history_trees():
  candidate[core.FACADE] = core.compat.METHODS.sub(
   lambda match: wrappers.get(match.group().splitlines()[0].rsplit(' ', 1)[-1], match.group()), history[core.FACADE])
  candidate[core.HISTORY_MODEL] = model.replace('const/4 v0, 0x0', 'const/4 v0, 0x1')
+ candidate[core.HISTORYHELPER] = history_helper.replace(
+     fake_method('setSearchHistory(Ljava/lang/String;)V'),
+     fake_method('setSearchHistory(Ljava/lang/String;)V', body='    nop\n    return-void'))
  candidate[core.HISTORY_STORE] = helper
  return before, history, candidate
 
@@ -259,12 +269,27 @@ class CoreCollectTests(unittest.TestCase):
   self.assertEqual(result['facadeUnchangedMethodCount'], 12)
   self.assertFalse(result['sourceBeanOwnerChanged'])
   self.assertTrue(result['sourceBeanAbiPreserved'])
+  self.assertEqual(result['historyHelperChangedMethods'],
+                   {core.HISTORYHELPER: ['setSearchHistory(Ljava/lang/String;)V']})
+  self.assertTrue(result['historyHelperWithinContract'])
   self.assertNotIn(core.SOURCE_BEAN, result['changedExistingOwners'])
   self.assertEqual(projected, history)
   self.assertIsNot(projected, candidate)
   self.assertEqual(candidate, untouched)
   self.assertEqual(core.static_gate(before, projected)['status'], 'PASS')
   self.assertEqual(core.static_gate(before, before, calibration=True)['status'], 'PASS')
+ def test_history_helper_migration_is_bounded_to_the_reviewed_method_set(self):
+  before, history, candidate = history_trees()
+  helper = candidate[core.HISTORYHELPER]
+  allowed = helper.replace(fake_method('getApiLineName(Ljava/lang/String;)Ljava/lang/String;'),
+                           fake_method('getApiLineName(Ljava/lang/String;)Ljava/lang/String;',
+                                       body='    const/4 v0, 0x0\n    return-object v0\n    nop'))
+  result = core.history_static_projection(before, history, dict(candidate, **{core.HISTORYHELPER: allowed}))
+  self.assertTrue(result[1]['historyHelperWithinContract'])
+  for value in (helper.replace('.field public static final', '.field private static final'),
+                helper + fake_method('surprise()V', 'public static')):
+   with self.subTest(value=value[:60]), self.assertRaises(ValueError):
+    core.history_static_projection(before, history, dict(candidate, **{core.HISTORYHELPER: value}))
  def test_history_gate_rejects_non_target_and_facade_metadata_changes(self):
   before, history, candidate = history_trees()
   changes = [('Other', candidate['Other'] + '.field public drift:I\n'),

@@ -12,7 +12,11 @@ public class SearchUiState {
         throw new AssertionError("compile stub");
     }
 
-    public Map getResults() {
+    public String getKeyword() {
+        throw new AssertionError("compile stub");
+    }
+
+    public boolean getSearching() {
         throw new AssertionError("compile stub");
     }
 
@@ -20,12 +24,71 @@ public class SearchUiState {
         throw new AssertionError("compile stub");
     }
 
-    public static SearchUiState copy$default(SearchUiState self, String query, String token,
-            boolean loading, List<Object> entries, int tab, Map<Object, Object> sources,
-            List<Object> results, List<Object> suggestions, int activeCount, int finishedCount,
-            int viewMode, String error, boolean onlyDefault, TrendingState trending,
-            List<Object> trendingItems, boolean showSuggestions, boolean paused, Set<Object> blocked,
-            boolean historyVisible, int mask, Object marker) {
-        return self;
+    public int getSelectedTab() {
+        throw new AssertionError("compile stub");
+    }
+
+    public Map getResults() {
+        throw new AssertionError("compile stub");
+    }
+
+    public List getAggregated() {
+        throw new AssertionError("compile stub");
+    }
+
+    public List getHistory() {
+        throw new AssertionError("compile stub");
+    }
+
+    public int getResultViewMode() {
+        throw new AssertionError("compile stub");
+    }
+
+    public int getTrendingViewMode() {
+        throw new AssertionError("compile stub");
+    }
+
+    public int getTrendingCat() {
+        throw new AssertionError("compile stub");
+    }
+
+    public String getTrendingGroupKey() {
+        throw new AssertionError("compile stub");
+    }
+
+    public boolean getTrendingSwitching() {
+        throw new AssertionError("compile stub");
+    }
+
+    public TrendingState getTrending() {
+        throw new AssertionError("compile stub");
+    }
+
+    public List getSuggestions() {
+        throw new AssertionError("compile stub");
+    }
+
+    public boolean getSuggestionsLoading() {
+        throw new AssertionError("compile stub");
+    }
+
+    public boolean getShowSuggestions() {
+        throw new AssertionError("compile stub");
+    }
+
+    public Set getBlockedSources() {
+        throw new AssertionError("compile stub");
+    }
+
+    public boolean getOnlyDefaultSource() {
+        throw new AssertionError("compile stub");
+    }
+
+    public static SearchUiState copy$default(SearchUiState self, String input, String keyword,
+            boolean searching, List tabs, int selectedTab, Map results, List aggregated, List history,
+            int resultViewMode, int trendingViewMode, int trendingCat, String trendingGroupKey,
+            boolean trendingSwitching, TrendingState trending, List suggestions, boolean suggestionsLoading,
+            boolean showSuggestions, Set blockedSources, boolean onlyDefaultSource, int mask, Object marker) {
+        throw new AssertionError("compile stub");
     }
 }

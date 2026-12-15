@@ -470,6 +470,10 @@ SEARCH_VIEW_STUBS = (
     'ui-src/compile-stubs/kotlin/collections/MapsKt__MapsKt.java',
     'ui-src/compile-stubs/com/github/tvbox/osc/util/HistoryHelper.java',
     'ui-src/compile-stubs/com/orhanobut/hawk/Hawk.java',
+    'ui-src/compile-stubs/com/github/tvbox/osc/api/ApiConfig.java',
+    'ui-src/compile-stubs/com/github/tvbox/osc/bean/SourceBean.java',
+    'ui-src/compile-stubs/com/github/tvbox/osc/mobile/data/SourceVisibilityKt.java',
+    'ui-src/compile-stubs/kotlin/collections/SetsKt__SetsKt.java',
 )
 SEARCH_VIEW_STUB_OWNERS = (
     'androidx/lifecycle/ViewModel.class',
@@ -497,6 +501,10 @@ SEARCH_VIEW_STUB_OWNERS = (
     'kotlin/collections/MapsKt__MapsKt.class',
     'com/github/tvbox/osc/util/HistoryHelper.class',
     'com/orhanobut/hawk/Hawk.class',
+    'com/github/tvbox/osc/api/ApiConfig.class',
+    'com/github/tvbox/osc/bean/SourceBean.class',
+    'com/github/tvbox/osc/mobile/data/SourceVisibilityKt.class',
+    'kotlin/collections/SetsKt__SetsKt.class',
 )
 SEARCH_VIEW_METHODS = (
     'submitTask(Lcom/github/tvbox/osc/mobile/data/SearchViewModel$SearchTask;)Z',
@@ -507,13 +515,63 @@ SEARCH_VIEW_METHODS = (
     'searchHistory()Ljava/util/List;',
     'deleteHistoryItem(Ljava/lang/String;)V',
     'clearHistory()V',
+    'blockedSources()Ljava/util/Set;',
+    'toggleSourceBlocked(Ljava/lang/String;)V',
+    'setAllSourcesBlocked(Z)V',
+    'setOnlyDefaultSource(Z)V',
+    'setTrendingViewMode(I)V',
+    'toggleResultViewMode()V',
     'publishResult(Lcom/github/tvbox/osc/mobile/data/SearchViewModel$SearchTask;Ljava/util/List;)V',
 )
 SEARCH_VIEW_RESOLUTION = 'editable-java-method-rebuild'
+UI_STATE = 'com/github/tvbox/osc/mobile/data/SearchUiState'
+UI_STATE_OWNER = UI_STATE + '.smali'
+UI_STATE_JAVA = 'ui-src/java/com/github/tvbox/osc/mobile/data/SearchUiState.java'
+UI_STATE_STUBS = (
+    'ui-src/compile-stubs/com/github/tvbox/osc/mobile/data/TrendingState.java',
+    'ui-src/compile-stubs/com/github/tvbox/osc/mobile/data/SourceSearchEntry.java',
+    'ui-src/compile-stubs/com/github/tvbox/osc/mobile/data/VodItem.java',
+)
+# javac cannot emit these two Kotlin synthetics (nor the empty Kotlin <clinit>), so the
+# released bytecode keeps them and the editable source supplies the other 26 methods.
+UI_STATE_FROZEN = (
+    '<clinit>()V',
+    '<init>(Ljava/lang/String;Ljava/lang/String;ZLjava/util/List;ILjava/util/Map;Ljava/util/List;'
+    'Ljava/util/List;IIILjava/lang/String;ZLcom/github/tvbox/osc/mobile/data/TrendingState;'
+    'Ljava/util/List;ZZLjava/util/Set;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V',
+    'copy$default(Lcom/github/tvbox/osc/mobile/data/SearchUiState;Ljava/lang/String;Ljava/lang/String;Z'
+    'Ljava/util/List;ILjava/util/Map;Ljava/util/List;Ljava/util/List;IIILjava/lang/String;Z'
+    'Lcom/github/tvbox/osc/mobile/data/TrendingState;Ljava/util/List;ZZLjava/util/Set;ZILjava/lang/Object;)'
+    'Lcom/github/tvbox/osc/mobile/data/SearchUiState;',
+)
+UI_STATE_RESOLUTION = 'editable-java-owner-body-rebuild'
+UI_STATE_PARAMS = ('Ljava/lang/String;Ljava/lang/String;ZLjava/util/List;ILjava/util/Map;'
+                   'Ljava/util/List;Ljava/util/List;IIILjava/lang/String;Z'
+                   'Lcom/github/tvbox/osc/mobile/data/TrendingState;Ljava/util/List;ZZ'
+                   'Ljava/util/Set;Z')
+# The twenty-six members rebuilt from Java; the three Kotlin synthetics stay released.
+UI_STATE_METHODS = (
+    '<init>(' + UI_STATE_PARAMS + ')V',
+    'copy(' + UI_STATE_PARAMS + ')Lcom/github/tvbox/osc/mobile/data/SearchUiState;',
+    'entryOf(Ljava/lang/String;)Lcom/github/tvbox/osc/mobile/data/SourceSearchEntry;',
+    'equals(Ljava/lang/Object;)Z',
+    'getAggregated()Ljava/util/List;', 'getBlockedSources()Ljava/util/Set;',
+    'getHasKeyword()Z', 'getHistory()Ljava/util/List;', 'getInput()Ljava/lang/String;',
+    'getKeyword()Ljava/lang/String;', 'getOnlyDefaultSource()Z', 'getResultViewMode()I',
+    'getResults()Ljava/util/Map;', 'getSearching()Z', 'getSelectedTab()I',
+    'getShowSuggestions()Z', 'getSuggestions()Ljava/util/List;', 'getSuggestionsLoading()Z',
+    'getTabs()Ljava/util/List;',
+    'getTrending()Lcom/github/tvbox/osc/mobile/data/TrendingState;', 'getTrendingCat()I',
+    'getTrendingGroupKey()Ljava/lang/String;', 'getTrendingSwitching()Z',
+    'getTrendingViewMode()I', 'hashCode()I', 'toString()Ljava/lang/String;',
+)
+# 19 released properties plus the Kotlin `$stable` marker.
+UI_STATE_FIELDS = 20
 
 
 def compile_search_view(ctx, work):
-    """Compile the scheduler, search-history and publish-result methods from editable Java."""
+    """Compile the scheduler, search-history, source-blocking and publish-result methods
+    from editable Java."""
     java = work / 'java-search-view'
     sources, stubs, seam = java / 'classes', java / 'stub-classes', java / 'seam'
     for path in (sources, stubs, seam):
@@ -603,6 +661,104 @@ def stage_search_view(merged, compiled):
                     'classShellAndMetadataPreserved': True, 'nonTargetOwnerPreserved': True}
 
 
+def dex_symbol_summary(data, label):
+    """Run the pinned DEX checks and keep only JSON-safe counts for the report."""
+    facts = dex_facts(data, label)
+    return {'label': label, 'symbolCount': len(facts['symbols']),
+            'referenceCount': len(facts['references']), 'stringCount': facts['strings']}
+
+
+def compile_search_ui_state(ctx, work):
+    """Compile the SearchUiState body from editable Java; the model stubs are compile-only."""
+    java = work / 'java-search-ui-state'
+    classes, stubs, dex_dir = java / 'classes', java / 'stubs', java / 'dex'
+    for path in (classes, stubs, dex_dir):
+        path.mkdir(parents=True, exist_ok=False)
+    common = [ctx.tools['javac'], '-source', '8', '-target', '8', '-g:none', '-encoding', 'UTF-8']
+    android, kotlin = ctx.tools['android'], str(ctx.libraries['kotlin'])
+    ctx.run([*common, '-bootclasspath', android, '-d', stubs,
+             *[ROOT / name for name in UI_STATE_STUBS]], 'ui13-javac-search-ui-state-stubs')
+    require(sorted(p.relative_to(stubs).as_posix() for p in stubs.rglob('*.class')) ==
+            sorted(name.split('compile-stubs/')[1].replace('.java', '.class') for name in UI_STATE_STUBS),
+            'SearchUiState compile-only stub set differs')
+    ctx.run([*common, '-bootclasspath', android, '-classpath', kotlin + ':' + str(stubs),
+             '-d', classes, ROOT / UI_STATE_JAVA], 'ui13-javac-search-ui-state')
+    files = sorted(classes.rglob('*.class'))
+    require([path.relative_to(classes).as_posix() for path in files] == [UI_STATE + '.class'],
+            'SearchUiState javac emitted a nested, stub or unrelated owner')
+    jar = java / 'search-ui-state-source.jar'
+    with zipfile.ZipFile(jar, 'w', compression=zipfile.ZIP_DEFLATED) as archive:
+        info = zipfile.ZipInfo(UI_STATE + '.class', (1980, 1, 1, 0, 0, 0))
+        info.compress_type = zipfile.ZIP_DEFLATED
+        archive.writestr(info, files[0].read_bytes())
+    ctx.run([ctx.tools['d8'], '--min-api', '26', '--lib', android, '--classpath', str(stubs),
+             '--classpath', kotlin, '--output', dex_dir, jar], 'ui13-d8-search-ui-state')
+    require({path.name for path in dex_dir.iterdir()} == {'classes.dex'}, 'SearchUiState D8 output differs')
+    dex = (dex_dir / 'classes.dex').read_bytes()
+    tree = java / 'search-ui-state-smali'
+    ctx.run([ctx.tools['baksmali'], 'disassemble', '-a', '26', '-j', '2', '-o', tree, dex_dir / 'classes.dex'],
+            'ui13-disassemble-search-ui-state')
+    compiled = read_tree(tree)
+    require(set(compiled) == {UI_STATE_OWNER}, 'SearchUiState D8 owner set differs: ' + repr(sorted(compiled)))
+    return compiled, dex_symbol_summary(dex, 'ui-search-ui-state-source'), {
+        'owner': 'L' + UI_STATE + ';', 'javaSource': UI_STATE_JAVA,
+        'compileOnlyStubs': list(UI_STATE_STUBS), 'sourceDexSha256': digest(dex),
+        'sourceJarSha256': digest(jar.read_bytes()),
+        'classSha256': {UI_STATE + '.class': digest(files[0].read_bytes())},
+        'compiledMethodSha256': {identity: text_sha(match.group())
+                                 for identity, match in methods(compiled[UI_STATE_OWNER]).items()},
+        'frozenSyntheticMethods': list(UI_STATE_FROZEN), 'compileStubExcludedFromDex': True,
+    }
+
+
+def stage_search_ui_state(merged, compiled):
+    """Rebuild the SearchUiState bodies from Java; header, fields and synthetics stay released."""
+    require(UI_STATE_OWNER in merged, 'SearchUiState owner missing before staging')
+    require(set(compiled) == {UI_STATE_OWNER}, 'Compiled SearchUiState owner set differs')
+    original, source = merged[UI_STATE_OWNER], compiled[UI_STATE_OWNER]
+    old, new = methods(original), methods(source)
+    frozen = set(UI_STATE_FROZEN)
+    require(len(old) == 29 and len(new) == 26 and frozen <= set(old),
+            'SearchUiState method inventory differs: ' + repr((len(old), len(new))))
+    require(set(new) == set(old) - frozen == set(UI_STATE_METHODS),
+            'SearchUiState javac method set differs from the released owner minus synthetics')
+    require(all(old[name].group().splitlines()[0] == new[name].group().splitlines()[0] for name in new),
+            'SearchUiState method declarations differ')
+    before, after = class_shape(original), class_shape(source)
+    require(before['fields'] == after['fields'], 'SearchUiState field order/ABI/metadata differs')
+
+    def shell(text):
+        body = re.sub(r'^\.source[^\n]*\n', '', METHOD.sub('', text), flags=re.M)
+        return [line.strip() for line in body.splitlines()
+                if line.strip() and not line.lstrip().startswith('#')]
+    require(shell(original) == shell(source), 'SearchUiState class shell/metadata differs')
+    rows = []
+    for identity in sorted(new):
+        rows.append({'class': UI_STATE_OWNER, 'method': identity, 'resolution': UI_STATE_RESOLUTION,
+                     'originalCanonicalSha256': text_sha(canonical_method(old[identity].group())),
+                     'compiledMethodSha256': text_sha(new[identity].group()),
+                     'mergedCanonicalSha256': text_sha(canonical_method(new[identity].group()))})
+    staged_owner = METHOD.sub(
+        lambda match: new[match.group().splitlines()[0].split()[-1]].group()
+        if match.group().splitlines()[0].split()[-1] in new else match.group(), original)
+    staged_methods = methods(staged_owner)
+    require(set(staged_methods) == set(old), 'SearchUiState splice changed the released method inventory')
+    require(all(staged_methods[name].group() == body.group() for name, body in old.items() if name in frozen),
+            'SearchUiState splice changed a frozen synthetic method')
+    require(all(staged_methods[name].group() == body.group() for name, body in new.items()),
+            'SearchUiState splice did not adopt a Java method body')
+    staged = dict(merged, **{UI_STATE_OWNER: staged_owner})
+    require(all(text == staged[name] for name, text in merged.items() if name != UI_STATE_OWNER),
+            'SearchUiState staging changed a non-target owner')
+    return staged, {'completeSourceOwners': ['L' + UI_STATE + ';'], 'partialSourceOwner': True,
+                    'migratedMethods': sorted(new), 'methodMigrations': rows,
+                    'frozenSyntheticMethods': sorted(frozen),
+                    'frozenMethodSha256': {name: text_sha(old[name].group()) for name in frozen},
+                    'fieldCount': len(before['fields']),
+                    'classShellAndMetadataPreserved': True, 'fieldOrderPreserved': True,
+                    'fieldMetadataPreserved': True, 'nonTargetOwnerPreserved': True}
+
+
 LEGACY_LAYOUT = {
     'bottomNavClearance-8Feqmps(FLandroidx/compose/runtime/Composer;I)F':
         ('bottomNavClearance--orJrPs(FZLandroidx/compose/runtime/Composer;II)F', 'move', 'move-result', 'return'),
@@ -654,13 +810,15 @@ def build_dex(ctx, inputs_dir):
     destinations = [work / (b + '-smali') for b in (*INPUT_SHA, 'merged', 'readback')]
     destinations.extend((work / 'pre-linestore-smali', work / 'pre-source-visibility-smali',
                          work / 'pre-search-view-smali', work / 'java-linestore',
-                         work / 'java-source-visibility', work / 'java-search-view'))
+                         work / 'java-source-visibility', work / 'java-search-view',
+                         work / 'pre-search-ui-state-smali', work / 'java-search-ui-state'))
     require(not output.exists() and not any(p.exists() for p in destinations), 'UI work paths must be fresh')
     signer = json.loads((Path(ctx.archive) / 'signer-public.json').read_text())['certificate_sha256']
     patch_smali('', signer)
     source_names = ('tools/patch_ui13.py', 'tools/patch_core13.py', 'rewrite_dex.py', 'binary_patch.py',
                     'mpv-channel/package_subtitles.py', 'verify_dex_order.py', *LINE_STORE_JAVA, HAWK_STUB,
-                    SOURCE_VISIBILITY_JAVA, SOURCE_VISIBILITY_STUB, SEARCH_VIEW_JAVA, *SEARCH_VIEW_STUBS)
+                    SOURCE_VISIBILITY_JAVA, SOURCE_VISIBILITY_STUB, SEARCH_VIEW_JAVA, *SEARCH_VIEW_STUBS,
+                    UI_STATE_JAVA, *UI_STATE_STUBS)
     source_sha = {n: digest((ROOT / n).read_bytes()) for n in source_names}
     tools = {n: {'path': str(ctx.tools[n]), 'sha256': digest(Path(ctx.tools[n]).read_bytes())} for n in ('smali', 'baksmali')}
     for name, row in tools.items():
@@ -719,6 +877,19 @@ def build_dex(ctx, inputs_dir):
     merged, search_view = stage_search_view(merged, compiled_search)
     source_search_migrations = search_view['methodMigrations']
     migrations.extend(source_search_migrations)
+    pre_state_stage = work / 'pre-search-ui-state-smali'
+    for name, text in merged.items():
+        path = pre_state_stage / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding='utf-8')
+    pre_state_dex = work / 'pre-search-ui-state.dex'
+    ctx.run([ctx.tools['smali'], 'assemble', '-a', '26', '-j', '2', '-o', pre_state_dex,
+             pre_state_stage], 'ui13-assemble-pre-search-ui-state', expected=0)
+    retained_pre_state = ctx.out / 'pre-search-ui-state.dex'
+    shutil.copy2(pre_state_dex, retained_pre_state)
+    compiled_state, state_facts, source_state = compile_search_ui_state(ctx, work)
+    merged, search_ui_state = stage_search_ui_state(merged, compiled_state)
+    migrations.extend(search_ui_state['methodMigrations'])
     preservation = check_preservation(trees['upstream'], merged, migrations)
     staged = work / 'merged-smali'
     for name, text in merged.items():
@@ -772,6 +943,9 @@ def build_dex(ctx, inputs_dir):
         'sourceSearchView': dict(source_search, **search_view,
                                  preSearchViewDex=str(retained_pre_search),
                                  preSearchViewDexSha256=digest(retained_pre_search.read_bytes())),
+        'sourceSearchUiState': dict(source_state, dexFacts=state_facts, **search_ui_state,
+                                    preSearchUiStateDex=str(retained_pre_state),
+                                    preSearchUiStateDexSha256=digest(retained_pre_state.read_bytes())),
         'ownAddedFields': ADDED_FIELDS, 'classCounts': {**{b: len(t) for b, t in trees.items()}, 'candidate': len(actual)},
         'upstreamAddedClasses': sorted(upstream.keys() - original.keys()),
         'upstreamRemovedClasses': sorted(original.keys() - upstream.keys()),

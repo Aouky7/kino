@@ -1,0 +1,76 @@
+{
+  "stage": "S1-9",
+  "date": "2026-12-14",
+  "buildRecord": "out/source-s1-9-20261214-r2/build-record.json",
+  "status": "passed",
+  "versions": {
+    "host": "build.13 / 1.6.0 (10010)",
+    "ui": "1.0.27",
+    "media3": "1.0.7",
+    "mpv": "1.0.9"
+  },
+  "uiDex": {
+    "sha256": "50fb744450b888c8c74542488cfcbb8e0214ceb380bec76289e3c1c8af11fab4",
+    "referenceSha256": "065fdfea66c39e4848c655b2730d6cd3941b24a9a51de584dd524378e6ef627d"
+  },
+  "coreDex": {
+    "sha256": "5fda239260a7327123bb6d8e1e0bf6e9e074e320f27329ddeae5f593dc6f989e"
+  },
+  "apk": {
+    "path": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/out/source-s1-9-20261214-r2/release13/Kore-Own-build13-arm64.apk",
+    "bytes": 17139814,
+    "sha256": "0651695830a28798bad0fa840293bd28293398d71654ff3ace2db96df2271905",
+    "signerSha256": "dc00781f56d0d448d54a156594604a5866a254cd06b0a31bcf7164c2c504579d",
+    "zipAlignVerified": true,
+    "signatureSchemes": [
+      2,
+      3
+    ]
+  },
+  "uiPlugin": {
+    "version": "1.0.27",
+    "sha256": "11c26591b835006b6ddd1ad75d0ab62421ce5934b4e49b00a79e809134eb172e",
+    "bytes": 6160269
+  },
+  "searchUiState": {
+    "owners": 3,
+    "fields": 20,
+    "migratedMethods": 26,
+    "frozenSynthetics": 3,
+    "behaviorCases": 50,
+    "negativeControls": 9,
+    "regression": {
+      "status": "PASS",
+      "caseCount": 50,
+      "assertionCount": 200,
+      "negativeControlsDetected": 9,
+      "candidateUiSha256": "50fb744450b888c8c74542488cfcbb8e0214ceb380bec76289e3c1c8af11fab4",
+      "referenceUiSha256": "065fdfea66c39e4848c655b2730d6cd3941b24a9a51de584dd524378e6ef627d",
+      "report": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/out/source-s1-9-20261214-r2/release13/reports/actual-ui-search-state.json"
+    }
+  },
+  "referenceClosure": {
+    "missingMembers": [],
+    "checked": {
+      "host": 22,
+      "ui": 3194,
+      "media3": 1594,
+      "mpv": 18
+    }
+  },
+  "changedApkMembers": [
+    "AndroidManifest.xml",
+    "assets/koreplay/core.kpg",
+    "assets/koreplay/protection.json",
+    "assets/koreplay/protection.sig",
+    "classes.dex",
+    "classes2.dex",
+    "resources.arsc"
+  ],
+  "deviceTestsExecuted": false,
+  "networkExecuted": false,
+  "limitations": [
+    "Static DEX, archive, signature and declared-contract gates; Android/ART rendering and playback remain unexecuted.",
+    "Original-size inline subtitle issue remains paused; no new fix or device acceptance is claimed."
+  ]
+}

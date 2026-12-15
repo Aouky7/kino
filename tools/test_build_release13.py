@@ -210,6 +210,13 @@ class SourceConfigGateTests(unittest.TestCase):
             self.sources[name] = build.sha(path)
         self.search_reference = self.root / 'pre-search-view.dex'
         self.search_reference.write_bytes(b'pre-search-view reference')
+        for name in release.UI_STATE_SOURCES:
+            path = self.root / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text('// fixture ' + name)
+            self.sources[name] = build.sha(path)
+        self.state_reference = self.root / 'pre-search-ui-state.dex'
+        self.state_reference.write_bytes(b'pre-search-ui-state reference')
         self.ui_source = {'uiDexSha256': sha(self.UI), 'uiDexPath': str(self.root / 'classes.dex'),
                           'preLineStoreDex': str(self.reference),
                           'preLineStoreDexSha256': sha(self.reference.read_bytes())}
@@ -271,6 +278,25 @@ class SourceConfigGateTests(unittest.TestCase):
                 'methodMigrations': self.search_migrations(),
                 'preSearchViewDex': str(self.search_reference),
                 'preSearchViewDexSha256': sha(self.search_reference.read_bytes()),
+            },
+            'sourceSearchUiState': {
+                'owner': 'L' + release.UI_STATE_CLASS_OWNER + ';',
+                'javaSource': release.patch_ui13.UI_STATE_JAVA,
+                'compileOnlyStubs': list(release.patch_ui13.UI_STATE_STUBS),
+                'compileStubExcludedFromDex': True,
+                'frozenSyntheticMethods': sorted(release.UI_STATE_FROZEN_METHODS),
+                'migratedMethods': sorted(release.UI_STATE_METHODS),
+                'compiledMethodSha256': {name: 'f' * 64 for name in release.UI_STATE_METHODS},
+                'frozenMethodSha256': {name: 'a' * 64 for name in release.UI_STATE_FROZEN_METHODS},
+                'fieldCount': release.UI_STATE_FIELDS,
+                'methodMigrations': [{'class': release.patch_ui13.UI_STATE_OWNER, 'method': name,
+                                      'resolution': release.patch_ui13.UI_STATE_RESOLUTION,
+                                      'originalCanonicalSha256': 'b' * 64,
+                                      'compiledMethodSha256': 'f' * 64,
+                                      'mergedCanonicalSha256': 'c' * 64}
+                                     for name in sorted(release.UI_STATE_METHODS)],
+                'preSearchUiStateDex': str(self.state_reference),
+                'preSearchUiStateDexSha256': sha(self.state_reference.read_bytes()),
             },
         }
 
@@ -346,6 +372,45 @@ class SourceConfigGateTests(unittest.TestCase):
         report = self.ui_report()
         report['sourceSearchView']['preSearchViewDexSha256'] = '0' * 64
         with self.assertRaisesRegex(ValueError, 'Pre-SearchViewModel reference DEX'):
+            release.verify_ui_source(report, self.UI, self.root)
+
+    def test_ui_source_gate_rejects_search_ui_state_drift(self):
+        for mutate, message in (
+                (lambda r: r.pop('sourceSearchUiState'),
+                 'SearchUiState owner/source/stub/method/field'),
+                (lambda r: r['sourceSearchUiState'].update(owner='Lother/Owner;'),
+                 'SearchUiState owner/source/stub/method/field'),
+                (lambda r: r['sourceSearchUiState'].update(migratedMethods=sorted(
+                    release.UI_STATE_METHODS)[:25]),
+                 'SearchUiState owner/source/stub/method/field'),
+                (lambda r: r['sourceSearchUiState'].update(compileStubExcludedFromDex=False),
+                 'SearchUiState owner/source/stub/method/field'),
+                (lambda r: r['sourceSearchUiState'].update(frozenSyntheticMethods=[]),
+                 'SearchUiState owner/source/stub/method/field'),
+                (lambda r: r['sourceSearchUiState'].update(fieldCount=19),
+                 'SearchUiState owner/source/stub/method/field'),
+                (lambda r: r['sourceSearchUiState'].update(methodMigrations=[]),
+                 'SearchUiState method migrations differ'),
+                (lambda r: r['sourceSearchUiState']['methodMigrations'][0].update(
+                    mergedCanonicalSha256='0'), 'SearchUiState method migrations differ'),
+                (lambda r: r['sourceSearchUiState']['methodMigrations'][0].update(
+                    resolution=release.patch_ui13.SEARCH_VIEW_RESOLUTION),
+                 'SearchUiState method migrations differ')):
+            report = self.ui_report()
+            mutate(report)
+            with self.assertRaisesRegex(ValueError, message):
+                release.verify_ui_source(report, self.UI, self.root)
+        report = self.ui_report()
+        report['sourceSha256'][release.patch_ui13.UI_STATE_JAVA] = '0' * 64
+        with self.assertRaisesRegex(ValueError, 'SearchUiState Java/stub input changed'):
+            release.verify_ui_source(report, self.UI, self.root)
+        report = self.ui_report()
+        report['sourceSha256'][release.patch_ui13.UI_STATE_STUBS[2]] = '0' * 64
+        with self.assertRaisesRegex(ValueError, 'SearchUiState Java/stub input changed'):
+            release.verify_ui_source(report, self.UI, self.root)
+        report = self.ui_report()
+        report['sourceSearchUiState']['preSearchUiStateDexSha256'] = '0' * 64
+        with self.assertRaisesRegex(ValueError, 'Pre-SearchUiState reference DEX'):
             release.verify_ui_source(report, self.UI, self.root)
 
     def test_sourceline_gate_rejects_unbound_or_incomplete_replay(self):
@@ -696,8 +761,102 @@ class SearchAggregateGateTests(unittest.TestCase):
                 release.verify_search_aggregate_regression(report, self.ui_source, self.UI, self.root)
 
 
-if __name__ == '__main__':
-    unittest.main()
+class SearchPrefsGateTests(unittest.TestCase):
+    """The SearchViewModel source-blocking replay must reject drift, escapes and crossed boundaries."""
+
+    UI = b'search-prefs ui dex'
+
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory(prefix='rev-kore-ui-search-prefs-gate-')
+        self.root = Path(self.temporary.name)
+        self.reference = self.root / 'pre-search-view.dex'
+        self.reference.write_bytes(b'pre-search-view reference')
+        self.candidate = self.root / 'classes.dex'
+        self.candidate.write_bytes(self.UI)
+        self.sources = {}
+        names = [*release.SEARCH_PREFS_RUNNER_SOURCES]
+        for index in range(20):
+            names.append(release.SEARCH_PREFS_HARNESS_DIR + '/stub/Double%d.java' % index)
+        for name in names:
+            path = self.root / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text('// fixture ' + name)
+            self.sources[name] = build.sha(path)
+        self.ui_source = {
+            'uiDexSha256': sha(self.UI), 'uiDexPath': str(self.candidate),
+            'sourceSearchView': {
+                'owner': release.SEARCH_VIEW_OWNER,
+                'methods': sorted(release.SEARCH_VIEW_METHODS),
+                'preSearchViewDex': str(self.reference),
+                'preSearchViewDexSha256': sha(self.reference.read_bytes()),
+                'compiledMethodSha256': {name: 'e' * 64 for name in release.SEARCH_VIEW_METHODS},
+                'mergedMethodSha256': {name: 'e' * 64 for name in release.SEARCH_VIEW_METHODS},
+            },
+        }
+
+    def tearDown(self):
+        self.temporary.cleanup()
+
+    def report(self):
+        return {
+            'status': 'PASS',
+            'referenceDexSha256': sha(self.reference.read_bytes()),
+            'candidateDexSha256': sha(self.UI),
+            'owners': [release.SEARCH_VIEW_CLASS_OWNER, release.SEARCH_VIEW_CLASS_OWNER + '$Companion',
+                       release.SEARCH_VIEW_CLASS_OWNER + '$SearchTask',
+                       'com/github/tvbox/osc/mobile/data/SearchUiState',
+                       'com/github/tvbox/osc/mobile/data/TrendingState'],
+            'classCount': release.SEARCH_PREFS_OWNERS,
+            'migratedMethods': sorted(release.SEARCH_PREFS_METHODS),
+            'caseCount': release.SEARCH_PREFS_CASES,
+            'assertionCount': release.SEARCH_PREFS_ASSERTIONS,
+            'targetOwnerChanged': True, 'changedOwners': [release.SEARCH_VIEW_CLASS_OWNER],
+            'sourceHashes': dict(self.sources),
+            'negatives': [{'mutation': name, 'detected': True, 'steps': ['blocked-empty']}
+                          for name in sorted(release.SEARCH_PREFS_NEGATIVES)],
+            'deviceTestsExecuted': False, 'networkExecuted': False,
+            'pluginExecuted': False, 'dispatcherExecuted': False, 'androidArtExecuted': False,
+        }
+
+    def test_bound_prefs_replay_passes(self):
+        result = release.verify_search_prefs_regression(self.report(), self.ui_source, self.UI,
+                                                       self.root)
+        self.assertEqual(result['caseCount'], release.SEARCH_PREFS_CASES)
+        self.assertEqual(result['assertionCount'], release.SEARCH_PREFS_ASSERTIONS)
+        self.assertEqual(result['trackedFields'], release.SEARCH_PREFS_TRACKED_FIELDS)
+        self.assertEqual(result['negativeControlsDetected'], len(release.SEARCH_PREFS_NEGATIVES))
+
+    def test_gate_rejects_a_thin_harness(self):
+        (self.root / release.SEARCH_PREFS_HARNESS_DIR / 'stub/Double0.java').unlink()
+        with self.assertRaisesRegex(ValueError, 'harness double inventory'):
+            release.verify_search_prefs_regression(self.report(), self.ui_source, self.UI, self.root)
+
+    def test_prefs_gate_rejects_unbound_or_incomplete_replay(self):
+        for mutate, message in (
+                (lambda r: r.update(status='FAIL'), 'not PASS'),
+                (lambda r: r.update(candidateDexSha256='0' * 64), 'candidate differs'),
+                (lambda r: r.update(referenceDexSha256='0' * 64), 'reference differs'),
+                (lambda r: r.update(classCount=6), 'inventory'),
+                (lambda r: r.update(owners=[release.SEARCH_VIEW_CLASS_OWNER]), 'inventory'),
+                (lambda r: r.update(migratedMethods=sorted(release.SEARCH_AGGREGATE_METHODS)),
+                 'inventory'),
+                (lambda r: r.update(caseCount=15), 'case/assertion'),
+                (lambda r: r.update(assertionCount=287), 'case/assertion'),
+                (lambda r: r.update(targetOwnerChanged=False), 'non-target'),
+                (lambda r: r.update(changedOwners=[]), 'non-target'),
+                (lambda r: r.update(changedOwners=[release.SEARCH_VIEW_CLASS_OWNER, 'x/Y']),
+                 'non-target'),
+                (lambda r: r['sourceHashes'].update({release.SEARCH_PREFS_RUNNER: '0' * 64}),
+                 'runner input changed'),
+                (lambda r: r['negatives'].pop(), 'negative controls'),
+                (lambda r: r['negatives'][0].update(detected=False), 'negative controls'),
+                (lambda r: r['negatives'][0].update(steps=[]), 'negative controls'),
+                (lambda r: r.update(androidArtExecuted=True), 'boundary'),
+                (lambda r: r.update(pluginExecuted=True), 'boundary')):
+            report = self.report()
+            mutate(report)
+            with self.assertRaisesRegex(ValueError, message):
+                release.verify_search_prefs_regression(report, self.ui_source, self.UI, self.root)
 
 
 class SearchSchedulerGateTests(unittest.TestCase):
@@ -782,3 +941,120 @@ class SearchSchedulerGateTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, message):
                 release.verify_search_scheduler_regression(report, self.ui_source, self.UI, self.root)
 
+
+class SearchStateGateTests(unittest.TestCase):
+    """The SearchUiState body replay must be differential, byte-bound and negative-controlled."""
+
+    UI = b'search-state ui dex'
+
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory(prefix='rev-kore-ui-search-state-gate-')
+        self.root = Path(self.temporary.name)
+        self.reference = self.root / 'pre-search-ui-state.dex'
+        self.reference.write_bytes(b'pre-search-ui-state reference')
+        self.candidate = self.root / 'classes.dex'
+        self.candidate.write_bytes(self.UI)
+        harness = self.root / release.UI_STATE_HARNESS_DIR / 'StateHarness.java'
+        harness.parent.mkdir(parents=True, exist_ok=True)
+        harness.write_text('// fixture harness')
+        self.harness = harness.relative_to(self.root).as_posix()
+        self.sources = {}
+        for name in (*release.UI_STATE_RUNNER_SOURCES, self.harness):
+            path = self.root / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            if not path.is_file():
+                path.write_text('// fixture ' + name)
+            self.sources[name] = build.sha(path)
+        self.ui_source = {
+            'uiDexSha256': sha(self.UI), 'uiDexPath': str(self.candidate),
+            'sourceSearchUiState': {
+                'owner': 'L' + release.UI_STATE_CLASS_OWNER + ';',
+                'methods': sorted(release.UI_STATE_METHODS),
+                'frozenMethods': sorted(release.UI_STATE_FROZEN_METHODS),
+                'fields': release.UI_STATE_FIELDS,
+                'preSearchUiStateDex': str(self.reference),
+                'preSearchUiStateDexSha256': sha(self.reference.read_bytes()),
+                'compiledMethodSha256': {name: 'f' * 64 for name in release.UI_STATE_METHODS},
+                'frozenMethodSha256': {name: 'a' * 64 for name in release.UI_STATE_FROZEN_METHODS},
+            },
+        }
+
+    def tearDown(self):
+        self.temporary.cleanup()
+
+    def report(self):
+        return {
+            'status': 'PASS',
+            'referenceDexSha256': sha(self.reference.read_bytes()),
+            'candidateDexSha256': sha(self.UI),
+            'owners': ['com/github/tvbox/osc/mobile/data/SearchUiState',
+                       'com/github/tvbox/osc/mobile/data/TrendingState',
+                       'com/github/tvbox/osc/mobile/data/SourceSearchEntry'],
+            'classCount': release.UI_STATE_OWNERS,
+            'migratedMethods': sorted(release.UI_STATE_METHODS),
+            'caseCount': release.UI_STATE_CASES,
+            'assertionCount': release.UI_STATE_ASSERTIONS,
+            'targetOwnerChanged': True,
+            'changedOwners': [release.UI_STATE_CLASS_OWNER],
+            'sourceHashes': dict(self.sources),
+            'negatives': [{'mutation': name, 'detected': True, 'steps': ['getter-keyword']}
+                          for name in sorted(release.UI_STATE_NEGATIVES)],
+            'deviceTestsExecuted': False, 'networkExecuted': False,
+            'pluginExecuted': False, 'dispatcherExecuted': False, 'androidArtExecuted': False,
+        }
+
+    def test_bound_state_replay_passes(self):
+        result = release.verify_search_state_regression(self.report(), self.ui_source, self.UI,
+                                                        self.root)
+        self.assertEqual(result['caseCount'], release.UI_STATE_CASES)
+        self.assertEqual(result['assertionCount'], release.UI_STATE_ASSERTIONS)
+        self.assertEqual(result['negativeControlsDetected'], len(release.UI_STATE_NEGATIVES))
+        self.assertEqual(result['candidateUiSha256'], sha(self.UI))
+
+    def test_gate_rejects_a_second_or_missing_harness(self):
+        (self.root / release.UI_STATE_HARNESS_DIR / 'Extra.java').write_text('// fixture extra')
+        with self.assertRaisesRegex(ValueError, 'harness inventory'):
+            release.verify_search_state_regression(self.report(), self.ui_source, self.UI, self.root)
+        (self.root / release.UI_STATE_HARNESS_DIR / 'Extra.java').unlink()
+        (self.root / release.UI_STATE_HARNESS_DIR / 'StateHarness.java').unlink()
+        with self.assertRaisesRegex(ValueError, 'harness inventory'):
+            release.verify_search_state_regression(self.report(), self.ui_source, self.UI, self.root)
+
+    def test_state_gate_rejects_unbound_or_incomplete_replay(self):
+        for mutate, message in (
+                (lambda r: r.update(status='FAIL'), 'not PASS'),
+                (lambda r: r.update(candidateDexSha256='0' * 64), 'candidate differs'),
+                (lambda r: r.update(referenceDexSha256='0' * 64), 'reference differs'),
+                (lambda r: r.update(classCount=2), 'inventory'),
+                (lambda r: r.update(owners=[]), 'inventory'),
+                (lambda r: r.update(owners=['a/A', 'b/B', 'c/C']), 'inventory'),
+                (lambda r: r.update(migratedMethods=sorted(release.UI_STATE_METHODS)[:25]),
+                 'inventory'),
+                (lambda r: r.update(caseCount=43), 'case/assertion count'),
+                (lambda r: r.update(assertionCount=88), 'case/assertion count'),
+                (lambda r: r.update(targetOwnerChanged=False), 'non-target'),
+                (lambda r: r.update(changedOwners=[]), 'non-target'),
+                (lambda r: r.update(changedOwners=[release.UI_STATE_CLASS_OWNER,
+                                                   'com/github/tvbox/osc/mobile/data/TrendingState']),
+                 'non-target'),
+                (lambda r: r['sourceHashes'].update({release.UI_STATE_RUNNER: '0' * 64}),
+                 'runner input changed'),
+                (lambda r: r['sourceHashes'].update({self.harness: '0' * 64}),
+                 'runner input changed'),
+                (lambda r: r['sourceHashes'].pop('host/tests/jvm/FrameFix.java'),
+                 'runner input changed'),
+                (lambda r: r['negatives'].pop(), 'negative controls'),
+                (lambda r: r['negatives'][0].update(detected=False), 'negative controls'),
+                (lambda r: r['negatives'][0].update(steps=[]), 'negative controls'),
+                (lambda r: r['negatives'].pop(0), 'negative controls'),
+                (lambda r: r.update(deviceTestsExecuted=True), 'boundary'),
+                (lambda r: r.update(androidArtExecuted=True), 'boundary'),
+                (lambda r: r.update(dispatcherExecuted=True), 'boundary')):
+            report = self.report()
+            mutate(report)
+            with self.assertRaisesRegex(ValueError, message):
+                release.verify_search_state_regression(report, self.ui_source, self.UI, self.root)
+
+
+if __name__ == '__main__':
+    unittest.main()

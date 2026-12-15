@@ -291,8 +291,15 @@ def main(argv=None):
         require(ref.is_file() and can.is_file(), 'Both core inputs must exist')
         result.update(referenceCore=dict(path=str(ref), sha256=sha(ref)),
                       candidateCore=dict(path=str(can), sha256=sha(can)))
-        require(sha(ref) == 'bfcceff1e375e4bb59495a303718ba5df75ef09613ab1a3fa34af5d70fff3e4b',
+        # The frozen artifact (bfcceff1…) was destroyed by the 2026-12-13 out/ cleanup; the relocated
+        # tools/baselines/core-history-s1.dex rebuilds the same canonical rows (see
+        # reports/source-s1-8-20261213/frozen-baseline-restore.json).
+        reference_sha = sha(ref)
+        require(reference_sha in ('6f871f27f1440c89310fd8789a72ada5c55960d527caaf69944058881f8a2524',
+                                  'bfcceff1e375e4bb59495a303718ba5df75ef09613ab1a3fa34af5d70fff3e4b'),
                 'History reference identity differs')
+        result['referenceOrigin'] = ('original-frozen-artifact' if reference_sha.startswith('bfcceff1')
+                                     else 'rebuilt-from-frozen-canonical-rows')
         calibration = sha(ref) == sha(can)
         result['calibrationOnly'] = calibration
         r = Runner(load(ROOT / 'tools/build.py', 'history_build').load_settings(args.config), work)

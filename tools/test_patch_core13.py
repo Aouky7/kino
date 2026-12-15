@@ -426,5 +426,200 @@ class SourceReferenceTests(unittest.TestCase):
             self.check({'M|LChild;->run()V'})
 
 
+class HistoryHelperStagingTests(unittest.TestCase):
+    OWNER = core.PREFIX + 'util/HistoryHelper.smali'
+
+    @classmethod
+    def owner(cls, source='SourceFile', superclass='Ljava/lang/Object;',
+              field=True, methods=None, extra_body='', with_constructor=False):
+        methods = list(core.HISTORYHELPER_METHODS) if methods is None else list(methods)
+        text = (('' if source is None else '.source "' + source + '"\n')
+                + '.class public abstract Lcom/github/tvbox/osc/util/HistoryHelper;\n')
+        text += '.super ' + superclass + '\n'
+        if field:
+            text += '.field public static final hisNumArray:[Ljava/lang/Integer;\n'
+        if with_constructor:
+            text += ('.method private constructor <init>()V\n    .registers 1\n'
+                     '    invoke-direct {p0}, Ljava/lang/Object;-><init>()V\n    return-void\n.end method\n')
+        for identity in methods:
+            header = ('.method static constructor ' + identity
+                      if identity == '<clinit>()V' else '.method public static ' + identity)
+            text += (header + '\n    .registers 0\n' + extra_body +
+                     '    return-void\n.end method\n')
+        return text
+
+    def baseline(self, owner):
+        tree = {f'fixture/Owner{index}.smali': f'owner-{index}' for index in range(511)}
+        tree[self.OWNER] = owner
+        return tree
+
+    def test_staging_replaces_every_reference_member_and_discards_compiled_constructor(self):
+        original = self.owner(source='SourceFile')
+        compiled = self.owner(source=None, with_constructor=True,
+                              extra_body='    # compiled\n')
+        baseline = self.baseline(original)
+        staged, report = core.stage_historyhelper(baseline, {self.OWNER: compiled})
+        self.assertEqual(len(staged), 512)
+        self.assertEqual(staged['fixture/Owner17.smali'], baseline['fixture/Owner17.smali'])
+        self.assertIn('.source "SourceFile"', staged[self.OWNER])
+        self.assertEqual(
+            [line for line in original.splitlines() if line.startswith('.field ')],
+            [line for line in staged[self.OWNER].splitlines() if line.startswith('.field ')])
+        old = core.methods(original)
+        new = core.methods(compiled)
+        staged_methods = core.methods(staged[self.OWNER])
+        self.assertEqual(set(staged_methods), set(core.HISTORYHELPER_METHODS))
+        for identity in core.HISTORYHELPER_METHODS:
+            self.assertEqual(staged_methods[identity].group(), new[identity].group(), identity)
+        self.assertIn('<init>()V', new)
+        self.assertNotIn('<init>()V', staged_methods)
+        self.assertEqual(report['migratedMethodCount'], 10)
+        self.assertEqual(report['frozenMethodCount'], 0)
+        self.assertEqual(report['completeSourceOwners'],
+                         ['Lcom/github/tvbox/osc/util/HistoryHelper;'])
+        self.assertTrue(report['classShellAndFieldMetadataPreserved'])
+        self.assertTrue(report['clinitMigratedFromSource'])
+        self.assertEqual(old.keys(), set(core.HISTORYHELPER_METHODS))
+
+    def test_staging_rejects_shell_field_and_method_abi_drift(self):
+        original = self.owner()
+        baseline = self.baseline(original)
+        missing = sorted(core.HISTORYHELPER_METHODS)[1:]
+        compiled = self.owner(with_constructor=True)
+        cases = (
+            (self.owner(superclass='Ljava/lang/String;'), 'class shell'),
+            (self.owner(field=False), 'class shell'),
+            (self.baseline(self.owner(field=False)), 'class shell'),
+            (self.owner(with_constructor=True, extra_body='    # compiled\n').replace(
+                '.method public static getApiLineUrl(Ljava/lang/String;)Ljava/lang/String;',
+                '.method private static getApiLineUrl(Ljava/lang/String;)Ljava/lang/String;', 1),
+             'method declaration differs'),
+            (self.baseline(self.owner(methods=missing)), 'reference method set differs'),
+        )
+        for candidate, message in cases:
+            with self.subTest(message=message):
+                if isinstance(candidate, dict):
+                    with self.assertRaisesRegex(ValueError, message):
+                        core.stage_historyhelper(candidate, {self.OWNER: self.owner(with_constructor=True)})
+                else:
+                    with self.assertRaisesRegex(ValueError, message):
+                        core.stage_historyhelper(baseline, {self.OWNER: candidate})
+
+    def test_staging_rejects_extra_compiled_method_and_new_reference(self):
+        baseline = self.baseline(self.owner())
+        extra = self.owner(with_constructor=True).replace(
+            '.end method\n', '.end method\n.method public static surprise()V\n    .registers 0\n'
+            '    return-void\n.end method\n', 1)
+        with self.assertRaisesRegex(ValueError, 'compiled method set differs'):
+            core.stage_historyhelper(baseline, {self.OWNER: extra})
+        changed = self.owner(with_constructor=True, extra_body=(
+            '    invoke-static {}, Lcom/orhanobut/hawk/Hawk;->get(Ljava/lang/String;Ljava/lang/Object;)Ljava/lang/Object;\n'))
+        with self.assertRaisesRegex(ValueError, 'resolved reference'):
+            core.stage_historyhelper(baseline, {self.OWNER: changed})
+
+
+class RoomDataMangerStagingTests(unittest.TestCase):
+    OWNER = core.PREFIX + 'cache/RoomDataManger.smali'
+    FROZEN = core.ROOMDATA_FROZEN_METHODS
+
+    @classmethod
+    def owner(cls, source='SourceFile', superclass='Ljava/lang/Object;', field=True,
+              methods=None, with_constructor=False, extra_body='', with_frozen=True):
+        methods = list(core.ROOMDATA_SOURCE_METHODS) if methods is None else list(methods)
+        text = (('' if source is None else '.source "' + source + '"\n')
+                + '.class public abstract Lcom/github/tvbox/osc/cache/RoomDataManger;\n')
+        text += '.super ' + superclass + '\n'
+        if field:
+            text += '.field public static vodInfoStrategy:Lcom/google/gson/ExclusionStrategy;\n'
+        if with_constructor:
+            text += ('.method private constructor <init>()V\n    .registers 1\n'
+                     '    invoke-direct {p0}, Ljava/lang/Object;-><init>()V\n    return-void\n.end method\n')
+        for identity in methods:
+            header = ('.method static constructor ' + identity
+                      if identity == '<clinit>()V' else '.method public static ' + identity)
+            text += (header + '\n    .registers 0\n' + extra_body +
+                     '    return-void\n.end method\n')
+        if with_frozen:
+            for identity in cls.FROZEN:
+                text += ('.method public static synthetic ' + identity + '\n    .registers 0\n'
+                         '    return-void\n.end method\n')
+        return text
+
+    def baseline(self, owner):
+        tree = {f'fixture/Owner{index}.smali': f'owner-{index}' for index in range(511)}
+        tree[self.OWNER] = owner
+        return tree
+
+    def test_staging_replaces_business_methods_and_preserves_frozen_lambdas(self):
+        original = self.owner()
+        compiled = self.owner(source=None, with_constructor=True, extra_body='    # compiled\n',
+                              with_frozen=False)
+        baseline = self.baseline(original)
+        staged, report = core.stage_roomdata(baseline, {self.OWNER: compiled})
+        self.assertEqual(len(staged), 512)
+        self.assertEqual(staged['fixture/Owner17.smali'], baseline['fixture/Owner17.smali'])
+        self.assertIn('.source "SourceFile"', staged[self.OWNER])
+        self.assertEqual(
+            [line for line in original.splitlines() if line.startswith('.field ')],
+            [line for line in staged[self.OWNER].splitlines() if line.startswith('.field ')])
+        old = core.methods(original)
+        new = core.methods(compiled)
+        staged_methods = core.methods(staged[self.OWNER])
+        self.assertEqual(set(staged_methods), set(core.ROOMDATA_SOURCE_METHODS) | self.FROZEN)
+        for identity in core.ROOMDATA_SOURCE_METHODS:
+            self.assertEqual(staged_methods[identity].group(), new[identity].group(), identity)
+        for identity in self.FROZEN:
+            self.assertEqual(staged_methods[identity].group(), old[identity].group(), identity)
+        self.assertIn('<init>()V', new)
+        self.assertNotIn('<init>()V', staged_methods)
+        self.assertEqual(report['migratedMethodCount'], 13)
+        self.assertEqual(report['frozenMethodCount'], 2)
+        self.assertEqual(report['completeSourceOwners'],
+                         ['Lcom/github/tvbox/osc/cache/RoomDataManger;'])
+        self.assertTrue(report['wholeBusinessClassSourceRestored'])
+        self.assertTrue(report['frozenMethodsAreSyntheticLambdas'])
+        self.assertTrue(report['classShellAndFieldMetadataPreserved'])
+
+    def test_staging_rejects_shell_field_and_method_abi_drift(self):
+        original = self.owner()
+        baseline = self.baseline(original)
+        missing = sorted(core.ROOMDATA_SOURCE_METHODS)[1:]
+        compiled = self.owner(with_constructor=True, with_frozen=False)
+        cases = (
+            (self.owner(superclass='Ljava/lang/String;'), 'class shell'),
+            (self.owner(field=False), 'class shell'),
+            (self.baseline(self.owner(field=False)), 'class shell'),
+            (self.owner(with_constructor=True, with_frozen=False, extra_body='    # compiled\n').replace(
+                '.method public static currentHistoryApi()Ljava/lang/String;',
+                '.method private static currentHistoryApi()Ljava/lang/String;', 1),
+             'method declaration differs'),
+            (self.baseline(self.owner(methods=missing)), 'reference method set differs'),
+        )
+        for candidate, message in cases:
+            with self.subTest(message=message):
+                if isinstance(candidate, dict):
+                    with self.assertRaisesRegex(ValueError, message):
+                        core.stage_roomdata(candidate, {self.OWNER: self.owner(
+                            with_constructor=True, with_frozen=False)})
+                else:
+                    with self.assertRaisesRegex(ValueError, message):
+                        core.stage_roomdata(baseline, {self.OWNER: candidate})
+
+    def test_staging_rejects_extra_compiled_method_new_reference_and_missing_constructor(self):
+        baseline = self.baseline(self.owner())
+        extra = self.owner(with_constructor=True, with_frozen=False).replace(
+            '.end method\n', '.end method\n.method public static surprise()V\n    .registers 0\n'
+            '    return-void\n.end method\n', 1)
+        with self.assertRaisesRegex(ValueError, 'compiled method set differs'):
+            core.stage_roomdata(baseline, {self.OWNER: extra})
+        no_ctor = self.owner(with_frozen=False)
+        with self.assertRaisesRegex(ValueError, 'compiled method set differs'):
+            core.stage_roomdata(baseline, {self.OWNER: no_ctor})
+        changed = self.owner(with_constructor=True, with_frozen=False, extra_body=(
+            '    invoke-static {}, Lcom/example/New;->x()V\n'))
+        with self.assertRaisesRegex(ValueError, 'resolved reference'):
+            core.stage_roomdata(baseline, {self.OWNER: changed})
+
+
 if __name__ == '__main__':
     unittest.main()

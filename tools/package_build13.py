@@ -39,7 +39,7 @@ PINS = {
     'ui_upstream': (BASE / 'ui-arm64-v8a-v1.0.12.koreplugin', '79a8a82fcdc95c7f48995c40057405c67db74db0e4088794376bb370e117d868'),
     'media3_upstream': (BASE / 'media3/media3-arm64-v8a-v1.0.6.koreplugin', 'faa976fcbd2733acc01fc407b858491c9bbacafeba88707d2974bae269649190'),
     'host': (ROOT / 'mpv-channel/out/open-plugins/host/Kore-Own-Open-Hotfix2-arm64-20261205-120535-529249.apk', '9828a8c5a9bdbde42c76e844aeb1ac3cd9c5186ed65ecf192fe8cbc5136f89e5'),
-    'ui': (ROOT / 'out/progress-controls/ui-arm64-v8a-own-1.0.26.koreplugin', '514ba5ef991fd3175fe1cee57028bc6446ca1d74f8bdee9933814a8f27bee132'),
+    'ui': (ROOT / 'out/progress-controls/ui-arm64-v8a-own-1.0.26.koreplugin', '632f5983fcf5bb2e3abf41493b52257d97db9f01310037812447a9d9a7a32774'),
     'mpv': (ROOT / 'out/portrait-subtitles/mpv-arm64-v8a-own-1.0.9.koreplugin', '853eb5075f8d4cb4db211e2e4ef73110ad092eaf96d04f785f9fbbfd51f78401'),
     'media3_base': (ROOT / 'mpv-channel/out/open-plugins/plugins/media3-arm64-v8a-own-1.0.6.koreplugin', '2fa0506378207b8d27d27140b4c0dbe33e3190aede6e6be89de27caf4ad7d6ff'),
     'provider_ijk': (ROOT / 'mpv-channel/out/open-plugins/plugins/ijk-arm64-v8a-own-1.0.3.koreplugin', '12c73b8a07db4d67287d2a7be97bed8c17f2b0a10bb01baee4eec9fbe2b68f9e'),

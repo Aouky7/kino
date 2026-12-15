@@ -1,0 +1,211 @@
+{
+  "stage": "S1-10",
+  "date": "2026-12-14",
+  "buildRecord": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/out/source-s1-10-20261214/release13-s1-10d/build-record.json",
+  "releaseBuildRecord": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/out/source-s1-10-20261214/release13-s1-10d/release13/build-record.json",
+  "status": "passed",
+  "versions": {
+    "host": "build.13 / 1.6.0 (10010)",
+    "ui": "1.0.27",
+    "media3": "1.0.7",
+    "mpv": "1.0.9"
+  },
+  "coreDex": {
+    "sha256": "3abcd9c6efc1a1bc8059be110d1807fbe8f97a63ecda381d8b99a82f065b8bc4",
+    "bytes": 821640,
+    "referenceSha256": "2ccace53de39aa3f300ee59ca946acc3bd05b1257db0e11093e4429776196dcf",
+    "referenceArtifact": "tools/baselines/core-appdata-s1.dex",
+    "referenceCanonicalTreeEquality": true,
+    "referenceClassCount": 512,
+    "classCount": 512,
+    "changedOwners": [
+      "Lcom/github/tvbox/osc/data/AppDataManager$1;",
+      "Lcom/github/tvbox/osc/data/AppDataManager$2;",
+      "Lcom/github/tvbox/osc/data/AppDataManager;"
+    ],
+    "addedOwners": [],
+    "changedMethodsByOwner": {
+      "Lcom/github/tvbox/osc/data/AppDataManager;": [
+        "backup(Ljava/io/File;)Z",
+        "dbPath()Ljava/lang/String;",
+        "get()Lcom/github/tvbox/osc/data/AppDataBase;",
+        "init()V",
+        "restore(Ljava/io/File;)Z"
+      ],
+      "Lcom/github/tvbox/osc/data/AppDataManager$1;": [
+        "migrate(Landroidx/sqlite/db/SupportSQLiteDatabase;)V"
+      ],
+      "Lcom/github/tvbox/osc/data/AppDataManager$2;": [
+        "onCreate(Landroidx/sqlite/db/SupportSQLiteDatabase;)V",
+        "onOpen(Landroidx/sqlite/db/SupportSQLiteDatabase;)V"
+      ]
+    },
+    "frozenMethodsByOwner": {
+      "Lcom/github/tvbox/osc/data/AppDataManager;": [
+        "<clinit>()V",
+        "<init>()V"
+      ],
+      "Lcom/github/tvbox/osc/data/AppDataManager$1;": [
+        "<init>(II)V"
+      ],
+      "Lcom/github/tvbox/osc/data/AppDataManager$2;": [
+        "<init>()V"
+      ]
+    },
+    "preAppDataReferenceMatchesRebuild": true
+  },
+  "uiDex": {
+    "sha256": "28f03bd68506248c7b2fb0edc0e42342d7ad9ea99d00a685f6b3bcb540806243",
+    "bytes": 9334276,
+    "note": "Fresh release13 rebuild of the S1-9 UI source; unchanged UI source scope."
+  },
+  "apk": {
+    "path": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/out/source-s1-10-20261214/release13-s1-10d/release13/Kore-Own-build13-arm64.apk",
+    "bytes": 17139814,
+    "sha256": "f667d4628e34610d580556e51caa3d2177a721364b4063f5174fb5665e9fac34",
+    "signerSha256": "dc00781f56d0d448d54a156594604a5866a254cd06b0a31bcf7164c2c504579d",
+    "zipAlignVerified": true,
+    "signatureSchemes": [
+      2,
+      3
+    ],
+    "corePayload": {
+      "path": "assets/koreplay/core.kpg",
+      "bytes": 337115,
+      "sha256": "0e350d1a8d3958b686317cb417952d89c2dc4077122f561100f113f8acf39b72",
+      "plainSha256": "c21104a494bcaaecf8f7bf632aaed0669b841f697ad8825023abe620f84db3b8",
+      "classesDexSha256": "3abcd9c6efc1a1bc8059be110d1807fbe8f97a63ecda381d8b99a82f065b8bc4",
+      "classesDexSize": 821640
+    },
+    "changedApkMembers": [
+      "AndroidManifest.xml",
+      "assets/koreplay/core.kpg",
+      "assets/koreplay/protection.json",
+      "assets/koreplay/protection.sig",
+      "classes.dex",
+      "classes2.dex",
+      "resources.arsc"
+    ]
+  },
+  "plugins": {
+    "ui": {
+      "version": "1.0.27",
+      "bytes": 6160272,
+      "sha256": "40c23501d45b689858e3833ef4933ac3cc7830c6ad894c5d50d97dfc2bfb6b98",
+      "classesDexSha256": "28f03bd68506248c7b2fb0edc0e42342d7ad9ea99d00a685f6b3bcb540806243"
+    },
+    "media3": {
+      "version": "1.0.7",
+      "bytes": 14343775,
+      "sha256": "78d191656c370bcf0daf936f42ed42005184fa6f31fb694afb8ecd2b93019adb"
+    },
+    "mpv": {
+      "version": "1.0.9",
+      "bytes": 20754072,
+      "sha256": "853eb5075f8d4cb4db211e2e4ef73110ad092eaf96d04f785f9fbbfd51f78401",
+      "unchanged": true
+    }
+  },
+  "appDataManager": {
+    "owners": 3,
+    "sourceOwners": [
+      "AppDataManager",
+      "AppDataManager$1",
+      "AppDataManager$2"
+    ],
+    "migratedMethods": 8,
+    "frozenMethods": 4,
+    "compileStubClasses": 11,
+    "sourceDexSha256": "318d189d9f10b635cac97fe69386d092b5bd38162c07e9a47e0e476d4ac56313",
+    "sourceJarSha256": "aea7aca709251fde1d1d114f7f55f9afb2fc19265ac8f81db5c490ba8bc40ddd",
+    "compileStubJarSha256": "f64e7b36979125dc8b6c3bbac186ae78899271bf2a8e7e9e535e932e221f1944",
+    "sourceSha256": {
+      "core-src/java/com/github/tvbox/osc/data/AppDataManager.java": "c67eebe6f9f8b583eba7fb89bf1cd39252999b22e8b6b72abf9c5b04bccf114c",
+      "core-src/java/com/github/tvbox/osc/data/AppDataManager$1.java": "77171539c1f5c3cdc28dcf27f63850f8cc526a8a1ce0a17e88930741d778ce78",
+      "core-src/java/com/github/tvbox/osc/data/AppDataManager$2.java": "d64a1c989af1d1a89cc948748b9968e6d180bab1087fe2a464c768172ed66639"
+    },
+    "regression": {
+      "status": "PASS",
+      "caseCount": 12,
+      "assertionCount": 77,
+      "independentExpected": true,
+      "differential": true,
+      "completeDexReplay": true,
+      "targetOriginsVerified": true,
+      "negativeControlsDetected": 7,
+      "negativeControls": [
+        "appdata-db-path-suffix",
+        "appdata-allow-uninitialized",
+        "appdata-rebuild-each-get",
+        "appdata-skip-migration",
+        "appdata-backup-ignore-missing",
+        "appdata-restore-skip-copy",
+        "appdata-callback-drops-super"
+      ],
+      "report": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/out/source-s1-10-20261214/release13-s1-10d/release13/reports/actual-appdata-regression.json"
+    }
+  },
+  "gates": {
+    "hostFreshSuites": 9,
+    "hostCases": 651,
+    "hostAssertions": 3858,
+    "coreCases": 70,
+    "coreAssertions": 104,
+    "historyCases": 41,
+    "sourceBeanCases": 62,
+    "searchCases": 51,
+    "searchAssertions": 222,
+    "sourceVisibilityCases": 3,
+    "searchSchedulerCases": 75,
+    "searchHistoryCases": 10,
+    "searchAggregateCases": 13,
+    "searchPrefsCases": 16,
+    "searchUiStateCases": 50,
+    "toolTests": 357
+  },
+  "referenceClosure": {
+    "actualCrossProviderMemberIdsChecked": {
+      "host": 22,
+      "ui": 3194,
+      "media3": 1594,
+      "mpv": 18
+    },
+    "missingMembers": [],
+    "platformMemberIdsDelegatedToAndroidBootClasspath": {
+      "host": 10048,
+      "ui": 1457,
+      "media3": 1676,
+      "mpv": 152
+    },
+    "platformInheritedMembersNotResolvedByThisDexOnlyGate": [
+      {
+        "consumer": "ui",
+        "reference": "M|Lcom/github/tvbox/osc/player/MyVideoView;->getContext()Landroid/content/Context;",
+        "platformParents": [
+          "Landroid/widget/FrameLayout;"
+        ]
+      },
+      {
+        "consumer": "ui",
+        "reference": "M|Lcom/github/tvbox/osc/subtitle/widget/SimpleSubtitleView;->setText(Ljava/lang/CharSequence;)V",
+        "platformParents": [
+          "Landroid/widget/TextView;"
+        ]
+      },
+      {
+        "consumer": "ui",
+        "reference": "M|Lcom/github/tvbox/osc/subtitle/widget/SimpleSubtitleView;->setVisibility(I)V",
+        "platformParents": [
+          "Landroid/widget/TextView;"
+        ]
+      }
+    ],
+    "scope": "Final host/core/UI/Media3/MPV DEX member IDs; platform parent APIs remain an explicit boundary."
+  },
+  "deviceTestsExecuted": false,
+  "networkExecuted": false,
+  "limitations": [
+    "Static DEX, archive, signature and declared-contract gates; Android/ART rendering and playback remain unexecuted.",
+    "Original-size inline subtitle issue remains paused; no new fix or device acceptance is claimed."
+  ]
+}

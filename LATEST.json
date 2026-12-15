@@ -265,10 +265,10 @@
     "subtitleIssuePaused": true
   },
   "release13EngineeringBuild": {
-    "date": "2026-12-13",
-    "status": "fresh-build-verified-S1-7b-ui-search-aggregate-source-takeover",
-    "build": "release13-final-8",
-    "stage": "S1-7b (UI search aggregate publishResult)",
+    "date": "2026-12-15",
+    "status": "fresh-build-verified-S1-12-roomdata-source-takeover",
+    "build": "release13-s1-12e",
+    "stage": "S1-12 (Core RoomDataManger collection/history facade source takeover)",
     "host": "build.13 / 1.6.0 (10010)",
     "ui": "1.0.27",
     "media3": "1.0.7",
@@ -276,40 +276,57 @@
     "signerSha256": "dc00781f56d0d448d54a156594604a5866a254cd06b0a31bcf7164c2c504579d",
     "artifacts": {
       "Kore-Own-build13-arm64.apk": {
-        "path": "out/source-s1-7b-20261213/release13/release13/Kore-Own-build13-arm64.apk",
+        "path": "out/source-s1-12-20261214/release13-s1-12e/release13/Kore-Own-build13-arm64.apk",
         "bytes": 17139814,
-        "sha256": "75e2f1e138f2452de1abea535bf21f95dd3ba3785a3c4e3a0acd351d1da671d6"
+        "sha256": "e39decc456d3be34585789c6123bb99cf0f72975b63c2aa2fcab467eb74f96f5"
       },
       "ui-arm64-v8a-own-1.0.27.koreplugin": {
-        "path": "out/source-s1-7b-20261213/release13/release13/ui-arm64-v8a-own-1.0.27.koreplugin",
-        "bytes": 6160708,
-        "sha256": "0ec58e2a62eb155a3ee9131cd54a28fd2d53ce6c3af04b2d5a32e99974ddab2b"
+        "path": "out/source-s1-12-20261214/release13-s1-12e/release13/ui-arm64-v8a-own-1.0.27.koreplugin",
+        "bytes": 6160282,
+        "sha256": "b194ab5516ad6326a068e77d8da1197ce60371c3dc53c7392d8d28fe8e8308c4"
       },
       "media3-arm64-v8a-own-1.0.7.koreplugin": {
-        "path": "out/source-s1-7b-20261213/release13/release13/media3-arm64-v8a-own-1.0.7.koreplugin",
+        "path": "out/source-s1-12-20261214/release13-s1-12e/release13/media3-arm64-v8a-own-1.0.7.koreplugin",
         "bytes": 14343772,
-        "sha256": "9181ab5128a931288b345c684dac9e23f43e5aa820e92310a36dfb7e90171b60"
+        "sha256": "c1a068e8bdffb399eb5fcf88e835fa21cb52d50308bad0a03e8d197fbded1b2a"
       },
       "mpv-arm64-v8a-own-1.0.9.koreplugin": {
-        "path": "out/source-s1-7b-20261213/release13/release13/mpv-arm64-v8a-own-1.0.9.koreplugin",
+        "path": "out/source-s1-12-20261214/release13-s1-12e/release13/mpv-arm64-v8a-own-1.0.9.koreplugin",
         "bytes": 20754072,
         "sha256": "853eb5075f8d4cb4db211e2e4ef73110ad092eaf96d04f785f9fbbfd51f78401"
       }
     },
     "dex": {
-      "core": "fd0398a47fc74c6dcd3018ede390d2ca17853c440b7ef0f949438fcd24923568",
-      "ui": "e3b82efc76b68fd96acfa3894771495bfeb8636a9797d9c17f418e3e7bf89ae1"
+      "core": "9bcf0a3f21282525d833687dbad42d240e8a641cef92cf44825dd5b2acf4019f",
+      "ui": "11843b3d62b3a3a00c7c44602cd72e17a3cf3b1ef3e7300ecc515976f2da8f79",
+      "primary": "b2074986b6406584cb1afdaea2157da13158f19d0d6bced8408e618d51f4a7b0",
+      "secondary": "ff34186daddfb0f28b7ae274540b37baece69795fd527f8d0ce15328d9d1b8f8"
     },
     "sourceTakeover": {
-      "owner": "SearchViewModel",
-      "migratedMethods": 1,
-      "schedulerMethods": 5,
-      "historyMethods": 3,
-      "caseCount": 13,
-      "assertionCount": 870,
-      "negativeControlCount": 6,
+      "owner": "RoomDataManger",
+      "owners": 1,
+      "migratedMethods": 13,
+      "migratedMethodNames": [
+        "<clinit>",
+        "currentHistoryApi",
+        "deleteVodCollect",
+        "deleteVodCollectAll",
+        "getVodInfo",
+        "getVodInfoGson",
+        "getVodRecordName",
+        "insertVodCollect",
+        "insertVodRecord",
+        "removeSameNameVodRecords",
+        "saveHistory",
+        "setVodCollect"
+      ],
+      "frozenMethods": 2,
+      "preservedNonTargetOwners": 511,
       "changedOwners": 1,
-      "checkedFields": 29
+      "caseCount": 17,
+      "assertionCount": 67,
+      "negativeControlCount": 8,
+      "sourceDexSha256": "e6832b31f030398761b7451d3997a5b31ba6c82057789ee2e492f94aa46572bc"
     },
     "gates": {
       "hostFreshSuites": 9,
@@ -318,22 +335,32 @@
       "collectCases": 70,
       "historyCases": 41,
       "sourceBeanCases": 62,
+      "appDataCases": 12,
+      "historyHelperCases": 16,
+      "historyHelperAssertions": 175,
+      "historyHelperNegativeControls": 11,
+      "roomDataCases": 17,
+      "roomDataAssertions": 67,
+      "roomDataNegativeControls": 8,
       "searchCases": 51,
       "sourceLineChecks": 23,
       "uiVisibilityCases": 3,
       "uiSearchSchedulerCases": 75,
       "uiSearchHistoryCases": 10,
       "uiSearchAggregateCases": 13,
-      "toolTests": 297
+      "uiSearchPrefsCases": 16,
+      "uiSearchUiStateCases": 50,
+      "toolTests": 397
     },
-    "binding": "reports/source-s1-7b-20261213/release13-final-8-binding.json",
-    "report": "reports/source-s1-7b-20261213/README.md",
+    "frozenBaselines": "tools/baselines/ (S1-0 route, S1-1 history + canonical rows, S1-3 SourceBean, S1-10 AppData, S1-11 HistoryHelper, S1-12 RoomDataManger); restore record reports/source-s1-8-20261213/frozen-baseline-restore.json",
+    "binding": "reports/source-s1-12-20261214/release13-s1-12e-binding.json",
+    "report": "reports/source-s1-12-20261214/README.md",
     "installedAutomatically": false,
     "deviceTestsExecuted": false,
     "networkExecuted": false,
     "userDataChanged": false,
     "replacesUserAcceptedBaseline": false,
     "subtitleIssuePaused": true,
-    "limitations": "Static DEX/archive/signature and declared-contract gates only; SearchUiState class body, remaining preference persistence and device/ART verification remain open."
+    "limitations": "Static DEX/archive/signature and declared-contract gates only; Android/ART, real Room/SQLite, real Hawk storage, Compose and device/network verification remain open; two R8 synthetic lambda bridges and RoomDataManger$1 remain fixed bytecode."
   }
 }

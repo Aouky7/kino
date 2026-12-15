@@ -2,6 +2,8 @@ package com.github.tvbox.osc.mobile.data;
 
 import androidx.lifecycle.ViewModel;
 import androidx.lifecycle.ViewModelKt;
+import com.github.tvbox.osc.api.ApiConfig;
+import com.github.tvbox.osc.bean.SourceBean;
 import com.github.tvbox.osc.util.HistoryHelper;
 import com.orhanobut.hawk.Hawk;
 import java.util.ArrayList;
@@ -19,6 +21,7 @@ import kotlin.collections.CollectionsKt__CollectionsJVMKt;
 import kotlin.collections.CollectionsKt__CollectionsKt;
 import kotlin.collections.CollectionsKt__MutableCollectionsKt;
 import kotlin.collections.MapsKt__MapsKt;
+import kotlin.collections.SetsKt__SetsKt;
 import kotlin.jvm.internal.Intrinsics;
 import kotlin.text.StringsKt__StringsKt;
 import kotlinx.coroutines.BuildersKt;
@@ -246,5 +249,123 @@ public final class SearchViewModel extends ViewModel {
 
     public final void cancelNetwork() {
         throw new AssertionError("compile-only");
+    }
+
+    /**
+     * S1-8: the persisted set of blocked source keys, empty when nothing is stored.
+     *
+     * <p>The stored value is read as an {@code ArrayList}, converted to a set and falls back to
+     * {@code emptySet()} when the store holds nothing or returns null.
+     */
+    public final Set blockedSources() {
+        ArrayList stored = new ArrayList();
+        ArrayList value = Hawk.get("mobile_search_blocked_sources", stored);
+        Set set = value != null ? CollectionsKt___CollectionsKt.toSet(value) : null;
+        return set != null ? set : SetsKt__SetsKt.emptySet();
+    }
+
+    /**
+     * S1-8: flips one source key in the persisted block list and republishes the state's
+     * {@code blockedSources}.
+     *
+     * <p>A null key fails on {@code getClass()} before the store is touched.
+     */
+    public final void toggleSourceBlocked(String sourceKey) {
+        sourceKey.getClass();
+        Set blocked = CollectionsKt___CollectionsKt.toMutableSet(blockedSources());
+        if (!blocked.add(sourceKey)) {
+            blocked.remove(sourceKey);
+        }
+        Hawk.put("mobile_search_blocked_sources", new ArrayList(blocked));
+        MutableStateFlow<SearchUiState> flow = _state;
+        while (true) {
+            SearchUiState current = flow.getValue();
+            SearchUiState next = SearchUiState.copy$default(current, null, null, false, null, 0,
+                    null, null, null, 0, 0, 0, null, false, null, null, false, false, blocked, false,
+                    0x5ffff, null);
+            if (flow.compareAndSet(current, next)) {
+                return;
+            }
+        }
+    }
+
+    /**
+     * S1-8: blocks every visible source, or unblocks all of them when {@code blocked} is false.
+     *
+     * <p>The visible-source lookup runs under a catch-all: a failing ApiConfig yields the empty
+     * key list, and the unblock path replaces the keys with the empty list as well.
+     */
+    public final void setAllSourcesBlocked(boolean blocked) {
+        List keys;
+        try {
+            List visible = SourceVisibilityKt.visibleSources(ApiConfig.get().getSourceBeanList());
+            ArrayList mapped = new ArrayList();
+            for (Object element : visible) {
+                mapped.add(((SourceBean) element).getKey());
+            }
+            keys = mapped;
+        } catch (Throwable error) {
+            keys = CollectionsKt__CollectionsKt.emptyList();
+        }
+        if (!blocked) {
+            keys = CollectionsKt__CollectionsKt.emptyList();
+        }
+        Hawk.put("mobile_search_blocked_sources", new ArrayList(keys));
+        MutableStateFlow<SearchUiState> flow = _state;
+        while (true) {
+            SearchUiState current = flow.getValue();
+            SearchUiState next = SearchUiState.copy$default(current, null, null, false, null, 0,
+                    null, null, null, 0, 0, 0, null, false, null, null, false, false,
+                    CollectionsKt___CollectionsKt.toSet(keys), false, 0x5ffff, null);
+            if (flow.compareAndSet(current, next)) {
+                return;
+            }
+        }
+    }
+
+    /** S1-8: persists whether only the default source may be searched and republishes it. */
+    public final void setOnlyDefaultSource(boolean onlyDefault) {
+        Hawk.put("mobile_search_only_default", Boolean.valueOf(onlyDefault));
+        MutableStateFlow<SearchUiState> flow = _state;
+        while (true) {
+            SearchUiState current = flow.getValue();
+            SearchUiState next = SearchUiState.copy$default(current, null, null, false, null, 0,
+                    null, null, null, 0, 0, 0, null, false, null, null, false, false, null, onlyDefault,
+                    0x3ffff, null);
+            if (flow.compareAndSet(current, next)) {
+                return;
+            }
+        }
+    }
+
+    /** S1-8: persists the trending view mode and republishes it. */
+    public final void setTrendingViewMode(int mode) {
+        Hawk.put("mobile_trending_view_mode", Integer.valueOf(mode));
+        MutableStateFlow<SearchUiState> flow = _state;
+        while (true) {
+            SearchUiState current = flow.getValue();
+            SearchUiState next = SearchUiState.copy$default(current, null, null, false, null, 0,
+                    null, null, null, 0, mode, 0, null, false, null, null, false, false, null, false,
+                    0x7fdff, null);
+            if (flow.compareAndSet(current, next)) {
+                return;
+            }
+        }
+    }
+
+    /** S1-8: toggles the result view mode between the two shipped layouts and persists it. */
+    public final void toggleResultViewMode() {
+        int mode = _state.getValue().getResultViewMode() == 0 ? 1 : 0;
+        Hawk.put("mobile_search_view_mode", Integer.valueOf(mode));
+        MutableStateFlow<SearchUiState> flow = _state;
+        while (true) {
+            SearchUiState current = flow.getValue();
+            SearchUiState next = SearchUiState.copy$default(current, null, null, false, null, 0,
+                    null, null, null, mode, 0, 0, null, false, null, null, false, false, null, false,
+                    0x7feff, null);
+            if (flow.compareAndSet(current, next)) {
+                return;
+            }
+        }
     }
 }

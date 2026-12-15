@@ -2,6 +2,10 @@ package com.github.tvbox.osc.bean;
 
 public class SourceBean {
     public int getHide() {
-        return 0;
+        throw new AssertionError("compile stub");
+    }
+
+    public String getKey() {
+        throw new AssertionError("compile stub");
     }
 }

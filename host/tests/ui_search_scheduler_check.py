@@ -38,6 +38,7 @@ OWNERS = (
     'com/github/tvbox/osc/mobile/data/$$ExternalSynthetic$kp$8d52c23d3fe8407334e8d3738e536788',
     'com/github/tvbox/osc/mobile/data/$$ExternalSynthetic$kp$fc82335ca2f766847841fb6db3fc2284',
 )
+MIGRATED = {OWNER, 'com/github/tvbox/osc/mobile/data/SearchUiState'}
 METHODS = (
     'submitTask(Lcom/github/tvbox/osc/mobile/data/SearchViewModel$SearchTask;)Z',
     'takeNextTask(Ljava/lang/String;)Lcom/github/tvbox/osc/mobile/data/SearchViewModel$SearchTask;',
@@ -390,7 +391,7 @@ def main(argv=None):
         reference_tree = select(runner, reference_dex, work / 'reference-select', 'reference')
         candidate_tree = select(runner, candidate_dex, work / 'candidate-select', 'candidate')
         changed = [name for name in reference_tree if reference_tree[name] != candidate_tree[name]]
-        require(not changed or set(changed) <= {OWNER},
+        require(not changed or set(changed) <= MIGRATED,
                 'Candidate changed a non-target owner: ' + repr(changed))
         reference = convert(runner, reference_tree, work / 'reference-convert', 'reference')
         candidate = convert(runner, candidate_tree, work / 'candidate-convert', 'candidate')

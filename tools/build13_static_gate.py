@@ -29,7 +29,7 @@ INPUTS = {
     'currentHost': (ROOT / 'mpv-channel/out/open-plugins/host/Kore-Own-Open-Hotfix2-arm64-20261205-120535-529249.apk',
                     '9828a8c5a9bdbde42c76e844aeb1ac3cd9c5186ed65ecf192fe8cbc5136f89e5'),
     'currentUi': (ROOT / 'out/progress-controls/ui-arm64-v8a-own-1.0.26.koreplugin',
-                  '514ba5ef991fd3175fe1cee57028bc6446ca1d74f8bdee9933814a8f27bee132'),
+                  '632f5983fcf5bb2e3abf41493b52257d97db9f01310037812447a9d9a7a32774'),
     'upstreamHost': (OUTPUT / 'Koreplay-mobile-universal-v1.0.10.apk',
                      '7579635d411e4713425cf6743a51459ee45254d8994977c3963291dde1fa35a4'),
     'upstreamUi': (OUTPUT / 'ui-arm64-v8a-v1.0.12.koreplugin',

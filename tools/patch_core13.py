@@ -140,10 +140,151 @@ COMPILE_STUBS = tuple('core-src/compile-stubs/' + path for path in (
     PREFIX + 'cache/RoomDataManger$4.java', PREFIX + 'data/AppDataBase.java',
     PREFIX + 'data/AppDataManager.java', 'com/google/gson/Gson.java', 'com/google/gson/JsonElement.java',
     'com/google/gson/reflect/TypeToken.java',
-    'com/orhanobut/hawk/Hawk.java', 'android/text/TextUtils.java', 'androidx/lifecycle/LiveData.java'))
+    'com/orhanobut/hawk/Hawk.java', 'android/text/TextUtils.java', 'androidx/lifecycle/LiveData.java',
+    'androidx/room/RoomDatabase.java', 'androidx/room/migration/Migration.java',
+    'androidx/sqlite/db/SupportSQLiteDatabase.java'))
+# S1-10: the application Room database lifecycle facade. The main owner keeps its
+# <clinit> and private constructor frozen; the two nested owners keep their
+# constructors and enclosing metadata frozen. Only the reviewed member bodies are
+# spliced from source.
+APPDATA_OWNER = PREFIX + 'data/AppDataManager.smali'
+APPDATA_MIGRATION = PREFIX + 'data/AppDataManager$1.smali'
+APPDATA_CALLBACK = PREFIX + 'data/AppDataManager$2.smali'
+APPDATA_METHODS = {
+    APPDATA_OWNER: {
+        'init()V',
+        'get()Lcom/github/tvbox/osc/data/AppDataBase;',
+        'dbPath()Ljava/lang/String;',
+        'backup(Ljava/io/File;)Z',
+        'restore(Ljava/io/File;)Z',
+    },
+    APPDATA_MIGRATION: {'migrate(Landroidx/sqlite/db/SupportSQLiteDatabase;)V'},
+    APPDATA_CALLBACK: {
+        'onCreate(Landroidx/sqlite/db/SupportSQLiteDatabase;)V',
+        'onOpen(Landroidx/sqlite/db/SupportSQLiteDatabase;)V',
+    },
+}
+APPDATA_OWNERS = APPDATA_METHODS
+APPDATA_FROZEN_METHODS = {
+    APPDATA_OWNER: {'<init>()V', '<clinit>()V'},
+    APPDATA_MIGRATION: {'<init>(II)V'},
+    APPDATA_CALLBACK: {'<init>()V'},
+}
+APPDATA_JAVA_SOURCES = {owner: 'core-src/java/' + owner[:-6] + '.java' for owner in APPDATA_OWNERS}
+APPDATA_STUBS = tuple('core-src/compile-stubs/' + path for path in (
+    PREFIX + 'data/AppDataBaseShape.java',
+    'androidx/room/Room.java', 'androidx/room/RoomDatabase.java',
+    'androidx/room/migration/Migration.java', 'androidx/sqlite/db/SupportSQLiteDatabase.java',
+    PREFIX + 'base/App.java', PREFIX + 'util/FileUtils.java',
+    'org/xwalk/core/$$ExternalSynthetic$kp$247fdc3553c8fbcc43585ba6542494ad.java'))
+APPDATA_STUB_CLASSES = {
+    PREFIX + 'data/AppDataBase', 'androidx/room/Room', 'androidx/room/RoomDatabase',
+    'androidx/room/RoomDatabase$Builder', 'androidx/room/RoomDatabase$JournalMode',
+    'androidx/room/RoomDatabase$Callback', 'androidx/room/migration/Migration',
+    'androidx/sqlite/db/SupportSQLiteDatabase', PREFIX + 'base/App', PREFIX + 'util/FileUtils',
+    'org/xwalk/core/$$ExternalSynthetic$kp$247fdc3553c8fbcc43585ba6542494ad'}
+JAVA_SOURCES.update(APPDATA_JAVA_SOURCES)
+# S1-11: HistoryHelper owns the search/API history and API-line helpers backed
+# by Hawk. Every declared reference member (including <clinit>) compiles from
+# Java; the javac-generated private constructor is compile scaffolding and is
+# discarded while the frozen class shell, field and <source> metadata stay.
+HISTORYHELPER_OWNER = PREFIX + 'util/HistoryHelper.smali'
+HISTORYHELPER_METHODS = {
+    '<clinit>()V',
+    'setSearchHistory(Ljava/lang/String;)V',
+    'clearSearchHistory()V',
+    'setLiveApiHistory(Ljava/lang/String;)V',
+    'setApiHistory(Ljava/lang/String;)V',
+    'buildApiLine(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;',
+    'getApiLineName(Ljava/lang/String;)Ljava/lang/String;',
+    'getApiLineUrl(Ljava/lang/String;)Ljava/lang/String;',
+    'mergeApiLines(Ljava/util/List;Ljava/util/List;)Ljava/util/ArrayList;',
+    'clearApiLineList()V',
+}
+HISTORYHELPER_JAVA_SOURCE = 'core-src/java/' + HISTORYHELPER_OWNER[:-6] + '.java'
+JAVA_SOURCES[HISTORYHELPER_OWNER] = HISTORYHELPER_JAVA_SOURCE
+HISTORYHELPER_STUB = 'core-src/compile-stubs/com/orhanobut/hawk/Hawk.java'
+# S1-12: complete Java source for RoomDataManger business methods. The two
+# D8-generated lambda bridges keep their frozen bodies; every public method and
+# <clinit> are compiled from source and spliced into the frozen class shell.
+ROOMDATA_OWNER = FACADE
+ROOMDATA_SOURCE_METHODS = {
+    '<clinit>()V',
+    'currentHistoryApi()Ljava/lang/String;',
+    'deleteVodCollect(I)V',
+    'deleteVodCollect(Ljava/lang/String;Lcom/github/tvbox/osc/bean/VodInfo;)V',
+    'deleteVodCollectAll()V',
+    'getVodInfo(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lcom/github/tvbox/osc/bean/VodInfo;',
+    'getVodInfoGson()Lcom/google/gson/Gson;',
+    'getVodRecordName(Lcom/github/tvbox/osc/bean/VodInfo;)Ljava/lang/String;',
+    'insertVodCollect(Ljava/lang/String;Lcom/github/tvbox/osc/bean/VodInfo;)V',
+    'insertVodRecord(Ljava/lang/String;Ljava/lang/String;Lcom/github/tvbox/osc/bean/VodInfo;)V',
+    'removeSameNameVodRecords(Lcom/github/tvbox/osc/cache/VodRecordDao;Ljava/lang/String;Ljava/lang/String;Lcom/github/tvbox/osc/bean/VodInfo;)V',
+    'saveHistory(Lcom/github/tvbox/osc/cache/VodRecordDao;Ljava/lang/String;Ljava/lang/String;Lcom/github/tvbox/osc/bean/VodInfo;)V',
+    'setVodCollect(Ljava/lang/String;Lcom/github/tvbox/osc/bean/VodInfo;Z)V',
+}
+ROOMDATA_FROZEN_METHODS = {
+    '$r8$lambda$kdFnrFZuvtm9gAt8hE5269Fujk0(ZLjava/lang/String;Lcom/github/tvbox/osc/bean/VodInfo;)V',
+    '$r8$lambda$oGIzWxFQVFGXnchyW_rIXWwakDA(Lcom/github/tvbox/osc/data/AppDataBase;Ljava/lang/String;Ljava/lang/String;Lcom/github/tvbox/osc/bean/VodInfo;)V',
+}
+ROOMDATA_JAVA_SOURCE = 'core-src/java/' + ROOMDATA_OWNER[:-6] + '.java'
+JAVA_SOURCES[ROOMDATA_OWNER] = ROOMDATA_JAVA_SOURCE
+ROOMDATA_MODEL_SOURCES = (COLLECTION_JAVA_SOURCES[MODEL], HISTORY_JAVA_SOURCES[HISTORY_MODEL])
+ROOMDATA_STUBS = tuple('core-src/compile-stubs/' + path for path in (
+    PREFIX + 'bean/VodInfo.java', PREFIX + 'cache/VodCollectDao.java',
+    PREFIX + 'cache/VodRecordDao.java', PREFIX + 'cache/VodCollectStore.java',
+    PREFIX + 'cache/VodHistoryStore.java', PREFIX + 'cache/RoomDataManger$1.java',
+    PREFIX + 'cache/$$ExternalSynthetic$kp$113ec91f8c0326b50903821e102e6c9f.java',
+    PREFIX + 'cache/$$ExternalSynthetic$kp$c63fa0ff873f0af69e07720813413a61.java',
+    PREFIX + 'data/AppDataBase.java', PREFIX + 'data/AppDataManager.java',
+    'androidx/lifecycle/LiveData.java', 'androidx/room/RoomDatabase.java',
+    'androidx/room/migration/Migration.java',
+    'androidx/sqlite/db/SupportSQLiteDatabase.java',
+    'com/google/gson/Gson.java', 'com/google/gson/JsonElement.java',
+    'com/google/gson/GsonBuilder.java', 'com/google/gson/ExclusionStrategy.java',
+    'com/orhanobut/hawk/Hawk.java'))
+ROOMDATA_STUB_CLASSES = {
+    'androidx/lifecycle/LiveData', 'androidx/room/RoomDatabase',
+    'androidx/room/RoomDatabase$Builder', 'androidx/room/RoomDatabase$Callback',
+    'androidx/room/RoomDatabase$JournalMode', 'androidx/room/migration/Migration',
+    'androidx/sqlite/db/SupportSQLiteDatabase', PREFIX + 'bean/VodInfo',
+    PREFIX + 'cache/$$ExternalSynthetic$kp$113ec91f8c0326b50903821e102e6c9f',
+    PREFIX + 'cache/$$ExternalSynthetic$kp$c63fa0ff873f0af69e07720813413a61',
+    PREFIX + 'cache/RoomDataManger$1', PREFIX + 'cache/VodCollectDao',
+    PREFIX + 'cache/VodCollectStore', PREFIX + 'cache/VodHistoryStore',
+    PREFIX + 'cache/VodRecordDao', PREFIX + 'data/AppDataBase',
+    PREFIX + 'data/AppDataManager', 'com/google/gson/ExclusionStrategy',
+    'com/google/gson/Gson', 'com/google/gson/GsonBuilder',
+    'com/google/gson/JsonElement', 'com/orhanobut/hawk/Hawk',
+}
+# Frozen core baselines live beside the code, not in the cleanable out/ tree: the S1-0,
+# S1-1 and S1-3 references were deleted once by an out/ cleanup on 2026-12-13 and had to be
+# recovered from archived evidence. See reports/source-s1-8-20261213/frozen-baseline-restore.json.
+S1_BASELINE_PATH = 'tools/baselines/core-route-s1.dex'
+S1_HISTORY_BASELINE_PATH = 'tools/baselines/core-history-s1.dex'
+S1_SOURCE_BEAN_BASELINE_PATH = 'tools/baselines/core-sourcebean-s1.dex'
 S1_BASELINE_SHA = '2241016d0f1f30e6273110ce8f2abb54c1dc541cdef4a79c1961048b8bc8bced'
-S1_HISTORY_BASELINE_SHA = 'bfcceff1e375e4bb59495a303718ba5df75ef09613ab1a3fa34af5d70fff3e4b'
+# The S1-1 byte artifact (bfcceff1…) was destroyed with its out/ tree. Its canonical content is
+# preserved in S1_HISTORY_CANONICAL_PATH; the restored bytes below rebuild that artifact and were
+# proven canonically identical (511/511 owners) before being pinned.
+S1_HISTORY_BASELINE_SHA = '6f871f27f1440c89310fd8789a72ada5c55960d527caaf69944058881f8a2524'
+S1_HISTORY_CANONICAL_PATH = 'tools/baselines/history-s1-canonical.json'
+S1_HISTORY_CANONICAL_SHA = 'cdb363fa44efef0c0ec9d1eb6059d4c1043888239df7bbf4081320570860b8a2'
+S1_HISTORY_CANONICAL_CLASS_COUNT = 511
 S1_SOURCE_BEAN_BASELINE_SHA = 'a6e1c2d6877cf711adcc4374e8600cffe4ef737a42f7881c53fb31c817eb2051'
+# S1-10 reference: the core build immediately before the AppData splice. The fresh
+# `pre-appdata.dex` rebuild of every batch is compared to this frozen artifact by canonical
+# Smali tree, because d8 does not reproduce bytes across runs.
+S1_APPDATA_BASELINE_PATH = 'tools/baselines/core-appdata-s1.dex'
+S1_APPDATA_BASELINE_SHA = '2ccace53de39aa3f300ee59ca946acc3bd05b1257db0e11093e4429776196dcf'
+# S1-11 reference: the S1-10 final core immediately before the HistoryHelper
+# splice. The fresh pre-historyhelper rebuild must canonically match it.
+S1_HISTORYHELPER_BASELINE_PATH = 'tools/baselines/core-historyhelper-s1.dex'
+S1_HISTORYHELPER_BASELINE_SHA = '3abcd9c6efc1a1bc8059be110d1807fbe8f97a63ecda381d8b99a82f065b8bc4'
+# S1-12 reference: the S1-11 final core immediately before the RoomDataManger
+# business-method splice. The fresh pre-roomdata rebuild must canonically match it.
+S1_ROOMDATA_BASELINE_PATH = 'tools/baselines/core-roomdata-s1.dex'
+S1_ROOMDATA_BASELINE_SHA = '3e95f2cc72bf6ee624fab9059cc97b44b9ba0b67a5a5e42314b231c9ec9208b0'
 
 
 def require(ok, message):
@@ -247,7 +388,8 @@ def checked_inputs(inputs_dir):
 
 
 def source_snapshot(root):
-    expected = (set(JAVA_SOURCES.values()) | set(COMPILE_STUBS) | set(SEARCH_STUBS) | {SEARCH_OWNER_SHAPE})
+    expected = (set(JAVA_SOURCES.values()) | set(COMPILE_STUBS) | set(SEARCH_STUBS)
+                | set(APPDATA_STUBS) | set(ROOMDATA_STUBS) | {SEARCH_OWNER_SHAPE})
     actual = {p.relative_to(root).as_posix() for p in (root / 'core-src').rglob('*.java')}
     require(actual == expected, 'Core Java/stub input set differs: ' + repr(sorted(actual ^ expected)))
     paths = expected | {'tools/patch_core13.py', 'tools/build.py', 'tools/build_host13.py',
@@ -278,8 +420,12 @@ def compile_sources(ctx, work, sources, model_owner, store_owner, label):
     expected_owners = {p.relative_to(classes).with_suffix('.smali').as_posix() for p in files}
     require(expected_owners == {name.removeprefix('core-src/java/')[:-5] + '.smali' for name in sources.values()},
             'Core javac emitted an extra or missing ' + label + ' owner')
+    expected_stubs = {name.removeprefix('core-src/compile-stubs/') for name in COMPILE_STUBS}
     stub_owners = {p.relative_to(stubs).with_suffix('.java').as_posix() for p in stubs.rglob('*.class')}
-    require(stub_owners == {name.removeprefix('core-src/compile-stubs/') for name in COMPILE_STUBS},
+    nested_allowed = {name for name in stub_owners if name not in expected_stubs
+                      and (Path(name).parent / (Path(name).stem.split('$', 1)[0] + '.java')).as_posix()
+                      in expected_stubs}
+    require(stub_owners - nested_allowed == expected_stubs,
             'Compile-only core stub class set differs')
     jars = []
     for folder, name in ((classes, label + '-source.jar'), (stubs, label + '-compile-stubs.jar')):
@@ -546,6 +692,400 @@ def stage_search(baseline, compiled):
                     'classShellAndMetadataPreserved': True, 'nonTargetOwnerPreserved': True}
 
 
+def compile_appdata(ctx, work):
+    """Compile the database facade owners; the shape stub is compiled but never dexed."""
+    root, java = Path(ctx.root), work / 'java-appdata'
+    classes, stubs = java / 'classes', java / 'stub-classes'
+    classes.mkdir(parents=True)
+    stubs.mkdir()
+    common = [ctx.tools['javac'], '-source', '8', '-target', '8', '-g:none', '-encoding', 'UTF-8']
+    android = ctx.tools['android']
+    ctx.run([*common, '-bootclasspath', android, '-d', stubs, *[root / name for name in APPDATA_STUBS]],
+            'core13-javac-appdata-stubs')
+    stub_owners = {p.relative_to(stubs).as_posix()[:-6] for p in stubs.rglob('*.class')}
+    require(stub_owners == APPDATA_STUB_CLASSES,
+            'AppData compile stub class set differs: ' + repr(sorted(stub_owners ^ APPDATA_STUB_CLASSES)))
+    ctx.run([*common, '-bootclasspath', android, '-classpath', str(stubs), '-d', classes,
+             *[root / name for name in APPDATA_JAVA_SOURCES.values()]], 'core13-javac-appdata-owners')
+    files = sorted(classes.rglob('*.class'))
+    expected_owners = {name.removeprefix('core-src/java/')[:-5] + '.class'
+                       for name in APPDATA_JAVA_SOURCES.values()}
+    require({p.relative_to(classes).as_posix() for p in files} == expected_owners,
+            'AppData javac emitted an extra, nested or unrelated owner')
+    source_jar = java / 'appdata-source.jar'
+    stub_jar = java / 'appdata-stubs.jar'
+    for folder, path in ((classes, source_jar), (stubs, stub_jar)):
+        with zipfile.ZipFile(path, 'w', compression=zipfile.ZIP_DEFLATED) as archive:
+            for item in sorted(folder.rglob('*.class')):
+                info = zipfile.ZipInfo(item.relative_to(folder).as_posix(), (1980, 1, 1, 0, 0, 0))
+                info.compress_type = zipfile.ZIP_DEFLATED
+                archive.writestr(info, item.read_bytes())
+    dex_dir = java / 'appdata-source-dex'
+    dex_dir.mkdir()
+    ctx.run([ctx.tools['d8'], '--min-api', '26', '--lib', android,
+             '--classpath', str(stub_jar), '--output', dex_dir, source_jar], 'core13-d8-appdata-sources')
+    require({p.name for p in dex_dir.iterdir()} == {'classes.dex'}, 'AppData D8 emitted unexpected files')
+    dex = (dex_dir / 'classes.dex').read_bytes()
+    tree = java / 'appdata-source-smali'
+    ctx.run([ctx.tools['baksmali'], 'disassemble', '-a', '26', '-j', '2', '-o', tree, dex_dir / 'classes.dex'],
+            'core13-disassemble-appdata-sources')
+    compiled = read_tree(tree)
+    require(set(compiled) == set(APPDATA_OWNERS), 'AppData D8 contains a stub, nested or unrelated owner')
+    for owner, targets in APPDATA_OWNERS.items():
+        require(set(methods(compiled[owner])) == targets | APPDATA_FROZEN_METHODS[owner],
+                'AppData compiled method set differs: ' + owner)
+    return compiled, dex_facts(dex, 'core-appdata-source'), {
+        'owners': sorted('L' + owner[:-6] + ';' for owner in APPDATA_OWNERS),
+        'sourceOwnerCount': len(APPDATA_OWNERS),
+        'migratedMethods': sorted('L' + owner[:-6] + ';->' + name
+                                  for owner, names in APPDATA_OWNERS.items() for name in names),
+        'frozenMethods': sorted('L' + owner[:-6] + ';->' + name
+                                for owner, names in APPDATA_FROZEN_METHODS.items() for name in names),
+        'sourceDexSha256': digest(dex), 'sourceJarSha256': digest(source_jar.read_bytes()),
+        'compileStubJarSha256': digest(stub_jar.read_bytes()),
+        'shapeStubDexed': False,
+        'compileStubClassCount': len(stub_owners),
+        'classSha256': {p.relative_to(classes).as_posix(): digest(p.read_bytes()) for p in files},
+        'compileOnlyStubsExcluded': True,
+    }
+
+
+def stage_appdata(baseline, compiled):
+    """Splice only the reviewed database-lifecycle members into the frozen owners."""
+    require(set(compiled) == set(APPDATA_OWNERS) and set(APPDATA_OWNERS) <= baseline.keys(),
+            'AppData owner set differs')
+    staged, migrated, preserved = dict(baseline), {}, {}
+    reference = re.compile(r'L[^\s{},;]+;->[^\s,;)]+')
+    for owner, targets in APPDATA_OWNERS.items():
+        original, source = baseline[owner], compiled[owner]
+        require(re.findall(r'^\.class [^\n]+$', original, re.M) == re.findall(r'^\.class [^\n]+$', source, re.M)
+                and re.findall(r'^\.super [^\n]+$', original, re.M) ==
+                re.findall(r'^\.super [^\n]+$', source, re.M)
+                and re.findall(r'^\.implements [^\n]+$', original, re.M) ==
+                re.findall(r'^\.implements [^\n]+$', source, re.M),
+                'AppData class shell differs: ' + owner)
+        require(re.findall(r'^\.field [^\n]+$', original, re.M) ==
+                re.findall(r'^\.field [^\n]+$', source, re.M),
+                'AppData field ABI or order differs: ' + owner)
+        old, new = methods(original), methods(source)
+        require(set(new) == targets | APPDATA_FROZEN_METHODS[owner] == set(old),
+                'AppData method set differs: ' + owner)
+        for identity in sorted(old):
+            require(old[identity].group().splitlines()[0] == new[identity].group().splitlines()[0],
+                    'AppData method declaration differs: ' + owner + ' ' + identity)
+        require({token for body in old.values() for token in reference.findall(body.group())} ==
+                {token for body in new.values() for token in reference.findall(body.group())},
+                'AppData reviewed members changed a resolved reference: ' + owner)
+        staged_owner = METHOD.sub(
+            lambda match: new[match.group().splitlines()[0].split()[-1]].group()
+            if match.group().splitlines()[0].split()[-1] in targets else match.group(), original)
+        require(METHOD.sub('', staged_owner) == METHOD.sub('', original),
+                'AppData splice changed the class shell or metadata: ' + owner)
+        require(all(methods(staged_owner)[name].group() == body.group() for name, body in old.items()
+                    if name not in targets), 'AppData splice changed a frozen method: ' + owner)
+        staged[owner] = staged_owner
+        migrated['L' + owner[:-6] + ';'] = sorted(targets)
+        preserved['L' + owner[:-6] + ';'] = sorted(APPDATA_FROZEN_METHODS[owner])
+    require(all(text == staged[name] for name, text in baseline.items() if name not in APPDATA_OWNERS),
+            'AppData staging changed a non-target owner')
+    smali_names = {('L' + owner[:-6] + ';'): owner for owner in APPDATA_OWNERS}
+    return staged, {'migratedMethodsByOwner': migrated, 'frozenMethodsByOwner': preserved,
+                    'migratedMethodCount': sum(len(names) for names in migrated.values()),
+                    'frozenMethodCount': sum(len(names) for names in preserved.values()),
+                    'frozenMethodSha256': {owner: {name: text_sha(methods(baseline[smali_names[owner]])[name].group())
+                                                   for name in names}
+                                           for owner, names in preserved.items()},
+                    'classShellAndFieldMetadataPreserved': True, 'referenceSetUnchanged': True,
+                    'nonTargetOwnerPreserved': True, 'clinitFrozen': True}
+
+
+def verify_appdata_reference(ctx, work, rebuilt_tree):
+    """Prove the frozen AppData reference is the canonical pre-AppData core build."""
+    path = Path(ctx.root) / S1_APPDATA_BASELINE_PATH
+    require(path.is_file(), 'Frozen AppData reference is missing: ' + S1_APPDATA_BASELINE_PATH)
+    require(digest(path.read_bytes()) == S1_APPDATA_BASELINE_SHA,
+            'Frozen AppData reference identity differs from the pinned bytes')
+    out = work / 'appdata-baseline-readback-smali'
+    ctx.run([ctx.tools['baksmali'], 'disassemble', '-a', '26', '-j', '2', '-o', out, path],
+            'core13-readback-appdata-baseline', expected=0)
+    frozen = read_tree(out)
+    require(len(frozen) == len(rebuilt_tree),
+            'Frozen AppData reference class count differs: %d != %d' % (len(frozen), len(rebuilt_tree)))
+    require(frozen == rebuilt_tree, 'Frozen AppData reference differs from the pre-AppData rebuild')
+    return path, {'status': 'PASS', 'path': S1_APPDATA_BASELINE_PATH, 'sha256': S1_APPDATA_BASELINE_SHA,
+                  'classCount': len(frozen), 'canonicalTreeEquality': True,
+                  'rebuiltClassCount': len(rebuilt_tree)}
+
+
+def compile_historyhelper(ctx, work):
+    """Compile the HistoryHelper owner against the compile-only Hawk declaration."""
+    root, java = Path(ctx.root), work / 'java-historyhelper'
+    classes, stubs = java / 'classes', java / 'stub-classes'
+    classes.mkdir(parents=True)
+    stubs.mkdir()
+    common = [ctx.tools['javac'], '-source', '8', '-target', '8', '-g:none', '-encoding', 'UTF-8']
+    android = ctx.tools['android']
+    ctx.run([*common, '-bootclasspath', android, '-d', stubs, root / HISTORYHELPER_STUB],
+            'core13-javac-historyhelper-stub')
+    stub_owners = {p.relative_to(stubs).as_posix()[:-6] for p in stubs.rglob('*.class')}
+    require(stub_owners == {'com/orhanobut/hawk/Hawk'},
+            'HistoryHelper compile stub class set differs: ' + repr(sorted(stub_owners)))
+    ctx.run([*common, '-bootclasspath', android, '-classpath', str(stubs), '-d', classes,
+             root / HISTORYHELPER_JAVA_SOURCE], 'core13-javac-historyhelper-owner')
+    files = sorted(classes.rglob('*.class'))
+    require([p.relative_to(classes).as_posix() for p in files] == [HISTORYHELPER_OWNER[:-6] + '.class'],
+            'HistoryHelper javac emitted a nested, stub or unrelated owner')
+    source_jar = java / 'historyhelper-source.jar'
+    stub_jar = java / 'historyhelper-stubs.jar'
+    for folder, path in ((classes, source_jar), (stubs, stub_jar)):
+        with zipfile.ZipFile(path, 'w', compression=zipfile.ZIP_DEFLATED) as archive:
+            for item in sorted(folder.rglob('*.class')):
+                info = zipfile.ZipInfo(item.relative_to(folder).as_posix(), (1980, 1, 1, 0, 0, 0))
+                info.compress_type = zipfile.ZIP_DEFLATED
+                archive.writestr(info, item.read_bytes())
+    dex_dir = java / 'historyhelper-source-dex'
+    dex_dir.mkdir()
+    ctx.run([ctx.tools['d8'], '--min-api', '26', '--lib', android,
+             '--classpath', str(stub_jar), '--output', dex_dir, source_jar],
+            'core13-d8-historyhelper-source')
+    require({p.name for p in dex_dir.iterdir()} == {'classes.dex'},
+            'HistoryHelper D8 emitted unexpected files')
+    dex = (dex_dir / 'classes.dex').read_bytes()
+    tree = java / 'historyhelper-source-smali'
+    ctx.run([ctx.tools['baksmali'], 'disassemble', '-a', '26', '-j', '2', '-o', tree,
+             dex_dir / 'classes.dex'], 'core13-disassemble-historyhelper-source')
+    compiled = read_tree(tree)
+    require(set(compiled) == {HISTORYHELPER_OWNER},
+            'HistoryHelper D8 contains a stub, nested or unrelated owner')
+    require(set(methods(compiled[HISTORYHELPER_OWNER])) == HISTORYHELPER_METHODS | {'<init>()V'},
+            'HistoryHelper compiled method set differs')
+    return compiled, dex_facts(dex, 'core-historyhelper-source'), {
+        'owners': ['L' + HISTORYHELPER_OWNER[:-6] + ';'],
+        'sourceOwnerCount': 1,
+        'migratedMethods': sorted('L' + HISTORYHELPER_OWNER[:-6] + ';->' + name
+                                  for name in HISTORYHELPER_METHODS),
+        'discardedCompileMembers': ['L' + HISTORYHELPER_OWNER[:-6] + ';-><init>()V'],
+        'discardedCompileMemberReason': 'Reference has no constructor; javac private constructor is compile scaffolding',
+        'sourceDexSha256': digest(dex), 'sourceJarSha256': digest(source_jar.read_bytes()),
+        'compileStubJarSha256': digest(stub_jar.read_bytes()),
+        'compileStubClassCount': len(stub_owners),
+        'classSha256': {p.relative_to(classes).as_posix(): digest(p.read_bytes()) for p in files},
+        'compileOnlyStubsExcluded': True,
+    }
+
+
+def stage_historyhelper(baseline, compiled):
+    """Splice every reference HistoryHelper member (including <clinit>) from source."""
+    require(set(compiled) == {HISTORYHELPER_OWNER} and HISTORYHELPER_OWNER in baseline,
+            'HistoryHelper owner set differs')
+    original, source = baseline[HISTORYHELPER_OWNER], compiled[HISTORYHELPER_OWNER]
+    require(re.findall(r'^\.class [^\n]+$', original, re.M) ==
+            re.findall(r'^\.class [^\n]+$', source, re.M)
+            and re.findall(r'^\.super [^\n]+$', original, re.M) ==
+            re.findall(r'^\.super [^\n]+$', source, re.M)
+            and re.findall(r'^\.implements [^\n]+$', original, re.M) ==
+            re.findall(r'^\.implements [^\n]+$', source, re.M)
+            and re.findall(r'^\.field [^\n]+$', original, re.M) ==
+            re.findall(r'^\.field [^\n]+$', source, re.M),
+            'HistoryHelper class shell, field ABI or order differs')
+    old, new = methods(original), methods(source)
+    require(set(old) == HISTORYHELPER_METHODS,
+            'HistoryHelper reference method set differs from the reviewed target')
+    require(set(new) == HISTORYHELPER_METHODS | {'<init>()V'},
+            'HistoryHelper compiled method set differs')
+    for identity in sorted(old):
+        require(old[identity].group().splitlines()[0] == new[identity].group().splitlines()[0],
+                'HistoryHelper method declaration differs: ' + identity)
+    reference = re.compile(r'L[^\s{},;]+;->[^\s,;)]+')
+    require({token for body in old.values() for token in reference.findall(body.group())} ==
+            {token for identity, body in new.items() if identity != '<init>()V'
+             for token in reference.findall(body.group())},
+            'HistoryHelper reviewed members changed a resolved reference')
+    staged_owner = METHOD.sub(
+        lambda match: new[match.group().splitlines()[0].split()[-1]].group(), original)
+    require(METHOD.sub('', staged_owner) == METHOD.sub('', original),
+            'HistoryHelper splice changed the class shell or metadata')
+    require(set(methods(staged_owner)) == HISTORYHELPER_METHODS,
+            'HistoryHelper splice changed the owner method set')
+    staged = dict(baseline, **{HISTORYHELPER_OWNER: staged_owner})
+    require(all(text == staged[name] for name, text in baseline.items()
+                if name != HISTORYHELPER_OWNER),
+            'HistoryHelper staging changed a non-target owner')
+    return staged, {
+        'completeSourceOwners': ['L' + HISTORYHELPER_OWNER[:-6] + ';'],
+        'migratedMethodsByOwner': {'L' + HISTORYHELPER_OWNER[:-6] + ';': sorted(HISTORYHELPER_METHODS)},
+        'migratedMethodCount': len(HISTORYHELPER_METHODS),
+        'frozenMethodsByOwner': {'L' + HISTORYHELPER_OWNER[:-6] + ';': []},
+        'frozenMethodCount': 0,
+        'classShellAndFieldMetadataPreserved': True, 'referenceSetUnchanged': True,
+        'nonTargetOwnerPreserved': True, 'clinitMigratedFromSource': True,
+    }
+
+
+def verify_historyhelper_reference(ctx, work, rebuilt_tree):
+    """Prove the frozen HistoryHelper reference is the canonical pre-splice core build."""
+    path = Path(ctx.root) / S1_HISTORYHELPER_BASELINE_PATH
+    require(path.is_file(), 'Frozen HistoryHelper reference is missing: ' + S1_HISTORYHELPER_BASELINE_PATH)
+    require(digest(path.read_bytes()) == S1_HISTORYHELPER_BASELINE_SHA,
+            'Frozen HistoryHelper reference identity differs from the pinned bytes')
+    out = work / 'historyhelper-baseline-readback-smali'
+    ctx.run([ctx.tools['baksmali'], 'disassemble', '-a', '26', '-j', '2', '-o', out, path],
+            'core13-readback-historyhelper-baseline', expected=0)
+    frozen = read_tree(out)
+    require(len(frozen) == len(rebuilt_tree),
+            'Frozen HistoryHelper reference class count differs: %d != %d' % (len(frozen), len(rebuilt_tree)))
+    require(frozen == rebuilt_tree,
+            'Frozen HistoryHelper reference differs from the pre-HistoryHelper rebuild')
+    return path, {'status': 'PASS', 'path': S1_HISTORYHELPER_BASELINE_PATH,
+                  'sha256': S1_HISTORYHELPER_BASELINE_SHA,
+                  'classCount': len(frozen), 'canonicalTreeEquality': True,
+                  'rebuiltClassCount': len(rebuilt_tree)}
+
+
+def compile_roomdata(ctx, work):
+    """Compile every RoomDataManger business method from Java against compile-only stubs."""
+    root, java = Path(ctx.root), work / 'java-roomdata'
+    models, classes, stubs = java / 'model-classes', java / 'classes', java / 'stub-classes'
+    for folder in (models, classes, stubs):
+        folder.mkdir(parents=True)
+    common = [ctx.tools['javac'], '-source', '8', '-target', '8', '-g:none', '-encoding', 'UTF-8']
+    android = ctx.tools['android']
+    ctx.run([*common, '-bootclasspath', android, '-d', models,
+             *(root / source for source in ROOMDATA_MODEL_SOURCES)],
+            'core13-javac-roomdata-model-classpath')
+    ctx.run([*common, '-bootclasspath', android, '-classpath', str(models), '-d', stubs,
+             *(root / stub for stub in ROOMDATA_STUBS)], 'core13-javac-roomdata-stubs')
+    stub_classes = {p.relative_to(stubs).as_posix()[:-6] for p in stubs.rglob('*.class')}
+    require(stub_classes == ROOMDATA_STUB_CLASSES,
+            'RoomDataManger compile stub class set differs: ' +
+            repr(sorted(stub_classes ^ ROOMDATA_STUB_CLASSES)))
+    ctx.run([*common, '-bootclasspath', android, '-classpath', str(stubs), '-d', classes,
+             root / ROOMDATA_JAVA_SOURCE], 'core13-javac-roomdata-owner')
+    files = sorted(classes.rglob('*.class'))
+    require([p.relative_to(classes).as_posix() for p in files] == [ROOMDATA_OWNER[:-6] + '.class'],
+            'RoomDataManger javac emitted a nested, stub or unrelated owner')
+    source_jar = java / 'roomdata-source.jar'
+    stub_jar = java / 'roomdata-stubs.jar'
+    for folder, path in ((classes, source_jar), (stubs, stub_jar)):
+        with zipfile.ZipFile(path, 'w', compression=zipfile.ZIP_DEFLATED) as archive:
+            for item in sorted(folder.rglob('*.class')):
+                info = zipfile.ZipInfo(item.relative_to(folder).as_posix(), (1980, 1, 1, 0, 0, 0))
+                info.compress_type = zipfile.ZIP_DEFLATED
+                archive.writestr(info, item.read_bytes())
+    dex_dir = java / 'roomdata-source-dex'
+    dex_dir.mkdir()
+    ctx.run([ctx.tools['d8'], '--min-api', '26', '--lib', android,
+             '--classpath', str(stub_jar), '--output', dex_dir, source_jar],
+            'core13-d8-roomdata-source')
+    require({p.name for p in dex_dir.iterdir()} == {'classes.dex'},
+            'RoomDataManger D8 emitted unexpected files')
+    dex = (dex_dir / 'classes.dex').read_bytes()
+    tree = java / 'roomdata-source-smali'
+    ctx.run([ctx.tools['baksmali'], 'disassemble', '-a', '26', '-j', '2', '-o', tree,
+             dex_dir / 'classes.dex'], 'core13-disassemble-roomdata-source')
+    compiled = read_tree(tree)
+    require(set(compiled) == {ROOMDATA_OWNER},
+            'RoomDataManger D8 contains a stub, nested or unrelated owner')
+    require(set(methods(compiled[ROOMDATA_OWNER])) == ROOMDATA_SOURCE_METHODS | {'<init>()V'},
+            'RoomDataManger compiled method set differs')
+    return compiled, dex_facts(dex, 'core-roomdata-source'), {
+        'owners': ['L' + ROOMDATA_OWNER[:-6] + ';'],
+        'sourceOwnerCount': 1,
+        'migratedMethods': sorted('L' + ROOMDATA_OWNER[:-6] + ';->' + name
+                                  for name in ROOMDATA_SOURCE_METHODS),
+        'discardedCompileMembers': ['L' + ROOMDATA_OWNER[:-6] + ';-><init>()V'],
+        'discardedCompileMemberReason': 'Reference has no constructor; javac private constructor is compile scaffolding',
+        'sourceDexSha256': digest(dex), 'sourceJarSha256': digest(source_jar.read_bytes()),
+        'compileStubJarSha256': digest(stub_jar.read_bytes()),
+        'compileStubClassCount': len(stub_classes),
+        'compileModelSources': list(ROOMDATA_MODEL_SOURCES),
+        'classSha256': {p.relative_to(classes).as_posix(): digest(p.read_bytes()) for p in files},
+        'compileOnlyStubsExcluded': True,
+    }
+
+
+def stage_roomdata(baseline, compiled):
+    """Splice every RoomDataManger business method and <clinit> from Java source."""
+    require(set(compiled) == {ROOMDATA_OWNER} and ROOMDATA_OWNER in baseline,
+            'RoomDataManger owner set differs')
+    original, source = baseline[ROOMDATA_OWNER], compiled[ROOMDATA_OWNER]
+    require(re.findall(r'^\.class [^\n]+$', original, re.M) ==
+            re.findall(r'^\.class [^\n]+$', source, re.M)
+            and re.findall(r'^\.super [^\n]+$', original, re.M) ==
+            re.findall(r'^\.super [^\n]+$', source, re.M)
+            and re.findall(r'^\.implements [^\n]+$', original, re.M) ==
+            re.findall(r'^\.implements [^\n]+$', source, re.M)
+            and re.findall(r'^\.field [^\n]+$', original, re.M) ==
+            re.findall(r'^\.field [^\n]+$', source, re.M),
+            'RoomDataManger class shell, field ABI or order differs')
+    old, new = methods(original), methods(source)
+    require(set(old) == ROOMDATA_SOURCE_METHODS | ROOMDATA_FROZEN_METHODS,
+            'RoomDataManger reference method set differs from the reviewed target')
+    require(set(new) == ROOMDATA_SOURCE_METHODS | {'<init>()V'},
+            'RoomDataManger compiled method set differs')
+    for identity in sorted(ROOMDATA_SOURCE_METHODS):
+        require(old[identity].group().splitlines()[0] == new[identity].group().splitlines()[0],
+                'RoomDataManger method declaration differs: ' + identity)
+    for identity in sorted(ROOMDATA_FROZEN_METHODS):
+        require(identity.split(' ', 1)[0].startswith('$r8$lambda$'),
+                'RoomDataManger frozen method is not a synthetic lambda bridge: ' + identity)
+    reference = re.compile(r'L[^\s{},;]+;->[^\s,;)]+')
+    old_source_refs = {token for identity in ROOMDATA_SOURCE_METHODS
+                       for token in reference.findall(old[identity].group())}
+    new_refs = {token for identity, body in new.items() if identity != '<init>()V'
+                for token in reference.findall(body.group())}
+    require(old_source_refs == new_refs,
+            'RoomDataManger reviewed members changed a resolved reference')
+    staged_owner = METHOD.sub(
+        lambda match: new[match.group().splitlines()[0].split()[-1]].group()
+        if match.group().splitlines()[0].split()[-1] in ROOMDATA_SOURCE_METHODS else match.group(),
+        original)
+    require(METHOD.sub('', staged_owner) == METHOD.sub('', original),
+            'RoomDataManger splice changed the class shell or metadata')
+    staged_methods = methods(staged_owner)
+    require(set(staged_methods) == set(old) ==
+            ROOMDATA_SOURCE_METHODS | ROOMDATA_FROZEN_METHODS,
+            'RoomDataManger splice changed the owner method set')
+    require(all(staged_methods[identity].group() == old[identity].group()
+                for identity in ROOMDATA_FROZEN_METHODS),
+            'RoomDataManger splice changed a frozen synthetic lambda bridge')
+    staged = dict(baseline, **{ROOMDATA_OWNER: staged_owner})
+    require(all(text == staged[name] for name, text in baseline.items()
+                if name != ROOMDATA_OWNER),
+            'RoomDataManger staging changed a non-target owner')
+    return staged, {
+        'completeSourceOwners': ['L' + ROOMDATA_OWNER[:-6] + ';'],
+        'migratedMethodsByOwner': {'L' + ROOMDATA_OWNER[:-6] + ';': sorted(ROOMDATA_SOURCE_METHODS)},
+        'migratedMethodCount': len(ROOMDATA_SOURCE_METHODS),
+        'frozenMethodsByOwner': {'L' + ROOMDATA_OWNER[:-6] + ';': sorted(ROOMDATA_FROZEN_METHODS)},
+        'frozenMethodCount': len(ROOMDATA_FROZEN_METHODS),
+        'frozenMethodsAreSyntheticLambdas': True,
+        'classShellAndFieldMetadataPreserved': True, 'referenceSetUnchanged': True,
+        'nonTargetOwnerPreserved': True, 'clinitMigratedFromSource': True,
+        'wholeBusinessClassSourceRestored': True,
+    }
+
+
+def verify_roomdata_reference(ctx, work, rebuilt_tree):
+    """Prove the frozen RoomDataManger reference is the canonical pre-splice core build."""
+    path = Path(ctx.root) / S1_ROOMDATA_BASELINE_PATH
+    require(path.is_file(), 'Frozen RoomDataManger reference is missing: ' + S1_ROOMDATA_BASELINE_PATH)
+    require(digest(path.read_bytes()) == S1_ROOMDATA_BASELINE_SHA,
+            'Frozen RoomDataManger reference identity differs from the pinned bytes')
+    out = work / 'roomdata-baseline-readback-smali'
+    ctx.run([ctx.tools['baksmali'], 'disassemble', '-a', '26', '-j', '2', '-o', out, path],
+            'core13-readback-roomdata-baseline', expected=0)
+    frozen = read_tree(out)
+    require(len(frozen) == len(rebuilt_tree),
+            'Frozen RoomDataManger reference class count differs: %d != %d' % (len(frozen), len(rebuilt_tree)))
+    require(frozen == rebuilt_tree,
+            'Frozen RoomDataManger reference differs from the pre-RoomDataManger rebuild')
+    return path, {'status': 'PASS', 'path': S1_ROOMDATA_BASELINE_PATH,
+                  'sha256': S1_ROOMDATA_BASELINE_SHA,
+                  'classCount': len(frozen), 'canonicalTreeEquality': True,
+                  'rebuiltClassCount': len(rebuilt_tree)}
+
+
 def stage_collect(baseline, compiled):
     require(STORE not in baseline and {MODEL, FACADE} <= baseline.keys(), 'Collection owner set changed')
     model = compiled[MODEL]
@@ -809,7 +1349,7 @@ def verify_source_references(references, facts, android_jar, host_dex, baseline_
 
 
 def compare_route_baseline(ctx, rebuilt_blob, rebuilt_tree, work):
-    reference_path = Path(ctx.root) / 'out/source-e1-20261208/release13-final/release13/dex/core13/classes.dex'
+    reference_path = Path(ctx.root) / S1_BASELINE_PATH
     require(reference_path.is_file() and digest(reference_path.read_bytes()) == S1_BASELINE_SHA,
             'Frozen S1-0 core reference path or SHA differs')
     reference_blob = reference_path.read_bytes()
@@ -942,13 +1482,36 @@ def compare_model_baseline(ctx, rebuilt_blob, rebuilt_tree, work, reference_path
 
 
 def compare_history_baseline(ctx, rebuilt_blob, rebuilt_tree, work):
-    reference = Path(ctx.root) / 'out/source-s1-20261208/release13-final/release13/dex/core13/classes.dex'
-    return compare_model_baseline(ctx, rebuilt_blob, rebuilt_tree, work, reference, S1_HISTORY_BASELINE_SHA,
-                                  'history', 'preHistoryRebuild')
+    reference = Path(ctx.root) / S1_HISTORY_BASELINE_PATH
+    reference_path, result = compare_model_baseline(ctx, rebuilt_blob, rebuilt_tree, work, reference,
+                                                    S1_HISTORY_BASELINE_SHA, 'history', 'preHistoryRebuild')
+    baseline_path = Path(ctx.root) / S1_HISTORY_CANONICAL_PATH
+    require(baseline_path.is_file() and digest(baseline_path.read_bytes()) == S1_HISTORY_CANONICAL_SHA,
+            'Frozen S1-1 canonical history baseline changed or is missing')
+    baseline = json.loads(baseline_path.read_text(encoding='utf-8'))
+    frozen_rows = baseline.get('perOwnerSha256') or {}
+    require(baseline.get('canonicalizer') == 'tools/build_host13.py:canonical_smali'
+            and baseline.get('classCount') == S1_HISTORY_CANONICAL_CLASS_COUNT
+            and len(frozen_rows) == S1_HISTORY_CANONICAL_CLASS_COUNT,
+            'Frozen S1-1 canonical history baseline is incomplete')
+    require(baseline['frozenArtifact']['sha256']
+            == 'bfcceff1e375e4bb59495a303718ba5df75ef09613ab1a3fa34af5d70fff3e4b',
+            'Frozen S1-1 canonical history baseline records another original artifact')
+    canonicalizer = result['canonicalizer']
+    require(canonicalizer['perOwnerSha256']['reference'] == frozen_rows
+            and canonicalizer['referenceOwnerAggregateSha256'] == baseline['aggregateSha256'],
+            'Restored history reference differs from the frozen S1-1 canonical rows')
+    result['frozenCanonicalBaseline'] = {
+        'path': str(baseline_path), 'sha256': S1_HISTORY_CANONICAL_SHA,
+        'classCount': baseline['classCount'], 'aggregateSha256': baseline['aggregateSha256'],
+        'originalArtifact': baseline['frozenArtifact']}
+    report_path = Path(ctx.out) / 'history-baseline.json'
+    report_path.write_text(json.dumps(result, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+    return reference_path, result
 
 
 def compare_sourcebean_baseline(ctx, rebuilt_blob, rebuilt_tree, work):
-    reference = Path(ctx.root) / 'out/source-s1-history-20261209/release13-final-1/release13/dex/core13/classes.dex'
+    reference = Path(ctx.root) / S1_SOURCE_BEAN_BASELINE_PATH
     result = compare_model_baseline(ctx, rebuilt_blob, rebuilt_tree, work, reference, S1_SOURCE_BEAN_BASELINE_SHA,
                                     'sourcebean', 'preSourceBeanRebuild')
     return result
@@ -1114,7 +1677,83 @@ def build_dex(ctx, inputs_dir, *, host_dex=None):
     verify_readback(merged, presearch_actual)
     search_compiled, search_module_facts, search_compilation = compile_search(ctx, work)
     staged, search = stage_search(merged, search_compiled)
-    staged_path = work / 'merged-search-smali'
+    pre_appdata_stage = work / 'pre-appdata-smali'
+    for name, text in staged.items():
+        path = pre_appdata_stage / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding='utf-8')
+    pre_appdata_dex = work / 'pre-appdata.dex'
+    ctx.run([ctx.tools['smali'], 'assemble', '-a', '26', '-j', '2', '-o', pre_appdata_dex,
+             pre_appdata_stage], 'core13-assemble-pre-appdata', expected=0)
+    pre_appdata_readback = work / 'pre-appdata-readback-smali'
+    ctx.run([ctx.tools['baksmali'], 'disassemble', '-a', '26', '-j', '2', '-o', pre_appdata_readback,
+             pre_appdata_dex], 'core13-readback-pre-appdata', expected=0)
+    pre_appdata_actual = read_tree(pre_appdata_readback)
+    verify_readback(staged, pre_appdata_actual)
+    appdata_reference, appdata_reference_report = verify_appdata_reference(ctx, work, pre_appdata_actual)
+    appdata_compiled, appdata_module_facts, appdata_compilation = compile_appdata(ctx, work)
+    appdata_baseline = {
+        'status': 'PASS', 'comparedExistingClassCount': len(pre_appdata_actual),
+        'nonTargetOwnerCount': len(pre_appdata_actual) - len(APPDATA_OWNERS),
+        'allowedChangedExistingOwners': sorted('L' + owner[:-6] + ';' for owner in APPDATA_OWNERS),
+        'referencePath': S1_APPDATA_BASELINE_PATH, 'referenceSha256': S1_APPDATA_BASELINE_SHA,
+        'referenceMatchesPreAppDataRebuild': appdata_reference_report['canonicalTreeEquality'],
+    }
+    staged, appdata = stage_appdata(staged, appdata_compiled)
+    pre_historyhelper_stage = work / 'pre-historyhelper-smali'
+    for name, text in staged.items():
+        path = pre_historyhelper_stage / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding='utf-8')
+    pre_historyhelper_dex = work / 'pre-historyhelper.dex'
+    ctx.run([ctx.tools['smali'], 'assemble', '-a', '26', '-j', '2', '-o', pre_historyhelper_dex,
+             pre_historyhelper_stage], 'core13-assemble-pre-historyhelper', expected=0)
+    pre_historyhelper_readback = work / 'pre-historyhelper-readback-smali'
+    ctx.run([ctx.tools['baksmali'], 'disassemble', '-a', '26', '-j', '2', '-o',
+             pre_historyhelper_readback, pre_historyhelper_dex],
+            'core13-readback-pre-historyhelper', expected=0)
+    pre_historyhelper_actual = read_tree(pre_historyhelper_readback)
+    verify_readback(staged, pre_historyhelper_actual)
+    historyhelper_reference, historyhelper_reference_report = verify_historyhelper_reference(
+        ctx, work, pre_historyhelper_actual)
+    historyhelper_compiled, historyhelper_module_facts, historyhelper_compilation = compile_historyhelper(
+        ctx, work)
+    historyhelper_baseline = {
+        'status': 'PASS', 'comparedExistingClassCount': len(pre_historyhelper_actual),
+        'nonTargetOwnerCount': len(pre_historyhelper_actual) - 1,
+        'allowedChangedExistingOwners': ['L' + HISTORYHELPER_OWNER[:-6] + ';'],
+        'referencePath': S1_HISTORYHELPER_BASELINE_PATH,
+        'referenceSha256': S1_HISTORYHELPER_BASELINE_SHA,
+        'referenceMatchesPreHistoryHelperRebuild': historyhelper_reference_report['canonicalTreeEquality'],
+    }
+    staged, historyhelper = stage_historyhelper(staged, historyhelper_compiled)
+    pre_roomdata_stage = work / 'pre-roomdata-smali'
+    for name, text in staged.items():
+        path = pre_roomdata_stage / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding='utf-8')
+    pre_roomdata_dex = work / 'pre-roomdata.dex'
+    ctx.run([ctx.tools['smali'], 'assemble', '-a', '26', '-j', '2', '-o', pre_roomdata_dex,
+             pre_roomdata_stage], 'core13-assemble-pre-roomdata', expected=0)
+    pre_roomdata_readback = work / 'pre-roomdata-readback-smali'
+    ctx.run([ctx.tools['baksmali'], 'disassemble', '-a', '26', '-j', '2', '-o',
+             pre_roomdata_readback, pre_roomdata_dex],
+            'core13-readback-pre-roomdata', expected=0)
+    pre_roomdata_actual = read_tree(pre_roomdata_readback)
+    verify_readback(staged, pre_roomdata_actual)
+    roomdata_reference, roomdata_reference_report = verify_roomdata_reference(
+        ctx, work, pre_roomdata_actual)
+    roomdata_compiled, roomdata_module_facts, roomdata_compilation = compile_roomdata(ctx, work)
+    roomdata_baseline = {
+        'status': 'PASS', 'comparedExistingClassCount': len(pre_roomdata_actual),
+        'nonTargetOwnerCount': len(pre_roomdata_actual) - 1,
+        'allowedChangedExistingOwners': ['L' + ROOMDATA_OWNER[:-6] + ';'],
+        'referencePath': S1_ROOMDATA_BASELINE_PATH,
+        'referenceSha256': S1_ROOMDATA_BASELINE_SHA,
+        'referenceMatchesPreRoomDataRebuild': roomdata_reference_report['canonicalTreeEquality'],
+    }
+    staged, roomdata = stage_roomdata(staged, roomdata_compiled)
+    staged_path = work / 'merged-roomdata-smali'
     for name, text in staged.items():
         path = staged_path / name
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -1134,8 +1773,13 @@ def build_dex(ctx, inputs_dir, *, host_dex=None):
     baseline_facts = dex_facts(baseline_blob, 'pre-S1-core')
     source_references = verify_source_references(collection_module_facts['references'] |
                                                 history_module_facts['references'] |
-                                                 sourcebean_module_facts['references'] |
+                                                sourcebean_module_facts['references'] |
                                                  search_module_facts['references'] |
+                                                 appdata_module_facts['references'] |
+                                                (historyhelper_module_facts['references'] - {
+                                                    'M|L' + HISTORYHELPER_OWNER[:-6] + ';-><init>()V'}) |
+                                                (roomdata_module_facts['references'] - {
+                                                    'M|L' + ROOMDATA_OWNER[:-6] + ';-><init>()V'}) |
                                                 (after['references'] - baseline_facts['references']),
                                                 after, ctx.tools['android'], host_dex, baseline_facts)
     budget = {name: struct.unpack_from('<I', blob, offset)[0] for name, offset in
@@ -1152,19 +1796,104 @@ def build_dex(ctx, inputs_dir, *, host_dex=None):
         require(digest(Path(row['path']).read_bytes()) == row['sha256'], 'Core compiler dependency changed during build')
     checked_inputs(inputs_dir)
     all_stores = {STORE, HISTORY_STORE}
-    fixed = baseline.keys() - {MODEL, HISTORY_MODEL, FACADE, SOURCE_BEAN, *SEARCH_OWNERS}
+    fixed = baseline.keys() - {MODEL, HISTORY_MODEL, FACADE, SOURCE_BEAN, *SEARCH_OWNERS,
+                               *APPDATA_OWNERS, HISTORYHELPER_OWNER}
     require(actual.keys() == baseline.keys() | all_stores, 'Core source overlay changed the owner set')
     require(all(actual[name] == baseline[name] for name in fixed), 'Core source overlay changed a fixed owner')
     require(actual[SOURCE_BEAN] != pre_sourcebean_actual[SOURCE_BEAN], 'SourceBean model owner was not rebuilt')
     rebuilt_search = {owner: actual[owner] != merged[owner] for owner in SEARCH_OWNERS}
     require(rebuilt_search[SEARCH_OWNER], 'Search owner was not rebuilt from source')
+    rebuilt_appdata = {owner: pre_historyhelper_actual[owner] != pre_appdata_actual[owner]
+                       for owner in APPDATA_OWNERS}
+    require(all(rebuilt_appdata.values()), 'An AppData owner was not rebuilt from source')
+    require(actual[HISTORYHELPER_OWNER] != pre_historyhelper_actual[HISTORYHELPER_OWNER],
+            'HistoryHelper owner was not rebuilt from source')
+    require(actual[ROOMDATA_OWNER] != pre_roomdata_actual[ROOMDATA_OWNER],
+            'RoomDataManger owner was not rebuilt from source')
+    roomdata_baseline.update(
+        finalClassCount=len(actual),
+        actualChangedExistingOwners=sorted('L' + name[:-6] + ';' for name in pre_roomdata_actual
+                                           if actual.get(name) != pre_roomdata_actual[name]),
+        allowedAddedOwners=[], actualAddedOwners=sorted('L' + name[:-6] + ';'
+                                                       for name in actual.keys() - pre_roomdata_actual.keys()),
+        referenceSetUnchanged=True, clinitMigratedFromSource=True,
+        changedMethodsByOwner={('L' + ROOMDATA_OWNER[:-6] + ';'): sorted(
+            name for name in methods(pre_roomdata_actual[ROOMDATA_OWNER])
+            if methods(actual[ROOMDATA_OWNER])[name].group() !=
+            methods(pre_roomdata_actual[ROOMDATA_OWNER])[name].group())},
+        byteIdenticalSourceMethods=sorted(
+            name for name in ROOMDATA_SOURCE_METHODS
+            if methods(actual[ROOMDATA_OWNER])[name].group() ==
+            methods(pre_roomdata_actual[ROOMDATA_OWNER])[name].group()),
+        frozenMethodsByteIdentical={
+            name: methods(actual[ROOMDATA_OWNER])[name].group() ==
+                  methods(pre_roomdata_actual[ROOMDATA_OWNER])[name].group()
+            for name in sorted(ROOMDATA_FROZEN_METHODS)},
+    )
+    require(roomdata_baseline['actualChangedExistingOwners'] ==
+            roomdata_baseline['allowedChangedExistingOwners'],
+            'RoomDataManger changed-owner set differs from the frozen contract: ' +
+            repr(roomdata_baseline['actualChangedExistingOwners']))
+    require(roomdata_baseline['actualAddedOwners'] == [],
+            'RoomDataManger source build added or removed an owner')
+    require(set(roomdata_baseline['changedMethodsByOwner']['L' + ROOMDATA_OWNER[:-6] + ';']) <=
+            ROOMDATA_SOURCE_METHODS,
+            'RoomDataManger changed a frozen synthetic lambda bridge')
+    require(set(roomdata_baseline['changedMethodsByOwner']['L' + ROOMDATA_OWNER[:-6] + ';']) |
+            set(roomdata_baseline['byteIdenticalSourceMethods']) == ROOMDATA_SOURCE_METHODS,
+            'RoomDataManger source-method provenance inventory differs')
+    require(all(roomdata_baseline['frozenMethodsByteIdentical'].values()),
+            'RoomDataManger synthetic lambda bridge changed byte-for-byte')
+    historyhelper_baseline.update(
+        finalClassCount=len(actual),
+        actualChangedExistingOwners=sorted('L' + name[:-6] + ';' for name in pre_historyhelper_actual
+                                           if pre_roomdata_actual.get(name) != pre_historyhelper_actual[name]),
+        allowedAddedOwners=[], actualAddedOwners=sorted('L' + name[:-6] + ';'
+                                                       for name in pre_roomdata_actual.keys() - pre_historyhelper_actual.keys()),
+        referenceSetUnchanged=True,
+        changedMethodsByOwner={('L' + HISTORYHELPER_OWNER[:-6] + ';'): sorted(
+            name for name in methods(pre_historyhelper_actual[HISTORYHELPER_OWNER])
+            if methods(pre_roomdata_actual[HISTORYHELPER_OWNER])[name].group() !=
+            methods(pre_historyhelper_actual[HISTORYHELPER_OWNER])[name].group())})
+    require(historyhelper_baseline['actualChangedExistingOwners'] ==
+            historyhelper_baseline['allowedChangedExistingOwners'],
+            'HistoryHelper changed-owner set differs from the frozen contract: ' +
+            repr(historyhelper_baseline['actualChangedExistingOwners']))
+    require(historyhelper_baseline['actualAddedOwners'] == [],
+            'HistoryHelper source build added or removed an owner')
+    require(set(historyhelper_baseline['changedMethodsByOwner']['L' + HISTORYHELPER_OWNER[:-6] + ';']) ==
+            HISTORYHELPER_METHODS,
+            'HistoryHelper changed-method set differs from the reviewed members')
+    appdata_baseline.update(
+        finalClassCount=len(actual),
+        actualChangedExistingOwners=sorted('L' + name[:-6] + ';' for name in pre_appdata_actual
+                                           if pre_historyhelper_actual.get(name) != pre_appdata_actual[name]),
+        allowedAddedOwners=[], actualAddedOwners=sorted('L' + name[:-6] + ';'
+                                                       for name in pre_historyhelper_actual.keys() -
+                                                       pre_appdata_actual.keys()),
+        referenceSetUnchanged=True, clinitFrozen=True,
+        changedMethodsByOwner={('L' + owner[:-6] + ';'): sorted(
+            name for name in methods(pre_appdata_actual[owner])
+            if methods(pre_historyhelper_actual[owner])[name].group() !=
+            methods(pre_appdata_actual[owner])[name].group())
+            for owner in APPDATA_OWNERS})
+    require(appdata_baseline['actualChangedExistingOwners'] == appdata_baseline['allowedChangedExistingOwners'],
+            'AppData changed-owner set differs from the frozen contract')
+    require(appdata_baseline['actualAddedOwners'] == [], 'AppData source build added or removed an owner')
+    require(all(set(appdata_baseline['changedMethodsByOwner']['L' + owner[:-6] + ';']) == targets
+                for owner, targets in APPDATA_OWNERS.items()),
+            'AppData changed-method set differs from the reviewed members')
     
+    # The search delta is measured on the pre-AppData stage so a later module cannot
+    # leak into it.
     search_baseline, search_baseline_path = compare_search_baseline(
-        ctx, blob, actual, work, presearch_actual, presearch_dex.read_bytes())
+        ctx, pre_appdata_dex.read_bytes(), pre_appdata_actual, work,
+        presearch_actual, presearch_dex.read_bytes())
     upstream_changed = sorted(name for name in original.keys() & upstream.keys() if original[name] != upstream[name])
     upstream_added = sorted(upstream.keys() - original.keys())
     preserved = [name for name in upstream_changed + upstream_added
-                 if name not in {MODEL, HISTORY_MODEL, FACADE, SOURCE_BEAN, *SEARCH_OWNERS}]
+                 if name not in {MODEL, HISTORY_MODEL, FACADE, SOURCE_BEAN, *SEARCH_OWNERS,
+                                 *APPDATA_OWNERS, HISTORYHELPER_OWNER}]
     require(all(actual[name] == upstream[name] for name in preserved), 'Core lost an upstream change outside reviewed targets')
     sourcebean_baseline.update(
         status='PASS', comparedExistingClassCount=len(pre_sourcebean_actual),
@@ -1194,6 +1923,9 @@ def build_dex(ctx, inputs_dir, *, host_dex=None):
                    wrapperMethodSha256={name: text_sha(methods(actual[FACADE])[name].group())
                                         for name in HISTORY_METHODS},
                    completeSourceClassSha256={name: text_sha(actual[name]) for name in HISTORY_JAVA_SOURCES})
+    roomdata.update(status='PASS', compilation=roomdata_compilation, sourceReferences=source_references,
+                    fixedOwnerCount=len(fixed), allFixedOwnersPreserved=True,
+                    completeSourceClassSha256={ROOMDATA_OWNER: text_sha(actual[ROOMDATA_OWNER])})
     search.update(status='PASS', compilation=search_compilation, sourceReferences=source_references,
                   referenceDexSha256=digest(presearch_dex.read_bytes()),
                   rebuiltFromSource={('L' + owner[:-6] + ';'): value for owner, value in rebuilt_search.items()},
@@ -1235,6 +1967,9 @@ def build_dex(ctx, inputs_dir, *, host_dex=None):
         'historyReferenceDexSha256': S1_HISTORY_BASELINE_SHA,
         'sourceBeanReferenceArtifact': str(sourcebean_reference),
         'sourceBeanReferenceDexSha256': S1_SOURCE_BEAN_BASELINE_SHA,
+        'appDataReferenceArtifact': str(appdata_reference),
+        'appDataReferenceDexSha256': S1_APPDATA_BASELINE_SHA,
+        'appDataReference': appdata_reference_report,
         'routeOnlyBaseline': route_comparison, 'routeOnlyBaselineReport': str(route_report_path),
         'historyBaseline': {**history_baseline,
             'preHistoryRebuild': history_baseline['preHistoryRebuild'],
@@ -1255,6 +1990,20 @@ def build_dex(ctx, inputs_dir, *, host_dex=None):
         'sourceBeanSource': sourcebean,
         'searchBaseline': search_baseline, 'searchBaselineReport': str(search_baseline_path),
         'searchSource': search,
+        'appdataBaseline': appdata_baseline, 'appdataSource': appdata,
+        'appdataCompilation': appdata_compilation,
+        'historyHelperReferenceArtifact': str(historyhelper_reference),
+        'historyHelperReferenceDexSha256': S1_HISTORYHELPER_BASELINE_SHA,
+        'historyHelperBaseline': historyhelper_baseline,
+        'historyHelperReference': historyhelper_reference_report,
+        'historyHelperSource': historyhelper,
+        'historyHelperCompilation': historyhelper_compilation,
+        'roomDataReferenceArtifact': str(roomdata_reference),
+        'roomDataReferenceDexSha256': S1_ROOMDATA_BASELINE_SHA,
+        'roomDataReference': roomdata_reference_report,
+        'roomDataBaseline': roomdata_baseline,
+        'roomDataSource': roomdata,
+        'roomDataCompilation': roomdata_compilation,
         'inputDexSha256': INPUT_SHA, 'preparation': preparation, 'signerSha256': signer,
         'sourceSha256': source_hashes, 'manifestCanonicalSha256': manifest_sha,
         'tools': tools, 'identityLiteralChanges': identity_counts, 'collectionSource': collection,
@@ -1278,9 +2027,18 @@ def build_dex(ctx, inputs_dir, *, host_dex=None):
             'VodCollect, VodCollectStore, VodRecord and VodHistoryStore are complete Java source owners; four collection and three history facade methods forward to Stores.',
             'SourceViewModel is a partial source owner: the search entry and the json(...)/xml(...)/post... parse chain compile from Java; '
             'SourceViewModel$17, $18 and $18$1 keep their frozen shell, fields and constructor, and only their convertResponse/onSuccess/onError/run bodies compile from Java.',
-            'Original transaction entry points, Room/DAO, history Gson/name helpers and all UI code stay fixed.',
+            'RoomDataManger business methods and <clinit> are a complete Java source owner; '
+            'the two D8 synthetic lambda bridges stay frozen and the class shell/field metadata come from the reference. '
+            'Collection/history wrappers forward to the Java Stores; Room/DAO/Gson/Hawk and all UI code stay fixed.',
             'Both sourceReferences fields describe the same union of source and introduced references, not disjoint per-module totals.',
             'Helper forwarding adds an exception stack frame; exception types and propagation require differential checks.',
+            'AppDataManager is a partial source owner: init/get/dbPath/backup/restore and the two nested callback bodies compile from Java; '
+            '<clinit>, the private constructor and both nested constructors keep their frozen bodies and metadata. '
+            'Room, Context, FileUtils and the log bridge are compile-only stubs; the source-derived members resolve every reference at the same owner as the frozen class.',
+            'HistoryHelper is a complete source owner: all nine static methods and <clinit> compile from Java; '
+            'the frozen class shell, the single field declaration and the <source> metadata stay from the reference. '
+            'The javac-generated private constructor is compile scaffolding and is not spliced because the reference class has no constructor. '
+            'Hawk is a compile-only stub; the real Hawk storage is outside this replay.',
             'Core Room observers return LiveData; UI Flow adapters are outside this module.',
             'TrackInfo and TrackInfoBean are unchanged in all three inputs; UI track selection is a separate migration.',
             'Manifest exports/imports and external MPV/OpenPlayers provider closure are integrated by the packaging stage.'],

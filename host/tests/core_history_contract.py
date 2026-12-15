@@ -33,7 +33,12 @@ def static_gate(before, after, calibration=False):
     search_owner = collect.SEARCH_VIEW_MODEL
     callbacks = {owner: collect.search_owner_delta(before[owner], after[owner], allowed)
                  for owner, allowed in collect.SEARCH_CALLBACKS.items() if owner in before}
-    fixed = set(before) - {FACADE, MODEL, SOURCE_BEAN, search_owner, *collect.SEARCH_CALLBACKS}
+    appdata = {owner: collect.search_owner_delta(before[owner], after[owner], allowed)
+               for owner, allowed in collect.APPDATA_MIGRATED.items() if owner in before}
+    historyhelper = {owner: collect.search_owner_delta(before[owner], after[owner], allowed)
+                     for owner, allowed in collect.HISTORYHELPER_MIGRATED.items() if owner in before}
+    fixed = set(before) - {FACADE, MODEL, SOURCE_BEAN, search_owner, *collect.SEARCH_CALLBACKS,
+                           *collect.APPDATA_MIGRATED, *collect.HISTORYHELPER_MIGRATED}
     require(all(before[n] == after[n] for n in fixed), 'History fixed owner changed')
     search_changed_methods = (collect.search_owner_delta(before[search_owner], after[search_owner])
                               if search_owner in before else [])
@@ -44,7 +49,22 @@ def static_gate(before, after, calibration=False):
                 'History owner declarations/metadata changed: ' + owner)
     old, new = collect.checked_blocks(before[FACADE]), collect.checked_blocks(after[FACADE])
     require(len(old) == len(new) == 15 and old.keys() == new.keys(), 'History facade methods differ')
+    roomdata = collect.ROOMDATA_MIGRATED[FACADE]
+    frozen_present = set(collect.ROOMDATA_FROZEN) <= set(old)
+    if frozen_present:
+        require(set(old) == set(collect.HISTORY_WRAPPERS) | roomdata | collect.ROOMDATA_FROZEN,
+                'History facade method set differs from the reviewed contract')
+        require(all(old[signature] == new[signature] for signature in collect.ROOMDATA_FROZEN),
+                'RoomDataManger frozen synthetic lambda bridge changed')
+    roomdata_changed = sorted(signature for signature, block in old.items()
+                              if signature in roomdata and collect.no_debug(block) != collect.no_debug(new[signature]))
+    require(set(roomdata_changed) <= roomdata, 'RoomDataManger changed outside its migrated methods')
     for signature, block in old.items():
+        if signature in collect.ROOMDATA_FROZEN:
+            require(block == new[signature], 'History non-target facade method changed: ' + signature)
+            continue
+        if signature in roomdata and signature not in collect.HISTORY_WRAPPERS:
+            continue
         if signature not in collect.HISTORY_WRAPPERS:
             require(block == new[signature], 'History non-target facade method changed: ' + signature)
             continue
@@ -70,7 +90,8 @@ def static_gate(before, after, calibration=False):
             'History Store access differs')
     changed = sorted(n for n in before if before[n] != after[n])
     history_changed = [owner for owner in changed
-                       if owner not in (SOURCE_BEAN, search_owner, *collect.SEARCH_CALLBACKS)]
+                       if owner not in (SOURCE_BEAN, search_owner, *collect.SEARCH_CALLBACKS,
+                                        *collect.APPDATA_MIGRATED, *collect.HISTORYHELPER_MIGRATED)]
     require(set(history_changed) <= {FACADE, MODEL}, 'Unexpected history changed owner')
     return dict(status='PASS', comparedClassCount=len(before), nonTargetOwnerCount=len(fixed),
                 changedExistingOwners=history_changed, sourceBeanOwnerChanged=SOURCE_BEAN in changed,
@@ -78,8 +99,15 @@ def static_gate(before, after, calibration=False):
                 searchOwner=search_owner, searchOwnerChanged=search_owner in changed,
                 searchChangedMethods=search_changed_methods,
                 searchCallbackChangedMethods=callbacks,
+                appDataChangedMethods=appdata,
+                historyHelperChangedMethods=historyhelper,
+                roomDataChangedMethods={FACADE: roomdata_changed},
+                roomDataWithinContract=set(roomdata_changed) <= roomdata,
+                roomDataFrozenMethodsPreserved=frozen_present,
+                roomDataSourceRestored=frozen_present,
                 candidateAddedOwners=sorted(set(after) - set(before)),
-                facadeUnchangedMethodCount=12, modelAbiPreserved=True)
+                facadeUnchangedMethodCount=sum(1 for signature, block in old.items() if block == new[signature]),
+                modelAbiPreserved=True)
 
 
 def storage_contract(tree, expected_ddl):

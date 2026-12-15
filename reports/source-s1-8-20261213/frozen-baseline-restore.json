@@ -1,0 +1,80 @@
+{
+  "schemaVersion": 1,
+  "recordedAt": "2026-12-13T16:05:00+08:00",
+  "stage": "S1-8 (UI SearchViewModel source-blocking / view preferences)",
+  "status": "restored-and-relocated-in-repo",
+  "trigger": {
+    "what": "The 2026-12-13 12:37 out/ cleanup removed dex/core13/classes.dex from three historical build trees that tools/patch_core13.py used as the frozen S1-0, S1-1 and S1-3 references.",
+    "lostPaths": [
+      "out/source-e1-20261208/release13-final/release13/dex/core13/classes.dex (S1-0 route reference)",
+      "out/source-s1-20261208/release13-final/release13/dex/core13/classes.dex (S1-1 history reference)",
+      "out/source-s1-history-20261209/release13-final-1/release13/dex/core13/classes.dex (S1-3 SourceBean reference)"
+    ],
+    "observedFailures": [
+      {"at": "2026-12-13T14:57", "log": "/tmp/rev-kore-s18-build.log", "error": "Frozen S1-0 core reference path or SHA differs"},
+      {"at": "2026-12-13T15:30", "log": "/tmp/rev-kore-s18-build2.log", "error": "Frozen history reference path or SHA differs"},
+      {"at": "2026-12-13T15:0x", "log": "out/source-s1-8-20261213/release13/build-record.json", "error": "Frozen history reference path or SHA differs"}
+    ]
+  },
+  "relocation": {
+    "summary": "The three frozen references and the frozen S1-1 canonical rows now live in tools/baselines/, which an out/ cleanup cannot touch. patch_core13.py resolves them through S1_BASELINE_PATH, S1_HISTORY_BASELINE_PATH, S1_SOURCE_BEAN_BASELINE_PATH and S1_HISTORY_CANONICAL_PATH.",
+    "files": {
+      "tools/baselines/core-route-s1.dex": {"bytes": 821764, "sha256": "2241016d0f1f30e6273110ce8f2abb54c1dc541cdef4a79c1961048b8bc8bced"},
+      "tools/baselines/core-history-s1.dex": {"bytes": 821988, "sha256": "6f871f27f1440c89310fd8789a72ada5c55960d527caaf69944058881f8a2524"},
+      "tools/baselines/core-sourcebean-s1.dex": {"bytes": 822200, "sha256": "a6e1c2d6877cf711adcc4374e8600cffe4ef737a42f7881c53fb31c817eb2051"},
+      "tools/baselines/history-s1-canonical.json": {"bytes": 71517, "sha256": "cdb363fa44efef0c0ec9d1eb6059d4c1043888239df7bbf4081320570860b8a2"}
+    },
+    "pins": {
+      "S1_BASELINE_SHA": "unchanged: 2241016d0f1f30e6273110ce8f2abb54c1dc541cdef4a79c1961048b8bc8bced",
+      "S1_HISTORY_BASELINE_SHA": "moved from bfcceff1e375e4bb59495a303718ba5df75ef09613ab1a3fa34af5d70fff3e4b to 6f871f27f1440c89310fd8789a72ada5c55960d527caaf69944058881f8a2524",
+      "S1_HISTORY_CANONICAL_SHA": "new pin for the canonical rows: cdb363fa44efef0c0ec9d1eb6059d4c1043888239df7bbf4081320570860b8a2",
+      "S1_SOURCE_BEAN_BASELINE_SHA": "unchanged: a6e1c2d6877cf711adcc4374e8600cffe4ef737a42f7881c53fb31c817eb2051"
+    }
+  },
+  "recovery": {
+    "route": {
+      "pinnedSha256": "2241016d0f1f30e6273110ce8f2abb54c1dc541cdef4a79c1961048b8bc8bced",
+      "restoredSha256": "2241016d0f1f30e6273110ce8f2abb54c1dc541cdef4a79c1961048b8bc8bced",
+      "byteIdentical": true,
+      "source": "/tmp/rev-kore-s18-restore/wt-66b4933/out/source-e1-20261208/release13-final/release13/dex/core13/classes.dex — an auxiliary git worktree still checked out at commit 66b4933 that had kept the pre-cleanup E1 output tree",
+      "note": "A same-stage rebuild of this tree does not reproduce the bytes (out/.../route-only-baseline.json records routeOnlyRebuild 08fdd4a2…), so the pinned file is original artifact bytes."
+    },
+    "history": {
+      "originalSha256": "bfcceff1e375e4bb59495a303718ba5df75ef09613ab1a3fa34af5d70fff3e4b",
+      "restoredSha256": "6f871f27f1440c89310fd8789a72ada5c55960d527caaf69944058881f8a2524",
+      "byteIdentical": false,
+      "bytesFoundOnDisk": false,
+      "search": "grep -rl for bfcceff1… and a filesystem sweep for 800–900 KiB .dex/.apk/.zip/.koreplugin copies found no surviving copy.",
+      "recovery": "Re-ran patch_core13.build_dex with compare_model_baseline intercepted after core13-assemble-pre-history; the rebuilt blob (821,988 B, 6f871f27…) was captured at /tmp/rev-kore-s18-restore/capture/captured-history.dex (log: /tmp/rev-kore-s18-restore/capture.log).",
+      "canonicalProof": {
+        "tool": "tools/build_host13.py:canonical_smali per owner, sha256 over sorted JSON rows",
+        "frozenRows": "511 owners taken from out/source-s1-7b-20261213/release13/release13/dex/core13/history-baseline.json canonicalizer.perOwnerSha256.reference",
+        "frozenAggregateSha256": "5c185af648e30b79bdd0038c141a6068978867f578b3c70495685430f69e2521",
+        "restoredOwnerCount": 511,
+        "ownerSetEqual": true,
+        "differingOwners": [],
+        "aggregateEqual": true,
+        "dexFactsEqual": {"symbolsEqual": true, "referencesEqual": true, "budgetEqual": true},
+        "crossCheck": "Two further rebuilds of the same stage (fe05ea92… in the S1-7b report, c14f927a… at 15:42) are also canonically identical to the same frozen rows, which shows the byte variance between rebuilds is non-canonical (d8 output ordering/debug data) and that only canonical rows identify the artifact."
+      },
+      "gateAfterRestore": "compare_history_baseline now also requires the restored reference's canonical rows and aggregate to equal the frozen S1-1 rows (frozenCanonicalBaseline recorded in every history-baseline.json), so the byte-different reference cannot drift silently."
+    },
+    "sourcebean": {
+      "pinnedSha256": "a6e1c2d6877cf711adcc4374e8600cffe4ef737a42f7881c53fb31c817eb2051",
+      "restoredSha256": "a6e1c2d6877cf711adcc4374e8600cffe4ef737a42f7881c53fb31c817eb2051",
+      "byteIdentical": true,
+      "rebuildNotReproducible": "c854209beb28833f217374b2c62c33cf3c78721a8bcb7bc8e70d596a18dcb1a5 (captured 2026-12-13T16:02 at /tmp/rev-kore-s18-restore/capture-sb/captured-sourcebean.dex)",
+      "note": "The pinned file therefore carries original artifact bytes; the stage gate compares rebuilds canonically, never by byte equality."
+    }
+  },
+  "testFix": {
+    "problem": "tools/test_build_history_release.py's full-build test stubbed every regression runner added to build() except run_search_prefs_regression, so it executed the real gate and failed with 'Independent SearchViewModel source-blocking runner is missing'.",
+    "fix": "Stubbed run_search_prefs_regression and asserted searchPrefsRegression in the result, matching the other UI regressions."
+  },
+  "verification": {
+    "toolsUnitTests": "316 tests, all pass (tools/ python3 -m unittest -q)",
+    "staleReferences": "No code path still points at an out/ tree for a frozen reference; only historical docs link to out/ reports.",
+    "deviceTestsExecuted": false,
+    "networkExecuted": false
+  }
+}

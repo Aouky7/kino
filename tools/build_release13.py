@@ -25,7 +25,7 @@ import package_build13
 
 
 CACHE = 'Lcom/github/tvbox/osc/cache/'
-HISTORY_BASELINE_SHA = 'bfcceff1e375e4bb59495a303718ba5df75ef09613ab1a3fa34af5d70fff3e4b'
+HISTORY_BASELINE_SHA = patch_core13.S1_HISTORY_BASELINE_SHA
 SOURCE_BEAN_BASELINE_SHA = patch_core13.S1_SOURCE_BEAN_BASELINE_SHA
 COLLECTION_OWNERS = {CACHE + name + ';' for name in ('VodCollect', 'VodCollectStore')}
 SOURCE_BEAN_OWNERS = {'Lcom/github/tvbox/osc/bean/SourceBean;'}
@@ -64,6 +64,88 @@ SOURCE_BEAN_RUNNER_SOURCES = (
     'host/tests/compatibility_check.py',
     'host/tests/core_collect_check.py',
     'tools/build.py',
+)
+APPDATA_BASELINE_SHA = patch_core13.S1_APPDATA_BASELINE_SHA
+APPDATA_OWNERS_INTERNAL = {owner[:-6] for owner in patch_core13.APPDATA_OWNERS}
+APPDATA_CASES, APPDATA_ASSERTIONS = 12, 77
+APPDATA_NEGATIVES = {
+    'appdata-db-path-suffix', 'appdata-allow-uninitialized', 'appdata-rebuild-each-get',
+    'appdata-skip-migration', 'appdata-backup-ignore-missing', 'appdata-restore-skip-copy',
+    'appdata-callback-drops-super',
+}
+APPDATA_RUNNER_SOURCES = (
+    'host/tests/core_appdata_check.py',
+    'host/tests/core_appdata_jvm/AppDataHarness.java',
+    'host/tests/core_appdata_jvm/fixtures/android/content/Context.java',
+    'host/tests/core_appdata_jvm/fixtures/androidx/room/Room.java',
+    'host/tests/core_appdata_jvm/fixtures/androidx/room/RoomDatabase.java',
+    'host/tests/core_appdata_jvm/fixtures/androidx/room/migration/Migration.java',
+    'host/tests/core_appdata_jvm/fixtures/androidx/sqlite/db/SupportSQLiteDatabase.java',
+    'host/tests/core_appdata_jvm/fixtures/com/github/tvbox/osc/base/App.java',
+    'host/tests/core_appdata_jvm/fixtures/com/github/tvbox/osc/data/FakeAppDataBase.java',
+    'host/tests/core_appdata_jvm/fixtures/com/github/tvbox/osc/util/FileUtils.java',
+    'host/tests/core_appdata_jvm/fixtures/fixture/FakeDb.java',
+    'host/tests/core_appdata_jvm/fixtures/fixture/Trace.java',
+    'host/tests/core_appdata_jvm/shapes/com/github/tvbox/osc/cache/CacheDao.java',
+    'host/tests/core_appdata_jvm/shapes/com/github/tvbox/osc/cache/VodCollectDao.java',
+    'host/tests/core_appdata_jvm/shapes/com/github/tvbox/osc/cache/VodRecordDao.java',
+    'host/tests/core_appdata_jvm/shapes/com/github/tvbox/osc/data/AppDataBase.java',
+    'host/tests/jvm/FrameFix.java',
+    'host/tests/compatibility_check.py',
+    'tools/build.py',
+)
+HISTORYHELPER_BASELINE_SHA = patch_core13.S1_HISTORYHELPER_BASELINE_SHA
+HISTORYHELPER_OWNERS_INTERNAL = {patch_core13.HISTORYHELPER_OWNER[:-6]}
+HISTORYHELPER_CASES, HISTORYHELPER_ASSERTIONS = 16, 175
+HISTORYHELPER_NEGATIVES = {
+    'historyhelper-clinit-limits', 'historyhelper-build-separator',
+    'historyhelper-parse-name-chop', 'historyhelper-parse-url-no-trim',
+    'historyhelper-merge-overwrites-duplicates', 'historyhelper-search-history-append',
+    'historyhelper-search-history-cap-threshold', 'historyhelper-api-history-key',
+    'historyhelper-live-api-history-key', 'historyhelper-clear-search-key',
+    'historyhelper-clear-api-line-source',
+}
+HISTORYHELPER_RUNNER_SOURCES = (
+    'host/tests/core_historyhelper_check.py',
+    'host/tests/core_historyhelper_jvm/HistoryHelperHarness.java',
+    'host/tests/core_historyhelper_jvm/fixtures/com/orhanobut/hawk/Hawk.java',
+    'host/tests/jvm/FrameFix.java',
+    'host/tests/compatibility_check.py',
+    'tools/build.py',
+)
+ROOMDATA_BASELINE_SHA = patch_core13.S1_ROOMDATA_BASELINE_SHA
+ROOMDATA_OWNERS_INTERNAL = {patch_core13.ROOMDATA_OWNER[:-6]}
+ROOMDATA_SOURCE_METHODS = set(patch_core13.ROOMDATA_SOURCE_METHODS)
+ROOMDATA_FROZEN_METHODS = set(patch_core13.ROOMDATA_FROZEN_METHODS)
+ROOMDATA_CASES, ROOMDATA_ASSERTIONS = 17, 67
+ROOMDATA_NEGATIVES = {
+    'roomdata-current-api-key', 'roomdata-current-api-no-trim',
+    'roomdata-record-name-no-trim', 'roomdata-collect-delete-all-dropped',
+    'roomdata-history-lookup-dropped', 'roomdata-set-collect-inverted',
+    'roomdata-insert-record-skips-transaction', 'roomdata-gson-drops-field-strategy',
+}
+ROOMDATA_RUNNER_SOURCES = (
+    'host/tests/core_roomdata_check.py',
+    'host/tests/core_roomdata_jvm/RoomDataMangerHarness.java',
+    'host/tests/compatibility_check.py',
+    'host/tests/jvm/FrameFix.java',
+    'tools/build.py',
+    'host/tests/core_roomdata_jvm/fixtures/androidx/room/RoomDatabase.java',
+    'host/tests/core_roomdata_jvm/fixtures/com/github/tvbox/osc/bean/VodInfo.java',
+    'host/tests/core_roomdata_jvm/fixtures/com/github/tvbox/osc/cache/FakeVodRecordDao.java',
+    'host/tests/core_roomdata_jvm/fixtures/com/github/tvbox/osc/cache/VodCollectDao.java',
+    'host/tests/core_roomdata_jvm/fixtures/com/github/tvbox/osc/cache/VodCollectStore.java',
+    'host/tests/core_roomdata_jvm/fixtures/com/github/tvbox/osc/cache/VodHistoryStore.java',
+    'host/tests/core_roomdata_jvm/fixtures/com/github/tvbox/osc/cache/VodRecordDao.java',
+    'host/tests/core_roomdata_jvm/fixtures/com/github/tvbox/osc/data/AppDataBase.java',
+    'host/tests/core_roomdata_jvm/fixtures/com/github/tvbox/osc/data/AppDataManager.java',
+    'host/tests/core_roomdata_jvm/fixtures/com/google/gson/ExclusionStrategy.java',
+    'host/tests/core_roomdata_jvm/fixtures/com/google/gson/FieldAttributes.java',
+    'host/tests/core_roomdata_jvm/fixtures/com/google/gson/Gson.java',
+    'host/tests/core_roomdata_jvm/fixtures/com/google/gson/GsonBuilder.java',
+    'host/tests/core_roomdata_jvm/fixtures/com/orhanobut/hawk/Hawk.java',
+    'host/tests/core_roomdata_jvm/fixtures/fixture/AltStrategy.java',
+    'host/tests/core_roomdata_jvm/fixtures/fixture/Trace.java',
 )
 HISTORY_OWNERS = {CACHE + name + ';' for name in ('VodRecord', 'VodHistoryStore')}
 HISTORY_WRAPPERS = {
@@ -145,7 +227,42 @@ SEARCH_AGGREGATE_METHODS = {
 }
 SEARCH_AGGREGATE_COMPARATOR = ('com/github/tvbox/osc/mobile/data/SearchViewModel'
                                '$publishResult$lambda$1$$inlined$sortedBy$1')
-SEARCH_SCHEDULER_METHODS = SEARCH_VIEW_METHODS - SEARCH_HISTORY_METHODS - SEARCH_AGGREGATE_METHODS
+SEARCH_PREFS_CASES, SEARCH_PREFS_ASSERTIONS = 16, 288
+SEARCH_PREFS_NEGATIVES = {
+    'blocked-key-renamed', 'toggle-always-add', 'toggle-blocked-key-renamed',
+    'all-blocked-ignores-arg', 'only-default-key-renamed', 'result-view-mask-widened',
+}
+SEARCH_PREFS_RUNNER = 'host/tests/ui_search_prefs_check.py'
+SEARCH_PREFS_HARNESS_DIR = 'host/tests/ui_search_prefs_jvm'
+SEARCH_PREFS_RUNNER_SOURCES = (SEARCH_PREFS_RUNNER, 'host/tests/jvm/FrameFix.java')
+SEARCH_PREFS_OWNERS = 5
+SEARCH_PREFS_TRACKED_FIELDS = 9
+SEARCH_PREFS_METHODS = {
+    'blockedSources()Ljava/util/Set;',
+    'toggleSourceBlocked(Ljava/lang/String;)V',
+    'setAllSourcesBlocked(Z)V',
+    'setOnlyDefaultSource(Z)V',
+    'setTrendingViewMode(I)V',
+    'toggleResultViewMode()V',
+}
+SEARCH_SCHEDULER_METHODS = (SEARCH_VIEW_METHODS - SEARCH_HISTORY_METHODS - SEARCH_AGGREGATE_METHODS
+                            - SEARCH_PREFS_METHODS)
+UI_STATE_CLASS_OWNER = patch_ui13.UI_STATE
+UI_STATE_FROZEN_METHODS = set(patch_ui13.UI_STATE_FROZEN)
+UI_STATE_METHODS = frozenset(patch_ui13.UI_STATE_METHODS)
+UI_STATE_SOURCES = (patch_ui13.UI_STATE_JAVA, *patch_ui13.UI_STATE_STUBS)
+UI_STATE_OWNERS = 3
+UI_STATE_FIELDS = patch_ui13.UI_STATE_FIELDS
+UI_STATE_METHOD_COUNT, UI_STATE_FROZEN_COUNT = 26, 3
+UI_STATE_CASES, UI_STATE_ASSERTIONS = 50, 200
+UI_STATE_NEGATIVES = {'input-getter-field-swapped', 'has-keyword-inverted',
+                      'hash-multiplier-changed', 'to-string-separator-renamed',
+                      'equals-input-field-swapped', 'trending-getter-field-swapped',
+                      'copy-aggregated-field-swapped', 'equals-history-field-swapped',
+                      'hash-results-field-swapped'}
+UI_STATE_RUNNER = 'host/tests/ui_search_state_check.py'
+UI_STATE_HARNESS_DIR = 'host/tests/ui_search_state_jvm'
+UI_STATE_RUNNER_SOURCES = (UI_STATE_RUNNER, 'host/tests/jvm/FrameFix.java')
 
 
 def require(value, message):
@@ -385,6 +502,56 @@ def verify_core_source(report, core, root, host_dex=None):
             and search.get('sourceReferences', {}).get('status') == 'PASS'
             and search.get('sourceReferences', {}).get('missingReferences') == [],
             'Core search source/ABI/reference gate did not pass')
+    roomdata = report['roomDataSource']
+    require(roomdata.get('status') == 'PASS'
+            and set(roomdata.get('completeSourceOwners', [])) == {CACHE + 'RoomDataManger;'}
+            and roomdata.get('wholeBusinessClassSourceRestored') is True
+            and roomdata.get('classShellAndFieldMetadataPreserved') is True
+            and roomdata.get('referenceSetUnchanged') is True
+            and roomdata.get('nonTargetOwnerPreserved') is True
+            and roomdata.get('clinitMigratedFromSource') is True
+            and roomdata.get('frozenMethodsAreSyntheticLambdas') is True
+            and roomdata.get('migratedMethodCount') == len(ROOMDATA_SOURCE_METHODS)
+            and set(roomdata.get('migratedMethodsByOwner', {}).get(CACHE + 'RoomDataManger;', [])) ==
+                ROOMDATA_SOURCE_METHODS
+            and set(roomdata.get('frozenMethodsByOwner', {}).get(CACHE + 'RoomDataManger;', [])) ==
+                ROOMDATA_FROZEN_METHODS
+            and roomdata.get('frozenMethodCount') == len(ROOMDATA_FROZEN_METHODS)
+            and set(roomdata.get('compilation', {}).get('owners', [])) == {CACHE + 'RoomDataManger;'}
+            and roomdata.get('compilation', {}).get('sourceOwnerCount') == 1
+            and roomdata.get('compilation', {}).get('compileOnlyStubsExcluded') is True
+            and set(roomdata.get('compilation', {}).get('migratedMethods', [])) ==
+                {'Lcom/github/tvbox/osc/cache/RoomDataManger;->' + name
+                 for name in ROOMDATA_SOURCE_METHODS}
+            and roomdata.get('sourceReferences', {}).get('status') == 'PASS'
+            and roomdata.get('sourceReferences', {}).get('missingReferences') == [],
+            'Core RoomDataManger source/ABI/reference gate did not pass')
+    roomdata_reference = Path(report.get('roomDataReferenceArtifact', ''))
+    require(roomdata_reference.is_file()
+            and package_build13.sha(roomdata_reference.read_bytes()) == ROOMDATA_BASELINE_SHA
+            and report.get('roomDataReferenceDexSha256') == ROOMDATA_BASELINE_SHA
+            and report.get('roomDataReference', {}).get('canonicalTreeEquality') is True
+            and report['roomDataReference'].get('classCount') ==
+                report['roomDataReference'].get('rebuiltClassCount') == 512,
+            'RoomDataManger reference artifact differs from the frozen baseline')
+    roomdata_baseline = report['roomDataBaseline']
+    require(roomdata_baseline.get('status') == 'PASS'
+            and roomdata_baseline.get('comparedExistingClassCount') == 512
+            and roomdata_baseline.get('nonTargetOwnerCount') == 511
+            and roomdata_baseline.get('finalClassCount') == 512
+            and roomdata_baseline.get('allowedChangedExistingOwners') == [CACHE + 'RoomDataManger;']
+            and roomdata_baseline.get('actualChangedExistingOwners') == [CACHE + 'RoomDataManger;']
+            and roomdata_baseline.get('allowedAddedOwners') == []
+            and roomdata_baseline.get('actualAddedOwners') == []
+            and roomdata_baseline.get('referenceSetUnchanged') is True
+            and roomdata_baseline.get('clinitMigratedFromSource') is True
+            and set(roomdata_baseline.get('changedMethodsByOwner', {}).get(CACHE + 'RoomDataManger;', [])) <=
+                ROOMDATA_SOURCE_METHODS
+            and set(roomdata_baseline.get('changedMethodsByOwner', {}).get(CACHE + 'RoomDataManger;', [])) |
+                set(roomdata_baseline.get('byteIdenticalSourceMethods', [])) == ROOMDATA_SOURCE_METHODS
+            and set(roomdata_baseline.get('frozenMethodsByteIdentical', {})) == ROOMDATA_FROZEN_METHODS
+            and all(roomdata_baseline['frozenMethodsByteIdentical'].values()),
+            'RoomDataManger baseline owner/method/non-target delta differs from the frozen contract')
     require(report.get('fullSmaliReadbackMatches') is True,
             'Core full Smali readback differs from assembled owners')
     require(report['sourceSha256'] == patch_core13.source_snapshot(Path(root)),
@@ -417,6 +584,10 @@ def verify_core_source(report, core, root, host_dex=None):
              'sourceBeanBaseline': sourcebean_baseline, 'sourceBeanSource': sourcebean,
              'searchOwners': sorted(SEARCH_OWNERS), 'searchMethods': sorted(SEARCH_MIGRATED),
              'searchBaseline': search_baseline, 'searchSource': search,
+             'roomDataOwners': [CACHE + 'RoomDataManger;'],
+             'roomDataMethods': sorted(ROOMDATA_SOURCE_METHODS),
+             'roomDataReferenceDexSha256': ROOMDATA_BASELINE_SHA,
+             'roomDataBaseline': roomdata_baseline, 'roomDataSource': roomdata,
              'exactReleaseBytesVerified': True, 'coreBehaviorTestsExecuted': False}
 
 
@@ -721,6 +892,342 @@ def run_sourcebean_regression(ctx, core_report, core):
     return result
 
 
+def verify_appdata_regression(report, core_report, core, root):
+    """Reject a stale, unbound or calibration-only AppData lifecycle replay."""
+    core_sha = package_build13.sha(core)
+    candidate = Path(core_report['artifact']).resolve()
+    reference = Path(core_report.get('appDataReferenceArtifact', '')).resolve()
+    require(report.get('status') == 'PASS' and report.get('calibrationOnly') is False,
+            'AppData behavior replay is failed or calibration-only')
+    require(reference.is_file() and package_build13.sha(reference.read_bytes()) == APPDATA_BASELINE_SHA
+            and Path(report.get('referenceCore', {}).get('path', '')).resolve() == reference
+            and report['referenceCore'].get('sha256') == APPDATA_BASELINE_SHA,
+            'AppData behavior reference differs from the frozen pre-AppData core')
+    require(candidate.is_file() and package_build13.sha(candidate.read_bytes()) == core_sha
+            and Path(report.get('candidateCore', {}).get('path', '')).resolve() == candidate
+            and report['candidateCore'].get('sha256') == core_sha,
+            'AppData behavior candidate differs from the release-consumed core bytes')
+    require(core_report.get('appDataReferenceDexSha256') == APPDATA_BASELINE_SHA
+            and core_report.get('appDataReference', {}).get('canonicalTreeEquality') is True
+            and core_report['appDataReference'].get('classCount') == core_report['appDataReference'].get(
+                'rebuiltClassCount'),
+            'AppData frozen reference is not the canonical pre-AppData rebuild')
+    require(report.get('caseCount') == APPDATA_CASES and report.get('stepCount') == APPDATA_CASES
+            and report.get('assertionCount') == APPDATA_ASSERTIONS,
+            'AppData replay case or assertion inventory differs from the reviewed set')
+    require(report.get('independentExpected', {}).get('status') == 'PASS'
+            and report['independentExpected'].get('failures') == []
+            and report.get('differential', {}).get('status') == 'PASS'
+            and report['differential'].get('differences') == [],
+            'AppData expected behavior or reference/candidate differential failed')
+    require(set(report.get('sourceOwned', {})) == APPDATA_OWNERS_INTERNAL
+            and all(report['sourceOwned'].values()),
+            'AppData owners were not all spliced from source')
+    negatives, rows = report.get('negativeControls', {}), report.get('negativeControlResults', [])
+    require(negatives.get('status') == 'PASS' and negatives.get('count') == len(APPDATA_NEGATIVES)
+            and negatives.get('allDetected') is True and set(negatives.get('names', [])) == APPDATA_NEGATIVES
+            and {row.get('name') for row in rows} == APPDATA_NEGATIVES and len(rows) == len(APPDATA_NEGATIVES)
+            and all(row.get('detected') is True and row.get('candidateDexMutated') is False
+                    and row.get('sourceCoreSha256') == APPDATA_BASELINE_SHA for row in rows),
+            'AppData negative controls did not detect every mutation')
+    source = report.get('appDataSource', {})
+    require(source.get('dynamicCandidateDexSha256') == core_sha and source.get('dynamicCandidateUnmodified') is True
+            and source.get('completeDexReplay') is True and source.get('staticProjectionOnly') is False,
+            'AppData behavior was not replayed from the unmodified complete candidate DEX')
+    require(report.get('deviceTestsExecuted') is False and report.get('networkExecuted') is False
+            and report.get('androidArtExecuted') is False,
+            'AppData runner crossed its device/network/runtime boundary')
+    require(set(report.get('sourceHashes', {})) == set(APPDATA_RUNNER_SOURCES),
+            'AppData runner source inventory is incomplete')
+    for name, digest in report['sourceHashes'].items():
+        path = Path(root) / name
+        require(path.is_file() and driver.sha(path) == digest, 'AppData runner source changed: ' + name)
+    origins = report.get('actualCoreOrigins', {})
+    for side, expected in (('reference', APPDATA_BASELINE_SHA), ('candidate', core_sha)):
+        require(origins.get(side, {}).get('dexSha256') == expected
+                and set(origins[side].get('origin', {})) == APPDATA_OWNERS_INTERNAL,
+                'AppData ' + side + ' origin did not use the complete exact DEX bytes')
+    observations = report.get('behaviorObservations', {})
+    require(set(observations) == {'reference', 'candidate'}, 'AppData observations omit a replay side')
+    for side, row in observations.items():
+        path = Path(row.get('observations', ''))
+        require(path.is_file() and driver.sha(path) == row.get('observationsSha256')
+                and row.get('caseCount') == APPDATA_CASES,
+                'AppData ' + side + ' behavior observation provenance differs')
+    commands = report.get('commands', [])
+    require(commands and all(row.get('exitCode') == 0 and row.get('timedOut') is False
+                             and Path(row['log']).is_file() for row in commands),
+            'AppData runner command evidence is incomplete')
+    return {'status': 'PASS', 'candidateCoreSha256': core_sha, 'referenceCoreSha256': APPDATA_BASELINE_SHA,
+            'caseCount': APPDATA_CASES, 'assertionCount': APPDATA_ASSERTIONS, 'independentExpected': True,
+            'differential': True, 'completeDexReplay': True,
+            'negativeControlsDetected': len(rows), 'targetOriginsVerified': True,
+            'deviceTestsExecuted': False, 'networkExecuted': False}
+
+
+def run_appdata_regression(ctx, core_report, core):
+    runner = ctx.root / 'host/tests/core_appdata_check.py'
+    require(runner.is_file(), 'Independent AppData behavior runner is missing')
+    report_path = ctx.out / 'reports/actual-appdata-regression.json'
+    config = ctx.out / 'reports/regression-paths.json'
+    candidate = Path(core_report['artifact'])
+    require(candidate.is_file() and package_build13.sha(candidate.read_bytes()) == package_build13.sha(core),
+            'AppData behavior candidate file differs from release bytes')
+    require(Path(core_report.get('appDataReferenceArtifact', '')).is_file(),
+            'Frozen AppData behavior reference is missing')
+    with tempfile.TemporaryDirectory(prefix='rev-kore-appdata-final-', dir='/tmp') as directory:
+        work = Path(directory).resolve()
+        require(work.parent == Path('/tmp') and work.name.startswith('rev-kore-appdata-')
+                and not any(work.iterdir()), 'AppData replay work path differs from the allocated empty directory')
+        work.rmdir()
+        evidence = ctx.out / 'appdata-regression-evidence' / work.name
+        try:
+            ctx.run([sys.executable, '-B', runner,
+                     '--reference-core', core_report['appDataReferenceArtifact'],
+                     '--candidate-core', candidate, '--work', work, '--report', report_path,
+                     '--config', config], 'release13-appdata-regression')
+        finally:
+            if work.is_dir():
+                evidence.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copytree(work, evidence)
+        report = json.loads(report_path.read_text())
+        result = verify_appdata_regression(report, core_report, core, ctx.root)
+        result.update(report=str(report_path), evidenceDirectory=str(evidence))
+        report.update(evidenceDirectory=str(evidence), originalWorkDirectory=str(work))
+        report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n')
+    return result
+
+
+def verify_historyhelper_regression(report, core_report, core, root):
+    """Reject a stale, unbound or calibration-only HistoryHelper replay."""
+    core_sha = package_build13.sha(core)
+    candidate = Path(core_report['artifact']).resolve()
+    reference = Path(core_report.get('historyHelperReferenceArtifact', '')).resolve()
+    require(report.get('status') == 'PASS' and report.get('calibrationOnly') is False,
+            'HistoryHelper behavior replay is failed or calibration-only')
+    require(reference.is_file() and package_build13.sha(reference.read_bytes()) == HISTORYHELPER_BASELINE_SHA
+            and Path(report.get('referenceCore', {}).get('path', '')).resolve() == reference
+            and report['referenceCore'].get('sha256') == HISTORYHELPER_BASELINE_SHA,
+            'HistoryHelper behavior reference differs from the frozen pre-HistoryHelper core')
+    require(candidate.is_file() and package_build13.sha(candidate.read_bytes()) == core_sha
+            and Path(report.get('candidateCore', {}).get('path', '')).resolve() == candidate
+            and report['candidateCore'].get('sha256') == core_sha,
+            'HistoryHelper behavior candidate differs from the release-consumed core bytes')
+    require(core_report.get('historyHelperReferenceDexSha256') == HISTORYHELPER_BASELINE_SHA
+            and core_report.get('historyHelperReference', {}).get('canonicalTreeEquality') is True
+            and core_report['historyHelperReference'].get('classCount') ==
+                core_report['historyHelperReference'].get('rebuiltClassCount'),
+            'HistoryHelper frozen reference is not the canonical pre-HistoryHelper rebuild')
+    require(report.get('caseCount') == HISTORYHELPER_CASES
+            and report.get('stepCount') == HISTORYHELPER_CASES
+            and report.get('assertionCount') == HISTORYHELPER_ASSERTIONS,
+            'HistoryHelper replay case or assertion inventory differs from the reviewed set')
+    require(report.get('independentExpected', {}).get('status') == 'PASS'
+            and report['independentExpected'].get('failures') == []
+            and report.get('differential', {}).get('status') == 'PASS'
+            and report['differential'].get('differences') == [],
+            'HistoryHelper expected behavior or reference/candidate differential failed')
+    require(set(report.get('sourceOwned', {})) == HISTORYHELPER_OWNERS_INTERNAL
+            and all(report['sourceOwned'].values()),
+            'HistoryHelper owner was not spliced from source')
+    negatives, rows = report.get('negativeControls', {}), report.get('negativeControlResults', [])
+    require(negatives.get('status') == 'PASS' and negatives.get('count') == len(HISTORYHELPER_NEGATIVES)
+            and negatives.get('allDetected') is True
+            and set(negatives.get('names', [])) == HISTORYHELPER_NEGATIVES
+            and {row.get('name') for row in rows} == HISTORYHELPER_NEGATIVES
+            and len(rows) == len(HISTORYHELPER_NEGATIVES)
+            and all(row.get('detected') is True and row.get('candidateDexMutated') is False
+                    and row.get('sourceCoreSha256') == HISTORYHELPER_BASELINE_SHA for row in rows),
+            'HistoryHelper negative controls did not detect every mutation')
+    source = report.get('historyHelperSource', {})
+    require(source.get('dynamicCandidateDexSha256') == core_sha
+            and source.get('dynamicCandidateUnmodified') is True
+            and source.get('completeDexReplay') is True
+            and source.get('staticProjectionOnly') is False,
+            'HistoryHelper behavior was not replayed from the unmodified complete candidate DEX')
+    require(report.get('deviceTestsExecuted') is False and report.get('networkExecuted') is False
+            and report.get('androidArtExecuted') is False,
+            'HistoryHelper runner crossed its device/network/runtime boundary')
+    require(set(report.get('sourceHashes', {})) == set(HISTORYHELPER_RUNNER_SOURCES),
+            'HistoryHelper runner source inventory is incomplete')
+    for name, digest in report['sourceHashes'].items():
+        path = Path(root) / name
+        require(path.is_file() and driver.sha(path) == digest,
+                'HistoryHelper runner source changed: ' + name)
+    origins = report.get('actualCoreOrigins', {})
+    for side, expected in (('reference', HISTORYHELPER_BASELINE_SHA), ('candidate', core_sha)):
+        require(origins.get(side, {}).get('dexSha256') == expected
+                and set(origins[side].get('origin', {})) == HISTORYHELPER_OWNERS_INTERNAL,
+                'HistoryHelper ' + side + ' origin did not use the complete exact DEX bytes')
+    observations = report.get('behaviorObservations', {})
+    require(set(observations) == {'reference', 'candidate'},
+            'HistoryHelper observations omit a replay side')
+    for side, row in observations.items():
+        path = Path(row.get('observations', ''))
+        require(path.is_file() and driver.sha(path) == row.get('observationsSha256')
+                and row.get('caseCount') == HISTORYHELPER_CASES,
+                'HistoryHelper ' + side + ' behavior observation provenance differs')
+    commands = report.get('commands', [])
+    require(commands and all(row.get('exitCode') == 0 and row.get('timedOut') is False
+                             and Path(row['log']).is_file() for row in commands),
+            'HistoryHelper runner command evidence is incomplete')
+    return {'status': 'PASS', 'candidateCoreSha256': core_sha,
+            'referenceCoreSha256': HISTORYHELPER_BASELINE_SHA,
+            'caseCount': HISTORYHELPER_CASES, 'assertionCount': HISTORYHELPER_ASSERTIONS,
+            'independentExpected': True, 'differential': True, 'completeDexReplay': True,
+            'negativeControlsDetected': len(rows), 'targetOriginsVerified': True,
+            'deviceTestsExecuted': False, 'networkExecuted': False}
+
+
+def run_historyhelper_regression(ctx, core_report, core):
+    runner = ctx.root / 'host/tests/core_historyhelper_check.py'
+    require(runner.is_file(), 'Independent HistoryHelper behavior runner is missing')
+    report_path = ctx.out / 'reports/actual-historyhelper-regression.json'
+    config = ctx.out / 'reports/regression-paths.json'
+    candidate = Path(core_report['artifact'])
+    require(candidate.is_file() and package_build13.sha(candidate.read_bytes()) == package_build13.sha(core),
+            'HistoryHelper behavior candidate file differs from release bytes')
+    require(Path(core_report.get('historyHelperReferenceArtifact', '')).is_file(),
+            'Frozen HistoryHelper behavior reference is missing')
+    with tempfile.TemporaryDirectory(prefix='rev-kore-historyhelper-final-', dir='/tmp') as directory:
+        work = Path(directory).resolve()
+        require(work.parent == Path('/tmp') and work.name.startswith('rev-kore-historyhelper-')
+                and not any(work.iterdir()),
+                'HistoryHelper replay work path differs from the allocated empty directory')
+        work.rmdir()
+        evidence = ctx.out / 'historyhelper-regression-evidence' / work.name
+        try:
+            ctx.run([sys.executable, '-B', runner,
+                     '--reference-core', core_report['historyHelperReferenceArtifact'],
+                     '--candidate-core', candidate, '--work', work, '--report', report_path,
+                     '--config', config], 'release13-historyhelper-regression')
+        finally:
+            if work.is_dir():
+                evidence.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copytree(work, evidence)
+        report = json.loads(report_path.read_text())
+        result = verify_historyhelper_regression(report, core_report, core, ctx.root)
+        result.update(report=str(report_path), evidenceDirectory=str(evidence))
+        report.update(evidenceDirectory=str(evidence), originalWorkDirectory=str(work))
+        report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n')
+    return result
+
+
+def verify_roomdata_regression(report, core_report, core, root):
+    """Reject a stale, unbound or calibration-only RoomDataManger replay."""
+    core_sha = package_build13.sha(core)
+    candidate = Path(core_report['artifact']).resolve()
+    reference = Path(core_report.get('roomDataReferenceArtifact', '')).resolve()
+    require(report.get('status') == 'PASS' and report.get('calibrationOnly') is False,
+            'RoomDataManger behavior replay is failed or calibration-only')
+    require(reference.is_file() and package_build13.sha(reference.read_bytes()) == ROOMDATA_BASELINE_SHA
+            and Path(report.get('referenceCore', {}).get('path', '')).resolve() == reference
+            and report['referenceCore'].get('sha256') == ROOMDATA_BASELINE_SHA,
+            'RoomDataManger behavior reference differs from the frozen pre-RoomDataManger core')
+    require(candidate.is_file() and package_build13.sha(candidate.read_bytes()) == core_sha
+            and Path(report.get('candidateCore', {}).get('path', '')).resolve() == candidate
+            and report['candidateCore'].get('sha256') == core_sha,
+            'RoomDataManger behavior candidate differs from the release-consumed core bytes')
+    require(core_report.get('roomDataReferenceDexSha256') == ROOMDATA_BASELINE_SHA
+            and core_report.get('roomDataReference', {}).get('canonicalTreeEquality') is True
+            and core_report['roomDataReference'].get('classCount') ==
+                core_report['roomDataReference'].get('rebuiltClassCount'),
+            'RoomDataManger frozen reference is not the canonical pre-RoomDataManger rebuild')
+    require(report.get('caseCount') == ROOMDATA_CASES
+            and report.get('stepCount') == ROOMDATA_CASES
+            and report.get('assertionCount') == ROOMDATA_ASSERTIONS,
+            'RoomDataManger replay case or assertion inventory differs from the reviewed set')
+    require(report.get('independentExpected', {}).get('status') == 'PASS'
+            and report['independentExpected'].get('failures') == []
+            and report.get('differential', {}).get('status') == 'PASS'
+            and report['differential'].get('differences') == [],
+            'RoomDataManger expected behavior or reference/candidate differential failed')
+    require(set(report.get('sourceOwned', {})) == ROOMDATA_OWNERS_INTERNAL
+            and all(report['sourceOwned'].values()),
+            'RoomDataManger owner was not spliced from source')
+    negatives, rows = report.get('negativeControls', {}), report.get('negativeControlResults', [])
+    require(negatives.get('status') == 'PASS' and negatives.get('count') == len(ROOMDATA_NEGATIVES)
+            and negatives.get('allDetected') is True
+            and set(negatives.get('names', [])) == ROOMDATA_NEGATIVES
+            and {row.get('name') for row in rows} == ROOMDATA_NEGATIVES
+            and len(rows) == len(ROOMDATA_NEGATIVES)
+            and all(row.get('detected') is True and row.get('candidateDexMutated') is False
+                    and row.get('sourceCoreSha256') == ROOMDATA_BASELINE_SHA for row in rows),
+            'RoomDataManger negative controls did not detect every mutation')
+    source = report.get('roomDataSource', {})
+    require(source.get('dynamicCandidateDexSha256') == core_sha
+            and source.get('dynamicCandidateUnmodified') is True
+            and source.get('completeDexReplay') is True
+            and source.get('staticProjectionOnly') is False,
+            'RoomDataManger behavior was not replayed from the unmodified complete candidate DEX')
+    require(report.get('deviceTestsExecuted') is False and report.get('networkExecuted') is False
+            and report.get('androidArtExecuted') is False,
+            'RoomDataManger runner crossed its device/network/runtime boundary')
+    require(set(report.get('sourceHashes', {})) == set(ROOMDATA_RUNNER_SOURCES),
+            'RoomDataManger runner source inventory is incomplete')
+    for name, digest in report['sourceHashes'].items():
+        path = Path(root) / name
+        require(path.is_file() and driver.sha(path) == digest,
+                'RoomDataManger runner source changed: ' + name)
+    origins = report.get('actualCoreOrigins', {})
+    for side, expected in (('reference', ROOMDATA_BASELINE_SHA), ('candidate', core_sha)):
+        require(origins.get(side, {}).get('dexSha256') == expected
+                and set(origins[side].get('origin', {})) == ROOMDATA_OWNERS_INTERNAL,
+                'RoomDataManger ' + side + ' origin did not use the complete exact DEX bytes')
+    observations = report.get('behaviorObservations', {})
+    require(set(observations) == {'reference', 'candidate'},
+            'RoomDataManger observations omit a replay side')
+    for side, row in observations.items():
+        path = Path(row.get('observations', ''))
+        require(path.is_file() and driver.sha(path) == row.get('observationsSha256')
+                and row.get('caseCount') == ROOMDATA_CASES,
+                'RoomDataManger ' + side + ' behavior observation provenance differs')
+    commands = report.get('commands', [])
+    require(commands and all(row.get('exitCode') == 0 and row.get('timedOut') is False
+                             and Path(row['log']).is_file() for row in commands),
+            'RoomDataManger runner command evidence is incomplete')
+    return {'status': 'PASS', 'candidateCoreSha256': core_sha,
+            'referenceCoreSha256': ROOMDATA_BASELINE_SHA,
+            'caseCount': ROOMDATA_CASES, 'assertionCount': ROOMDATA_ASSERTIONS,
+            'independentExpected': True, 'differential': True, 'completeDexReplay': True,
+            'negativeControlsDetected': len(rows), 'targetOriginsVerified': True,
+            'deviceTestsExecuted': False, 'networkExecuted': False}
+
+
+def run_roomdata_regression(ctx, core_report, core):
+    runner = ctx.root / 'host/tests/core_roomdata_check.py'
+    require(runner.is_file(), 'Independent RoomDataManger behavior runner is missing')
+    report_path = ctx.out / 'reports/actual-roomdata-regression.json'
+    config = ctx.out / 'reports/regression-paths.json'
+    candidate = Path(core_report['artifact'])
+    require(candidate.is_file() and package_build13.sha(candidate.read_bytes()) == package_build13.sha(core),
+            'RoomDataManger behavior candidate file differs from release bytes')
+    require(Path(core_report.get('roomDataReferenceArtifact', '')).is_file(),
+            'Frozen RoomDataManger behavior reference is missing')
+    with tempfile.TemporaryDirectory(prefix='rev-kore-roomdata-final-', dir='/tmp') as directory:
+        work = Path(directory).resolve()
+        require(work.parent == Path('/tmp') and work.name.startswith('rev-kore-roomdata-')
+                and not any(work.iterdir()),
+                'RoomDataManger replay work path differs from the allocated empty directory')
+        work.rmdir()
+        evidence = ctx.out / 'roomdata-regression-evidence' / work.name
+        try:
+            ctx.run([sys.executable, '-B', runner,
+                     '--reference-core', core_report['roomDataReferenceArtifact'],
+                     '--candidate-core', candidate, '--work', work, '--report', report_path,
+                     '--config', config], 'release13-roomdata-regression')
+        finally:
+            if work.is_dir():
+                evidence.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copytree(work, evidence)
+        report = json.loads(report_path.read_text())
+        result = verify_roomdata_regression(report, core_report, core, ctx.root)
+        result.update(report=str(report_path), evidenceDirectory=str(evidence))
+        report.update(evidenceDirectory=str(evidence), originalWorkDirectory=str(work))
+        report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n')
+    return result
+
+
 def run_search_regression(ctx, core_report, core):
     runner = ctx.root / 'host/tests/core_search_check.py'
     require(runner.is_file(), 'Independent search behavior runner is missing')
@@ -865,6 +1372,39 @@ def verify_ui_source(report, ui, root):
             and package_build13.sha(search_reference.read_bytes()) ==
                 search_view.get('preSearchViewDexSha256'),
             'Pre-SearchViewModel reference DEX is missing or changed')
+    ui_state = report.get('sourceSearchUiState', {})
+    require(ui_state.get('owner') == 'L' + UI_STATE_CLASS_OWNER + ';'
+            and ui_state.get('javaSource') == patch_ui13.UI_STATE_JAVA
+            and ui_state.get('compileOnlyStubs') == list(patch_ui13.UI_STATE_STUBS)
+            and ui_state.get('compileStubExcludedFromDex') is True
+            and set(ui_state.get('frozenSyntheticMethods', [])) == UI_STATE_FROZEN_METHODS
+            and set(ui_state.get('migratedMethods', [])) == UI_STATE_METHODS
+            and set(ui_state.get('compiledMethodSha256', {})) == UI_STATE_METHODS
+            and ui_state.get('fieldCount') == UI_STATE_FIELDS,
+            'SearchUiState owner/source/stub/method/field contract changed')
+    require(set(patch_ui13.UI_STATE_METHODS) == UI_STATE_METHODS
+            and len(UI_STATE_METHODS) == UI_STATE_METHOD_COUNT
+            and not UI_STATE_METHODS & UI_STATE_FROZEN_METHODS,
+            'SearchUiState member list diverges from the frozen state owner inventory')
+    state_migrations = ui_state.get('methodMigrations') or []
+    require(len(state_migrations) == UI_STATE_METHOD_COUNT
+            and {row.get('method') for row in state_migrations} == UI_STATE_METHODS
+            and all(row.get('class') == patch_ui13.UI_STATE_OWNER
+                    and row.get('resolution') == patch_ui13.UI_STATE_RESOLUTION
+                    and all(isinstance(row.get(name), str) and len(row.get(name)) == 64
+                            for name in ('originalCanonicalSha256', 'compiledMethodSha256',
+                                         'mergedCanonicalSha256'))
+                    for row in state_migrations),
+            'SearchUiState method migrations differ')
+    for name in UI_STATE_SOURCES:
+        digest = report['sourceSha256'].get(name)
+        require(digest is not None and package_build13.sha((Path(root) / name).read_bytes()) == digest,
+                'SearchUiState Java/stub input changed: ' + name)
+    state_reference = Path(ui_state.get('preSearchUiStateDex', ''))
+    require(state_reference.is_file()
+            and package_build13.sha(state_reference.read_bytes()) ==
+                ui_state.get('preSearchUiStateDexSha256'),
+            'Pre-SearchUiState reference DEX is missing or changed')
     reference = Path(store.get('preLineStoreDex', ''))
     require(reference.is_file() and package_build13.sha(reference.read_bytes()) == store.get('preLineStoreDexSha256'),
             'Pre-line-store reference DEX is missing or changed')
@@ -896,6 +1436,16 @@ def verify_ui_source(report, ui, root):
                                  'compiledMethodSha256': search_view['compiledMethodSha256'],
                                  'mergedMethodSha256': {row['method']: row['mergedCanonicalSha256']
                                                         for row in scheduler_migrations}},
+            'sourceSearchUiState': {'owner': patch_ui13.UI_STATE_OWNER,
+                                    'methods': sorted(UI_STATE_METHODS),
+                                    'frozenMethods': sorted(UI_STATE_FROZEN_METHODS),
+                                    'fields': UI_STATE_FIELDS,
+                                    'preSearchUiStateDex': str(state_reference),
+                                    'preSearchUiStateDexSha256': ui_state['preSearchUiStateDexSha256'],
+                                    'compiledMethodSha256': ui_state['compiledMethodSha256'],
+                                    'frozenMethodSha256': ui_state['frozenMethodSha256'],
+                                    'mergedMethodSha256': {row['method']: row['mergedCanonicalSha256']
+                                                           for row in state_migrations}},
             'classCounts': counts, 'sourceJavaInputs': list(patch_ui13.LINE_STORE_JAVA),
             'deviceTestsExecuted': False}
 
@@ -967,10 +1517,14 @@ def run_sourceline_regression(ctx, ui_source, ui):
     return result
 
 
-def verify_packaged_core(result, core_source, collection, history, sourcebean, search):
+def verify_packaged_core(result, core_source, collection, history, sourcebean, appdata,
+                         historyhelper, roomdata, search):
     require(result['dexSha256']['core'] == core_source['coreDexSha256']
             == collection['candidateCoreSha256'] == history['candidateCoreSha256']
-            == sourcebean['candidateCoreSha256'] == search['candidateCoreSha256']
+            == sourcebean['candidateCoreSha256'] == appdata['candidateCoreSha256']
+            == historyhelper['candidateCoreSha256']
+            == roomdata['candidateCoreSha256']
+            == search['candidateCoreSha256']
             and result['authentication']['finalHostAndCore'] is True,
             'Packaged/readback core differs from source-built and independently behavior-tested bytes')
 
@@ -1107,7 +1661,8 @@ def verify_search_scheduler_regression(report, ui_source, ui, root):
             and report.get('assertionCount') == SEARCH_SCHEDULER_ASSERTIONS,
             'Scheduler case/assertion count differs from the frozen contract')
     require(report.get('targetOwnerChanged') is True
-            and set(report.get('changedOwners', [])) == {SEARCH_VIEW_CLASS_OWNER},
+            and SEARCH_VIEW_CLASS_OWNER in report.get('changedOwners', [])
+            and set(report.get('changedOwners', [])) <= {SEARCH_VIEW_CLASS_OWNER, UI_STATE_CLASS_OWNER},
             'Scheduler replay changed a non-target owner or nothing at all')
     require(report.get('fixtureSha256'), 'Scheduler fixture hash is missing')
     for name in SEARCH_SCHEDULER_RUNNER_SOURCES:
@@ -1186,7 +1741,8 @@ def verify_search_history_regression(report, ui_source, ui, root):
             and report.get('assertionCount') == SEARCH_HISTORY_ASSERTIONS,
             'History case/assertion count differs from the frozen contract')
     require(report.get('targetOwnerChanged') is True
-            and set(report.get('changedOwners', [])) == {SEARCH_VIEW_CLASS_OWNER},
+            and SEARCH_VIEW_CLASS_OWNER in report.get('changedOwners', [])
+            and set(report.get('changedOwners', [])) <= {SEARCH_VIEW_CLASS_OWNER, UI_STATE_CLASS_OWNER},
             'History replay changed a non-target owner or nothing at all')
     harness = sorted(path.relative_to(root).as_posix()
                      for path in (Path(root) / SEARCH_HISTORY_HARNESS_DIR).rglob('*.java'))
@@ -1270,7 +1826,8 @@ def verify_search_aggregate_regression(report, ui_source, ui, root):
             and report.get('checkedFields') == SEARCH_AGGREGATE_FIELDS,
             'Aggregate case/step/field count differs from the frozen contract')
     require(report.get('targetOwnerChanged') is True
-            and set(report.get('changedOwners', [])) == {SEARCH_VIEW_CLASS_OWNER},
+            and SEARCH_VIEW_CLASS_OWNER in report.get('changedOwners', [])
+            and set(report.get('changedOwners', [])) <= {SEARCH_VIEW_CLASS_OWNER, UI_STATE_CLASS_OWNER},
             'Aggregate replay changed a non-target owner or nothing at all')
     require(report.get('referenceComparatorSha256') and report.get('candidateComparatorSha256'),
             'Aggregate comparator is missing from one side of the replay')
@@ -1295,6 +1852,172 @@ def verify_search_aggregate_regression(report, ui_source, ui, root):
             'candidateUiSha256': report['candidateDexSha256'],
             'referenceUiSha256': report['referenceDexSha256'],
             'runnerSha256': package_build13.sha((Path(root) / SEARCH_AGGREGATE_RUNNER).read_bytes()),
+            'deviceTestsExecuted': False, 'networkExecuted': False, 'pluginExecuted': False,
+            'dispatcherExecuted': False, 'androidArtExecuted': False}
+
+
+def run_search_prefs_regression(ctx, ui_source, ui):
+    runner = ctx.root / SEARCH_PREFS_RUNNER
+    require(runner.is_file(), 'Independent SearchViewModel source-blocking runner is missing')
+    report_path = ctx.out / 'reports/actual-ui-search-prefs.json'
+    config = ctx.out / 'reports/regression-paths.json'
+    candidate = Path(ui_source['uiDexPath'])
+    require(candidate.is_file() and package_build13.sha(candidate.read_bytes()) == package_build13.sha(ui)
+            == ui_source['uiDexSha256'], 'Source-blocking candidate differs from UI bytes')
+    reference = Path(ui_source['sourceSearchView']['preSearchViewDex'])
+    require(reference.is_file(), 'Pre-SearchViewModel reference DEX is missing before prefs replay')
+    with tempfile.TemporaryDirectory(prefix='rev-kore-ui-search-prefs-', dir='/tmp') as directory:
+        work = Path(directory).resolve()
+        require(work.parent == Path('/tmp') and work.name.startswith('rev-kore-ui-search-prefs-')
+                and not any(work.iterdir()), 'Prefs work path differs from the allocated empty directory')
+        work.rmdir()
+        evidence = ctx.out / 'ui-search-prefs-evidence' / work.name
+        try:
+            ctx.run([sys.executable, '-B', runner,
+                     '--reference-dex', reference, '--candidate-dex', candidate,
+                     '--work', work, '--report', report_path, '--config', config,
+                     '--expected-reference-sha256',
+                     ui_source['sourceSearchView']['preSearchViewDexSha256'], '--negatives'],
+                    'release13-ui-search-prefs-regression')
+        finally:
+            if work.is_dir():
+                evidence.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copytree(work, evidence)
+        report = json.loads(report_path.read_text())
+        result = verify_search_prefs_regression(report, ui_source, ui, ctx.root)
+        result.update(report=str(report_path), evidenceDirectory=str(evidence))
+        report.update(evidenceDirectory=str(evidence), originalWorkDirectory=str(work))
+        report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n')
+    return result
+
+
+def verify_search_prefs_regression(report, ui_source, ui, root):
+    """Reject a stale, unbound or non-differential SearchViewModel source-blocking replay."""
+    require(report.get('status') == 'PASS', 'SearchViewModel source-blocking replay is not PASS')
+    search_view = ui_source['sourceSearchView']
+    require(report['candidateDexSha256'] == package_build13.sha(ui) == ui_source['uiDexSha256'],
+            'Source-blocking candidate differs from the built UI DEX')
+    require(report['referenceDexSha256'] == search_view['preSearchViewDexSha256']
+            and package_build13.sha(Path(search_view['preSearchViewDex']).read_bytes()) ==
+                search_view['preSearchViewDexSha256'],
+            'Source-blocking reference differs from the pre-search-view DEX')
+    owners = report.get('owners', [])
+    require(report.get('classCount') == SEARCH_PREFS_OWNERS
+            and len(set(owners)) == SEARCH_PREFS_OWNERS
+            and SEARCH_VIEW_CLASS_OWNER in owners
+            and set(report.get('migratedMethods', [])) == SEARCH_PREFS_METHODS,
+            'Source-blocking owner/method inventory differs')
+    require(report.get('caseCount') == SEARCH_PREFS_CASES
+            and report.get('assertionCount') == SEARCH_PREFS_ASSERTIONS,
+            'Source-blocking case/assertion count differs from the frozen contract')
+    require(report.get('targetOwnerChanged') is True
+            and SEARCH_VIEW_CLASS_OWNER in report.get('changedOwners', [])
+            and set(report.get('changedOwners', [])) <= {SEARCH_VIEW_CLASS_OWNER, UI_STATE_CLASS_OWNER},
+            'Source-blocking replay changed a non-target owner or nothing at all')
+    harness = sorted(path.relative_to(root).as_posix()
+                     for path in (Path(root) / SEARCH_PREFS_HARNESS_DIR).rglob('*.java'))
+    require(len(harness) >= 20, 'Source-blocking harness double inventory is incomplete')
+    for name in [*SEARCH_PREFS_RUNNER_SOURCES, *harness]:
+        digest = report.get('sourceHashes', {}).get(name)
+        require(digest is not None and package_build13.sha((Path(root) / name).read_bytes()) == digest,
+                'Source-blocking runner input changed: ' + name)
+    controls = report.get('negatives') or []
+    require(len(controls) == len(SEARCH_PREFS_NEGATIVES)
+            and {row.get('mutation') for row in controls} == SEARCH_PREFS_NEGATIVES
+            and all(row.get('detected') is True and row.get('steps') for row in controls),
+            'Source-blocking bytecode negative controls did not detect every mutation')
+    for boundary in ('deviceTestsExecuted', 'networkExecuted', 'pluginExecuted',
+                     'dispatcherExecuted', 'androidArtExecuted'):
+        require(report.get(boundary) is False, 'Source-blocking replay crossed its boundary: ' + boundary)
+    return {'status': 'PASS', 'caseCount': report['caseCount'],
+            'assertionCount': report['assertionCount'],
+            'trackedFields': SEARCH_PREFS_TRACKED_FIELDS,
+            'negativeControlsDetected': len(controls),
+            'candidateUiSha256': report['candidateDexSha256'],
+            'referenceUiSha256': report['referenceDexSha256'],
+            'runnerSha256': package_build13.sha((Path(root) / SEARCH_PREFS_RUNNER).read_bytes()),
+            'deviceTestsExecuted': False, 'networkExecuted': False, 'pluginExecuted': False,
+            'dispatcherExecuted': False, 'androidArtExecuted': False}
+
+
+def run_search_state_regression(ctx, ui_source, ui):
+    runner = ctx.root / UI_STATE_RUNNER
+    require(runner.is_file(), 'Independent SearchUiState behavior runner is missing')
+    report_path = ctx.out / 'reports/actual-ui-search-state.json'
+    config = ctx.out / 'reports/regression-paths.json'
+    candidate = Path(ui_source['uiDexPath'])
+    require(candidate.is_file() and package_build13.sha(candidate.read_bytes()) == package_build13.sha(ui)
+            == ui_source['uiDexSha256'], 'SearchUiState candidate differs from UI bytes')
+    reference = Path(ui_source['sourceSearchUiState']['preSearchUiStateDex'])
+    require(reference.is_file(), 'Pre-SearchUiState reference DEX is missing before state replay')
+    with tempfile.TemporaryDirectory(prefix='rev-kore-ui-search-state-', dir='/tmp') as directory:
+        work = Path(directory).resolve()
+        require(work.parent == Path('/tmp') and work.name.startswith('rev-kore-ui-search-state-')
+                and not any(work.iterdir()), 'State work path differs from the allocated empty directory')
+        work.rmdir()
+        evidence = ctx.out / 'ui-search-state-evidence' / work.name
+        try:
+            ctx.run([sys.executable, '-B', runner,
+                     '--reference-dex', reference, '--candidate-dex', candidate,
+                     '--work', work, '--report', report_path, '--config', config,
+                     '--expected-reference-sha256',
+                     ui_source['sourceSearchUiState']['preSearchUiStateDexSha256'], '--negatives'],
+                    'release13-ui-search-state-regression')
+        finally:
+            if work.is_dir():
+                evidence.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copytree(work, evidence)
+        report = json.loads(report_path.read_text())
+        result = verify_search_state_regression(report, ui_source, ui, ctx.root)
+        result.update(report=str(report_path), evidenceDirectory=str(evidence))
+        report.update(evidenceDirectory=str(evidence), originalWorkDirectory=str(work))
+        report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n')
+    return result
+
+
+def verify_search_state_regression(report, ui_source, ui, root):
+    """Reject a stale, unbound or non-differential SearchUiState owner replay."""
+    require(report.get('status') == 'PASS', 'SearchUiState replay is not PASS')
+    ui_state = ui_source['sourceSearchUiState']
+    require(report['candidateDexSha256'] == package_build13.sha(ui) == ui_source['uiDexSha256'],
+            'SearchUiState candidate differs from the built UI DEX')
+    require(report['referenceDexSha256'] == ui_state['preSearchUiStateDexSha256']
+            and package_build13.sha(Path(ui_state['preSearchUiStateDex']).read_bytes()) ==
+                ui_state['preSearchUiStateDexSha256'],
+            'SearchUiState reference differs from the pre-SearchUiState DEX')
+    owners = report.get('owners', [])
+    require(report.get('classCount') == UI_STATE_OWNERS
+            and len(set(owners)) == UI_STATE_OWNERS
+            and patch_ui13.UI_STATE_OWNER[:-len('.smali')] in owners
+            and set(report.get('migratedMethods', [])) == UI_STATE_METHODS,
+            'SearchUiState owner/method inventory differs')
+    require(report.get('caseCount') == UI_STATE_CASES
+            and report.get('assertionCount') == UI_STATE_ASSERTIONS,
+            'SearchUiState case/assertion count differs from the frozen contract')
+    require(report.get('targetOwnerChanged') is True
+            and set(report.get('changedOwners', [])) == {UI_STATE_CLASS_OWNER},
+            'SearchUiState replay changed a non-target owner or nothing at all')
+    harness = sorted(path.relative_to(root).as_posix()
+                     for path in (Path(root) / UI_STATE_HARNESS_DIR).rglob('*.java'))
+    require(len(harness) == 1, 'SearchUiState harness inventory is not the single pinned harness')
+    for name in [*UI_STATE_RUNNER_SOURCES, *harness]:
+        digest = report.get('sourceHashes', {}).get(name)
+        require(digest is not None and package_build13.sha((Path(root) / name).read_bytes()) == digest,
+                'SearchUiState runner input changed: ' + name)
+    controls = report.get('negatives') or []
+    require(len(controls) == len(UI_STATE_NEGATIVES)
+            and {row.get('mutation') for row in controls} == UI_STATE_NEGATIVES
+            and all(row.get('detected') is True and row.get('steps') for row in controls),
+            'SearchUiState bytecode negative controls did not detect every mutation')
+    for boundary in ('deviceTestsExecuted', 'networkExecuted', 'pluginExecuted',
+                     'dispatcherExecuted', 'androidArtExecuted'):
+        require(report.get(boundary) is False, 'SearchUiState replay crossed its boundary: ' + boundary)
+    return {'status': 'PASS', 'caseCount': report['caseCount'],
+            'assertionCount': report['assertionCount'],
+            'negativeControlsDetected': len(controls),
+            'candidateUiSha256': report['candidateDexSha256'],
+            'referenceUiSha256': report['referenceDexSha256'],
+            'runnerSha256': package_build13.sha((Path(root) / UI_STATE_RUNNER).read_bytes()),
             'deviceTestsExecuted': False, 'networkExecuted': False, 'pluginExecuted': False,
             'dispatcherExecuted': False, 'androidArtExecuted': False}
 
@@ -1364,18 +2087,24 @@ def build(ctx):
     core_regression = run_core_regression(ctx, core_report, core)
     history_regression = run_history_regression(ctx, core_report, core)
     sourcebean_regression = run_sourcebean_regression(ctx, core_report, core)
+    appdata_regression = run_appdata_regression(ctx, core_report, core)
+    historyhelper_regression = run_historyhelper_regression(ctx, core_report, core)
+    roomdata_regression = run_roomdata_regression(ctx, core_report, core)
     search_regression = run_search_regression(ctx, core_report, core)
     sourceline_regression = run_sourceline_regression(ctx, ui_source, ui)
     visibility_regression = run_visibility_regression(ctx, ui_source, ui)
     scheduler_regression = run_search_scheduler_regression(ctx, ui_source, ui)
     history_ui_regression = run_search_history_regression(ctx, ui_source, ui)
     aggregate_ui_regression = run_search_aggregate_regression(ctx, ui_source, ui)
+    prefs_ui_regression = run_search_prefs_regression(ctx, ui_source, ui)
+    state_ui_regression = run_search_state_regression(ctx, ui_source, ui)
     verify_regression_snapshot(snapshot, ctx.root)
     verify_core_source(core_report, core, ctx.root, host_dex)
     verify_ui_source(ui_report, ui, ctx.root)
     result = package_build13.package_release(ctx, dex)
     verify_packaged_core(result, core_source, core_regression, history_regression,
-                         sourcebean_regression, search_regression)
+                         sourcebean_regression, appdata_regression, historyhelper_regression, roomdata_regression,
+                         search_regression)
     require(result['dexSha256']['ui'] == ui_source['uiDexSha256'],
             'Packaged UI DEX differs from the source-built and behavior-tested bytes')
     require(result['authentication']['finalUiAndMedia3'] is True, 'Packaged UI authentication failed')
@@ -1385,20 +2114,35 @@ def build(ctx):
     core_regression.update(releaseSnapshot=snapshot)
     history_regression.update(releaseSnapshot=snapshot)
     core_source.update(coreBehaviorTestsExecuted=True, coreHistoryBehaviorTestsExecuted=True,
-                       coreSourceBeanBehaviorTestsExecuted=True, coreSearchBehaviorTestsExecuted=True,
+                       coreSourceBeanBehaviorTestsExecuted=True, coreAppDataBehaviorTestsExecuted=True,
+                       coreHistoryHelperBehaviorTestsExecuted=True,
+                       coreRoomDataBehaviorTestsExecuted=True, coreSearchBehaviorTestsExecuted=True,
                        packagedCoreBytesIdentical=True, authenticatedContainerReadback=True)
     result.update(regression=regression, coreRegression=core_regression,
                   historyRegression=history_regression, sourceBeanRegression=sourcebean_regression,
+                  appDataRegression=appdata_regression,
+                  historyHelperRegression=historyhelper_regression,
+                  roomDataRegression=roomdata_regression,
                   searchRegression=search_regression,
                   sourceLineRegression=sourceline_regression,
                   sourceVisibilityRegression=visibility_regression,
                   searchSchedulerRegression=scheduler_regression,
                   searchHistoryRegression=history_ui_regression,
                   searchAggregateRegression=aggregate_ui_regression,
+                  searchPrefsRegression=prefs_ui_regression,
+                  searchUiStateRegression=state_ui_regression,
                   coreSource=core_source, uiSource=ui_source,
                   currentSourceRebuilt=True, sourceModules=11,
                   sourceModuleCountScope='Existing host module groups; source core owners are counted separately.',
-                  sourceCoreClasses=5, coreCollectionWrapperMethods=4, coreHistoryWrapperMethods=3,
+                  sourceCoreClasses=8, coreCollectionWrapperMethods=4, coreHistoryWrapperMethods=3,
+                  coreHistoryHelperSourceOwners=1,
+                  coreHistoryHelperMigratedMethods=len(patch_core13.HISTORYHELPER_METHODS),
+                  coreHistoryHelperBehaviorCases=HISTORYHELPER_CASES,
+                  coreHistoryHelperNegativeControls=len(HISTORYHELPER_NEGATIVES),
+                  coreRoomDataMigratedMethods=len(patch_core13.ROOMDATA_SOURCE_METHODS),
+                  coreRoomDataFrozenSynthetics=len(patch_core13.ROOMDATA_FROZEN_METHODS),
+                  coreRoomDataBehaviorCases=ROOMDATA_CASES,
+                  coreRoomDataNegativeControls=len(ROOMDATA_NEGATIVES),
                   coreSearchSourceOwners=len(SEARCH_OWNERS),
                   coreSearchMigratedMethods=len(SEARCH_MIGRATED),
                   uiSearchSchedulerSourceOwners=1, uiSearchSchedulerMigratedMethods=len(SEARCH_SCHEDULER_METHODS),
@@ -1409,7 +2153,16 @@ def build(ctx):
                   uiSearchAggregateMigratedMethods=len(SEARCH_AGGREGATE_METHODS),
                   uiSearchAggregateBehaviorCases=SEARCH_AGGREGATE_CASES,
                   uiSearchAggregateNegativeControls=len(SEARCH_AGGREGATE_NEGATIVES),
+                  uiSearchPrefsSourceOwners=1,
+                  uiSearchPrefsMigratedMethods=len(SEARCH_PREFS_METHODS),
+                  uiSearchPrefsBehaviorCases=SEARCH_PREFS_CASES,
+                  uiSearchPrefsNegativeControls=len(SEARCH_PREFS_NEGATIVES),
                   uiSearchSchedulerBehaviorCases=SEARCH_SCHEDULER_CASES,
-                  wholeRoomDataMangerSourceRestored=False, screenRawSmaliClasses=5,
+                  uiSourceStateOwners=UI_STATE_OWNERS, uiSourceStateFields=UI_STATE_FIELDS,
+                  uiSourceStateMigratedMethods=len(UI_STATE_METHODS),
+                  uiSourceStateFrozenSynthetics=UI_STATE_FROZEN_COUNT,
+                  uiSourceStateBehaviorCases=UI_STATE_CASES,
+                  uiSourceStateNegativeControls=len(UI_STATE_NEGATIVES),
+                  wholeRoomDataMangerSourceRestored=True, screenRawSmaliClasses=5,
                   versionsChangedFromPinnedOwnInputs=True)
     return result

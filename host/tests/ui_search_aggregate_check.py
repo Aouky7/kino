@@ -41,6 +41,7 @@ OWNERS = (
     'com/github/tvbox/osc/mobile/data/TrendingState',
     COMPARATOR,
 )
+MIGRATED = {OWNER, COMPARATOR, 'com/github/tvbox/osc/mobile/data/SearchUiState'}
 METHODS = ('publishResult(Lcom/github/tvbox/osc/mobile/data/SearchViewModel$SearchTask;Ljava/util/List;)V',)
 COMPARATOR_METHOD = 'compare(Ljava/lang/Object;Ljava/lang/Object;)I'
 HARNESS = HERE / 'ui_search_aggregate_jvm'
@@ -383,7 +384,7 @@ def main(argv=None):
         reference = extract(run, work, args.reference_dex.resolve(), 'reference')
         candidate = extract(run, work, candidate_dex, 'candidate')
         changed = [name for name in OWNERS if reference['texts'][name] != candidate['texts'][name]]
-        require(set(changed) <= {OWNER, COMPARATOR},
+        require(set(changed) <= MIGRATED,
                 'Candidate changed a non-target owner: ' + repr(changed))
         ref_jar = build_jar(run, work, reference['tree'], 'reference')
         can_jar = build_jar(run, work, candidate['tree'], 'candidate')

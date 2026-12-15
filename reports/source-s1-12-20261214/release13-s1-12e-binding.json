@@ -1,0 +1,207 @@
+{
+  "stage": "S1-12",
+  "date": "2026-12-15",
+  "buildRecord": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/out/source-s1-12-20261214/release13-s1-12e/build-record.json",
+  "releaseBuildRecord": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/out/source-s1-12-20261214/release13-s1-12e/release13/build-record.json",
+  "status": "passed",
+  "versions": {
+    "host": "build.13 / 1.6.0 (10010)",
+    "ui": "1.0.27",
+    "media3": "1.0.7",
+    "mpv": "1.0.9"
+  },
+  "coreDex": {
+    "sha256": "9bcf0a3f21282525d833687dbad42d240e8a641cef92cf44825dd5b2acf4019f",
+    "bytes": 821528,
+    "referenceSha256": "3e95f2cc72bf6ee624fab9059cc97b44b9ba0b67a5a5e42314b231c9ec9208b0",
+    "referenceArtifact": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/tools/baselines/core-roomdata-s1.dex",
+    "referenceCanonicalTreeEquality": true,
+    "referenceClassCount": 512,
+    "classCount": 512,
+    "changedOwners": [
+      "Lcom/github/tvbox/osc/cache/RoomDataManger;"
+    ],
+    "addedOwners": [],
+    "changedMethodsByOwner": {
+      "Lcom/github/tvbox/osc/cache/RoomDataManger;": [
+        "<clinit>()V",
+        "currentHistoryApi()Ljava/lang/String;",
+        "getVodInfoGson()Lcom/google/gson/Gson;",
+        "getVodRecordName(Lcom/github/tvbox/osc/bean/VodInfo;)Ljava/lang/String;",
+        "insertVodRecord(Ljava/lang/String;Ljava/lang/String;Lcom/github/tvbox/osc/bean/VodInfo;)V",
+        "setVodCollect(Ljava/lang/String;Lcom/github/tvbox/osc/bean/VodInfo;Z)V"
+      ]
+    },
+    "frozenMethodsByOwner": {
+      "Lcom/github/tvbox/osc/cache/RoomDataManger;": [
+        "$r8$lambda$kdFnrFZuvtm9gAt8hE5269Fujk0(ZLjava/lang/String;Lcom/github/tvbox/osc/bean/VodInfo;)V",
+        "$r8$lambda$oGIzWxFQVFGXnchyW_rIXWwakDA(Lcom/github/tvbox/osc/data/AppDataBase;Ljava/lang/String;Ljava/lang/String;Lcom/github/tvbox/osc/bean/VodInfo;)V"
+      ]
+    },
+    "preservedNonTargetOwners": 511,
+    "preRoomDataReferenceMatchesRebuild": true,
+    "roomDataBaselineStatus": "PASS"
+  },
+  "uiDex": {
+    "sha256": "11843b3d62b3a3a00c7c44602cd72e17a3cf3b1ef3e7300ecc515976f2da8f79",
+    "bytes": 9334276,
+    "note": "Fresh release13 rebuild of the S1-11 UI source; unchanged UI source scope."
+  },
+  "apk": {
+    "path": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/out/source-s1-12-20261214/release13-s1-12e/release13/Kore-Own-build13-arm64.apk",
+    "bytes": 17139814,
+    "sha256": "e39decc456d3be34585789c6123bb99cf0f72975b63c2aa2fcab467eb74f96f5",
+    "signerSha256": "dc00781f56d0d448d54a156594604a5866a254cd06b0a31bcf7164c2c504579d",
+    "zipAlignVerified": true,
+    "signatureSchemes": [
+      2,
+      3
+    ],
+    "corePayload": {
+      "path": "assets/koreplay/core.kpg",
+      "bytes": 336992,
+      "sha256": "f577a82c1d0e274ff46f7b9ed8effab7f50d6e810f158bd34a762cd09ea6df98",
+      "plainSha256": "e43be6c2946b9906cf03cea7c835e6b243fa0ab93c2e713b7ada739dce3a9849",
+      "classesDexSha256": "9bcf0a3f21282525d833687dbad42d240e8a641cef92cf44825dd5b2acf4019f",
+      "classesDexSize": 821528
+    },
+    "changedApkMembers": [
+      "AndroidManifest.xml",
+      "assets/koreplay/core.kpg",
+      "assets/koreplay/protection.json",
+      "assets/koreplay/protection.sig",
+      "classes.dex",
+      "classes2.dex",
+      "resources.arsc"
+    ]
+  },
+  "plugins": {
+    "ui": {
+      "version": "1.0.27",
+      "bytes": 6160282,
+      "sha256": "b194ab5516ad6326a068e77d8da1197ce60371c3dc53c7392d8d28fe8e8308c4",
+      "classesDexSha256": "11843b3d62b3a3a00c7c44602cd72e17a3cf3b1ef3e7300ecc515976f2da8f79"
+    },
+    "media3": {
+      "version": "1.0.7",
+      "bytes": 14343772,
+      "sha256": "c1a068e8bdffb399eb5fcf88e835fa21cb52d50308bad0a03e8d197fbded1b2a"
+    },
+    "mpv": {
+      "version": "1.0.9",
+      "bytes": 20754072,
+      "sha256": "853eb5075f8d4cb4db211e2e4ef73110ad092eaf96d04f785f9fbbfd51f78401",
+      "unchanged": true
+    }
+  },
+  "roomData": {
+    "owner": "RoomDataManger",
+    "owners": 1,
+    "sourceOwners": [
+      "Lcom/github/tvbox/osc/cache/RoomDataManger;"
+    ],
+    "migratedMethods": 13,
+    "frozenMethods": 2,
+    "compileStubClasses": 22,
+    "sourceDexSha256": "e6832b31f030398761b7451d3997a5b31ba6c82057789ee2e492f94aa46572bc",
+    "sourceJarSha256": "aa1b300e8134698d9e9414e80a64b4f04f903c9bb0fe255caeac8c5b911bbbf6",
+    "compileStubJarSha256": "61d6cbe9025840754202a3e33e2f9afd6ebff4580979fe3738ddbb2836fc084f",
+    "classSha256": {
+      "com/github/tvbox/osc/cache/RoomDataManger.class": "2b4aed17f982b0da62755ba838032ef91f57d50b632ee7dd649dacefa6db52b0"
+    },
+    "discardedCompileMembers": [
+      "Lcom/github/tvbox/osc/cache/RoomDataManger;-><init>()V"
+    ],
+    "clinitMigratedFromSource": true,
+    "classShellAndFieldMetadataPreserved": true,
+    "byteIdenticalSourceMethods": [
+      "deleteVodCollect(I)V",
+      "deleteVodCollect(Ljava/lang/String;Lcom/github/tvbox/osc/bean/VodInfo;)V",
+      "deleteVodCollectAll()V",
+      "getVodInfo(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lcom/github/tvbox/osc/bean/VodInfo;",
+      "insertVodCollect(Ljava/lang/String;Lcom/github/tvbox/osc/bean/VodInfo;)V",
+      "removeSameNameVodRecords(Lcom/github/tvbox/osc/cache/VodRecordDao;Ljava/lang/String;Ljava/lang/String;Lcom/github/tvbox/osc/bean/VodInfo;)V",
+      "saveHistory(Lcom/github/tvbox/osc/cache/VodRecordDao;Ljava/lang/String;Ljava/lang/String;Lcom/github/tvbox/osc/bean/VodInfo;)V"
+    ],
+    "frozenMethodsByteIdentical": {
+      "$r8$lambda$kdFnrFZuvtm9gAt8hE5269Fujk0(ZLjava/lang/String;Lcom/github/tvbox/osc/bean/VodInfo;)V": true,
+      "$r8$lambda$oGIzWxFQVFGXnchyW_rIXWwakDA(Lcom/github/tvbox/osc/data/AppDataBase;Ljava/lang/String;Ljava/lang/String;Lcom/github/tvbox/osc/bean/VodInfo;)V": true
+    },
+    "sourceSha256": {
+      "core-src/java/com/github/tvbox/osc/cache/RoomDataManger.java": "2307d8cb258170eebdd292adacb972f815c73c4d20af58f595437f26055b96e9"
+    },
+    "regression": {
+      "status": "PASS",
+      "caseCount": 17,
+      "assertionCount": 67,
+      "independentExpected": true,
+      "differential": true,
+      "completeDexReplay": true,
+      "targetOriginsVerified": true,
+      "negativeControlsDetected": 8,
+      "negativeControls": [
+        "roomdata-current-api-key",
+        "roomdata-current-api-no-trim",
+        "roomdata-record-name-no-trim",
+        "roomdata-collect-delete-all-dropped",
+        "roomdata-history-lookup-dropped",
+        "roomdata-set-collect-inverted",
+        "roomdata-insert-record-skips-transaction",
+        "roomdata-gson-drops-field-strategy"
+      ],
+      "report": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/out/source-s1-12-20261214/release13-s1-12e/release13/reports/actual-roomdata-regression.json",
+      "evidenceDirectory": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/out/source-s1-12-20261214/release13-s1-12e/release13/roomdata-regression-evidence/rev-kore-roomdata-final-81u8gcir"
+    }
+  },
+  "gates": {
+    "hostFreshSuites": 9,
+    "hostCases": 651,
+    "hostAssertions": 3858,
+    "coreCases": 70,
+    "coreAssertions": 104,
+    "historyCases": 41,
+    "sourceBeanCases": 62,
+    "appDataCases": 12,
+    "appDataAssertions": 77,
+    "historyHelperCases": 16,
+    "historyHelperAssertions": 175,
+    "historyHelperNegativeControls": 11,
+    "roomDataCases": 17,
+    "roomDataAssertions": 67,
+    "roomDataNegativeControls": 8,
+    "searchCases": 51,
+    "searchAssertions": 222,
+    "sourceLineChecks": 23,
+    "sourceVisibilityCases": 3,
+    "searchSchedulerCases": 75,
+    "searchHistoryCases": 10,
+    "searchAggregateCases": 13,
+    "searchPrefsCases": 16,
+    "searchUiStateCases": 50,
+    "toolTests": 397
+  },
+  "referenceClosure": {
+    "actualCrossProviderMemberIdsChecked": {
+      "host": 22,
+      "ui": 3194,
+      "media3": 1594,
+      "mpv": 18
+    },
+    "missingMembers": [],
+    "platformMemberIdsDelegatedToAndroidBootClasspath": {
+      "host": 10048,
+      "ui": 1457,
+      "media3": 1676,
+      "mpv": 152
+    },
+    "scope": "Final host/core/UI/Media3/MPV DEX member IDs; platform parent APIs remain an explicit boundary."
+  },
+  "deviceTestsExecuted": false,
+  "networkExecuted": false,
+  "limitations": [
+    "Static DEX, archive, signature and declared-contract gates; Android/ART rendering and playback remain unexecuted.",
+    "Room, Gson, Hawk and Store are recording JVM doubles; no Android code, real Room/SQLite or Hawk storage runs in the replay.",
+    "Two R8 synthetic lambda bridges and RoomDataManger$1 remain frozen bytecode; generated Room AppDataBase_Impl/DAO implementations remain unexecuted.",
+    "Original-size inline subtitle issue remains paused; no new fix or device acceptance is claimed."
+  ]
+}

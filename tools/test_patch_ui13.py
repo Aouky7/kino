@@ -143,7 +143,7 @@ class UiMigrationTests(unittest.TestCase):
             else match.group(), self.SEARCH_CLASS)}
 
     def test_search_view_seam_lists_publish_result_and_compile_only_stubs(self):
-        self.assertEqual(len(ui.SEARCH_VIEW_METHODS), 9)
+        self.assertEqual(len(ui.SEARCH_VIEW_METHODS), 15)
         self.assertIn(self.PUBLISHED_RESULT, ui.SEARCH_VIEW_METHODS)
         self.assertEqual(ui.SEARCH_VIEW_METHODS[-1], self.PUBLISHED_RESULT)
         # One compiled owner per stub source; the seam stages SearchViewModel.class alone.
@@ -249,6 +249,121 @@ class UiMigrationTests(unittest.TestCase):
             ui.stage_line_store(merged, dict(self.STORE_TEXT))
         with self.assertRaisesRegex(ValueError, 'ViewModel missing'):
             ui.stage_line_store({}, dict(self.STORE_TEXT))
+
+
+class StateOwnerTests(unittest.TestCase):
+    """SearchUiState is rebuilt from Java; header, fields and three synthetics stay released."""
+
+    PROPERTIES = (('input', 'Ljava/lang/String;'), ('keyword', 'Ljava/lang/String;'),
+                  ('searching', 'Z'), ('tabs', 'Ljava/util/List;'), ('selectedTab', 'I'),
+                  ('results', 'Ljava/util/Map;'), ('aggregated', 'Ljava/util/List;'),
+                  ('history', 'Ljava/util/List;'), ('resultViewMode', 'I'),
+                  ('trendingViewMode', 'I'), ('trendingCat', 'I'),
+                  ('trendingGroupKey', 'Ljava/lang/String;'), ('trendingSwitching', 'Z'),
+                  ('trending', 'Lcom/github/tvbox/osc/mobile/data/TrendingState;'),
+                  ('suggestions', 'Ljava/util/List;'), ('suggestionsLoading', 'Z'),
+                  ('showSuggestions', 'Z'), ('blockedSources', 'Ljava/util/Set;'),
+                  ('onlyDefaultSource', 'Z'))
+    HEADER = ('.class public final Lcom/github/tvbox/osc/mobile/data/SearchUiState;\n'
+              '.super Ljava/lang/Object;\n\n.field public static final $stable:I\n\n')
+
+    def class_text(self, released=True, fields=None, declarations=None, extra_methods=()):
+        body = self.HEADER + ''.join('.field private final %s:%s\n\n' % pair
+                                     for pair in (fields if fields is not None else self.PROPERTIES))
+        rows = ([(identity, 'old()') for identity in sorted(ui.UI_STATE_METHODS)]
+                + [(identity, 'frozen()') for identity in sorted(ui.UI_STATE_FROZEN)])
+        if not released:
+            rows = [(identity, 'new()') for identity in sorted(ui.UI_STATE_METHODS)]
+            rows += [(identity, 'spare()') for identity in extra_methods]
+        for identity, marker in rows:
+            declaration = (declarations or {}).get(identity, 'public final ' + identity)
+            body += ('\n.method ' + declaration + '\n    .registers 2\n'
+                     '    invoke-static {}, LFixture;->' + marker + '\n    return-void\n.end method\n')
+        return body
+
+    def test_source_stubs_and_inventory_are_pinned(self):
+        self.assertEqual(len(ui.UI_STATE_METHODS), 26)
+        self.assertEqual(len(ui.UI_STATE_FROZEN), 3)
+        self.assertEqual(len(set(ui.UI_STATE_METHODS) | set(ui.UI_STATE_FROZEN)), 29)
+        self.assertEqual(ui.UI_STATE_FIELDS, 20)
+        self.assertEqual(len(self.PROPERTIES) + 1, ui.UI_STATE_FIELDS)
+        self.assertEqual(ui.UI_STATE_RESOLUTION, 'editable-java-owner-body-rebuild')
+        self.assertEqual(len(ui.UI_STATE_STUBS), 3)
+        for name in ui.UI_STATE_STUBS:
+            self.assertTrue((ui.ROOT / name).is_file(), name)
+        self.assertIn('ui-src/compile-stubs/com/github/tvbox/osc/mobile/data/VodItem.java',
+                      ui.UI_STATE_STUBS)
+
+    def test_dex_symbol_summary_keeps_json_safe_counts(self):
+        original = ui.dex_facts
+        ui.dex_facts = lambda data, label: {'symbols': {'C|a;', 'M|b'}, 'references': {'C|c;'},
+                                            'strings': 7}
+        try:
+            self.assertEqual(ui.dex_symbol_summary(b'dex', 'label'),
+                             {'label': 'label', 'symbolCount': 2, 'referenceCount': 1,
+                              'stringCount': 7})
+        finally:
+            ui.dex_facts = original
+
+    def test_java_source_keeps_the_released_layout(self):
+        source = (ui.ROOT / ui.UI_STATE_JAVA).read_text()
+        self.assertIn('public static final int $stable = 0;', source)
+        self.assertEqual(source.count('Intrinsics.areEqual('), 10)
+        self.assertEqual(source.count('result = result * 31 + '), 17)
+        self.assertIn('return result * 31 + Boolean.hashCode(onlyDefaultSource);', source)
+        self.assertEqual(source.count('public final '), 23)  # class, 19 getters, getHasKeyword, entryOf, copy
+        self.assertIn('return keyword.length() > 0;', source)
+        self.assertIn('new StringBuilder("SearchUiState(input=")', source)
+        for separator in (', keyword=', ', searching=', ', tabs=', ', selectedTab=', ', results=',
+                          ', aggregated=', ', history=', ', resultViewMode=', ', trendingViewMode=',
+                          ', trendingCat=', ', trendingGroupKey=', ', trendingSwitching=',
+                          ', trending=', ', suggestions=', ', suggestionsLoading=',
+                          ', showSuggestions=', ', blockedSources=', ', onlyDefaultSource='):
+            self.assertIn(separator, source)
+        for name, _ in self.PROPERTIES:
+            self.assertIn('this.' + name + ' = ' + name + ';', source)
+
+    def test_staging_rebuilds_every_java_body_and_keeps_the_synthetics(self):
+        staged, facts = ui.stage_search_ui_state(
+            {ui.UI_STATE_OWNER: self.class_text()},
+            {ui.UI_STATE_OWNER: self.class_text(released=False)})
+        body = staged[ui.UI_STATE_OWNER]
+        self.assertNotIn('LFixture;->old()', body)
+        self.assertEqual(body.count('LFixture;->new()'), 26)
+        self.assertEqual(body.count('LFixture;->frozen()'), 3)
+        self.assertEqual(facts['migratedMethods'], sorted(ui.UI_STATE_METHODS))
+        self.assertEqual(len(facts['methodMigrations']), 26)
+        self.assertEqual(facts['fieldCount'], ui.UI_STATE_FIELDS)
+        self.assertEqual(set(facts['frozenMethodSha256']), set(ui.UI_STATE_FROZEN))
+        self.assertTrue(all(row['resolution'] == ui.UI_STATE_RESOLUTION
+                            for row in facts['methodMigrations']))
+        self.assertTrue(facts['fieldOrderPreserved'] and facts['classShellAndMetadataPreserved'])
+
+    def test_staging_rejects_drift(self):
+        released = {ui.UI_STATE_OWNER: self.class_text()}
+        with self.assertRaisesRegex(ValueError, 'method inventory differs'):
+            ui.stage_search_ui_state(released, {ui.UI_STATE_OWNER: self.class_text(
+                released=False, extra_methods=['spare()V'])})
+        with self.assertRaisesRegex(ValueError, 'method declarations differ'):
+            ui.stage_search_ui_state(released, {ui.UI_STATE_OWNER: self.class_text(
+                released=False, declarations={'equals(Ljava/lang/Object;)Z': 'public equals(Ljava/lang/Object;)Z'})})
+        fields = list(self.PROPERTIES)
+        fields[6] = ('aggregatedItems', 'Ljava/util/List;')
+        with self.assertRaisesRegex(ValueError, 'field order/ABI/metadata differs'):
+            ui.stage_search_ui_state(released, {ui.UI_STATE_OWNER: self.class_text(
+                released=False, fields=fields)})
+        with self.assertRaisesRegex(ValueError, 'owner set differs'):
+            ui.stage_search_ui_state(released, {ui.UI_STATE_OWNER: self.class_text(released=False),
+                                                'LExtra.smali': '.class LExtra;'})
+        with self.assertRaisesRegex(ValueError, 'owner missing'):
+            ui.stage_search_ui_state({}, {ui.UI_STATE_OWNER: self.class_text(released=False)})
+
+    def test_staging_preserves_a_non_target_owner_byte_for_byte(self):
+        extra = '.class LUntouched;\n\n.method public static final x()V\n    .registers 1\n    return-void\n.end method\n'
+        staged, _ = ui.stage_search_ui_state(
+            {ui.UI_STATE_OWNER: self.class_text(), 'LUntouched.smali': extra},
+            {ui.UI_STATE_OWNER: self.class_text(released=False)})
+        self.assertEqual(staged['LUntouched.smali'], extra)
 
 
 if __name__ == '__main__':

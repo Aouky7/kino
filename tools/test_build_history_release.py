@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Focused release gate tests; fixtures are byte identities, never claimed as DEX execution."""
 import copy
+from contextlib import ExitStack
 import json
 from pathlib import Path
 import tempfile
@@ -23,10 +24,20 @@ class HistoryReleaseTests(unittest.TestCase):
         self.reference = self.file('out/reference.dex', b'route reference fixture')
         self.history_reference = self.file('out/history-reference.dex', b'history reference fixture')
         self.sourcebean_reference = self.file('out/sourcebean-reference.dex', b'sourcebean reference fixture')
+        self.appdata_reference = self.file('out/appdata-reference.dex', b'appdata reference fixture')
+        self.historyhelper_reference = self.file('out/historyhelper-reference.dex',
+                                                  b'historyhelper reference fixture')
+        self.roomdata_reference = self.file('out/roomdata-reference.dex',
+                                            b'roomdata reference fixture')
         self.addCleanup(patch.stopall)
         patch.object(release.patch_core13, 'S1_BASELINE_SHA', sha(self.reference.read_bytes())).start()
         patch.object(release, 'HISTORY_BASELINE_SHA', sha(self.history_reference.read_bytes())).start()
         patch.object(release, 'SOURCE_BEAN_BASELINE_SHA', sha(self.sourcebean_reference.read_bytes())).start()
+        patch.object(release, 'APPDATA_BASELINE_SHA', sha(self.appdata_reference.read_bytes())).start()
+        patch.object(release, 'HISTORYHELPER_BASELINE_SHA',
+                     sha(self.historyhelper_reference.read_bytes())).start()
+        patch.object(release, 'ROOMDATA_BASELINE_SHA',
+                     sha(self.roomdata_reference.read_bytes())).start()
         self.runner = self.file('host/tests/core_history_check.py', b'# frozen fixture runner\n')
         self.file('host/tests/core_collect_check.py', b'# collection fixture runner\n')
         self.tool = self.file('external/tool', b'pinned tool fixture')
@@ -99,7 +110,56 @@ class HistoryReleaseTests(unittest.TestCase):
                                   sourceBeanReferenceDexSha256=release.SOURCE_BEAN_BASELINE_SHA)
         report.update(sourceBeanReferenceArtifact=str(self.sourcebean_reference),
                       sourceBeanReferenceDexSha256=release.SOURCE_BEAN_BASELINE_SHA,
+                      appDataReferenceArtifact=str(self.appdata_reference),
+                      appDataReferenceDexSha256=release.APPDATA_BASELINE_SHA,
+                      appDataReference=dict(status='PASS', classCount=512, rebuiltClassCount=512,
+                                            canonicalTreeEquality=True),
+                      historyHelperReferenceArtifact=str(self.historyhelper_reference),
+                      historyHelperReferenceDexSha256=release.HISTORYHELPER_BASELINE_SHA,
+                      historyHelperReference=dict(status='PASS', classCount=512,
+                                                  rebuiltClassCount=512,
+                                                  canonicalTreeEquality=True),
+                      roomDataReferenceArtifact=str(self.roomdata_reference),
+                      roomDataReferenceDexSha256=release.ROOMDATA_BASELINE_SHA,
+                      roomDataReference=dict(status='PASS', classCount=512,
+                                             rebuiltClassCount=512,
+                                             canonicalTreeEquality=True),
                       sourceBeanBaseline=sourcebean_baseline, sourceBeanSource=sourcebean_source)
+        roomdata_source = dict(
+            status='PASS', completeSourceOwners=[release.CACHE + 'RoomDataManger;'],
+            wholeBusinessClassSourceRestored=True,
+            classShellAndFieldMetadataPreserved=True, referenceSetUnchanged=True,
+            nonTargetOwnerPreserved=True, clinitMigratedFromSource=True,
+            frozenMethodsAreSyntheticLambdas=True,
+            migratedMethodCount=len(release.ROOMDATA_SOURCE_METHODS),
+            migratedMethodsByOwner={release.CACHE + 'RoomDataManger;':
+                                    sorted(release.ROOMDATA_SOURCE_METHODS)},
+            frozenMethodsByOwner={release.CACHE + 'RoomDataManger;':
+                                  sorted(release.ROOMDATA_FROZEN_METHODS)},
+            frozenMethodCount=len(release.ROOMDATA_FROZEN_METHODS),
+            compilation=dict(owners=[release.CACHE + 'RoomDataManger;'], sourceOwnerCount=1,
+                             compileOnlyStubsExcluded=True,
+                             migratedMethods=['Lcom/github/tvbox/osc/cache/RoomDataManger;->' + name
+                                              for name in sorted(release.ROOMDATA_SOURCE_METHODS)]),
+            sourceReferences=dict(status='PASS', missingReferences=[]))
+        roomdata_baseline = self.canonical_baseline(release.ROOMDATA_BASELINE_SHA, 512)
+        changed = sorted({'<clinit>()V', 'currentHistoryApi()Ljava/lang/String;',
+                          'getVodInfoGson()Lcom/google/gson/Gson;',
+                          'getVodRecordName(Lcom/github/tvbox/osc/bean/VodInfo;)Ljava/lang/String;',
+                          'insertVodRecord(Ljava/lang/String;Ljava/lang/String;Lcom/github/tvbox/osc/bean/VodInfo;)V',
+                          'setVodCollect(Ljava/lang/String;Lcom/github/tvbox/osc/bean/VodInfo;Z)V'})
+        identical = sorted(release.ROOMDATA_SOURCE_METHODS - set(changed))
+        roomdata_baseline.update(
+            comparedExistingClassCount=512, nonTargetOwnerCount=511, finalClassCount=512,
+            allowedChangedExistingOwners=[release.CACHE + 'RoomDataManger;'],
+            actualChangedExistingOwners=[release.CACHE + 'RoomDataManger;'],
+            allowedAddedOwners=[], actualAddedOwners=[], referenceSetUnchanged=True,
+            clinitMigratedFromSource=True,
+            changedMethodsByOwner={release.CACHE + 'RoomDataManger;': changed},
+            byteIdenticalSourceMethods=identical,
+            frozenMethodsByteIdentical={name: True
+                                        for name in sorted(release.ROOMDATA_FROZEN_METHODS)})
+        report.update(roomDataBaseline=roomdata_baseline, roomDataSource=roomdata_source)
         migrated = sorted(release.SEARCH_MIGRATED)
         owners = sorted(release.SEARCH_OWNERS)
         search_baseline = self.canonical_baseline(release.patch_core13.S1_BASELINE_SHA, 513)
@@ -218,6 +278,173 @@ class HistoryReleaseTests(unittest.TestCase):
         return release.verify_sourcebean_regression(
             report or self.sourcebean_behavior_report(), self.core_report, self.core, self.root)
 
+    def appdata_behavior_report(self):
+        owners = set(release.APPDATA_OWNERS_INTERNAL)
+        origins = {}
+        for side, digest in (('reference', release.APPDATA_BASELINE_SHA),
+                             ('candidate', sha(self.core))):
+            origins[side] = dict(self.origins(owners, 'appdata-' + side), dexSha256=digest)
+        observations = {}
+        for side in ('reference', 'candidate'):
+            output = self.file('runtime/appdata-' + side + '-observations.json', b'[]\n')
+            observations[side] = dict(observations=str(output), observationsSha256=sha(output.read_bytes()),
+                                      caseCount=release.APPDATA_CASES)
+        source_hashes = {}
+        for name in release.APPDATA_RUNNER_SOURCES:
+            path = self.file(name, ('fixture source: ' + name + '\n').encode())
+            source_hashes[name] = release.driver.sha(path)
+        command_log = self.file('runtime/appdata-command.log', b'fixture command\n')
+        return dict(status='PASS', calibrationOnly=False,
+                    referenceCore=dict(path=str(self.appdata_reference), sha256=release.APPDATA_BASELINE_SHA),
+                    candidateCore=dict(path=str(self.candidate), sha256=sha(self.core)),
+                    caseCount=release.APPDATA_CASES, stepCount=release.APPDATA_CASES,
+                    assertionCount=release.APPDATA_ASSERTIONS,
+                    independentExpected=dict(status='PASS', failures=[]),
+                    differential=dict(status='PASS', differences=[]),
+                    sourceOwned={owner: True for owner in owners},
+                    negativeControls=dict(status='PASS', count=len(release.APPDATA_NEGATIVES), allDetected=True,
+                                          names=sorted(release.APPDATA_NEGATIVES)),
+                    negativeControlResults=[dict(name=name, detected=True, candidateDexMutated=False,
+                                                 sourceCoreSha256=release.APPDATA_BASELINE_SHA)
+                                            for name in sorted(release.APPDATA_NEGATIVES)],
+                    appDataSource=dict(dynamicCandidateDexSha256=sha(self.core), dynamicCandidateUnmodified=True,
+                                       completeDexReplay=True, staticProjectionOnly=False),
+                    deviceTestsExecuted=False, networkExecuted=False, androidArtExecuted=False,
+                    sourceHashes=source_hashes, actualCoreOrigins=origins,
+                    behaviorObservations=observations,
+                    commands=[dict(exitCode=0, timedOut=False, log=str(command_log))])
+
+    def verify_appdata_behavior(self, report=None):
+        return release.verify_appdata_regression(
+            report or self.appdata_behavior_report(), self.core_report, self.core, self.root)
+
+    def historyhelper_behavior_report(self):
+        owners = set(release.HISTORYHELPER_OWNERS_INTERNAL)
+        origins = {}
+        for side, digest in (('reference', release.HISTORYHELPER_BASELINE_SHA),
+                             ('candidate', sha(self.core))):
+            origins[side] = dict(self.origins(owners, 'historyhelper-' + side), dexSha256=digest)
+        observations = {}
+        for side in ('reference', 'candidate'):
+            output = self.file('runtime/historyhelper-' + side + '-observations.json', b'[]\n')
+            observations[side] = dict(observations=str(output), observationsSha256=sha(output.read_bytes()),
+                                      caseCount=release.HISTORYHELPER_CASES)
+        source_hashes = {}
+        for name in release.HISTORYHELPER_RUNNER_SOURCES:
+            path = self.file(name, ('fixture source: ' + name + '\n').encode())
+            source_hashes[name] = release.driver.sha(path)
+        command_log = self.file('runtime/historyhelper-command.log', b'fixture command\n')
+        return dict(status='PASS', calibrationOnly=False,
+                    referenceCore=dict(path=str(self.historyhelper_reference),
+                                       sha256=release.HISTORYHELPER_BASELINE_SHA),
+                    candidateCore=dict(path=str(self.candidate), sha256=sha(self.core)),
+                    caseCount=release.HISTORYHELPER_CASES,
+                    stepCount=release.HISTORYHELPER_CASES,
+                    assertionCount=release.HISTORYHELPER_ASSERTIONS,
+                    independentExpected=dict(status='PASS', failures=[]),
+                    differential=dict(status='PASS', differences=[]),
+                    sourceOwned={owner: True for owner in owners},
+                    negativeControls=dict(status='PASS', count=len(release.HISTORYHELPER_NEGATIVES),
+                                          allDetected=True,
+                                          names=sorted(release.HISTORYHELPER_NEGATIVES)),
+                    negativeControlResults=[dict(name=name, detected=True, candidateDexMutated=False,
+                                                 sourceCoreSha256=release.HISTORYHELPER_BASELINE_SHA)
+                                            for name in sorted(release.HISTORYHELPER_NEGATIVES)],
+                    historyHelperSource=dict(dynamicCandidateDexSha256=sha(self.core),
+                                             dynamicCandidateUnmodified=True,
+                                             completeDexReplay=True, staticProjectionOnly=False),
+                    deviceTestsExecuted=False, networkExecuted=False, androidArtExecuted=False,
+                    sourceHashes=source_hashes, actualCoreOrigins=origins,
+                    behaviorObservations=observations,
+                    commands=[dict(exitCode=0, timedOut=False, log=str(command_log))])
+
+    def verify_historyhelper_behavior(self, report=None):
+        return release.verify_historyhelper_regression(
+            report or self.historyhelper_behavior_report(), self.core_report, self.core, self.root)
+
+    def roomdata_behavior_report(self):
+        owners = set(release.ROOMDATA_OWNERS_INTERNAL)
+        origins = {}
+        for side, digest in (('reference', release.ROOMDATA_BASELINE_SHA),
+                             ('candidate', sha(self.core))):
+            origins[side] = dict(self.origins(owners, 'roomdata-' + side), dexSha256=digest)
+        observations = {}
+        for side in ('reference', 'candidate'):
+            output = self.file('runtime/roomdata-' + side + '-observations.json', b'[]\n')
+            observations[side] = dict(observations=str(output), observationsSha256=sha(output.read_bytes()),
+                                      caseCount=release.ROOMDATA_CASES)
+        source_hashes = {}
+        for name in release.ROOMDATA_RUNNER_SOURCES:
+            path = self.file(name, ('fixture source: ' + name + '\n').encode())
+            source_hashes[name] = release.driver.sha(path)
+        command_log = self.file('runtime/roomdata-command.log', b'fixture command\n')
+        return dict(status='PASS', calibrationOnly=False,
+                    referenceCore=dict(path=str(self.roomdata_reference),
+                                       sha256=release.ROOMDATA_BASELINE_SHA),
+                    candidateCore=dict(path=str(self.candidate), sha256=sha(self.core)),
+                    caseCount=release.ROOMDATA_CASES,
+                    stepCount=release.ROOMDATA_CASES,
+                    assertionCount=release.ROOMDATA_ASSERTIONS,
+                    independentExpected=dict(status='PASS', failures=[]),
+                    differential=dict(status='PASS', differences=[]),
+                    sourceOwned={owner: True for owner in owners},
+                    negativeControls=dict(status='PASS', count=len(release.ROOMDATA_NEGATIVES),
+                                          allDetected=True,
+                                          names=sorted(release.ROOMDATA_NEGATIVES)),
+                    negativeControlResults=[dict(name=name, detected=True, candidateDexMutated=False,
+                                                 sourceCoreSha256=release.ROOMDATA_BASELINE_SHA)
+                                            for name in sorted(release.ROOMDATA_NEGATIVES)],
+                    roomDataSource=dict(dynamicCandidateDexSha256=sha(self.core),
+                                        dynamicCandidateUnmodified=True,
+                                        completeDexReplay=True, staticProjectionOnly=False),
+                    deviceTestsExecuted=False, networkExecuted=False, androidArtExecuted=False,
+                    sourceHashes=source_hashes, actualCoreOrigins=origins,
+                    behaviorObservations=observations,
+                    commands=[dict(exitCode=0, timedOut=False, log=str(command_log))])
+
+    def verify_roomdata_behavior(self, report=None):
+        return release.verify_roomdata_regression(
+            report or self.roomdata_behavior_report(), self.core_report, self.core, self.root)
+
+    def test_roomdata_behavior_report_requires_fresh_exact_dex_and_all_controls(self):
+        report = self.roomdata_behavior_report()
+        result = self.verify_roomdata_behavior(report)
+        self.assertEqual(result['status'], 'PASS')
+        self.assertEqual(result['candidateCoreSha256'], sha(self.core))
+        self.assertEqual(result['negativeControlsDetected'], len(release.ROOMDATA_NEGATIVES))
+        self.assertEqual(result['assertionCount'], release.ROOMDATA_ASSERTIONS)
+        for change in ('calibration', 'candidate-sha', 'reference-sha', 'case-count', 'assertion-count',
+                       'differential', 'negative-control', 'source-owner', 'projection-only',
+                       'source-hash', 'origin', 'device'):
+            broken = copy.deepcopy(report)
+            if change == 'calibration':
+                broken['calibrationOnly'] = True
+                broken['status'] = 'CALIBRATION'
+            elif change == 'candidate-sha':
+                broken['candidateCore']['sha256'] = 'wrong'
+            elif change == 'reference-sha':
+                broken['referenceCore']['sha256'] = 'wrong'
+            elif change == 'case-count':
+                broken['caseCount'] = 16
+            elif change == 'assertion-count':
+                broken['assertionCount'] = 66
+            elif change == 'differential':
+                broken['differential']['status'] = 'FAIL'
+            elif change == 'negative-control':
+                broken['negativeControlResults'][0]['detected'] = False
+            elif change == 'source-owner':
+                broken['sourceOwned'][sorted(release.ROOMDATA_OWNERS_INTERNAL)[0]] = False
+            elif change == 'projection-only':
+                broken['roomDataSource']['staticProjectionOnly'] = True
+            elif change == 'source-hash':
+                broken['sourceHashes'][release.ROOMDATA_RUNNER_SOURCES[0]] = 'wrong'
+            elif change == 'origin':
+                broken['actualCoreOrigins']['candidate']['dexSha256'] = 'wrong'
+            else:
+                broken['deviceTestsExecuted'] = True
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                self.verify_roomdata_behavior(broken)
+
     def test_sourcebean_behavior_report_requires_fresh_exact_dex_and_all_controls(self):
         report = self.sourcebean_behavior_report()
         result = self.verify_sourcebean_behavior(report)
@@ -248,6 +475,84 @@ class HistoryReleaseTests(unittest.TestCase):
                 broken['deviceTestsExecuted'] = True
             with self.subTest(change=change), self.assertRaises(ValueError):
                 self.verify_sourcebean_behavior(broken)
+
+    def test_appdata_behavior_report_requires_fresh_exact_dex_and_all_controls(self):
+        report = self.appdata_behavior_report()
+        result = self.verify_appdata_behavior(report)
+        self.assertEqual(result['status'], 'PASS')
+        self.assertEqual(result['candidateCoreSha256'], sha(self.core))
+        self.assertEqual(result['negativeControlsDetected'], len(release.APPDATA_NEGATIVES))
+        self.assertEqual(result['assertionCount'], release.APPDATA_ASSERTIONS)
+        for change in ('calibration', 'candidate-sha', 'reference-sha', 'case-count', 'assertion-count',
+                       'differential', 'negative-control', 'source-owner', 'projection-only',
+                       'source-hash', 'origin', 'device'):
+            broken = copy.deepcopy(report)
+            if change == 'calibration':
+                broken['calibrationOnly'] = True
+                broken['status'] = 'CALIBRATION'
+            elif change == 'candidate-sha':
+                broken['candidateCore']['sha256'] = 'wrong'
+            elif change == 'reference-sha':
+                broken['referenceCore']['sha256'] = 'wrong'
+            elif change == 'case-count':
+                broken['caseCount'] = 11
+            elif change == 'assertion-count':
+                broken['assertionCount'] = 76
+            elif change == 'differential':
+                broken['differential']['status'] = 'FAIL'
+            elif change == 'negative-control':
+                broken['negativeControlResults'][0]['detected'] = False
+            elif change == 'source-owner':
+                broken['sourceOwned'][sorted(release.APPDATA_OWNERS_INTERNAL)[0]] = False
+            elif change == 'projection-only':
+                broken['appDataSource']['staticProjectionOnly'] = True
+            elif change == 'source-hash':
+                broken['sourceHashes'][release.APPDATA_RUNNER_SOURCES[0]] = 'wrong'
+            elif change == 'origin':
+                broken['actualCoreOrigins']['candidate']['dexSha256'] = 'wrong'
+            else:
+                broken['deviceTestsExecuted'] = True
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                self.verify_appdata_behavior(broken)
+
+    def test_historyhelper_behavior_report_requires_fresh_exact_dex_and_all_controls(self):
+        report = self.historyhelper_behavior_report()
+        result = self.verify_historyhelper_behavior(report)
+        self.assertEqual(result['status'], 'PASS')
+        self.assertEqual(result['candidateCoreSha256'], sha(self.core))
+        self.assertEqual(result['negativeControlsDetected'], len(release.HISTORYHELPER_NEGATIVES))
+        self.assertEqual(result['assertionCount'], release.HISTORYHELPER_ASSERTIONS)
+        for change in ('calibration', 'candidate-sha', 'reference-sha', 'case-count', 'assertion-count',
+                       'differential', 'negative-control', 'source-owner', 'projection-only',
+                       'source-hash', 'origin', 'device'):
+            broken = copy.deepcopy(report)
+            if change == 'calibration':
+                broken['calibrationOnly'] = True
+                broken['status'] = 'CALIBRATION'
+            elif change == 'candidate-sha':
+                broken['candidateCore']['sha256'] = 'wrong'
+            elif change == 'reference-sha':
+                broken['referenceCore']['sha256'] = 'wrong'
+            elif change == 'case-count':
+                broken['caseCount'] = 15
+            elif change == 'assertion-count':
+                broken['assertionCount'] = 174
+            elif change == 'differential':
+                broken['differential']['status'] = 'FAIL'
+            elif change == 'negative-control':
+                broken['negativeControlResults'][0]['detected'] = False
+            elif change == 'source-owner':
+                broken['sourceOwned'][sorted(release.HISTORYHELPER_OWNERS_INTERNAL)[0]] = False
+            elif change == 'projection-only':
+                broken['historyHelperSource']['staticProjectionOnly'] = True
+            elif change == 'source-hash':
+                broken['sourceHashes'][release.HISTORYHELPER_RUNNER_SOURCES[0]] = 'wrong'
+            elif change == 'origin':
+                broken['actualCoreOrigins']['candidate']['dexSha256'] = 'wrong'
+            else:
+                broken['deviceTestsExecuted'] = True
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                self.verify_historyhelper_behavior(broken)
 
     def test_exact_sources_both_baselines_and_current_host_providers_pass(self):
         result = self.verify_source()
@@ -566,42 +871,85 @@ class HistoryReleaseTests(unittest.TestCase):
         ctx = SimpleNamespace(root=self.root, work=work, out=out, tools={'java': self.tool}, libraries={},
                               inputs={}, archive=self.root / 'archive', dex2jarLibraries=self.library_dir,
                               manifest={}, commands=[])
-        with patch.object(release.driver, 'Context', side_effect=context), patch.object(
-                release.prepare_build13, 'prepare', return_value={}), patch.object(
-                release.build_host13, 'build_dex', side_effect=host), patch.object(
-                release.patch_core13, 'build_dex', side_effect=core), patch.object(
-                release.patch_ui13, 'build_dex', return_value=(b'ui', {'commands': []})), patch.object(
-                release, 'verify_core_source', side_effect=source), patch.object(
-                release, 'verify_ui_source', return_value={'uiDexSha256': sha(b'ui')}), patch.object(
-                release, 'run_regression', return_value=({}, {'suiteCount': 9})), patch.object(
-                release, 'run_core_regression', side_effect=regression), patch.object(
-                release, 'run_history_regression', side_effect=regression), patch.object(
-                 release, 'run_sourcebean_regression', side_effect=regression), patch.object(
-                release, 'run_search_regression', side_effect=regression), patch.object(
-                release, 'run_sourceline_regression', return_value={'candidateUiSha256': sha(b'ui')}), patch.object(
-                release, 'run_visibility_regression', return_value={'candidateUiSha256': sha(b'ui')}), patch.object(
-                release, 'run_search_scheduler_regression', return_value={'candidateUiSha256': sha(b'ui')}), patch.object(
-                release, 'run_search_history_regression', return_value={'candidateUiSha256': sha(b'ui')}), patch.object(
-                release, 'run_search_aggregate_regression', return_value={'candidateUiSha256': sha(b'ui')}), patch.object(
-                release.package_build13, 'package_release', return_value={
-                    'dexSha256': {'core': sha(self.core), 'ui': sha(b'ui')},
-                    'authentication': {'finalHostAndCore': True, 'finalUiAndMedia3': True}}):
+        ui_sha = {'candidateUiSha256': sha(b'ui')}
+        with ExitStack() as stack:
+            for target, value in (
+                    ((release.driver, 'Context'), patch.object(release.driver, 'Context', side_effect=context)),
+                    ((release.prepare_build13, 'prepare'), patch.object(release.prepare_build13, 'prepare',
+                                                                      return_value={})),
+                    ((release.build_host13, 'build_dex'), patch.object(release.build_host13, 'build_dex',
+                                                                      side_effect=host)),
+                    ((release.patch_core13, 'build_dex'), patch.object(release.patch_core13, 'build_dex',
+                                                                      side_effect=core)),
+                    ((release.patch_ui13, 'build_dex'), patch.object(release.patch_ui13, 'build_dex',
+                                                                    return_value=(b'ui', {'commands': []}))),
+                    ((release, 'verify_core_source'), patch.object(release, 'verify_core_source', side_effect=source)),
+                    ((release, 'verify_ui_source'), patch.object(release, 'verify_ui_source',
+                                                                return_value={'uiDexSha256': sha(b'ui')})),
+                    ((release, 'run_regression'), patch.object(release, 'run_regression',
+                                                              return_value=({}, {'suiteCount': 9}))),
+                    ((release, 'run_core_regression'), patch.object(release, 'run_core_regression',
+                                                                   side_effect=regression)),
+                    ((release, 'run_history_regression'), patch.object(release, 'run_history_regression',
+                                                                      side_effect=regression)),
+                    ((release, 'run_sourcebean_regression'), patch.object(release, 'run_sourcebean_regression',
+                                                                         side_effect=regression)),
+                    ((release, 'run_appdata_regression'), patch.object(release, 'run_appdata_regression',
+                                                                      side_effect=regression)),
+                    ((release, 'run_historyhelper_regression'), patch.object(release, 'run_historyhelper_regression',
+                                                                            side_effect=regression)),
+                    ((release, 'run_roomdata_regression'), patch.object(release, 'run_roomdata_regression',
+                                                                        side_effect=regression)),
+                    ((release, 'run_search_regression'), patch.object(release, 'run_search_regression',
+                                                                     side_effect=regression)),
+                    ((release, 'run_sourceline_regression'), patch.object(release, 'run_sourceline_regression',
+                                                                         return_value=ui_sha)),
+                    ((release, 'run_visibility_regression'), patch.object(release, 'run_visibility_regression',
+                                                                         return_value=ui_sha)),
+                    ((release, 'run_search_scheduler_regression'),
+                     patch.object(release, 'run_search_scheduler_regression', return_value=ui_sha)),
+                    ((release, 'run_search_history_regression'),
+                     patch.object(release, 'run_search_history_regression', return_value=ui_sha)),
+                    ((release, 'run_search_aggregate_regression'),
+                     patch.object(release, 'run_search_aggregate_regression', return_value=ui_sha)),
+                    ((release, 'run_search_prefs_regression'),
+                     patch.object(release, 'run_search_prefs_regression', return_value=ui_sha)),
+                    ((release, 'run_search_state_regression'),
+                     patch.object(release, 'run_search_state_regression', return_value=ui_sha)),
+                    ((release.package_build13, 'package_release'),
+                     patch.object(release.package_build13, 'package_release', return_value={
+                         'dexSha256': {'core': sha(self.core), 'ui': sha(b'ui')},
+                         'authentication': {'finalHostAndCore': True, 'finalUiAndMedia3': True}})),
+            ):
+                stack.enter_context(value)
             result = release.build(ctx)
         self.assertEqual(events, ['host', 'core'])
-        self.assertEqual(result['sourceCoreClasses'], 5)
+        self.assertEqual(result['sourceCoreClasses'], 8)
         self.assertEqual(result['coreCollectionWrapperMethods'], 4)
         self.assertEqual(result['coreHistoryWrapperMethods'], 3)
         self.assertEqual(result['historyRegression']['candidateCoreSha256'], sha(self.core))
         self.assertEqual(result['coreRegression']['candidateCoreSha256'], sha(self.core))
         self.assertEqual(result['sourceBeanRegression']['candidateCoreSha256'], sha(self.core))
+        self.assertEqual(result['appDataRegression']['candidateCoreSha256'], sha(self.core))
+        self.assertEqual(result['historyHelperRegression']['candidateCoreSha256'], sha(self.core))
+        self.assertEqual(result['roomDataRegression']['candidateCoreSha256'], sha(self.core))
         self.assertEqual(result['searchRegression']['candidateCoreSha256'], sha(self.core))
         self.assertEqual(result['searchSchedulerRegression']['candidateUiSha256'], sha(b'ui'))
         self.assertEqual(result['searchHistoryRegression']['candidateUiSha256'], sha(b'ui'))
         self.assertEqual(result['searchAggregateRegression']['candidateUiSha256'], sha(b'ui'))
+        self.assertEqual(result['searchPrefsRegression']['candidateUiSha256'], sha(b'ui'))
+        self.assertEqual(result['searchUiStateRegression']['candidateUiSha256'], sha(b'ui'))
+        self.assertEqual(result['uiSourceStateBehaviorCases'], release.UI_STATE_CASES)
         self.assertTrue(result['coreSource']['coreSearchBehaviorTestsExecuted'])
         self.assertTrue(result['coreSource']['authenticatedContainerReadback'])
         self.assertTrue(result['coreSource']['coreSourceBeanBehaviorTestsExecuted'])
-        self.assertFalse(result['wholeRoomDataMangerSourceRestored'])
+        self.assertTrue(result['coreSource']['coreHistoryHelperBehaviorTestsExecuted'])
+        self.assertTrue(result['coreSource']['coreRoomDataBehaviorTestsExecuted'])
+        self.assertTrue(result['wholeRoomDataMangerSourceRestored'])
+        self.assertEqual(result['coreRoomDataMigratedMethods'], len(release.ROOMDATA_SOURCE_METHODS))
+        self.assertEqual(result['coreRoomDataFrozenSynthetics'], len(release.ROOMDATA_FROZEN_METHODS))
+        self.assertEqual(result['coreRoomDataBehaviorCases'], release.ROOMDATA_CASES)
+        self.assertEqual(result['coreRoomDataNegativeControls'], len(release.ROOMDATA_NEGATIVES))
 
     def test_source_tool_snapshot_detects_mutation_and_library_addition(self):
         ctx = SimpleNamespace(root=self.root, tools={'java': self.tool}, libraries={}, dex2jarLibraries=self.library_dir)
@@ -622,19 +970,25 @@ class HistoryReleaseTests(unittest.TestCase):
     def test_collection_history_sourcebean_and_authenticated_package_must_share_core_sha(self):
         result = dict(dexSha256={'core': sha(self.core)}, authentication={'finalHostAndCore': True})
         source = dict(coreDexSha256=sha(self.core))
-        collection, history, sourcebean, search = (dict(candidateCoreSha256=sha(self.core)) for _ in range(4))
-        release.verify_packaged_core(result, source, collection, history, sourcebean, search)
+        collection, history, sourcebean, appdata, historyhelper, roomdata, search = (
+            dict(candidateCoreSha256=sha(self.core)) for _ in range(7))
+        release.verify_packaged_core(result, source, collection, history, sourcebean, appdata,
+                                     historyhelper, roomdata, search)
         for row, key in ((collection, 'candidateCoreSha256'), (history, 'candidateCoreSha256'),
-                         (sourcebean, 'candidateCoreSha256'), (search, 'candidateCoreSha256'),
-                         (source, 'coreDexSha256')):
+                         (sourcebean, 'candidateCoreSha256'), (appdata, 'candidateCoreSha256'),
+                         (historyhelper, 'candidateCoreSha256'),
+                         (roomdata, 'candidateCoreSha256'),
+                         (search, 'candidateCoreSha256'), (source, 'coreDexSha256')):
             old = row[key]
             row[key] = 'prehistory-sha'
             with self.assertRaisesRegex(ValueError, 'independently behavior-tested bytes'):
-                release.verify_packaged_core(result, source, collection, history, sourcebean, search)
+                release.verify_packaged_core(result, source, collection, history, sourcebean, appdata,
+                                             historyhelper, roomdata, search)
             row[key] = old
         result['authentication']['finalHostAndCore'] = False
         with self.assertRaises(ValueError):
-            release.verify_packaged_core(result, source, collection, history, sourcebean, search)
+            release.verify_packaged_core(result, source, collection, history, sourcebean, appdata,
+                                         historyhelper, roomdata, search)
 
 
 if __name__ == '__main__':

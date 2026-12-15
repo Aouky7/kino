@@ -29,7 +29,12 @@ import core_collect_sqlite as sql
 import compatibility_check as compat
 
 REFERENCE_SHA = '2241016d0f1f30e6273110ce8f2abb54c1dc541cdef4a79c1961048b8bc8bced'
-HISTORY_REFERENCE_SHA = 'bfcceff1e375e4bb59495a303718ba5df75ef09613ab1a3fa34af5d70fff3e4b'
+# The frozen S1-1 artifact (bfcceff1…) was destroyed by the 2026-12-13 out/ cleanup along with its
+# build tree; tools/baselines/core-history-s1.dex rebuilds the same canonical rows (511 owners, 511/511
+# proven against tools/baselines/history-s1-canonical.json inside patch_core13's history stage before
+# this gate runs). See reports/source-s1-8-20261213/frozen-baseline-restore.json.
+HISTORY_REFERENCE_SHA_ORIGINAL = 'bfcceff1e375e4bb59495a303718ba5df75ef09613ab1a3fa34af5d70fff3e4b'
+HISTORY_REFERENCE_SHA = '6f871f27f1440c89310fd8789a72ada5c55960d527caaf69944058881f8a2524'
 P = 'com/github/tvbox/osc/cache/'
 HISTORY_MODEL, HISTORY_STORE = (P + name for name in ('VodRecord', 'VodHistoryStore'))
 HISTORY_WRAPPERS = {
@@ -65,6 +70,69 @@ SEARCH_CALLBACKS = {
         'onError(Lcom/lzy/okgo/model/Response;)V',
         'onSuccess(Lcom/lzy/okgo/model/Response;)V',
     },
+}
+# S1-10: the application database lifecycle facade and its two nested owners.
+APP_DATA = 'com/github/tvbox/osc/data/AppDataManager'
+APPDATA_MIGRATED = {
+    APP_DATA: {
+        'init()V',
+        'get()Lcom/github/tvbox/osc/data/AppDataBase;',
+        'dbPath()Ljava/lang/String;',
+        'backup(Ljava/io/File;)Z',
+        'restore(Ljava/io/File;)Z',
+    },
+    APP_DATA + '$1': {'migrate(Landroidx/sqlite/db/SupportSQLiteDatabase;)V'},
+    APP_DATA + '$2': {
+        'onCreate(Landroidx/sqlite/db/SupportSQLiteDatabase;)V',
+        'onOpen(Landroidx/sqlite/db/SupportSQLiteDatabase;)V',
+    },
+}
+# S1-11: the history/API-line helper; all declared members, including <clinit>,
+# compile from source while the class shell, field and metadata stay frozen.
+HISTORYHELPER = 'com/github/tvbox/osc/util/HistoryHelper'
+HISTORYHELPER_MIGRATED = {
+    HISTORYHELPER: {
+        '<clinit>()V',
+        'setSearchHistory(Ljava/lang/String;)V',
+        'clearSearchHistory()V',
+        'setLiveApiHistory(Ljava/lang/String;)V',
+        'setApiHistory(Ljava/lang/String;)V',
+        'buildApiLine(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;',
+        'getApiLineName(Ljava/lang/String;)Ljava/lang/String;',
+        'getApiLineUrl(Ljava/lang/String;)Ljava/lang/String;',
+        'mergeApiLines(Ljava/util/List;Ljava/util/List;)Ljava/util/ArrayList;',
+        'clearApiLineList()V',
+    },
+}
+# S1-12: the collection/history facade itself. Every declared member except the two
+# R8 synthetic bridges compiles from source and is spliced into the frozen class
+# shell; the bridges stay bit-frozen and are checked here as the only unchanged
+# facade methods.
+ROOMDATA_MIGRATED = {
+    FACADE: {
+        '<clinit>()V',
+        'currentHistoryApi()Ljava/lang/String;',
+        'deleteVodCollect(I)V',
+        'deleteVodCollect(Ljava/lang/String;Lcom/github/tvbox/osc/bean/VodInfo;)V',
+        'deleteVodCollectAll()V',
+        'getVodInfo(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)'
+        'Lcom/github/tvbox/osc/bean/VodInfo;',
+        'getVodInfoGson()Lcom/google/gson/Gson;',
+        'getVodRecordName(Lcom/github/tvbox/osc/bean/VodInfo;)Ljava/lang/String;',
+        'insertVodCollect(Ljava/lang/String;Lcom/github/tvbox/osc/bean/VodInfo;)V',
+        'insertVodRecord(Ljava/lang/String;Ljava/lang/String;Lcom/github/tvbox/osc/bean/VodInfo;)V',
+        'removeSameNameVodRecords(Lcom/github/tvbox/osc/cache/VodRecordDao;Ljava/lang/String;'
+        'Ljava/lang/String;Lcom/github/tvbox/osc/bean/VodInfo;)V',
+        'saveHistory(Lcom/github/tvbox/osc/cache/VodRecordDao;Ljava/lang/String;'
+        'Ljava/lang/String;Lcom/github/tvbox/osc/bean/VodInfo;)V',
+        'setVodCollect(Ljava/lang/String;Lcom/github/tvbox/osc/bean/VodInfo;Z)V',
+    },
+}
+ROOMDATA_FROZEN = {
+    '$r8$lambda$kdFnrFZuvtm9gAt8hE5269Fujk0(ZLjava/lang/String;'
+    'Lcom/github/tvbox/osc/bean/VodInfo;)V',
+    '$r8$lambda$oGIzWxFQVFGXnchyW_rIXWwakDA(Lcom/github/tvbox/osc/data/AppDataBase;'
+    'Ljava/lang/String;Ljava/lang/String;Lcom/github/tvbox/osc/bean/VodInfo;)V',
 }
 RUNNABLES = tuple(P + '$$ExternalSynthetic$kp$' + n for n in (
     '113ec91f8c0326b50903821e102e6c9f', 'c63fa0ff873f0af69e07720813413a61'))
@@ -194,14 +262,15 @@ def search_owner_delta(reference, candidate, allowed=SEARCH_METHODS):
     return delta
 
 
-def history_static_projection(collection_reference, history_reference, candidate):
+def history_static_projection(collection_reference, history_reference, candidate, history_sha=HISTORY_REFERENCE_SHA):
     """Validate the complete history delta, then project a separate static-only tree."""
     require(len(history_reference) == 511 and {FACADE, HISTORY_MODEL, STORE} <= history_reference.keys()
             and HISTORY_STORE not in history_reference, 'Frozen history reference owner set differs')
     static_gate(collection_reference, history_reference)
     require(set(candidate) == set(history_reference) | {HISTORY_STORE},
             'History candidate owner set differs from the single Store addition')
-    changed, search_delta, callback_delta = [], [], {}
+    changed, search_delta, callback_delta, appdata_delta, historyhelper_delta = [], [], {}, {}, {}
+    roomdata_delta = {}
     for owner, text in history_reference.items():
         other = candidate[owner]
         if owner == HISTORY_MODEL:
@@ -215,9 +284,23 @@ def history_static_projection(collection_reference, history_reference, candidate
                     and set(HISTORY_WRAPPERS) <= old.keys()
                     and history_declarations(text) == history_declarations(other),
                     'History facade declaration/metadata drift')
+            frozen_present = set(ROOMDATA_FROZEN) <= set(old)
+            if frozen_present:
+                require(set(old) == set(HISTORY_WRAPPERS) | ROOMDATA_MIGRATED[FACADE] | ROOMDATA_FROZEN,
+                        'History facade declared method set differs from the reviewed contract')
+                roomdata_delta[owner] = sorted(
+                    signature for signature, method in old.items()
+                    if signature in ROOMDATA_MIGRATED[FACADE]
+                    and no_debug(method) != no_debug(new[signature]))
+                require(set(roomdata_delta[owner]) <= ROOMDATA_MIGRATED[FACADE],
+                        'RoomDataManger changed outside its migrated method contract')
+                require(all(old[signature] == new[signature] for signature in ROOMDATA_FROZEN),
+                        'RoomDataManger frozen synthetic lambda bridge changed')
             for signature, method in old.items():
-                if signature not in HISTORY_WRAPPERS:
+                if signature in ROOMDATA_FROZEN:
                     require(method == new[signature], 'Non-history facade method changed: ' + signature)
+                    continue
+                if signature not in HISTORY_WRAPPERS:
                     continue
                 require(method.splitlines()[0] == '.method public static ' + signature,
                         'History wrapper access differs: ' + signature)
@@ -244,6 +327,10 @@ def history_static_projection(collection_reference, history_reference, candidate
             search_delta = search_owner_delta(text, other)
         elif owner in SEARCH_CALLBACKS:
             callback_delta[owner] = search_owner_delta(text, other, SEARCH_CALLBACKS[owner])
+        elif owner in APPDATA_MIGRATED:
+            appdata_delta[owner] = search_owner_delta(text, other, APPDATA_MIGRATED[owner])
+        elif owner in HISTORYHELPER_MIGRATED:
+            historyhelper_delta[owner] = search_owner_delta(text, other, HISTORYHELPER_MIGRATED[owner])
         else:
             require(text == other, 'History non-target class changed: ' + owner)
         if text != other:
@@ -268,14 +355,21 @@ def history_static_projection(collection_reference, history_reference, candidate
     for owner in SEARCH_CALLBACKS:
         if owner in history_reference:
             projected[owner] = history_reference[owner]
+    for owner in APPDATA_MIGRATED:
+        if owner in history_reference:
+            projected[owner] = history_reference[owner]
+    for owner in HISTORYHELPER_MIGRATED:
+        if owner in history_reference:
+            projected[owner] = history_reference[owner]
     original = checked_blocks(history_reference[FACADE])
+    restored = set(HISTORY_WRAPPERS) | (ROOMDATA_MIGRATED[FACADE] if frozen_present else set())
     projected[FACADE] = compat.METHODS.sub(
         lambda match: original[match.group().splitlines()[0].rsplit(' ', 1)[-1]]
-        if match.group().splitlines()[0].rsplit(' ', 1)[-1] in HISTORY_WRAPPERS else match.group(), candidate[FACADE])
+        if match.group().splitlines()[0].rsplit(' ', 1)[-1] in restored else match.group(), candidate[FACADE])
     comparable = {owner: text for owner, text in projected.items() if owner != SOURCE_BEAN}
     reference_comparable = {owner: text for owner, text in history_reference.items() if owner != SOURCE_BEAN}
     require(comparable == reference_comparable, 'History static projection differs outside reviewed targets')
-    return projected, dict(status='PASS', referenceDexSha256=HISTORY_REFERENCE_SHA,
+    return projected, dict(status='PASS', referenceDexSha256=history_sha,
                            comparedExistingClassCount=511, nonTargetOwnerCount=509, finalClassCount=512,
                            changedExistingOwners=[owner for owner in changed if owner != SOURCE_BEAN],
                            sourceBeanOwnerChanged=SOURCE_BEAN in changed, sourceBeanAbiPreserved=True,
@@ -290,7 +384,31 @@ def history_static_projection(collection_reference, history_reference, candidate
                            searchCallbackWithinContract=all(
                                set(delta) <= SEARCH_CALLBACKS[owner] for owner, delta in callback_delta.items()),
                            searchShellDeclarationsAndFieldsPreserved=True,
-                           facadeUnchangedMethodCount=12, facadeDeclarationsAndMetadataPreserved=True,
+                           appDataOwners=sorted(APPDATA_MIGRATED),
+                           appDataChangedMethods=appdata_delta,
+                           appDataWithinContract=all(
+                               set(delta) <= APPDATA_MIGRATED[owner] for owner, delta in appdata_delta.items()),
+                           historyHelperOwners=sorted(HISTORYHELPER_MIGRATED),
+                           historyHelperChangedMethods=historyhelper_delta,
+                           historyHelperWithinContract=all(
+                               set(delta) <= HISTORYHELPER_MIGRATED[owner]
+                               for owner, delta in historyhelper_delta.items()),
+                           roomDataOwner=FACADE,
+                           roomDataMigratedMethods=sorted(ROOMDATA_MIGRATED[FACADE]),
+                           roomDataFrozenMethods=sorted(ROOMDATA_FROZEN),
+                           roomDataSourceRestored=frozen_present,
+                           roomDataChangedMethods=roomdata_delta,
+                           roomDataWithinContract=all(
+                               set(delta) <= ROOMDATA_MIGRATED[FACADE]
+                               for delta in roomdata_delta.values()),
+                           roomDataFrozenMethodsPreserved=frozen_present and all(
+                               original[signature] ==
+                               checked_blocks(candidate[FACADE])[signature]
+                               for signature in ROOMDATA_FROZEN),
+                           facadeUnchangedMethodCount=sum(
+                               1 for signature, method in original.items()
+                               if method == checked_blocks(candidate[FACADE])[signature]),
+                           facadeDeclarationsAndMetadataPreserved=True,
                            modelAbiPreserved=True, allFixedOwnersPreserved=True)
 
 
@@ -732,10 +850,13 @@ def main(argv=None):
         report.update(referenceCore=dict(path=str(reference), sha256=sha(reference)), candidateCore=dict(path=str(candidate), sha256=sha(candidate)))
         require(sha(reference) == REFERENCE_SHA, 'Reference core identity differs from frozen S1-0 C')
         if history_reference:
-            require(history_reference.is_file() and sha(history_reference) == HISTORY_REFERENCE_SHA,
+            history_sha = sha(history_reference) if history_reference.is_file() else None
+            require(history_sha in (HISTORY_REFERENCE_SHA, HISTORY_REFERENCE_SHA_ORIGINAL),
                     'History reference identity differs from frozen S1-1 core')
             report.update(referenceArtifact=str(reference), referenceDexSha256=REFERENCE_SHA,
-                          historyReferenceArtifact=str(history_reference), historyReferenceDexSha256=HISTORY_REFERENCE_SHA,
+                          historyReferenceArtifact=str(history_reference), historyReferenceDexSha256=history_sha,
+                          historyReferenceOrigin=('original-frozen-artifact' if history_sha == HISTORY_REFERENCE_SHA_ORIGINAL
+                                                  else 'rebuilt-from-frozen-canonical-rows'),
                           historySource=dict(dynamicCandidateDexSha256=report['candidateCore']['sha256'],
                                              dynamicCandidateUnmodified=False, staticProjectionOnly=True))
             report['boundaries'] = [
@@ -760,7 +881,7 @@ def main(argv=None):
         static_candidate = trees['candidate']
         if history_reference:
             history_tree = runner.all(history_reference, work / 'history-reference-all-smali', 'history-reference-all')
-            static_candidate, report['historyBaseline'] = history_static_projection(trees['reference'], history_tree, trees['candidate'])
+            static_candidate, report['historyBaseline'] = history_static_projection(trees['reference'], history_tree, trees['candidate'], history_sha)
         report['nonTargetPreservation'] = static_gate(trees['reference'], static_candidate, calibration)
         ddl, contract = storage_contract(trees['reference'])
         report['storageContract'] = dict(ddl=ddl, queries=contract, userVersion=2, identity=sql.IDENTITY)
@@ -820,7 +941,8 @@ def main(argv=None):
         require(not failures, 'Core collection semantic checks failed: ' + str(len(failures)))
         require(sha(reference) == report['referenceCore']['sha256'] and sha(candidate) == report['candidateCore']['sha256'], 'Core input changed during replay')
         if history_reference:
-            require(sha(history_reference) == HISTORY_REFERENCE_SHA, 'History reference changed during replay')
+            require(sha(history_reference) in (HISTORY_REFERENCE_SHA, HISTORY_REFERENCE_SHA_ORIGINAL),
+                    'History reference changed during replay')
             report['historySource']['dynamicCandidateUnmodified'] = True
         report['status'] = 'CALIBRATION' if calibration else 'PASS'
     except Exception as error:

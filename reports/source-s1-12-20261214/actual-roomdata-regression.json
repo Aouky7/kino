@@ -1,0 +1,1225 @@
+{
+  "status": "PASS",
+  "deviceTestsExecuted": false,
+  "androidArtExecuted": false,
+  "networkExecuted": false,
+  "caseCount": 17,
+  "stepCount": 17,
+  "assertionCount": 67,
+  "independentExpected": {
+    "status": "PASS",
+    "assertionCount": 67,
+    "failures": []
+  },
+  "differential": {
+    "status": "PASS",
+    "differences": []
+  },
+  "negativeControls": {
+    "status": "PASS",
+    "count": 8,
+    "names": [
+      "roomdata-current-api-key",
+      "roomdata-current-api-no-trim",
+      "roomdata-record-name-no-trim",
+      "roomdata-collect-delete-all-dropped",
+      "roomdata-history-lookup-dropped",
+      "roomdata-set-collect-inverted",
+      "roomdata-insert-record-skips-transaction",
+      "roomdata-gson-drops-field-strategy"
+    ],
+    "allDetected": true
+  },
+  "negativeControlResults": [
+    {
+      "name": "roomdata-current-api-key",
+      "detected": true,
+      "failures": [
+        {
+          "case": "current-api-default",
+          "field": "events",
+          "actual": [
+            "get:api_url_x:java.lang.String"
+          ],
+          "expected": [
+            "get:api_url:java.lang.String"
+          ]
+        },
+        {
+          "case": "current-api-trim",
+          "field": "events",
+          "actual": [
+            "get:api_url_x:java.lang.String"
+          ],
+          "expected": [
+            "get:api_url:java.lang.String"
+          ]
+        },
+        {
+          "case": "current-api-trim",
+          "field": "value",
+          "actual": "",
+          "expected": "http://x.example/api"
+        },
+        {
+          "case": "current-api-null",
+          "field": "events",
+          "actual": [
+            "get:api_url_x:java.lang.String"
+          ],
+          "expected": [
+            "get:api_url:java.lang.String"
+          ]
+        },
+        {
+          "case": "current-api-null",
+          "field": "exceptionClass",
+          "error": "missing",
+          "expected": "java.lang.NullPointerException"
+        },
+        {
+          "case": "current-api-null",
+          "field": "value",
+          "error": "unexpected",
+          "actual": ""
+        },
+        {
+          "case": "current-api-wrong-type",
+          "field": "events",
+          "actual": [
+            "get:api_url_x:java.lang.String"
+          ],
+          "expected": [
+            "get:api_url:java.lang.String"
+          ]
+        },
+        {
+          "case": "current-api-wrong-type",
+          "field": "exceptionClass",
+          "error": "missing",
+          "expected": "java.lang.ClassCastException"
+        },
+        {
+          "case": "current-api-wrong-type",
+          "field": "value",
+          "error": "unexpected",
+          "actual": ""
+        }
+      ],
+      "cases": [
+        "current-api-default",
+        "current-api-trim",
+        "current-api-null",
+        "current-api-wrong-type"
+      ],
+      "owner": "com/github/tvbox/osc/cache/RoomDataManger",
+      "assertionCount": 8,
+      "observations": "/tmp/rev-kore-roomdata-final-81u8gcir/replay-roomdata-current-api-key/observations.json",
+      "observationsSha256": "163b011c97d34bfd69ff5e4db195622638725b6ade53cb3ca1a1831c171df78d",
+      "mutantJarSha256": "8a0d6bf7e995141801f6a58a0b951d5a2207820071be07dd047f5c8b0b29ea7c",
+      "mutantSmaliSha256": {
+        "com/github/tvbox/osc/cache/RoomDataManger": "d775c2517c68a94db7073e8a1470e8cfd86ec73fcb6d51b4cd86398a1ee4ac20"
+      },
+      "candidateCoreSha256": "9bcf0a3f21282525d833687dbad42d240e8a641cef92cf44825dd5b2acf4019f",
+      "candidateDexMutated": false,
+      "sourceCoreSha256": "3e95f2cc72bf6ee624fab9059cc97b44b9ba0b67a5a5e42314b231c9ec9208b0",
+      "evidenceType": "actual-bytecode behavior"
+    },
+    {
+      "name": "roomdata-current-api-no-trim",
+      "detected": true,
+      "failures": [
+        {
+          "case": "current-api-trim",
+          "field": "value",
+          "actual": "  http://x.example/api  ",
+          "expected": "http://x.example/api"
+        }
+      ],
+      "cases": [
+        "current-api-trim"
+      ],
+      "owner": "com/github/tvbox/osc/cache/RoomDataManger",
+      "assertionCount": 2,
+      "observations": "/tmp/rev-kore-roomdata-final-81u8gcir/replay-roomdata-current-api-no-trim/observations.json",
+      "observationsSha256": "9a34abbffed9517f79948eb5c998378add6f55984e8065059322f1c8dbcbdf18",
+      "mutantJarSha256": "428aa31d9dbf266e982cbe30079c136b26224e96946511fd3f2456a1ae9538f9",
+      "mutantSmaliSha256": {
+        "com/github/tvbox/osc/cache/RoomDataManger": "066fa6caef94add106c56bcf170c495b9180c0e128106cf1682fb6ec66c9b3fd"
+      },
+      "candidateCoreSha256": "9bcf0a3f21282525d833687dbad42d240e8a641cef92cf44825dd5b2acf4019f",
+      "candidateDexMutated": false,
+      "sourceCoreSha256": "3e95f2cc72bf6ee624fab9059cc97b44b9ba0b67a5a5e42314b231c9ec9208b0",
+      "evidenceType": "actual-bytecode behavior"
+    },
+    {
+      "name": "roomdata-record-name-no-trim",
+      "detected": true,
+      "failures": [
+        {
+          "case": "vod-record-name",
+          "field": "names",
+          "actual": [
+            "",
+            "",
+            "",
+            "  Name  ",
+            " \t ",
+            " 剧集🧩 "
+          ],
+          "expected": [
+            "",
+            "",
+            "",
+            "Name",
+            "",
+            "剧集🧩"
+          ]
+        }
+      ],
+      "cases": [
+        "vod-record-name"
+      ],
+      "owner": "com/github/tvbox/osc/cache/RoomDataManger",
+      "assertionCount": 6,
+      "observations": "/tmp/rev-kore-roomdata-final-81u8gcir/replay-roomdata-record-name-no-trim/observations.json",
+      "observationsSha256": "336b4b79121309a48fa6139d5317751a462fcc3f905749b82041df5d3c63362b",
+      "mutantJarSha256": "cfdd56866c779e857733cf71b22d7f29d46041c36ef82f07fe414b11c12b3acf",
+      "mutantSmaliSha256": {
+        "com/github/tvbox/osc/cache/RoomDataManger": "373336014f4280bdc5f52417d07159cd4557441aae28b877cb1a8752a54482b8"
+      },
+      "candidateCoreSha256": "9bcf0a3f21282525d833687dbad42d240e8a641cef92cf44825dd5b2acf4019f",
+      "candidateDexMutated": false,
+      "sourceCoreSha256": "3e95f2cc72bf6ee624fab9059cc97b44b9ba0b67a5a5e42314b231c9ec9208b0",
+      "evidenceType": "actual-bytecode behavior"
+    },
+    {
+      "name": "roomdata-collect-delete-all-dropped",
+      "detected": true,
+      "failures": [
+        {
+          "case": "collect-delegation",
+          "field": "events",
+          "actual": [
+            "collect.insert:src:v1:N:P",
+            "collect.delete.id:7",
+            "collect.delete.info:src2:v2:N2:P2",
+            "collect.insert:nullsrc:null:null:null"
+          ],
+          "expected": [
+            "collect.insert:src:v1:N:P",
+            "collect.delete.id:7",
+            "collect.delete.info:src2:v2:N2:P2",
+            "collect.delete.all",
+            "collect.insert:nullsrc:null:null:null"
+          ]
+        }
+      ],
+      "cases": [
+        "collect-delegation"
+      ],
+      "owner": "com/github/tvbox/osc/cache/RoomDataManger",
+      "assertionCount": 5,
+      "observations": "/tmp/rev-kore-roomdata-final-81u8gcir/replay-roomdata-collect-delete-all-dropped/observations.json",
+      "observationsSha256": "ff990c1a7780db7b5556a3f110f1fdc4013eac408bd9c0b2e8ee5cc0a1f6bd05",
+      "mutantJarSha256": "d7c9e7f63f0aa71dca71fca2e48ea2787897a380923f4f23f41b7e301cddcb02",
+      "mutantSmaliSha256": {
+        "com/github/tvbox/osc/cache/RoomDataManger": "1263653933ed1da9dfb56a0022cc831b3564457b4080c68b5f9eb2442cb14ee2"
+      },
+      "candidateCoreSha256": "9bcf0a3f21282525d833687dbad42d240e8a641cef92cf44825dd5b2acf4019f",
+      "candidateDexMutated": false,
+      "sourceCoreSha256": "3e95f2cc72bf6ee624fab9059cc97b44b9ba0b67a5a5e42314b231c9ec9208b0",
+      "evidenceType": "actual-bytecode behavior"
+    },
+    {
+      "name": "roomdata-history-lookup-dropped",
+      "detected": true,
+      "failures": [
+        {
+          "case": "history-delegation",
+          "field": "events",
+          "actual": [
+            "history.save:dao:api:src:v3:N3:P3",
+            "history.remove:dao:api3:src3:v3:N3:P3"
+          ],
+          "expected": [
+            "history.get:api:src:vod",
+            "history.get:api2:src2:vod2",
+            "history.save:dao:api:src:v3:N3:P3",
+            "history.remove:dao:api3:src3:v3:N3:P3"
+          ]
+        },
+        {
+          "case": "history-delegation",
+          "field": "first",
+          "actual": null,
+          "expected": {
+            "id": "v3",
+            "name": "N3",
+            "pic": "P3"
+          }
+        }
+      ],
+      "cases": [
+        "history-delegation"
+      ],
+      "owner": "com/github/tvbox/osc/cache/RoomDataManger",
+      "assertionCount": 8,
+      "observations": "/tmp/rev-kore-roomdata-final-81u8gcir/replay-roomdata-history-lookup-dropped/observations.json",
+      "observationsSha256": "c0ef73de02b1d16d102d9a7ba075bf3a6f9b273625fda897ee2db5bfa76d6e7e",
+      "mutantJarSha256": "c1ef305cf06525533863c6a1f535c2a072ddd09c73a66981cdb7a2c7b0437d68",
+      "mutantSmaliSha256": {
+        "com/github/tvbox/osc/cache/RoomDataManger": "b29d7a3b2921d30dbc841093f860f0e89f838866a6e36968c576185f7eeeeba3"
+      },
+      "candidateCoreSha256": "9bcf0a3f21282525d833687dbad42d240e8a641cef92cf44825dd5b2acf4019f",
+      "candidateDexMutated": false,
+      "sourceCoreSha256": "3e95f2cc72bf6ee624fab9059cc97b44b9ba0b67a5a5e42314b231c9ec9208b0",
+      "evidenceType": "actual-bytecode behavior"
+    },
+    {
+      "name": "roomdata-set-collect-inverted",
+      "detected": true,
+      "failures": [
+        {
+          "case": "set-collect-true",
+          "field": "events",
+          "actual": [
+            "tx.begin:com.github.tvbox.osc.cache.$$ExternalSynthetic$kp$113ec91f8c0326b50903821e102e6c9f",
+            "collect.delete.info:src:v4:N4:P4",
+            "tx.end"
+          ],
+          "expected": [
+            "tx.begin:com.github.tvbox.osc.cache.$$ExternalSynthetic$kp$113ec91f8c0326b50903821e102e6c9f",
+            "collect.insert:src:v4:N4:P4",
+            "tx.end"
+          ]
+        },
+        {
+          "case": "set-collect-false",
+          "field": "events",
+          "actual": [
+            "tx.begin:com.github.tvbox.osc.cache.$$ExternalSynthetic$kp$113ec91f8c0326b50903821e102e6c9f",
+            "collect.insert:src:v4:N4:P4",
+            "tx.end"
+          ],
+          "expected": [
+            "tx.begin:com.github.tvbox.osc.cache.$$ExternalSynthetic$kp$113ec91f8c0326b50903821e102e6c9f",
+            "collect.delete.info:src:v4:N4:P4",
+            "tx.end"
+          ]
+        }
+      ],
+      "cases": [
+        "set-collect-true",
+        "set-collect-false"
+      ],
+      "owner": "com/github/tvbox/osc/cache/RoomDataManger",
+      "assertionCount": 6,
+      "observations": "/tmp/rev-kore-roomdata-final-81u8gcir/replay-roomdata-set-collect-inverted/observations.json",
+      "observationsSha256": "a9ba7baaaa0c5a9cdc6eb356afacee1a4eb9f94009ab5faf919419071c17d219",
+      "mutantJarSha256": "9d8ee2a6e6dd4fa83fa7eda43d4a2074c5ca0090ad5880162075592541decda1",
+      "mutantSmaliSha256": {
+        "com/github/tvbox/osc/cache/RoomDataManger": "8f0be7929d67ecc5c16eaa06733d2b5b6790c9782b1a8236ab36e7089d63bb4d"
+      },
+      "candidateCoreSha256": "9bcf0a3f21282525d833687dbad42d240e8a641cef92cf44825dd5b2acf4019f",
+      "candidateDexMutated": false,
+      "sourceCoreSha256": "3e95f2cc72bf6ee624fab9059cc97b44b9ba0b67a5a5e42314b231c9ec9208b0",
+      "evidenceType": "actual-bytecode behavior"
+    },
+    {
+      "name": "roomdata-insert-record-skips-transaction",
+      "detected": true,
+      "failures": [
+        {
+          "case": "insert-record",
+          "field": "events",
+          "actual": [],
+          "expected": [
+            "tx.begin:com.github.tvbox.osc.cache.$$ExternalSynthetic$kp$c63fa0ff873f0af69e07720813413a61",
+            "db.getVodRecordDao",
+            "history.save:dao:api:src:v5:N5:P5",
+            "tx.end"
+          ]
+        },
+        {
+          "case": "insert-record-failure",
+          "field": "events",
+          "actual": [],
+          "expected": [
+            "tx.begin:com.github.tvbox.osc.cache.$$ExternalSynthetic$kp$c63fa0ff873f0af69e07720813413a61",
+            "db.getVodRecordDao",
+            "history.save:dao:api:src:v5:N5:P5"
+          ]
+        },
+        {
+          "case": "insert-record-failure",
+          "field": "exceptionClass",
+          "error": "missing",
+          "expected": "java.lang.IllegalStateException"
+        }
+      ],
+      "cases": [
+        "insert-record",
+        "insert-record-failure"
+      ],
+      "owner": "com/github/tvbox/osc/cache/RoomDataManger",
+      "assertionCount": 8,
+      "observations": "/tmp/rev-kore-roomdata-final-81u8gcir/replay-roomdata-insert-record-skips-transaction/observations.json",
+      "observationsSha256": "07aee6aec0a3ba6a8e141709da34b476396f49ad215faeed8aa99a05c1316a6e",
+      "mutantJarSha256": "bf4486443cfe3a53c7716b1706566a90c3a32de0b79ed73cbd15010db1dd29e2",
+      "mutantSmaliSha256": {
+        "com/github/tvbox/osc/cache/RoomDataManger": "3e863708f713d852d6dc37f71f1377b87c380ffe15685a66ab3d969ab4980847"
+      },
+      "candidateCoreSha256": "9bcf0a3f21282525d833687dbad42d240e8a641cef92cf44825dd5b2acf4019f",
+      "candidateDexMutated": false,
+      "sourceCoreSha256": "3e95f2cc72bf6ee624fab9059cc97b44b9ba0b67a5a5e42314b231c9ec9208b0",
+      "evidenceType": "actual-bytecode behavior"
+    },
+    {
+      "name": "roomdata-gson-drops-field-strategy",
+      "detected": true,
+      "failures": [
+        {
+          "case": "gson-build",
+          "field": "events",
+          "actual": [
+            "gson.new",
+            "gson.strategy:null",
+            "gson.create"
+          ],
+          "expected": [
+            "gson.new",
+            "gson.strategy:com.github.tvbox.osc.cache.RoomDataManger$1",
+            "gson.create"
+          ]
+        },
+        {
+          "case": "gson-build",
+          "field": "gsonStrategyClass",
+          "actual": null,
+          "expected": "com.github.tvbox.osc.cache.RoomDataManger$1"
+        },
+        {
+          "case": "gson-build",
+          "field": "sameStrategy",
+          "actual": false,
+          "expected": true
+        },
+        {
+          "case": "gson-alt-strategy",
+          "field": "events",
+          "actual": [
+            "gson.new",
+            "gson.strategy:null",
+            "gson.create"
+          ],
+          "expected": [
+            "gson.new",
+            "gson.strategy:fixture.AltStrategy",
+            "gson.create"
+          ]
+        },
+        {
+          "case": "gson-alt-strategy",
+          "field": "gsonStrategyClass",
+          "actual": null,
+          "expected": "fixture.AltStrategy"
+        },
+        {
+          "case": "gson-alt-strategy",
+          "field": "sameStrategy",
+          "actual": false,
+          "expected": true
+        }
+      ],
+      "cases": [
+        "gson-build",
+        "gson-alt-strategy"
+      ],
+      "owner": "com/github/tvbox/osc/cache/RoomDataManger",
+      "assertionCount": 12,
+      "observations": "/tmp/rev-kore-roomdata-final-81u8gcir/replay-roomdata-gson-drops-field-strategy/observations.json",
+      "observationsSha256": "d8e489c632dfd461680f81c1c8086c7289e68c15535a16d090ef668366e9c241",
+      "mutantJarSha256": "53098fcd4d13151506983cdc16ba48505ca6795569c12e5886039dfdd4b78aad",
+      "mutantSmaliSha256": {
+        "com/github/tvbox/osc/cache/RoomDataManger": "4609c868e62e86acc00a3a05000e85639159c72c0b17e774fd4a532a1420d032"
+      },
+      "candidateCoreSha256": "9bcf0a3f21282525d833687dbad42d240e8a641cef92cf44825dd5b2acf4019f",
+      "candidateDexMutated": false,
+      "sourceCoreSha256": "3e95f2cc72bf6ee624fab9059cc97b44b9ba0b67a5a5e42314b231c9ec9208b0",
+      "evidenceType": "actual-bytecode behavior"
+    }
+  ],
+  "boundaries": [
+    "The RoomDataManger owner is disassembled from the exact input DEX and never compiled from core-src Java.",
+    "RoomDatabase, Gson/GsonBuilder, Hawk, AppDataBase/AppDataManager and the Stores are recording JVM doubles; no Android code or real DB/Gson/Hawk runs.",
+    "Eight negative controls mutate only the frozen reference Smali; the candidate DEX is never modified.",
+    "Android ART, Room/SQLite, real Gson serialization, Hawk disk persistence and UI/Compose consumers are outside this replay."
+  ],
+  "referenceCore": {
+    "path": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/tools/baselines/core-roomdata-s1.dex",
+    "sha256": "3e95f2cc72bf6ee624fab9059cc97b44b9ba0b67a5a5e42314b231c9ec9208b0"
+  },
+  "candidateCore": {
+    "path": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/out/source-s1-12-20261214/release13-s1-12e/release13/dex/core13/classes.dex",
+    "sha256": "9bcf0a3f21282525d833687dbad42d240e8a641cef92cf44825dd5b2acf4019f"
+  },
+  "calibrationOnly": false,
+  "sourceHashes": {
+    "host/tests/core_roomdata_check.py": "6f660dc0beb4f747686cdf91c99de07b428959b424ced2b8aff2a762904a86d7",
+    "host/tests/core_roomdata_jvm/RoomDataMangerHarness.java": "43a032a153bade268ea4fa0b8654116668e770851706b748ff47e3c6f7661ff4",
+    "host/tests/compatibility_check.py": "2a75199af871ed6e87831e637a66eea71b9a5b22f333cebbd01430872efb1c30",
+    "host/tests/jvm/FrameFix.java": "547e87664fbc901b095d7c56e354d268a4fe33442b0da51b20744e324d2ad334",
+    "tools/build.py": "8749c5af645fa51ad97a3ef18cf5bdcb3fa340e0bec94664595581db824daab6",
+    "host/tests/core_roomdata_jvm/fixtures/androidx/room/RoomDatabase.java": "ca03f93250a0bdc2c7e8e8783865e8d2bfc4acce0df8b6c814d6f62311cd4190",
+    "host/tests/core_roomdata_jvm/fixtures/com/github/tvbox/osc/bean/VodInfo.java": "09abd04af4ac84f17dc288c2e1e0cfc206b24ebf33da834b0314c1870bdb7b41",
+    "host/tests/core_roomdata_jvm/fixtures/com/github/tvbox/osc/cache/FakeVodRecordDao.java": "9468a7e547b15f911f4e6183283e2bf43ea3f9682f273148facad1365f23b942",
+    "host/tests/core_roomdata_jvm/fixtures/com/github/tvbox/osc/cache/VodCollectDao.java": "3e6ebe5f7190207133678abfa3320996dd6cea5e2b196f0cda3aba0984df7a5d",
+    "host/tests/core_roomdata_jvm/fixtures/com/github/tvbox/osc/cache/VodCollectStore.java": "fc9c56afd9246dc299c92d249a68691f090dbe2b559c8b208eb25c8f055d96e5",
+    "host/tests/core_roomdata_jvm/fixtures/com/github/tvbox/osc/cache/VodHistoryStore.java": "4757feaf27954c689aa62f412ef2f7fbfe00c19c00fd9cb807d7d307008e0747",
+    "host/tests/core_roomdata_jvm/fixtures/com/github/tvbox/osc/cache/VodRecordDao.java": "28a30c94175a28840ba99b55cadecf488da5ed9b4ecb3ddc25fa71e6fcb2c451",
+    "host/tests/core_roomdata_jvm/fixtures/com/github/tvbox/osc/data/AppDataBase.java": "d860f8c64fe04f945be462a2d9232e267f973e8abf29cff4b73bd99b6bbed6e5",
+    "host/tests/core_roomdata_jvm/fixtures/com/github/tvbox/osc/data/AppDataManager.java": "e3bf75896db2b417efa5c152617e250dc2382847be775d84856a822644a9132f",
+    "host/tests/core_roomdata_jvm/fixtures/com/google/gson/ExclusionStrategy.java": "a2c5046dedd6840ecc3db7212be4e1dbabac0099c83a7d94283dac2eb9200a4d",
+    "host/tests/core_roomdata_jvm/fixtures/com/google/gson/FieldAttributes.java": "f3316c6ef79795b646ea48d80d0a1d6dbb789abbe536246c369507edbe231c98",
+    "host/tests/core_roomdata_jvm/fixtures/com/google/gson/Gson.java": "0fb9fc23c84f6b347cfcba3b1221880dd7aff8738ad27965b22cb726a3df9604",
+    "host/tests/core_roomdata_jvm/fixtures/com/google/gson/GsonBuilder.java": "d270bd12d312826873d964da890bd318eb4d1d68e41c80779ce8941d868a6ae3",
+    "host/tests/core_roomdata_jvm/fixtures/com/orhanobut/hawk/Hawk.java": "ce24cc0ebbfb98e449c2e2ffd449d2b9d75caa5621b12e13584038545c320cf2",
+    "host/tests/core_roomdata_jvm/fixtures/fixture/AltStrategy.java": "a09024f607e0b98d329d9620bce98ca571b61d688be17fedab5c1161271acec6",
+    "host/tests/core_roomdata_jvm/fixtures/fixture/Trace.java": "035484b70af75dbb6743d803e3b6ec4c5eba1fb9351bdd77c40f8066bb5daec8"
+  },
+  "inputsAndTools": {
+    "java": {
+      "path": "/usr/lib/jvm/java-21-openjdk-arm64/bin/java",
+      "sha256": "ada2cb29ad6317526e5d07b256527052fa294337fd38e67def54d23aba91b81c"
+    },
+    "javac": {
+      "path": "/usr/lib/jvm/java-21-openjdk-arm64/bin/javac",
+      "sha256": "9579e92bc36cc165bb69c022829d8665e4b0fd94d5d0118931f4f6d4b4236fe7"
+    },
+    "baksmali": {
+      "path": "/usr/bin/baksmali",
+      "sha256": "dcdae52d49e105045bd403e87487f91c8cfd2d25f9f752bd2c21240405a9fe5f"
+    },
+    "smali": {
+      "path": "/usr/bin/smali",
+      "sha256": "b9d8205d8610bf670c19db203c59ceaf0fff8e32c754e876c5ee6b9218396678"
+    },
+    "dex2jar": {
+      "path": "/root/tools/dex-tools-v2.4/d2j-dex2jar.sh",
+      "sha256": "e83651d63a388e989f602b51b262460d9bd777346ebc67674970793be695ef50"
+    },
+    "asm-9.5.jar": {
+      "path": "/root/tools/dex-tools-v2.4/lib/asm-9.5.jar",
+      "sha256": "b62e84b5980729751b0458c534cf1366f727542bb8d158621335682a460f0353"
+    }
+  },
+  "fixtureSet": {
+    "path": "/tmp/rev-kore-roomdata-final-81u8gcir/fixture.jar",
+    "sha256": "504bafdd6408d3908cf802ead9b78e0b14d6780a6a633cc614cee13e3bf11f05",
+    "classes": [
+      "androidx/room/RoomDatabase",
+      "com/github/tvbox/osc/bean/VodInfo",
+      "com/github/tvbox/osc/cache/FakeVodRecordDao",
+      "com/github/tvbox/osc/cache/VodCollectDao",
+      "com/github/tvbox/osc/cache/VodCollectStore",
+      "com/github/tvbox/osc/cache/VodHistoryStore",
+      "com/github/tvbox/osc/cache/VodRecordDao",
+      "com/github/tvbox/osc/data/AppDataBase",
+      "com/github/tvbox/osc/data/AppDataManager",
+      "com/google/gson/ExclusionStrategy",
+      "com/google/gson/FieldAttributes",
+      "com/google/gson/Gson",
+      "com/google/gson/GsonBuilder",
+      "com/orhanobut/hawk/Hawk",
+      "fixture/AltStrategy",
+      "fixture/Trace"
+    ],
+    "count": 16
+  },
+  "actualCoreOrigins": {
+    "reference": {
+      "jar": "/tmp/rev-kore-roomdata-final-81u8gcir/reference/actual.jar",
+      "jarSha256": "c7b5ec928b54899b3324c9b24068d12a74b8f954e419e691720447e6cc74e3cf",
+      "dexSha256": "3e95f2cc72bf6ee624fab9059cc97b44b9ba0b67a5a5e42314b231c9ec9208b0",
+      "origin": {
+        "com/github/tvbox/osc/cache/RoomDataManger": {
+          "smaliPath": "/tmp/rev-kore-roomdata-final-81u8gcir/reference/smali/com/github/tvbox/osc/cache/RoomDataManger.smali",
+          "smaliSha256": "f46ceb7b8af755aaf4f1ffeee6dbd4047c9398bd9989eb87c8dd5e16cbb8d10d",
+          "methodDeclarations": [
+            ".method public static synthetic $r8$lambda$kdFnrFZuvtm9gAt8hE5269Fujk0(ZLjava/lang/String;Lcom/github/tvbox/osc/bean/VodInfo;)V",
+            ".method public static synthetic $r8$lambda$oGIzWxFQVFGXnchyW_rIXWwakDA(Lcom/github/tvbox/osc/data/AppDataBase;Ljava/lang/String;Ljava/lang/String;Lcom/github/tvbox/osc/bean/VodInfo;)V",
+            ".method static constructor <clinit>()V",
+            ".method public static currentHistoryApi()Ljava/lang/String;",
+            ".method public static deleteVodCollect(I)V",
+            ".method public static deleteVodCollect(Ljava/lang/String;Lcom/github/tvbox/osc/bean/VodInfo;)V",
+            ".method public static deleteVodCollectAll()V",
+            ".method public static getVodInfo(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lcom/github/tvbox/osc/bean/VodInfo;",
+            ".method public static getVodInfoGson()Lcom/google/gson/Gson;",
+            ".method public static getVodRecordName(Lcom/github/tvbox/osc/bean/VodInfo;)Ljava/lang/String;",
+            ".method public static insertVodCollect(Ljava/lang/String;Lcom/github/tvbox/osc/bean/VodInfo;)V",
+            ".method public static insertVodRecord(Ljava/lang/String;Ljava/lang/String;Lcom/github/tvbox/osc/bean/VodInfo;)V",
+            ".method public static removeSameNameVodRecords(Lcom/github/tvbox/osc/cache/VodRecordDao;Ljava/lang/String;Ljava/lang/String;Lcom/github/tvbox/osc/bean/VodInfo;)V",
+            ".method public static saveHistory(Lcom/github/tvbox/osc/cache/VodRecordDao;Ljava/lang/String;Ljava/lang/String;Lcom/github/tvbox/osc/bean/VodInfo;)V",
+            ".method public static setVodCollect(Ljava/lang/String;Lcom/github/tvbox/osc/bean/VodInfo;Z)V"
+          ],
+          "classBytecodeSha256": "30166da745333ff3949e0f0fd3449f21e781990d1c3786f2d37a155ec37ac418"
+        }
+      }
+    },
+    "candidate": {
+      "jar": "/tmp/rev-kore-roomdata-final-81u8gcir/candidate/actual.jar",
+      "jarSha256": "466eddc1922b264bc2c20465dcb927596960e13bd23a318d1adc85a7e26e806e",
+      "dexSha256": "9bcf0a3f21282525d833687dbad42d240e8a641cef92cf44825dd5b2acf4019f",
+      "origin": {
+        "com/github/tvbox/osc/cache/RoomDataManger": {
+          "smaliPath": "/tmp/rev-kore-roomdata-final-81u8gcir/candidate/smali/com/github/tvbox/osc/cache/RoomDataManger.smali",
+          "smaliSha256": "193a73b95be5171ec45875383b4b3c3ccfa8201ca2711346d6531fb5ed3f3fb1",
+          "methodDeclarations": [
+            ".method public static synthetic $r8$lambda$kdFnrFZuvtm9gAt8hE5269Fujk0(ZLjava/lang/String;Lcom/github/tvbox/osc/bean/VodInfo;)V",
+            ".method public static synthetic $r8$lambda$oGIzWxFQVFGXnchyW_rIXWwakDA(Lcom/github/tvbox/osc/data/AppDataBase;Ljava/lang/String;Ljava/lang/String;Lcom/github/tvbox/osc/bean/VodInfo;)V",
+            ".method static constructor <clinit>()V",
+            ".method public static currentHistoryApi()Ljava/lang/String;",
+            ".method public static deleteVodCollect(I)V",
+            ".method public static deleteVodCollect(Ljava/lang/String;Lcom/github/tvbox/osc/bean/VodInfo;)V",
+            ".method public static deleteVodCollectAll()V",
+            ".method public static getVodInfo(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lcom/github/tvbox/osc/bean/VodInfo;",
+            ".method public static getVodInfoGson()Lcom/google/gson/Gson;",
+            ".method public static getVodRecordName(Lcom/github/tvbox/osc/bean/VodInfo;)Ljava/lang/String;",
+            ".method public static insertVodCollect(Ljava/lang/String;Lcom/github/tvbox/osc/bean/VodInfo;)V",
+            ".method public static insertVodRecord(Ljava/lang/String;Ljava/lang/String;Lcom/github/tvbox/osc/bean/VodInfo;)V",
+            ".method public static removeSameNameVodRecords(Lcom/github/tvbox/osc/cache/VodRecordDao;Ljava/lang/String;Ljava/lang/String;Lcom/github/tvbox/osc/bean/VodInfo;)V",
+            ".method public static saveHistory(Lcom/github/tvbox/osc/cache/VodRecordDao;Ljava/lang/String;Ljava/lang/String;Lcom/github/tvbox/osc/bean/VodInfo;)V",
+            ".method public static setVodCollect(Ljava/lang/String;Lcom/github/tvbox/osc/bean/VodInfo;Z)V"
+          ],
+          "classBytecodeSha256": "e67a91e280b0de6e0db3d622a00ab753d48cc3df775e005dc4773a93a2f0c46a"
+        }
+      }
+    }
+  },
+  "targetBytecode": {
+    "reference": {
+      "classes": {
+        "com/github/tvbox/osc/cache/RoomDataManger": "30166da745333ff3949e0f0fd3449f21e781990d1c3786f2d37a155ec37ac418"
+      },
+      "smali": {
+        "com/github/tvbox/osc/cache/RoomDataManger": "f46ceb7b8af755aaf4f1ffeee6dbd4047c9398bd9989eb87c8dd5e16cbb8d10d"
+      }
+    },
+    "candidate": {
+      "classes": {
+        "com/github/tvbox/osc/cache/RoomDataManger": "e67a91e280b0de6e0db3d622a00ab753d48cc3df775e005dc4773a93a2f0c46a"
+      },
+      "smali": {
+        "com/github/tvbox/osc/cache/RoomDataManger": "193a73b95be5171ec45875383b4b3c3ccfa8201ca2711346d6531fb5ed3f3fb1"
+      }
+    }
+  },
+  "sourceOwned": {
+    "com/github/tvbox/osc/cache/RoomDataManger": true
+  },
+  "convertedBytecodeIdentical": {
+    "com/github/tvbox/osc/cache/RoomDataManger": false
+  },
+  "behaviorObservations": {
+    "reference": {
+      "observations": "/tmp/rev-kore-roomdata-final-81u8gcir/replay-reference/observations.json",
+      "observationsSha256": "92f00ac57459c809f4b6921ce912ee4234081065d6398bf3d92af649604ebf71",
+      "caseCount": 17,
+      "normalized": [
+        {
+          "name": "static-init",
+          "strategyClass": "com.github.tvbox.osc.cache.RoomDataManger$1",
+          "fieldSkips": [
+            true,
+            true,
+            false,
+            false,
+            false,
+            false
+          ],
+          "classSkips": [
+            false,
+            false
+          ],
+          "events": []
+        },
+        {
+          "name": "gson-build",
+          "gsonClass": "com.google.gson.Gson",
+          "gsonStrategyClass": "com.github.tvbox.osc.cache.RoomDataManger$1",
+          "sameStrategy": true,
+          "events": [
+            "gson.new",
+            "gson.strategy:com.github.tvbox.osc.cache.RoomDataManger$1",
+            "gson.create"
+          ]
+        },
+        {
+          "name": "gson-alt-strategy",
+          "gsonClass": "com.google.gson.Gson",
+          "gsonStrategyClass": "fixture.AltStrategy",
+          "sameStrategy": true,
+          "events": [
+            "gson.new",
+            "gson.strategy:fixture.AltStrategy",
+            "gson.create"
+          ]
+        },
+        {
+          "name": "current-api-default",
+          "value": "",
+          "events": [
+            "get:api_url:java.lang.String"
+          ]
+        },
+        {
+          "name": "current-api-trim",
+          "value": "http://x.example/api",
+          "events": [
+            "get:api_url:java.lang.String"
+          ]
+        },
+        {
+          "name": "current-api-null",
+          "exceptionClass": "java.lang.NullPointerException",
+          "events": [
+            "get:api_url:java.lang.String"
+          ]
+        },
+        {
+          "name": "current-api-wrong-type",
+          "exceptionClass": "java.lang.ClassCastException",
+          "events": [
+            "get:api_url:java.lang.String"
+          ]
+        },
+        {
+          "name": "vod-record-name",
+          "names": [
+            "",
+            "",
+            "",
+            "Name",
+            "",
+            "剧集🧩"
+          ],
+          "events": []
+        },
+        {
+          "name": "collect-delegation",
+          "events": [
+            "collect.insert:src:v1:N:P",
+            "collect.delete.id:7",
+            "collect.delete.info:src2:v2:N2:P2",
+            "collect.delete.all",
+            "collect.insert:nullsrc:null:null:null"
+          ]
+        },
+        {
+          "name": "history-delegation",
+          "first": {
+            "id": "v3",
+            "name": "N3",
+            "pic": "P3"
+          },
+          "second": null,
+          "events": [
+            "history.get:api:src:vod",
+            "history.get:api2:src2:vod2",
+            "history.save:dao:api:src:v3:N3:P3",
+            "history.remove:dao:api3:src3:v3:N3:P3"
+          ]
+        },
+        {
+          "name": "set-collect-true",
+          "events": [
+            "tx.begin:com.github.tvbox.osc.cache.$$ExternalSynthetic$kp$113ec91f8c0326b50903821e102e6c9f",
+            "collect.insert:src:v4:N4:P4",
+            "tx.end"
+          ]
+        },
+        {
+          "name": "set-collect-false",
+          "events": [
+            "tx.begin:com.github.tvbox.osc.cache.$$ExternalSynthetic$kp$113ec91f8c0326b50903821e102e6c9f",
+            "collect.delete.info:src:v4:N4:P4",
+            "tx.end"
+          ]
+        },
+        {
+          "name": "set-collect-failure",
+          "exceptionClass": "java.lang.IllegalStateException",
+          "events": [
+            "tx.begin:com.github.tvbox.osc.cache.$$ExternalSynthetic$kp$113ec91f8c0326b50903821e102e6c9f",
+            "collect.insert:src:v4:N4:P4"
+          ]
+        },
+        {
+          "name": "insert-record",
+          "events": [
+            "tx.begin:com.github.tvbox.osc.cache.$$ExternalSynthetic$kp$c63fa0ff873f0af69e07720813413a61",
+            "db.getVodRecordDao",
+            "history.save:dao:api:src:v5:N5:P5",
+            "tx.end"
+          ]
+        },
+        {
+          "name": "insert-record-failure",
+          "exceptionClass": "java.lang.IllegalStateException",
+          "events": [
+            "tx.begin:com.github.tvbox.osc.cache.$$ExternalSynthetic$kp$c63fa0ff873f0af69e07720813413a61",
+            "db.getVodRecordDao",
+            "history.save:dao:api:src:v5:N5:P5"
+          ]
+        },
+        {
+          "name": "null-database-set",
+          "exceptionClass": "java.lang.NullPointerException",
+          "events": []
+        },
+        {
+          "name": "null-database-record",
+          "exceptionClass": "java.lang.NullPointerException",
+          "events": []
+        }
+      ]
+    },
+    "candidate": {
+      "observations": "/tmp/rev-kore-roomdata-final-81u8gcir/replay-candidate/observations.json",
+      "observationsSha256": "92f00ac57459c809f4b6921ce912ee4234081065d6398bf3d92af649604ebf71",
+      "caseCount": 17,
+      "normalized": [
+        {
+          "name": "static-init",
+          "strategyClass": "com.github.tvbox.osc.cache.RoomDataManger$1",
+          "fieldSkips": [
+            true,
+            true,
+            false,
+            false,
+            false,
+            false
+          ],
+          "classSkips": [
+            false,
+            false
+          ],
+          "events": []
+        },
+        {
+          "name": "gson-build",
+          "gsonClass": "com.google.gson.Gson",
+          "gsonStrategyClass": "com.github.tvbox.osc.cache.RoomDataManger$1",
+          "sameStrategy": true,
+          "events": [
+            "gson.new",
+            "gson.strategy:com.github.tvbox.osc.cache.RoomDataManger$1",
+            "gson.create"
+          ]
+        },
+        {
+          "name": "gson-alt-strategy",
+          "gsonClass": "com.google.gson.Gson",
+          "gsonStrategyClass": "fixture.AltStrategy",
+          "sameStrategy": true,
+          "events": [
+            "gson.new",
+            "gson.strategy:fixture.AltStrategy",
+            "gson.create"
+          ]
+        },
+        {
+          "name": "current-api-default",
+          "value": "",
+          "events": [
+            "get:api_url:java.lang.String"
+          ]
+        },
+        {
+          "name": "current-api-trim",
+          "value": "http://x.example/api",
+          "events": [
+            "get:api_url:java.lang.String"
+          ]
+        },
+        {
+          "name": "current-api-null",
+          "exceptionClass": "java.lang.NullPointerException",
+          "events": [
+            "get:api_url:java.lang.String"
+          ]
+        },
+        {
+          "name": "current-api-wrong-type",
+          "exceptionClass": "java.lang.ClassCastException",
+          "events": [
+            "get:api_url:java.lang.String"
+          ]
+        },
+        {
+          "name": "vod-record-name",
+          "names": [
+            "",
+            "",
+            "",
+            "Name",
+            "",
+            "剧集🧩"
+          ],
+          "events": []
+        },
+        {
+          "name": "collect-delegation",
+          "events": [
+            "collect.insert:src:v1:N:P",
+            "collect.delete.id:7",
+            "collect.delete.info:src2:v2:N2:P2",
+            "collect.delete.all",
+            "collect.insert:nullsrc:null:null:null"
+          ]
+        },
+        {
+          "name": "history-delegation",
+          "first": {
+            "id": "v3",
+            "name": "N3",
+            "pic": "P3"
+          },
+          "second": null,
+          "events": [
+            "history.get:api:src:vod",
+            "history.get:api2:src2:vod2",
+            "history.save:dao:api:src:v3:N3:P3",
+            "history.remove:dao:api3:src3:v3:N3:P3"
+          ]
+        },
+        {
+          "name": "set-collect-true",
+          "events": [
+            "tx.begin:com.github.tvbox.osc.cache.$$ExternalSynthetic$kp$113ec91f8c0326b50903821e102e6c9f",
+            "collect.insert:src:v4:N4:P4",
+            "tx.end"
+          ]
+        },
+        {
+          "name": "set-collect-false",
+          "events": [
+            "tx.begin:com.github.tvbox.osc.cache.$$ExternalSynthetic$kp$113ec91f8c0326b50903821e102e6c9f",
+            "collect.delete.info:src:v4:N4:P4",
+            "tx.end"
+          ]
+        },
+        {
+          "name": "set-collect-failure",
+          "exceptionClass": "java.lang.IllegalStateException",
+          "events": [
+            "tx.begin:com.github.tvbox.osc.cache.$$ExternalSynthetic$kp$113ec91f8c0326b50903821e102e6c9f",
+            "collect.insert:src:v4:N4:P4"
+          ]
+        },
+        {
+          "name": "insert-record",
+          "events": [
+            "tx.begin:com.github.tvbox.osc.cache.$$ExternalSynthetic$kp$c63fa0ff873f0af69e07720813413a61",
+            "db.getVodRecordDao",
+            "history.save:dao:api:src:v5:N5:P5",
+            "tx.end"
+          ]
+        },
+        {
+          "name": "insert-record-failure",
+          "exceptionClass": "java.lang.IllegalStateException",
+          "events": [
+            "tx.begin:com.github.tvbox.osc.cache.$$ExternalSynthetic$kp$c63fa0ff873f0af69e07720813413a61",
+            "db.getVodRecordDao",
+            "history.save:dao:api:src:v5:N5:P5"
+          ]
+        },
+        {
+          "name": "null-database-set",
+          "exceptionClass": "java.lang.NullPointerException",
+          "events": []
+        },
+        {
+          "name": "null-database-record",
+          "exceptionClass": "java.lang.NullPointerException",
+          "events": []
+        }
+      ]
+    }
+  },
+  "roomDataSource": {
+    "dynamicCandidateDexSha256": "9bcf0a3f21282525d833687dbad42d240e8a641cef92cf44825dd5b2acf4019f",
+    "dynamicCandidateUnmodified": true,
+    "completeDexReplay": true,
+    "staticProjectionOnly": false
+  },
+  "runtime": {
+    "python": "3.12.15 (main, Oct 21 2026, 17:46:20) [Clang 23.1.3 ]",
+    "java": "/usr/lib/jvm/java-21-openjdk-arm64/bin/java",
+    "javaSha256": "ada2cb29ad6317526e5d07b256527052fa294337fd38e67def54d23aba91b81c"
+  },
+  "commands": [
+    {
+      "label": "frame",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-roomdata-final-81u8gcir/logs/0-frame.log",
+      "timedOut": false
+    },
+    {
+      "label": "fixtures",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-roomdata-final-81u8gcir/logs/1-fixtures.log",
+      "timedOut": false
+    },
+    {
+      "label": "harness",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-roomdata-final-81u8gcir/logs/2-harness.log",
+      "timedOut": false
+    },
+    {
+      "label": "disassemble-all",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-roomdata-final-81u8gcir/logs/3-disassemble-all.log",
+      "timedOut": false
+    },
+    {
+      "label": "core-dex2jar",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-roomdata-final-81u8gcir/logs/4-core-dex2jar.log",
+      "timedOut": false
+    },
+    {
+      "label": "frames",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-roomdata-final-81u8gcir/logs/5-frames.log",
+      "timedOut": false
+    },
+    {
+      "label": "disassemble-all",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-roomdata-final-81u8gcir/logs/6-disassemble-all.log",
+      "timedOut": false
+    },
+    {
+      "label": "core-dex2jar",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-roomdata-final-81u8gcir/logs/7-core-dex2jar.log",
+      "timedOut": false
+    },
+    {
+      "label": "frames",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-roomdata-final-81u8gcir/logs/8-frames.log",
+      "timedOut": false
+    },
+    {
+      "label": "reference-jvm",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-roomdata-final-81u8gcir/logs/9-reference-jvm.log",
+      "timedOut": false
+    },
+    {
+      "label": "candidate-jvm",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-roomdata-final-81u8gcir/logs/10-candidate-jvm.log",
+      "timedOut": false
+    },
+    {
+      "label": "mutant-roomdata-current-api-key-smali",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-roomdata-final-81u8gcir/logs/11-mutant-roomdata-current-api-key-smali.log",
+      "timedOut": false
+    },
+    {
+      "label": "mutant-roomdata-current-api-key-dex2jar",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-roomdata-final-81u8gcir/logs/12-mutant-roomdata-current-api-key-dex2jar.log",
+      "timedOut": false
+    },
+    {
+      "label": "frames",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-roomdata-final-81u8gcir/logs/13-frames.log",
+      "timedOut": false
+    },
+    {
+      "label": "roomdata-current-api-key-jvm",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-roomdata-final-81u8gcir/logs/14-roomdata-current-api-key-jvm.log",
+      "timedOut": false
+    },
+    {
+      "label": "mutant-roomdata-current-api-no-trim-smali",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-roomdata-final-81u8gcir/logs/15-mutant-roomdata-current-api-no-trim-smali.log",
+      "timedOut": false
+    },
+    {
+      "label": "mutant-roomdata-current-api-no-trim-dex2jar",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-roomdata-final-81u8gcir/logs/16-mutant-roomdata-current-api-no-trim-dex2jar.log",
+      "timedOut": false
+    },
+    {
+      "label": "frames",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-roomdata-final-81u8gcir/logs/17-frames.log",
+      "timedOut": false
+    },
+    {
+      "label": "roomdata-current-api-no-trim-jvm",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-roomdata-final-81u8gcir/logs/18-roomdata-current-api-no-trim-jvm.log",
+      "timedOut": false
+    },
+    {
+      "label": "mutant-roomdata-record-name-no-trim-smali",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-roomdata-final-81u8gcir/logs/19-mutant-roomdata-record-name-no-trim-smali.log",
+      "timedOut": false
+    },
+    {
+      "label": "mutant-roomdata-record-name-no-trim-dex2jar",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-roomdata-final-81u8gcir/logs/20-mutant-roomdata-record-name-no-trim-dex2jar.log",
+      "timedOut": false
+    },
+    {
+      "label": "frames",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-roomdata-final-81u8gcir/logs/21-frames.log",
+      "timedOut": false
+    },
+    {
+      "label": "roomdata-record-name-no-trim-jvm",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-roomdata-final-81u8gcir/logs/22-roomdata-record-name-no-trim-jvm.log",
+      "timedOut": false
+    },
+    {
+      "label": "mutant-roomdata-collect-delete-all-dropped-smali",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-roomdata-final-81u8gcir/logs/23-mutant-roomdata-collect-delete-all-dropped-smali.log",
+      "timedOut": false
+    },
+    {
+      "label": "mutant-roomdata-collect-delete-all-dropped-dex2jar",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-roomdata-final-81u8gcir/logs/24-mutant-roomdata-collect-delete-all-dropped-dex2jar.log",
+      "timedOut": false
+    },
+    {
+      "label": "frames",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-roomdata-final-81u8gcir/logs/25-frames.log",
+      "timedOut": false
+    },
+    {
+      "label": "roomdata-collect-delete-all-dropped-jvm",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-roomdata-final-81u8gcir/logs/26-roomdata-collect-delete-all-dropped-jvm.log",
+      "timedOut": false
+    },
+    {
+      "label": "mutant-roomdata-history-lookup-dropped-smali",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-roomdata-final-81u8gcir/logs/27-mutant-roomdata-history-lookup-dropped-smali.log",
+      "timedOut": false
+    },
+    {
+      "label": "mutant-roomdata-history-lookup-dropped-dex2jar",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-roomdata-final-81u8gcir/logs/28-mutant-roomdata-history-lookup-dropped-dex2jar.log",
+      "timedOut": false
+    },
+    {
+      "label": "frames",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-roomdata-final-81u8gcir/logs/29-frames.log",
+      "timedOut": false
+    },
+    {
+      "label": "roomdata-history-lookup-dropped-jvm",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-roomdata-final-81u8gcir/logs/30-roomdata-history-lookup-dropped-jvm.log",
+      "timedOut": false
+    },
+    {
+      "label": "mutant-roomdata-set-collect-inverted-smali",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-roomdata-final-81u8gcir/logs/31-mutant-roomdata-set-collect-inverted-smali.log",
+      "timedOut": false
+    },
+    {
+      "label": "mutant-roomdata-set-collect-inverted-dex2jar",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-roomdata-final-81u8gcir/logs/32-mutant-roomdata-set-collect-inverted-dex2jar.log",
+      "timedOut": false
+    },
+    {
+      "label": "frames",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-roomdata-final-81u8gcir/logs/33-frames.log",
+      "timedOut": false
+    },
+    {
+      "label": "roomdata-set-collect-inverted-jvm",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-roomdata-final-81u8gcir/logs/34-roomdata-set-collect-inverted-jvm.log",
+      "timedOut": false
+    },
+    {
+      "label": "mutant-roomdata-insert-record-skips-transaction-smali",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-roomdata-final-81u8gcir/logs/35-mutant-roomdata-insert-record-skips-transaction-smali.log",
+      "timedOut": false
+    },
+    {
+      "label": "mutant-roomdata-insert-record-skips-transaction-dex2jar",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-roomdata-final-81u8gcir/logs/36-mutant-roomdata-insert-record-skips-transaction-dex2jar.log",
+      "timedOut": false
+    },
+    {
+      "label": "frames",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-roomdata-final-81u8gcir/logs/37-frames.log",
+      "timedOut": false
+    },
+    {
+      "label": "roomdata-insert-record-skips-transaction-jvm",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-roomdata-final-81u8gcir/logs/38-roomdata-insert-record-skips-transaction-jvm.log",
+      "timedOut": false
+    },
+    {
+      "label": "mutant-roomdata-gson-drops-field-strategy-smali",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-roomdata-final-81u8gcir/logs/39-mutant-roomdata-gson-drops-field-strategy-smali.log",
+      "timedOut": false
+    },
+    {
+      "label": "mutant-roomdata-gson-drops-field-strategy-dex2jar",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-roomdata-final-81u8gcir/logs/40-mutant-roomdata-gson-drops-field-strategy-dex2jar.log",
+      "timedOut": false
+    },
+    {
+      "label": "frames",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-roomdata-final-81u8gcir/logs/41-frames.log",
+      "timedOut": false
+    },
+    {
+      "label": "roomdata-gson-drops-field-strategy-jvm",
+      "exitCode": 0,
+      "log": "/tmp/rev-kore-roomdata-final-81u8gcir/logs/42-roomdata-gson-drops-field-strategy-jvm.log",
+      "timedOut": false
+    }
+  ],
+  "evidenceDirectory": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/out/source-s1-12-20261214/release13-s1-12e/release13/roomdata-regression-evidence/rev-kore-roomdata-final-81u8gcir",
+  "originalWorkDirectory": "/tmp/rev-kore-roomdata-final-81u8gcir"
+}
