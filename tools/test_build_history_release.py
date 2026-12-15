@@ -29,6 +29,8 @@ class HistoryReleaseTests(unittest.TestCase):
                                                   b'historyhelper reference fixture')
         self.roomdata_reference = self.file('out/roomdata-reference.dex',
                                             b'roomdata reference fixture')
+        self.vodinfo_reference = self.file(release.patch_core13.S1_VODINFO_BASELINE_PATH,
+                                           b'vodinfo reference fixture')
         self.addCleanup(patch.stopall)
         patch.object(release.patch_core13, 'S1_BASELINE_SHA', sha(self.reference.read_bytes())).start()
         patch.object(release, 'HISTORY_BASELINE_SHA', sha(self.history_reference.read_bytes())).start()
@@ -38,6 +40,8 @@ class HistoryReleaseTests(unittest.TestCase):
                      sha(self.historyhelper_reference.read_bytes())).start()
         patch.object(release, 'ROOMDATA_BASELINE_SHA',
                      sha(self.roomdata_reference.read_bytes())).start()
+        patch.object(release.patch_core13, 'S1_VODINFO_BASELINE_SHA',
+                     sha(self.vodinfo_reference.read_bytes())).start()
         self.runner = self.file('host/tests/core_history_check.py', b'# frozen fixture runner\n')
         self.file('host/tests/core_collect_check.py', b'# collection fixture runner\n')
         self.tool = self.file('external/tool', b'pinned tool fixture')
@@ -160,6 +164,16 @@ class HistoryReleaseTests(unittest.TestCase):
             frozenMethodsByteIdentical={name: True
                                         for name in sorted(release.ROOMDATA_FROZEN_METHODS)})
         report.update(roomDataBaseline=roomdata_baseline, roomDataSource=roomdata_source)
+        vodinfo = 'L' + release.VODINFO + ';'
+        methods = sorted(release.patch_core13.VODINFO_METHODS)
+        report['vodInfoSource'] = dict(
+            status='PASS', owner=vodinfo, migratedMethods=methods, changedMethods=methods,
+            frozenMethods=sorted(release.patch_core13.VODINFO_FROZEN),
+            classShellAndFieldMetadataPreserved=True, memberReferencesPreserved=True,
+            preSpliceTreeMatchesReference=True, preservedOwnerCount=511, candidateCoreSha256=sha(self.core),
+            referenceArtifact=str(self.vodinfo_reference), referenceSha256=release.patch_core13.S1_VODINFO_BASELINE_SHA,
+            compilation=dict(owners=[vodinfo], sourceOwnerCount=1, compileStubClassCount=7,
+                             compileOnlyStubsExcluded=True, migratedMethods=[vodinfo + '->' + m for m in methods]))
         migrated = sorted(release.SEARCH_MIGRATED)
         owners = sorted(release.SEARCH_OWNERS)
         search_baseline = self.canonical_baseline(release.patch_core13.S1_BASELINE_SHA, 513)
@@ -273,6 +287,28 @@ class HistoryReleaseTests(unittest.TestCase):
 
     def verify_behavior(self, report=None):
         return release.verify_history_regression(report or self.behavior, self.core_report, self.core, self.root)
+
+    def test_vodinfo_source_rejects_unbound_stage_and_unreviewed_members(self):
+        self.assertEqual(self.verify_source()['vodInfoSource']['changedMethods'], sorted(release.patch_core13.VODINFO_METHODS))
+        for key, value in (('owner', 'other'), ('migratedMethods', []), ('changedMethods', ['<init>()V']),
+                           ('frozenMethods', []), ('preservedOwnerCount', 510), ('compilation', {}),
+                           ('candidateCoreSha256', 'wrong'), ('preSpliceTreeMatchesReference', False),
+                           ('memberReferencesPreserved', False), ('classShellAndFieldMetadataPreserved', False)):
+            report = copy.deepcopy(self.core_report)
+            report['vodInfoSource'][key] = value
+            with self.subTest(key=key), self.assertRaisesRegex(ValueError, 'VodInfo'):
+                self.verify_source(report)
+        self.vodinfo_reference.write_bytes(b'unexpected replacement')
+        with self.assertRaisesRegex(ValueError, 'VodInfo frozen'):
+            self.verify_source()
+
+    def test_vodinfo_replay_rejects_calibration_old_candidate_and_incomplete_static_gate(self):
+        report = dict(status='PASS', calibrationOnly=False, candidateCoreSha256=sha(self.core),
+                      referenceCoreSha256=release.patch_core13.S1_VODINFO_BASELINE_SHA)
+        for change in ({'calibrationOnly': True}, {'candidateCoreSha256': 'wrong'},
+                       {'referenceCoreSha256': 'wrong'}, {'staticGate': {'status': 'PASS'}}):
+            with self.subTest(change=change), self.assertRaisesRegex(ValueError, 'VodInfo'):
+                release.verify_vodinfo_regression({**report, **change}, self.core_report, self.core, self.root, self.root)
 
     def verify_sourcebean_behavior(self, report=None):
         return release.verify_sourcebean_regression(
@@ -900,6 +936,8 @@ class HistoryReleaseTests(unittest.TestCase):
                                                                             side_effect=regression)),
                     ((release, 'run_roomdata_regression'), patch.object(release, 'run_roomdata_regression',
                                                                         side_effect=regression)),
+                    ((release, 'run_vodinfo_regression'), patch.object(release, 'run_vodinfo_regression',
+                                                                       side_effect=regression)),
                     ((release, 'run_search_regression'), patch.object(release, 'run_search_regression',
                                                                      side_effect=regression)),
                     ((release, 'run_sourceline_regression'), patch.object(release, 'run_sourceline_regression',
@@ -924,7 +962,12 @@ class HistoryReleaseTests(unittest.TestCase):
                 stack.enter_context(value)
             result = release.build(ctx)
         self.assertEqual(events, ['host', 'core'])
-        self.assertEqual(result['sourceCoreClasses'], 8)
+        self.assertEqual(result['sourceCoreClasses'], 9)
+        self.assertEqual(result['coreVodInfoMigratedMethods'], 4)
+        self.assertEqual(result['coreVodInfoBehaviorCases'], 48)
+        self.assertEqual(result['coreVodInfoNegativeControls'], 7)
+        self.assertEqual(result['vodInfoRegression']['candidateCoreSha256'], sha(self.core))
+        self.assertTrue(result['coreSource']['coreVodInfoBehaviorTestsExecuted'])
         self.assertEqual(result['coreCollectionWrapperMethods'], 4)
         self.assertEqual(result['coreHistoryWrapperMethods'], 3)
         self.assertEqual(result['historyRegression']['candidateCoreSha256'], sha(self.core))
@@ -970,25 +1013,26 @@ class HistoryReleaseTests(unittest.TestCase):
     def test_collection_history_sourcebean_and_authenticated_package_must_share_core_sha(self):
         result = dict(dexSha256={'core': sha(self.core)}, authentication={'finalHostAndCore': True})
         source = dict(coreDexSha256=sha(self.core))
-        collection, history, sourcebean, appdata, historyhelper, roomdata, search = (
-            dict(candidateCoreSha256=sha(self.core)) for _ in range(7))
+        collection, history, sourcebean, appdata, historyhelper, roomdata, search, vodinfo = (
+            dict(candidateCoreSha256=sha(self.core)) for _ in range(8))
         release.verify_packaged_core(result, source, collection, history, sourcebean, appdata,
-                                     historyhelper, roomdata, search)
+                                     historyhelper, roomdata, search, vodinfo)
         for row, key in ((collection, 'candidateCoreSha256'), (history, 'candidateCoreSha256'),
                          (sourcebean, 'candidateCoreSha256'), (appdata, 'candidateCoreSha256'),
                          (historyhelper, 'candidateCoreSha256'),
                          (roomdata, 'candidateCoreSha256'),
+                         (vodinfo, 'candidateCoreSha256'),
                          (search, 'candidateCoreSha256'), (source, 'coreDexSha256')):
             old = row[key]
             row[key] = 'prehistory-sha'
             with self.assertRaisesRegex(ValueError, 'independently behavior-tested bytes'):
                 release.verify_packaged_core(result, source, collection, history, sourcebean, appdata,
-                                             historyhelper, roomdata, search)
+                                             historyhelper, roomdata, search, vodinfo)
             row[key] = old
         result['authentication']['finalHostAndCore'] = False
         with self.assertRaises(ValueError):
             release.verify_packaged_core(result, source, collection, history, sourcebean, appdata,
-                                         historyhelper, roomdata, search)
+                                         historyhelper, roomdata, search, vodinfo)
 
 
 if __name__ == '__main__':

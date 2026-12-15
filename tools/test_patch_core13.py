@@ -16,6 +16,36 @@ def method(name, value):
     return '.method public static ' + name + '()I\n    .registers 1\n    const/4 v0, ' + str(value) + '\n    return v0\n.end method\n'
 
 
+class VodInfoMigrationTests(unittest.TestCase):
+    def setUp(self):
+        self.owner = core.VODINFO_OWNER
+        header = '.class public L' + self.owner[:-6] + ';\n.super Ljava/lang/Object;\n.field public id:Ljava/lang/String;\n'
+        constructor = '.method public constructor <init>()V\n    .registers 1\n    return-void\n.end method\n'
+        init = '.method static constructor <clinit>()V\n    .registers 0\n    return-void\n.end method\n'
+        bodies = ''.join('.method public ' + key + '\n    .registers 2\n    return-void\n.end method\n'
+                         for key in sorted(core.VODINFO_METHODS))
+        self.original = header + init + constructor + bodies
+        self.source = header + (constructor + bodies).replace('    return-void', '    nop\n    return-void')
+
+    def test_only_reviewed_methods_are_spliced(self):
+        tree, report = core.stage_vodinfo({self.owner: self.original, 'Other': 'same'}, {self.owner: self.source})
+        self.assertEqual(tree['Other'], 'same')
+        self.assertEqual(set(report['changedMethods']), core.VODINFO_METHODS)
+        for name, block in core.methods(tree[self.owner]).items():
+            expected = self.original if name in core.VODINFO_FROZEN else self.source
+            self.assertEqual(block.group(), core.methods(expected)[name].group())
+
+    def test_unreviewed_owner_field_method_and_reference_changes_are_rejected(self):
+        for change in (self.source.replace('public id:', 'private id:'),
+                       self.source.replace('public reverse', 'private reverse'),
+                       self.source.replace('    nop', '    invoke-static {}, LOther;->foo()V'),
+                       self.source + method('extra', 3)):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                core.stage_vodinfo({self.owner: self.original}, {self.owner: change})
+        with self.assertRaises(ValueError):
+            core.stage_vodinfo({self.owner: self.original}, {self.owner: self.source, 'Other': ''})
+
+
 class CoreMigrationTests(unittest.TestCase):
     def setUp(self):
         self.original = HEADER + method('route', 1) + method('upstream', 2)

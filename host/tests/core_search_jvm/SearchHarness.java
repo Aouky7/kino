@@ -8,8 +8,10 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import core.search.fixture.SearchBridge;
+import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
@@ -18,9 +20,22 @@ import java.util.List;
 public final class SearchHarness {
     private SearchHarness() { }
 
+    private static final String[] TARGET_CLASSES = {
+        "com.github.tvbox.osc.viewmodel.SourceViewModel",
+        "com.github.tvbox.osc.viewmodel.SourceViewModel$17",
+        "com.github.tvbox.osc.viewmodel.SourceViewModel$18",
+        "com.github.tvbox.osc.viewmodel.SourceViewModel$18$1",
+    };
+
     public static void main(String[] args) throws Exception {
         String fixturePath = args[0];
         String outputPath = args[1];
+        if (args.length > 2) {
+            JsonObject origins = verifyTargetOrigins(Paths.get(args[2]).toRealPath());
+            if (args.length > 3) {
+                Files.write(Paths.get(args[3]), origins.toString().getBytes(StandardCharsets.UTF_8));
+            }
+        }
         String raw = new String(Files.readAllBytes(Paths.get(fixturePath)), StandardCharsets.UTF_8);
         JsonArray cases = JsonParser.parseString(raw).getAsJsonArray();
         JsonArray out = new JsonArray();
@@ -30,6 +45,37 @@ public final class SearchHarness {
         Files.write(Paths.get(outputPath), out.toString().getBytes(StandardCharsets.UTF_8));
         // The core DEX static initializer creates a non-daemon http executor; the replay is done.
         System.exit(0);
+    }
+
+    /** Every search target must be loaded from the side's own converted JAR. */
+    private static JsonObject verifyTargetOrigins(Path expectedJar) throws Exception {
+        JsonObject origins = new JsonObject();
+        ClassLoader loader = SearchHarness.class.getClassLoader();
+        for (String name : TARGET_CLASSES) {
+            Class<?> type = Class.forName(name, false, loader);
+            if (type.getClassLoader() != loader) {
+                throw new AssertionError("Unexpected class loader for " + name);
+            }
+            if (type.getProtectionDomain() == null
+                    || type.getProtectionDomain().getCodeSource() == null) {
+                throw new AssertionError("Missing CodeSource for " + name);
+            }
+            URL location = type.getProtectionDomain().getCodeSource().getLocation();
+            if (location == null) {
+                throw new AssertionError("Missing CodeSource location for " + name);
+            }
+            Path actual = Paths.get(location.toURI()).toRealPath();
+            if (!expectedJar.equals(actual)) {
+                throw new AssertionError("Wrong CodeSource for " + name + ": " + actual
+                        + " expected " + expectedJar);
+            }
+            origins.addProperty(name, actual.toString());
+        }
+        JsonObject report = new JsonObject();
+        report.addProperty("targetOriginsVerified", true);
+        report.addProperty("expectedJar", expectedJar.toString());
+        report.add("origins", origins);
+        return report;
     }
 
     private static JsonObject runCase(JsonObject testCase) {

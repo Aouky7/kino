@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Guards for the core search behaviour replay runner (pure functions, no DEX work)."""
+import json
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -14,6 +16,18 @@ def case(name, **fields):
     copy = dict(found)
     copy.update(fields)
     return copy
+
+
+def observation(item, **overrides):
+    exp = runner.expected(item)
+    obs = dict(name=item['name'], events=list(exp['events']), requests=list(exp['requests']))
+    if exp.get('result') is not None:
+        obs['result'] = dict(exp['result'])
+    for key in ('ret', 'retClass', 'structure'):
+        if key in exp:
+            obs[key] = exp[key]
+    obs.update(overrides)
+    return obs
 
 
 class CaseInventoryTests(unittest.TestCase):
@@ -36,6 +50,10 @@ class CaseInventoryTests(unittest.TestCase):
             keys = {source['key'] for source in item['sources']}
             self.assertTrue(item['sourceKey'] in keys or item['sourceKey'] in ('', 'absent'),
                             item['name'])
+
+    def test_expected_field_inventory_keeps_the_frozen_assertion_count(self):
+        cases = runner.build_cases()
+        self.assertEqual(sum(len(runner.expected(item)) + 1 for item in cases), 222)
 
 
 class RequestTests(unittest.TestCase):
@@ -135,6 +153,148 @@ class ObservationTests(unittest.TestCase):
         # Three expected fields plus the reference/candidate differential row.
         self.assertEqual(assertions, 4)
         self.assertEqual([row['kind'] for row in failures], ['reference-expectation', 'differential'])
+
+
+class ReplayBindingTests(unittest.TestCase):
+    def test_candidate_replays_its_own_converted_jar_not_the_reference_jar(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            reference_jar = root / 'core' / 'actual.jar'
+            reference_jar.parent.mkdir(parents=True)
+            reference_jar.write_bytes(b'reference')
+            candidate_jar = root / 'candidate-core' / 'actual.jar'
+            candidate_jar.parent.mkdir(parents=True)
+            candidate_jar.write_bytes(b'candidate')
+            libraries = dict(jar=root / 'libraries' / 'libs.jar')
+            reference = dict(jar=reference_jar, dexSha256='ref-dex')
+            candidate = dict(jar=candidate_jar, dexSha256='cand-dex')
+            self.assertEqual(runner.replay_jars(reference, libraries),
+                             [reference_jar, libraries['jar']])
+            self.assertEqual(runner.replay_jars(candidate, libraries),
+                             [candidate_jar, libraries['jar']])
+            self.assertNotIn(reference_jar, runner.replay_jars(candidate, libraries))
+            runner.validate_replay_binding('reference', reference, 'ref-dex', reference_jar)
+            runner.validate_replay_binding('candidate', candidate, 'cand-dex', candidate_jar)
+            wrong_jar = dict(candidate, jar=reference_jar)
+            with self.assertRaisesRegex(ValueError, 'different JAR'):
+                runner.validate_replay_binding('candidate', wrong_jar, 'cand-dex', candidate_jar)
+            with self.assertRaisesRegex(ValueError, 'another DEX'):
+                runner.validate_replay_binding('candidate', candidate, 'ref-dex', candidate_jar)
+            missing = root / 'missing.jar'
+            with self.assertRaisesRegex(ValueError, 'missing'):
+                runner.validate_replay_binding('candidate', dict(candidate, jar=missing),
+                                               'cand-dex', missing)
+
+    def test_replay_binding_uses_the_executed_jar_digest_and_requires_origins(self):
+        with tempfile.TemporaryDirectory() as directory:
+            jar = Path(directory) / 'actual.jar'
+            jar.write_bytes(b'frame-fixed')
+            self.assertEqual(runner.replay_binding('dex-sha', jar, True),
+                             dict(dexSha256='dex-sha', jarSha256=runner.sha(jar),
+                                  targetOriginsVerified=True))
+            with self.assertRaisesRegex(ValueError, 'not verified'):
+                runner.replay_binding('dex-sha', jar, None)
+
+
+class OriginTests(unittest.TestCase):
+    def test_origin_validation_requires_all_four_classes_on_the_expected_jar(self):
+        expected = Path('/tmp/ref/core/actual.jar')
+        origins = {name: str(expected) for name in runner.TARGET_CLASSES}
+        data = dict(targetOriginsVerified=True, origins=origins)
+        self.assertTrue(runner.validate_origins(data, expected))
+        wrong = dict(origins)
+        wrong[runner.TARGET_CLASSES[1]] = '/tmp/other/actual.jar'
+        with self.assertRaisesRegex(ValueError, 'Target origin differs'):
+            runner.validate_origins(dict(targetOriginsVerified=True, origins=wrong), expected)
+        missing = {name: origins[name] for name in runner.TARGET_CLASSES[:-1]}
+        with self.assertRaisesRegex(ValueError, 'origin set differs'):
+            runner.validate_origins(dict(targetOriginsVerified=True, origins=missing), expected)
+        with self.assertRaisesRegex(ValueError, 'did not verify'):
+            runner.validate_origins(dict(targetOriginsVerified=False, origins=origins), expected)
+
+
+class ComparisonGuardTests(unittest.TestCase):
+    def test_compare_rejects_truncated_or_reordered_results_before_comparing(self):
+        cases = [case('lookup-missing-source'), case('lookup-empty-key')]
+        observations = [observation(item) for item in cases]
+        self.assertEqual(runner.compare(cases, observations, observations)[0], [])
+        with self.assertRaisesRegex(ValueError, 'Candidate result count differs'):
+            runner.compare(cases, observations, observations[:1])
+        with self.assertRaisesRegex(ValueError, 'Reference result count differs'):
+            runner.compare(cases, observations[:1], observations)
+        reordered = [observations[1], observations[0]]
+        with self.assertRaisesRegex(ValueError, 'case order differs'):
+            runner.compare(cases, observations, reordered)
+        with self.assertRaisesRegex(ValueError, 'case order differs'):
+            runner.compare(cases, reordered, observations)
+
+    def test_case_rows_record_both_reference_and_candidate_observations(self):
+        item = case('lookup-missing-source')
+        reference = observation(item)
+        candidate = observation(item, events=[])
+        rows = runner.case_rows([item], [reference], [candidate])
+        self.assertEqual(set(rows[0]), {'name', 'expected', 'observed', 'candidateObserved'})
+        self.assertEqual(rows[0]['observed'], runner.normalise(reference))
+        self.assertEqual(rows[0]['candidateObserved'], runner.normalise(candidate))
+        self.assertEqual(rows[0]['expected'], runner.expected(item))
+        with self.assertRaisesRegex(ValueError, 'Candidate result count differs'):
+            runner.case_rows([item], [reference], [])
+
+
+class ResumeTests(unittest.TestCase):
+    INPUTS = dict(referenceDexSha256='ref-dex', candidateDexSha256='cand-dex',
+                  dependencyApkSha256='apk-sha')
+
+    def test_manifest_binds_both_dex_inputs_and_the_dependency_apk(self):
+        manifest = runner.new_manifest(self.INPUTS)
+        self.assertEqual(runner.verify_manifest(manifest, dict(self.INPUTS)), {})
+        for key, value in (('referenceDexSha256', 'other-ref'),
+                           ('candidateDexSha256', 'other-cand'),
+                           ('dependencyApkSha256', 'other-apk')):
+            with self.assertRaisesRegex(ValueError, key):
+                runner.verify_manifest(manifest, dict(self.INPUTS, **{key: value}))
+
+    def test_resume_requires_an_input_bound_manifest(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            with self.assertRaisesRegex(ValueError, 'input-bound work manifest'):
+                runner.load_manifest(root, self.INPUTS)
+            runner.save_manifest(root / runner.MANIFEST_NAME, runner.new_manifest(self.INPUTS))
+            self.assertEqual(runner.load_manifest(root, self.INPUTS)['inputs'], self.INPUTS)
+
+    def test_artifact_reuse_requires_matching_dex_and_jar_digests(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            jar = root / 'actual.jar'
+            jar.write_bytes(b'jar-one')
+            tree = root / 'all-smali'
+            tree.mkdir()
+            artifacts = {'candidate': {'dexSha256': 'cand-dex', 'jarSha256': runner.sha(jar)}}
+            self.assertTrue(runner.artifact_reusable(artifacts, 'candidate', 'cand-dex', jar, tree))
+            self.assertFalse(runner.artifact_reusable(artifacts, 'candidate', 'ref-dex', jar, tree))
+            jar.write_bytes(b'jar-two')
+            self.assertFalse(runner.artifact_reusable(artifacts, 'candidate', 'cand-dex', jar, tree))
+            self.assertFalse(runner.artifact_reusable(artifacts, 'candidate', 'cand-dex',
+                                                      root / 'missing.jar', tree))
+
+    def test_prepare_replay_removes_stale_results_and_origins(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            out = root / 'candidate'
+            out.mkdir()
+            (out / 'old.txt').write_text('old')
+            fixture_path = root / 'candidate-fixtures.json'
+            result_path = root / 'candidate-results.json'
+            origins_path = root / 'candidate-origins.json'
+            fixture_path.write_text('old fixture')
+            result_path.write_text('old result')
+            origins_path.write_text('old origins')
+            fixture, result, origins = runner.prepare_replay(out, 'candidate', [{'name': 'x'}])
+            self.assertFalse(out.exists())
+            self.assertEqual((fixture, result, origins), (fixture_path, result_path, origins_path))
+            self.assertEqual(json.loads(fixture.read_text()), [{'name': 'x'}])
+            self.assertFalse(result.exists())
+            self.assertFalse(origins.exists())
 
 
 class MutationTests(unittest.TestCase):

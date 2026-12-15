@@ -34,6 +34,9 @@ DISPATCH = OWNER + '$18'
 INLINE = OWNER + '$18$1'
 REFERENCE_SHA = '2241016d0f1f30e6273110ce8f2abb54c1dc541cdef4a79c1961048b8bc8bced'
 HARNESS = HERE / 'core_search_jvm'
+MANIFEST_NAME = 'search-inputs.json'
+MANIFEST_SCHEMA = 1
+TARGET_CLASSES = tuple(name.replace('/', '.') for name in (OWNER, SUCCESS, DISPATCH, INLINE))
 LIB_PREFIXES = ('com/google/gson/', 'com/thoughtworks/xstream/')
 TYPED = re.compile(r'L([A-Za-z0-9_$/]+);')
 FIXTURE_BODY = ('{"code":200,"msg":"ok","page":1,"pagecount":1,"total":2,"list":['
@@ -419,6 +422,118 @@ def normalise(observation):
     return view
 
 
+def replay_paths(out, label):
+    fixture = out.parent / (label + '-fixtures.json')
+    result = out.parent / (label + '-results.json')
+    origins = out.parent / (label + '-origins.json')
+    return fixture, result, origins
+
+
+def prepare_replay(out, label, cases):
+    if out.exists():
+        import shutil
+        shutil.rmtree(out)
+    fixture, result, origins = replay_paths(out, label)
+    for stale in (result, origins):
+        stale.unlink(missing_ok=True)
+    fixture.write_text(json.dumps(cases, ensure_ascii=False, separators=(',', ':')) + '\n')
+    return fixture, result, origins
+
+
+def validate_origins(origins, expected_jar):
+    require(isinstance(origins, dict) and origins.get('targetOriginsVerified') is True,
+            'SearchHarness did not verify target origins')
+    actual = origins.get('origins')
+    require(isinstance(actual, dict) and set(actual) == set(TARGET_CLASSES),
+            'SearchHarness target origin set differs')
+    expected = Path(expected_jar).resolve()
+    for name in TARGET_CLASSES:
+        require(Path(actual[name]).resolve() == expected,
+                'Target origin differs for ' + name + ': ' + str(actual[name]))
+    return True
+
+
+def manifest_inputs(reference_dex, candidate_dex, apk):
+    return dict(referenceDexSha256=sha(reference_dex),
+                candidateDexSha256=sha(candidate_dex),
+                dependencyApkSha256=sha(apk))
+
+
+def new_manifest(inputs):
+    return dict(schema=MANIFEST_SCHEMA, inputs=dict(inputs), artifacts={})
+
+
+def verify_manifest(manifest, inputs):
+    require(isinstance(manifest, dict) and manifest.get('schema') == MANIFEST_SCHEMA,
+            'Resume work manifest has an unsupported format')
+    saved = manifest.get('inputs')
+    require(isinstance(saved, dict), 'Resume work manifest has no input binding')
+    if saved != inputs:
+        changed = sorted(key for key in set(saved) | set(inputs) if saved.get(key) != inputs.get(key))
+        require(False, 'Resume inputs differ from work directory: ' + ', '.join(changed))
+    artifacts = manifest.get('artifacts')
+    require(isinstance(artifacts, dict), 'Resume work manifest has no artifact table')
+    return artifacts
+
+
+def save_manifest(path, manifest):
+    path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + '\n')
+
+
+def load_manifest(work, inputs):
+    path = work / MANIFEST_NAME
+    require(path.is_file(), 'Resume requires an input-bound work manifest: ' + str(path))
+    manifest = json.loads(path.read_text())
+    verify_manifest(manifest, inputs)
+    return manifest
+
+
+def artifact_reusable(artifacts, name, dex_sha, jar, tree_dir):
+    record = artifacts.get(name)
+    if not isinstance(record, dict) or record.get('dexSha256') != dex_sha:
+        return False
+    if not jar.is_file() or not tree_dir.is_dir():
+        return False
+    return record.get('jarSha256') == sha(jar)
+
+
+def record_artifact(manifest, path, name, dex_sha, jar, **extra):
+    record = dict(dexSha256=dex_sha, jarSha256=sha(jar))
+    record.update(extra)
+    manifest['artifacts'][name] = record
+    save_manifest(path, manifest)
+
+
+def replay_jars(core, libraries):
+    return [Path(core['jar']), Path(libraries['jar'])]
+
+
+def validate_replay_binding(side, core, dex_sha, expected_jar):
+    require(core.get('dexSha256') == dex_sha,
+            side + ' core conversion is bound to another DEX')
+    require(Path(core['jar']).resolve() == Path(expected_jar).resolve(),
+            side + ' replay uses a different JAR than its converted DEX')
+    require(Path(core['jar']).is_file(), side + ' converted JAR is missing')
+
+
+def replay_binding(dex_sha, jar, origins_verified):
+    require(origins_verified is True, 'Target origins were not verified')
+    require(Path(jar).is_file(), 'Converted JAR is missing: ' + str(jar))
+    return dict(dexSha256=dex_sha, jarSha256=sha(jar), targetOriginsVerified=True)
+
+
+def check_results(cases, reference, candidate):
+    require(isinstance(reference, list) and isinstance(candidate, list),
+            'JVM results must be case lists')
+    require(len(reference) == len(cases), 'Reference result count differs from case count')
+    require(len(candidate) == len(cases), 'Candidate result count differs from case count')
+    for index, case in enumerate(cases):
+        require(isinstance(reference[index], dict) and isinstance(candidate[index], dict)
+                and reference[index].get('name') == case['name']
+                and candidate[index].get('name') == case['name'],
+                'JVM case order differs at index ' + str(index))
+
+
 class Runner(sourcebean.Runner):
     def javac(self, args, label):
         return self.run([self.tools['javac'], '--release', '8', '-encoding', 'UTF-8'] + list(args), label)
@@ -442,6 +557,28 @@ def convert_dex(runner, dex, out, label):
     jar = runner.run_frame(converted, out / 'actual.jar')
     sourcebean.check_jar_classes(jar, expected)
     return dict(jar=jar, tree=tree, classCount=len(expected), renamed=renamed, dexSha256=sha(dex))
+
+
+def convert_or_reuse(runner, dex, out, label, name, manifest, manifest_path, reuse):
+    dex_sha = sha(dex)
+    tree_dir = out / 'all-smali'
+    jar = out / 'actual.jar'
+    artifacts = manifest['artifacts']
+    record = artifacts.get(name)
+    if record is not None:
+        require(isinstance(record, dict) and record.get('dexSha256') == dex_sha,
+                'Work artifact %s is bound to another DEX' % name)
+    if reuse and artifact_reusable(artifacts, name, dex_sha, jar, tree_dir):
+        tree = sourcebean.read_tree(tree_dir)
+        expected, renamed = sourcebean.converted_inventory(tree)
+        sourcebean.check_jar_classes(jar, expected)
+        return dict(jar=jar, tree=tree, classCount=len(expected), renamed=renamed, dexSha256=dex_sha)
+    if out.exists():
+        import shutil
+        shutil.rmtree(out)
+    converted = convert_dex(runner, dex, out, label)
+    record_artifact(manifest, manifest_path, name, converted['dexSha256'], converted['jar'])
+    return converted
 
 
 def extract_libraries(runner, apk, out, provided):
@@ -490,6 +627,32 @@ def extract_libraries(runner, apk, out, provided):
     return dict(jar=jar, classCount=len(expected), dexSha256=sha(dex), owners=sorted(selected))
 
 
+def libraries_or_reuse(runner, apk, out, provided, manifest, manifest_path, reuse):
+    name = 'libraries'
+    provided_sha = hashlib.sha256('\n'.join(sorted(provided)).encode('utf-8')).hexdigest()
+    jar = out / 'libs.jar'
+    dex = out / 'classes2.dex'
+    tree_dir = out / 'smali-0'
+    artifacts = manifest['artifacts']
+    record = artifacts.get(name)
+    if record is not None:
+        require(isinstance(record, dict) and record.get('providedSha256') == provided_sha,
+                'Library conversion is bound to another core class set')
+    if reuse and dex.is_file() and artifact_reusable(artifacts, name, sha(dex), jar, tree_dir):
+        actual = sourcebean.read_tree(tree_dir)
+        expected, _ = sourcebean.converted_inventory(actual)
+        sourcebean.check_jar_classes(jar, expected)
+        return dict(jar=jar, classCount=len(expected), dexSha256=record['dexSha256'],
+                    owners=sorted(actual))
+    if out.exists():
+        import shutil
+        shutil.rmtree(out)
+    result = extract_libraries(runner, apk, out, provided)
+    record_artifact(manifest, manifest_path, name, result['dexSha256'], result['jar'],
+                    providedSha256=provided_sha)
+    return result
+
+
 def compile_harness(runner, work, classpath, json_jar):
     classes = work / 'harness-classes'
     if classes.exists():
@@ -502,23 +665,28 @@ def compile_harness(runner, work, classpath, json_jar):
     return classes
 
 
-def replay(runner, classes, jars, cases, out, label, json_jar):
-    if out.exists():
-        import shutil
-        shutil.rmtree(out)
-    fixture = out.parent / (label + '-fixtures.json')
-    fixture.write_text(json.dumps(cases, ensure_ascii=False, separators=(',', ':')) + '\n')
-    result = out.parent / (label + '-results.json')
-    runner.run([runner.tools['java'], '-ea', '-Xmx512m', '-cp',
-                os.pathsep.join([str(classes)] + [str(jar) for jar in jars] + [str(json_jar)]),
-                'SearchHarness', str(fixture), str(result)], label + '-jvm')
-    return json.loads(result.read_text()), fixture
+def replay(runner, classes, jars, cases, out, label, json_jar, expected_core_jar=None):
+    fixture, result_path, origins_path = prepare_replay(out, label, cases)
+    command = [runner.tools['java'], '-ea', '-Xmx512m', '-cp',
+               os.pathsep.join([str(classes)] + [str(jar) for jar in jars] + [str(json_jar)]),
+               'SearchHarness', str(fixture), str(result_path)]
+    if expected_core_jar is not None:
+        command += [str(expected_core_jar), str(origins_path)]
+    runner.run(command, label + '-jvm')
+    require(result_path.is_file(), 'SearchHarness result file is missing: ' + str(result_path))
+    observations = json.loads(result_path.read_text())
+    require(isinstance(observations, list), 'SearchHarness result is not a case list')
+    verified = None
+    if expected_core_jar is not None:
+        require(origins_path.is_file(), 'SearchHarness origin report is missing')
+        verified = validate_origins(json.loads(origins_path.read_text()), expected_core_jar)
+    return observations, fixture, verified
 
 
 def compare(cases, reference, candidate):
+    check_results(cases, reference, candidate)
     failures, assertions = [], 0
     for case, ref, cand in zip(cases, reference, candidate):
-        require(ref.get('name') == cand.get('name') == case['name'], 'JVM case order differs')
         for key, value in expected(case).items():
             assertions += 1
             if normalise(ref).get(key) != value:
@@ -529,6 +697,14 @@ def compare(cases, reference, candidate):
             failures.append(dict(case=case['name'], kind='differential',
                                  reference=normalise(ref), candidate=normalise(cand)))
     return failures, assertions
+
+
+def case_rows(cases, reference, candidate):
+    check_results(cases, reference, candidate)
+    return [dict(name=case['name'], expected=expected(case),
+                 observed=normalise(reference[index]),
+                 candidateObserved=normalise(candidate[index]))
+            for index, case in enumerate(cases)]
 
 
 def mutate(tree, kind):
@@ -565,55 +741,71 @@ def main(argv=None):
     require(not report_path.exists(), 'Report must be new: ' + str(report_path))
     require(ROOT not in work.parents or ROOT / 'build' in work.parents, 'In-tree intermediates belong in build/')
     apk = settings['inputs']['host']
-    work.mkdir(parents=True, exist_ok=args.resume)
-    (work / 'logs').mkdir(exist_ok=args.resume)
-    (work / 'tmp').mkdir(exist_ok=args.resume)
+    inputs = manifest_inputs(reference_dex, candidate_dex, apk)
+    manifest_path = work / MANIFEST_NAME
+    resume_existing = args.resume and work.exists()
+    if resume_existing:
+        manifest = load_manifest(work, inputs)
+    else:
+        work.mkdir(parents=True, exist_ok=args.resume)
+        manifest = new_manifest(inputs)
+        save_manifest(manifest_path, manifest)
+    (work / 'logs').mkdir(exist_ok=True)
+    (work / 'tmp').mkdir(exist_ok=True)
     runner = Runner(settings, work)
     report = dict(status='FAIL', referenceDexSha256=sha(reference_dex), candidateDexSha256=sha(candidate_dex),
                   dependencyApkSha256=sha(apk), deviceTestsExecuted=False, networkExecuted=False,
                   pluginExecuted=False, boundaries=[
                       'Only the core search seam executes real DEX bytecode; Android, OkGo/OkHttp, LiveData, Handler, EventBus and RefreshEvent are doubles.',
                       'Gson and XStream are the issued APK copies converted from classes2.dex; no third-party jar is substituted.',
-                      'The reference side is the frozen core DEX; the candidate side defaults to the same file.',
+                      'The reference and candidate sides are each converted from their own DEX; the candidate defaults to the reference DEX when omitted.',
+                      'Each side runs only its own frame-fixed JAR, and SearchHarness checks the CodeSource of SourceViewModel/$17/$18/$18$1 against that side JAR.',
                       'No device, ART, real network, plugin provider, coroutine dispatcher or UI composition is exercised.',
                   ])
     try:
         frame_classes = work / 'frame-classes'
-        frame_classes.mkdir(exist_ok=args.resume)
+        frame_classes.mkdir(exist_ok=True)
         asm = settings['dex2jarLibraries'] / 'asm-9.5.jar'
         runner.javac(['-cp', str(asm), '-d', str(frame_classes), str(HERE / 'jvm/FrameFix.java')], 'javac-frame-fix')
         runner.frame_cp = os.pathsep.join(map(str, (frame_classes, asm)))
-        if args.resume and (work / 'core' / 'actual.jar').is_file():
-            tree = sourcebean.read_tree(work / 'core' / 'all-smali')
-            core = dict(jar=work / 'core' / 'actual.jar', tree=tree, classCount=len(tree),
-                        renamed={}, dexSha256=sha(reference_dex))
-        else:
-            core = convert_dex(runner, reference_dex, work / 'core', 'core')
-        provided = set(core['tree'])
-        if args.resume and (work / 'libraries' / 'libs.jar').is_file():
-            tree = sourcebean.read_tree(work / 'libraries' / 'smali-0')
-            libraries = dict(jar=work / 'libraries' / 'libs.jar', classCount=len(tree),
-                             dexSha256=sha(work / 'libraries' / 'classes2.dex'), owners=sorted(tree))
-        else:
-            libraries = extract_libraries(runner, apk, work / 'libraries', provided)
-        classpath = os.pathsep.join(map(str, (libraries['jar'], core['jar'])))
+        reference_core = convert_or_reuse(runner, reference_dex, work / 'core', 'core',
+                                          'reference', manifest, manifest_path, resume_existing)
+        candidate_core = convert_or_reuse(runner, candidate_dex, work / 'candidate-core', 'candidate-core',
+                                          'candidate', manifest, manifest_path, resume_existing)
+        provided = set(reference_core['tree']) | set(candidate_core['tree'])
+        libraries = libraries_or_reuse(runner, apk, work / 'libraries', provided,
+                                       manifest, manifest_path, resume_existing)
+        reference_jar = work / 'core' / 'actual.jar'
+        candidate_jar = work / 'candidate-core' / 'actual.jar'
+        validate_replay_binding('reference', reference_core, sha(reference_dex), reference_jar)
+        validate_replay_binding('candidate', candidate_core, sha(candidate_dex), candidate_jar)
+        reference_jars = replay_jars(reference_core, libraries)
+        candidate_jars = replay_jars(candidate_core, libraries)
+        require(reference_jars[0].resolve() != candidate_jars[0].resolve(),
+                'Reference and candidate cannot replay the same JAR')
+        classpath = os.pathsep.join(map(str, (libraries['jar'], reference_core['jar'])))
         json_jar = settings['libraries']['json']
         classes = compile_harness(runner, work, classpath, json_jar)
         cases = build_cases()
-        jars = [core['jar'], libraries['jar']]
-        reference, fixture = replay(runner, classes, jars, cases, work / 'reference', 'reference', json_jar)
-        candidate, _ = replay(runner, classes, jars, cases, work / 'candidate', 'candidate', json_jar)
+        reference, fixture, reference_origins = replay(
+            runner, classes, reference_jars, cases, work / 'reference', 'reference', json_jar,
+            expected_core_jar=reference_jar)
+        candidate, _, candidate_origins = replay(
+            runner, classes, candidate_jars, cases, work / 'candidate', 'candidate', json_jar,
+            expected_core_jar=candidate_jar)
         failures, assertions = compare(cases, reference, candidate)
         report.update(caseCount=len(cases), assertionCount=assertions, fixtureSha256=sha(fixture),
-                      coreClassCount=core['classCount'], libraryClassCount=libraries['classCount'],
+                      coreClassCount=reference_core['classCount'], libraryClassCount=libraries['classCount'],
                       libraryOwners=libraries['owners'], failures=failures,
-                      cases=[dict(name=case['name'], expected=expected(case), observed=normalise(reference[index]))
-                             for index, case in enumerate(cases)])
+                      replays=dict(
+                          reference=replay_binding(sha(reference_dex), reference_jar, reference_origins),
+                          candidate=replay_binding(sha(candidate_dex), candidate_jar, candidate_origins)),
+                      cases=case_rows(cases, reference, candidate))
         if args.negatives:
             controls = []
             for kind in MUTANTS:
                 target_owner = MUTANTS[kind][0]
-                tree = single_owner_tree(core['tree'], target_owner)
+                tree = single_owner_tree(reference_core['tree'], target_owner)
                 mutant = mutate(tree, kind)
                 directory = work / ('mutant-' + kind)
                 directory.mkdir()
@@ -627,7 +819,8 @@ def main(argv=None):
                 runner.run([runner.tools['bash'], runner.tools['dex2jar'], '--force', '-o', converted, dex], 'mutant-dex2jar-' + kind)
                 require(not list(directory.glob('*error*.zip')), 'dex2jar error archive: ' + kind)
                 jar = runner.run_frame(converted, directory / 'actual.jar')
-                observed, _ = replay(runner, classes, [jar] + jars, cases, directory / 'run', 'mutant-' + kind, json_jar)
+                observed, _, _ = replay(runner, classes, [jar] + reference_jars, cases,
+                                        directory / 'run', 'mutant-' + kind, json_jar)
                 diverged = [case['name'] for index, case in enumerate(cases)
                             if normalise(observed[index]) != normalise(reference[index])]
                 require(diverged, 'Negative control survived: ' + kind)

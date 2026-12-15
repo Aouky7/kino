@@ -86,8 +86,8 @@ def resolve_paths(config):
     for name, row in spec['libraries'].items():
         value = overrides.get('libraries', {}).get(name, row['path'])
         paths['lib-' + name] = Path(value) if Path(value).is_absolute() else (ROOT / value).resolve()
-    asm = Path(spec['dex2jarLibraries']['path'])
-    paths['asm'] = asm / 'asm-9.5.jar'
+    dexdir = overrides.get('dex2jarLibraries', spec['dex2jarLibraries']['path'])
+    paths['asm'] = (ROOT / Path(dexdir).expanduser()).resolve() / 'asm-9.5.jar'
     return paths
 
 
@@ -119,7 +119,7 @@ def build_jar(run, work, smali_dir, label):
     dex = work / (label + '.dex')
     run([run.paths['smali'], 'assemble', '-a', '26', '-j', '2', '-o', dex, smali_dir], label + '-assemble')
     raw = work / (label + '-raw.jar')
-    run(['bash', run.paths['dex2jar'], '-f', '-o', raw, dex], label + '-dex2jar')
+    run([run.paths['bash'], run.paths['dex2jar'], '-f', '-o', raw, dex], label + '-dex2jar')
     frame_dir, fixed = work / 'frame-classes', work / (label + '.jar')
     frame_dir.mkdir(exist_ok=True)
     run([run.paths['javac'], '-nowarn', '-cp', run.paths['asm'], '-d', frame_dir,

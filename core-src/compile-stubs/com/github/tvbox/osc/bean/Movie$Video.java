@@ -6,4 +6,16 @@ public class Movie$Video {
     public String name;
     public String sourceKey;
     public Movie$Video$UrlBean urlBean;
+    public String last;
+    public int tid;
+    public String type;
+    public String pic;
+    public String lang;
+    public String area;
+    public int year;
+    public String state;
+    public String note;
+    public String actor;
+    public String director;
+    public String des;
 }

@@ -37,9 +37,13 @@ def static_gate(before, after, calibration=False):
                for owner, allowed in collect.APPDATA_MIGRATED.items() if owner in before}
     historyhelper = {owner: collect.search_owner_delta(before[owner], after[owner], allowed)
                      for owner, allowed in collect.HISTORYHELPER_MIGRATED.items() if owner in before}
+    vodinfo = (collect.search_owner_delta(before[collect.VODINFO], after[collect.VODINFO],
+                                          collect.VODINFO_METHODS, 'VodInfo')
+               if collect.VODINFO in before else [])
     fixed = set(before) - {FACADE, MODEL, SOURCE_BEAN, search_owner, *collect.SEARCH_CALLBACKS,
                            *collect.APPDATA_MIGRATED, *collect.HISTORYHELPER_MIGRATED}
-    require(all(before[n] == after[n] for n in fixed), 'History fixed owner changed')
+    require(all(before[n] == after[n] for n in fixed if n != collect.VODINFO),
+            'History fixed owner changed')
     search_changed_methods = (collect.search_owner_delta(before[search_owner], after[search_owner])
                               if search_owner in before else [])
     require(collect.sourcebean_abi(before[SOURCE_BEAN]) == collect.sourcebean_abi(after[SOURCE_BEAN]),
@@ -90,12 +94,15 @@ def static_gate(before, after, calibration=False):
             'History Store access differs')
     changed = sorted(n for n in before if before[n] != after[n])
     history_changed = [owner for owner in changed
-                       if owner not in (SOURCE_BEAN, search_owner, *collect.SEARCH_CALLBACKS,
+                       if owner not in (SOURCE_BEAN, collect.VODINFO, search_owner, *collect.SEARCH_CALLBACKS,
                                         *collect.APPDATA_MIGRATED, *collect.HISTORYHELPER_MIGRATED)]
     require(set(history_changed) <= {FACADE, MODEL}, 'Unexpected history changed owner')
     return dict(status='PASS', comparedClassCount=len(before), nonTargetOwnerCount=len(fixed),
                 changedExistingOwners=history_changed, sourceBeanOwnerChanged=SOURCE_BEAN in changed,
                 sourceBeanAbiPreserved=True, sourceBeanOwner=SOURCE_BEAN,
+                vodInfoOwner=collect.VODINFO, vodInfoOwnerChanged=collect.VODINFO in changed,
+                vodInfoChangedMethods=vodinfo,
+                vodInfoChangedMethodsWithinContract=set(vodinfo) <= collect.VODINFO_METHODS,
                 searchOwner=search_owner, searchOwnerChanged=search_owner in changed,
                 searchChangedMethods=search_changed_methods,
                 searchCallbackChangedMethods=callbacks,

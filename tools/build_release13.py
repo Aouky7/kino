@@ -65,6 +65,21 @@ SOURCE_BEAN_RUNNER_SOURCES = (
     'host/tests/core_collect_check.py',
     'tools/build.py',
 )
+VODINFO = patch_core13.VODINFO_OWNER[:-6]
+VODINFO_CLASSES = {VODINFO, patch_core13.PREFIX + 'bean/Movie', *patch_core13.VODINFO_STUB_CLASSES}
+VODINFO_COVERAGE = {'extractNumber': 12, 'isReverse': 17, 'reverse': 6, 'setVideo': 13}
+VODINFO_CASES, VODINFO_ASSERTIONS = sum(VODINFO_COVERAGE.values()), 869
+VODINFO_FIXTURE_SHA = '5be7878698e18e5ff8751df6a52fbf99f3d8fa73b3a6cd028ea3cb30a8b794ec'
+VODINFO_NEGATIVES = {
+    'vodinfo-extract-number-inverted', 'vodinfo-isreverse-limit-5', 'vodinfo-isreverse-threshold-3',
+    'vodinfo-reverse-noop', 'vodinfo-setvideo-year-from-tid', 'vodinfo-setvideo-six-flags-sort',
+    'vodinfo-setvideo-empty-info-clears-old',
+}
+VODINFO_RUNNER_SOURCES = {
+    'host/tests/core_vodinfo_check.py', 'host/tests/core_vodinfo_jvm/VodInfoHarness.java',
+    'host/tests/core_collect_adapters.py', 'host/tests/core_collect_sqlite.py',
+    *(name for name in SOURCE_BEAN_RUNNER_SOURCES if not name.endswith('SourceBeanHarness.java')),
+}
 APPDATA_BASELINE_SHA = patch_core13.S1_APPDATA_BASELINE_SHA
 APPDATA_OWNERS_INTERNAL = {owner[:-6] for owner in patch_core13.APPDATA_OWNERS}
 APPDATA_CASES, APPDATA_ASSERTIONS = 12, 77
@@ -552,6 +567,27 @@ def verify_core_source(report, core, root, host_dex=None):
             and set(roomdata_baseline.get('frozenMethodsByteIdentical', {})) == ROOMDATA_FROZEN_METHODS
             and all(roomdata_baseline['frozenMethodsByteIdentical'].values()),
             'RoomDataManger baseline owner/method/non-target delta differs from the frozen contract')
+    vodinfo = report.get('vodInfoSource', {})
+    owner = 'L' + VODINFO + ';'
+    compilation = vodinfo.get('compilation', {})
+    methods = sorted(patch_core13.VODINFO_METHODS)
+    reference_path = Path(root) / patch_core13.S1_VODINFO_BASELINE_PATH
+    require(vodinfo.get('status') == 'PASS' and vodinfo.get('owner') == owner
+            and vodinfo.get('migratedMethods') == vodinfo.get('changedMethods') == methods
+            and vodinfo.get('frozenMethods') == sorted(patch_core13.VODINFO_FROZEN)
+            and vodinfo.get('classShellAndFieldMetadataPreserved') is True
+            and vodinfo.get('memberReferencesPreserved') is True
+            and vodinfo.get('preSpliceTreeMatchesReference') is True
+            and vodinfo.get('preservedOwnerCount') == 511
+            and vodinfo.get('candidateCoreSha256') == core_sha
+            and compilation.get('owners') == [owner] and compilation.get('sourceOwnerCount') == 1
+            and compilation.get('compileStubClassCount') == len(patch_core13.VODINFO_STUB_CLASSES)
+            and compilation.get('compileOnlyStubsExcluded') is True
+            and compilation.get('migratedMethods') == [owner + '->' + name for name in methods],
+            'VodInfo source owner, methods or preservation contract differs')
+    require(Path(vodinfo.get('referenceArtifact', '')).resolve() == reference_path.resolve()
+            and reference_path.is_file() and driver.sha(reference_path) == vodinfo.get('referenceSha256')
+            == patch_core13.S1_VODINFO_BASELINE_SHA, 'VodInfo frozen S1-12 reference differs')
     require(report.get('fullSmaliReadbackMatches') is True,
             'Core full Smali readback differs from assembled owners')
     require(report['sourceSha256'] == patch_core13.source_snapshot(Path(root)),
@@ -588,6 +624,7 @@ def verify_core_source(report, core, root, host_dex=None):
              'roomDataMethods': sorted(ROOMDATA_SOURCE_METHODS),
              'roomDataReferenceDexSha256': ROOMDATA_BASELINE_SHA,
              'roomDataBaseline': roomdata_baseline, 'roomDataSource': roomdata,
+             'vodInfoSource': vodinfo,
              'exactReleaseBytesVerified': True, 'coreBehaviorTestsExecuted': False}
 
 
@@ -1228,6 +1265,109 @@ def run_roomdata_regression(ctx, core_report, core):
     return result
 
 
+def verify_vodinfo_regression(report, core_report, core, root, work):
+    source = core_report['vodInfoSource']
+    candidate_sha = package_build13.sha(core)
+    reference_sha = patch_core13.S1_VODINFO_BASELINE_SHA
+    require(report.get('status') == 'PASS' and report.get('calibrationOnly') is False
+            and source['candidateCoreSha256'] == report.get('candidateCoreSha256') == candidate_sha
+            and source['referenceSha256'] == report.get('referenceCoreSha256') == reference_sha
+            and candidate_sha != reference_sha, 'VodInfo candidate or reference is unbound or calibration-only')
+    gate = report.get('staticGate', {})
+    require(gate.get('status') == 'PASS' and gate.get('targetChanged') is True
+            and gate.get('changedOwners') == [VODINFO] and gate.get('preservedOwnerCount') == 511
+            and gate.get('changedMethods') == source['changedMethods'] == sorted(patch_core13.VODINFO_METHODS)
+            and gate.get('methodAbiPreserved') is True and gate.get('dependencyClassesIdentical') is True
+            and gate.get('methodCount') == 6 and len(gate.get('referenceFieldDeclarations', [])) == 29
+            and gate['referenceFieldDeclarations'] == gate.get('candidateFieldDeclarations'),
+            'VodInfo replay changed a frozen declaration, method or owner')
+    require(report.get('caseCount') == VODINFO_CASES and report.get('assertionCount') == VODINFO_ASSERTIONS
+            and report.get('methodCoverage') == VODINFO_COVERAGE and report.get('profileFieldCount') == 14
+            and report.get('independentExpected') == dict(status='PASS', assertionCount=VODINFO_ASSERTIONS, failures=[])
+            and report.get('differential') == dict(status='PASS', caseCount=VODINFO_CASES, differences=[])
+            and report.get('targetOriginsVerified') is True and report.get('noTargetShadows') is True
+            and all(report.get(k) is False for k in ('androidArtExecuted', 'deviceTestsExecuted', 'networkExecuted')),
+            'VodInfo coverage, provenance or differential failed')
+    require(report.get('sourceHashes') == {name: driver.sha(root / name) for name in VODINFO_RUNNER_SOURCES},
+            'VodInfo runner source inventory changed')
+    verify_file_records(report['inputsAndTools'], 'VodInfo runner')
+    verify_target_origins(report, dict.fromkeys(('reference', 'candidate'), VODINFO_CLASSES))
+    origins = report['actualCoreOrigins']
+    observations = report['behaviorObservations']
+    for side, dex, digest in (('reference', source['referenceArtifact'], reference_sha),
+                              ('candidate', core_report['artifact'], candidate_sha)):
+        origin, row = origins[side], observations[side]
+        jar = work / side / 'actual.jar'
+        require(report[side + 'Core'] == dict(path=str(Path(dex).resolve()), sha256=digest)
+                and driver.sha(Path(dex)) == origin['fullDexSha256'] == digest
+                and origin['completeDexReplay'] is True and origin['fullDexClassCount'] == 512
+                and set(origin['owners']) == VODINFO_CLASSES and origin['convertedClassCount'] == 9
+                and origin['jar'] == row['targetCodeSource'] == str(jar)
+                and driver.sha(jar.parent / 'selected.dex') == origin['selectedDexSha256'],
+                'VodInfo ' + side + ' replay does not match the actual DEX or JAR')
+        replay = work / ('replay-' + side)
+        for path_key, hash_key, name in (('observations', 'observationsSha256', 'observations.json'),
+                                         ('fixturePath', 'fixtureSha256', 'fixtures.json'),
+                                         ('origins', 'originsSha256', 'origins.json')):
+            require(row[path_key] == str(replay / name) and driver.sha(replay / name) == row[hash_key],
+                    'VodInfo ' + side + ' replay file differs: ' + name)
+        proof = json.loads((replay / 'origins.json').read_text())
+        require(proof == row['originsReport'] and proof['targetOriginsVerified'] is True
+                and proof['isolatedPlatformParent'] is True and proof['expectedJar'] == str(jar)
+                and proof['origins'] == {name.replace('/', '.'): str(jar) for name in VODINFO_CLASSES},
+                'VodInfo ' + side + ' JVM loaded classes from another origin')
+        require(row['fixtureSha256'] == VODINFO_FIXTURE_SHA and row['caseCount'] == VODINFO_CASES
+                and row['normalized'] == json.loads((replay / 'observations.json').read_text())
+                and [item['name'] for item in row['normalized']] == report['caseNames']
+                == [item['name'] for item in json.loads((replay / 'fixtures.json').read_text())],
+                'VodInfo ' + side + ' actual observations or fixture inventory differs')
+    targets = {side: origins[side]['origin'][VODINFO] for side in ('reference', 'candidate')}
+    require(targets['candidate']['smaliSha256'] == source['finalOwnerSha256']
+            and targets['candidate']['classBytecodeSha256'] != targets['reference']['classBytecodeSha256']
+            and observations['candidate']['normalized'] == observations['reference']['normalized'],
+            'VodInfo candidate source, executed bytecode or results differ from the contract')
+    controls = report.get('negativeControls', [])
+    require(len(controls) == len(VODINFO_NEGATIVES) and {r['name'] for r in controls} == VODINFO_NEGATIVES
+            and all(r['detected'] is True and r['failures'] and r['candidateDexMutated'] is False
+                    and r['targetOriginsVerified'] is True and r['sourceCoreSha256'] == reference_sha
+                    and r['candidateCoreSha256'] == candidate_sha for r in controls),
+            'VodInfo bytecode negative controls incomplete')
+    commands = report.get('commands', [])
+    require({'reference-jvm', 'candidate-jvm', *('mutant-' + name + '-jvm' for name in VODINFO_NEGATIVES)}
+            <= {row['label'] for row in commands}
+            and all(row['exitCode'] == 0 and row['timedOut'] is False for row in commands),
+            'VodInfo replay command evidence incomplete')
+    return dict(status='PASS', referenceCoreSha256=reference_sha, candidateCoreSha256=candidate_sha,
+                caseCount=VODINFO_CASES, assertionCount=VODINFO_ASSERTIONS, methodCoverage=VODINFO_COVERAGE,
+                targetOriginsVerified=True, negativeControls=sorted(VODINFO_NEGATIVES),
+                targetClassSha256={side: row['classBytecodeSha256'] for side, row in targets.items()})
+
+
+def run_vodinfo_regression(ctx, core_report, core):
+    runner = ctx.root / 'host/tests/core_vodinfo_check.py'
+    reports = ctx.out / 'reports'
+    path = reports / 'actual-vodinfo-regression.json'
+    with tempfile.TemporaryDirectory(prefix='rev-kore-vodinfo-final-', dir='/tmp') as directory:
+        folder = Path(directory).resolve()
+        work, raw = folder / 'work', folder / 'report.json'
+        evidence = ctx.out / 'vodinfo-regression-evidence' / folder.name
+        try:
+            ctx.run([sys.executable, '-B', runner, '--reference-core', core_report['vodInfoSource']['referenceArtifact'],
+                     '--candidate-core', core_report['artifact'], '--work', work, '--report', raw,
+                     '--config', reports / 'regression-paths.json'], 'release13-vodinfo-regression')
+        finally:
+            if raw.is_file():
+                shutil.copy2(raw, path)
+            if work.is_dir():
+                shutil.copytree(work, evidence)
+        report = json.loads(path.read_text())
+        result = verify_vodinfo_regression(report, core_report, core, ctx.root, work)
+        report.update(evidenceDirectory=str(evidence), originalWorkDirectory=str(work))
+        path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n')
+        result.update(report=str(path), evidenceDirectory=str(evidence))
+    return result
+
+
 def run_search_regression(ctx, core_report, core):
     runner = ctx.root / 'host/tests/core_search_check.py'
     require(runner.is_file(), 'Independent search behavior runner is missing')
@@ -1255,14 +1395,14 @@ def run_search_regression(ctx, core_report, core):
                 evidence.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copytree(work, evidence)
         report = json.loads(report_path.read_text())
-        result = verify_search_regression(report, core_report, core, ctx.root)
+        result = verify_search_regression(report, core_report, core, ctx.root, work=work)
         result.update(report=str(report_path), evidenceDirectory=str(evidence))
         report.update(evidenceDirectory=str(evidence), originalWorkDirectory=str(work))
         report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n')
     return result
 
 
-def verify_search_regression(report, core_report, core, root):
+def verify_search_regression(report, core_report, core, root, work=None):
     """Reject a stale, unbound or non-differential search behavior replay."""
     core_sha = package_build13.sha(core)
     require(report.get('status') == 'PASS' and report.get('failures') == [],
@@ -1282,8 +1422,37 @@ def verify_search_regression(report, core_report, core, root):
             'Search runner crossed its device/network/plugin boundary')
     cases = report.get('cases') or []
     require(len(cases) == SEARCH_CASES
-            and all(row.get('expected') == row.get('observed') for row in cases),
+            and all(isinstance(row, dict) and 'candidateObserved' in row for row in cases),
+            'Search behavior replay lacks both-side candidate observations')
+    require(all(row.get('expected') == row.get('observed') == row.get('candidateObserved')
+                for row in cases),
             'Search behavior replay did not reproduce every recorded expectation')
+    replays = report.get('replays')
+    require(isinstance(replays, dict), 'Search behavior replay lacks both-side replay provenance')
+    for side, dex_sha in (('reference', report.get('referenceDexSha256')),
+                          ('candidate', report.get('candidateDexSha256'))):
+        row = replays.get(side)
+        require(isinstance(row, dict),
+                'Search behavior replay lacks ' + side + ' replay provenance')
+        require(row.get('dexSha256') == dex_sha,
+                'Search behavior ' + side + ' replay DEX differs from its fixed DEX digest')
+        digest = row.get('jarSha256')
+        require(isinstance(digest, str) and len(digest) == 64
+                and all(char in '0123456789abcdef' for char in digest),
+                'Search behavior ' + side + ' replay JAR digest is not a valid SHA-256')
+        require(row.get('targetOriginsVerified') is True,
+                'Search behavior ' + side + ' target origins were not verified')
+    reference_jar = replays['reference']['jarSha256']
+    candidate_jar = replays['candidate']['jarSha256']
+    require(reference_jar != candidate_jar,
+            'Search behavior reference and candidate replay JAR digests are not distinct')
+    if work is not None:
+        work = Path(work)
+        for side, directory, digest in (('reference', 'core', reference_jar),
+                                        ('candidate', 'candidate-core', candidate_jar)):
+            jar = work / directory / 'actual.jar'
+            require(jar.is_file() and package_build13.sha(jar.read_bytes()) == digest,
+                    'Search behavior ' + side + ' replay JAR differs from the actual work file')
     controls = report.get('negativeControls') or []
     require(len(controls) == len(SEARCH_NEGATIVES)
             and {row.get('name') for row in controls} == SEARCH_NEGATIVES
@@ -1293,6 +1462,10 @@ def verify_search_regression(report, core_report, core, root):
     return {'status': 'PASS', 'referenceDexSha256': patch_core13.S1_BASELINE_SHA,
             'candidateCoreSha256': core_sha, 'caseCount': SEARCH_CASES,
             'assertionCount': SEARCH_ASSERTIONS,
+            'replays': {side: {'dexSha256': replays[side]['dexSha256'],
+                               'jarSha256': replays[side]['jarSha256'],
+                               'targetOriginsVerified': True}
+                        for side in ('reference', 'candidate')},
             'negativeControls': {row['name']: row['divergedCount'] for row in controls},
             'fixtureSha256': report.get('fixtureSha256'),
             'runnerSha256': package_build13.sha(runner.read_bytes()),
@@ -1518,13 +1691,14 @@ def run_sourceline_regression(ctx, ui_source, ui):
 
 
 def verify_packaged_core(result, core_source, collection, history, sourcebean, appdata,
-                         historyhelper, roomdata, search):
+                         historyhelper, roomdata, search, vodinfo):
     require(result['dexSha256']['core'] == core_source['coreDexSha256']
             == collection['candidateCoreSha256'] == history['candidateCoreSha256']
             == sourcebean['candidateCoreSha256'] == appdata['candidateCoreSha256']
             == historyhelper['candidateCoreSha256']
             == roomdata['candidateCoreSha256']
             == search['candidateCoreSha256']
+            == vodinfo['candidateCoreSha256']
             and result['authentication']['finalHostAndCore'] is True,
             'Packaged/readback core differs from source-built and independently behavior-tested bytes')
 
@@ -2091,6 +2265,7 @@ def build(ctx):
     historyhelper_regression = run_historyhelper_regression(ctx, core_report, core)
     roomdata_regression = run_roomdata_regression(ctx, core_report, core)
     search_regression = run_search_regression(ctx, core_report, core)
+    vodinfo_regression = run_vodinfo_regression(ctx, core_report, core)
     sourceline_regression = run_sourceline_regression(ctx, ui_source, ui)
     visibility_regression = run_visibility_regression(ctx, ui_source, ui)
     scheduler_regression = run_search_scheduler_regression(ctx, ui_source, ui)
@@ -2104,7 +2279,7 @@ def build(ctx):
     result = package_build13.package_release(ctx, dex)
     verify_packaged_core(result, core_source, core_regression, history_regression,
                          sourcebean_regression, appdata_regression, historyhelper_regression, roomdata_regression,
-                         search_regression)
+                         search_regression, vodinfo_regression)
     require(result['dexSha256']['ui'] == ui_source['uiDexSha256'],
             'Packaged UI DEX differs from the source-built and behavior-tested bytes')
     require(result['authentication']['finalUiAndMedia3'] is True, 'Packaged UI authentication failed')
@@ -2117,12 +2292,14 @@ def build(ctx):
                        coreSourceBeanBehaviorTestsExecuted=True, coreAppDataBehaviorTestsExecuted=True,
                        coreHistoryHelperBehaviorTestsExecuted=True,
                        coreRoomDataBehaviorTestsExecuted=True, coreSearchBehaviorTestsExecuted=True,
+                       coreVodInfoBehaviorTestsExecuted=True,
                        packagedCoreBytesIdentical=True, authenticatedContainerReadback=True)
     result.update(regression=regression, coreRegression=core_regression,
                   historyRegression=history_regression, sourceBeanRegression=sourcebean_regression,
                   appDataRegression=appdata_regression,
                   historyHelperRegression=historyhelper_regression,
                   roomDataRegression=roomdata_regression,
+                  vodInfoRegression=vodinfo_regression,
                   searchRegression=search_regression,
                   sourceLineRegression=sourceline_regression,
                   sourceVisibilityRegression=visibility_regression,
@@ -2134,7 +2311,9 @@ def build(ctx):
                   coreSource=core_source, uiSource=ui_source,
                   currentSourceRebuilt=True, sourceModules=11,
                   sourceModuleCountScope='Existing host module groups; source core owners are counted separately.',
-                  sourceCoreClasses=8, coreCollectionWrapperMethods=4, coreHistoryWrapperMethods=3,
+                  sourceCoreClasses=9, coreCollectionWrapperMethods=4, coreHistoryWrapperMethods=3,
+                  coreVodInfoMigratedMethods=len(patch_core13.VODINFO_METHODS),
+                  coreVodInfoBehaviorCases=VODINFO_CASES, coreVodInfoNegativeControls=len(VODINFO_NEGATIVES),
                   coreHistoryHelperSourceOwners=1,
                   coreHistoryHelperMigratedMethods=len(patch_core13.HISTORYHELPER_METHODS),
                   coreHistoryHelperBehaviorCases=HISTORYHELPER_CASES,

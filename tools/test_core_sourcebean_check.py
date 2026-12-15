@@ -48,6 +48,35 @@ def bean_smali():
     return text
 
 
+def vodinfo_smali(bodies=None):
+    owner = core.collect.VODINFO
+    text = '.class public L' + owner + ';\n.super Ljava/lang/Object;\n.source "SourceFile"\n'
+    text += '.field public id:Ljava/lang/String;\n.field public name:Ljava/lang/String;\n'
+    text += '.field public pic:Ljava/lang/String;\n'
+    methods = (
+        ('<init>()V', 'public constructor', '    return-void'),
+        ('extractNumber(Ljava/lang/String;)I', 'public final', '    const/4 v0, 0x0\n    return v0'),
+        ('isReverse(Ljava/util/List;)Z', 'public final', '    const/4 v0, 0x0\n    return v0'),
+        ('reverse()V', 'public', '    return-void'),
+        ('setVideo(Lcom/github/tvbox/osc/bean/Movie$Video;)V', 'public', '    return-void'),
+        ('getPlayPosition()J', 'public', '    const-wide/16 v0, 0x0\n    return-wide v0'),
+    )
+    bodies = bodies or {}
+    for signature, flags, body in methods:
+        text += ('.method ' + flags + ' ' + signature + '\n    .registers 2\n' +
+                 bodies.get(signature, body) + '\n.end method\n')
+    return text
+
+
+def changed_vodinfo_bodies():
+    return {
+        'extractNumber(Ljava/lang/String;)I': '    const/4 v0, 0x1\n    return v0',
+        'isReverse(Ljava/util/List;)Z': '    const/4 v0, 0x1\n    return v0',
+        'reverse()V': '    nop\n    return-void',
+        'setVideo(Lcom/github/tvbox/osc/bean/Movie$Video;)V': '    nop\n    return-void',
+    }
+
+
 def observation(case):
     expected = core.oracle(case)
     if 'exception' in expected:
@@ -162,6 +191,39 @@ class SourceBeanTests(unittest.TestCase):
                     dict(after, **{core.OWNER:after[core.OWNER].replace('api:Ljava/lang/String;', 'api:I')})):
             with self.assertRaises(ValueError):
                 core.static_gate(before, bad)
+
+    def test_vodinfo_four_methods_allowed_without_changing_sourcebean_counts(self):
+        before = {core.OWNER: bean_smali(), core.collect.VODINFO: vodinfo_smali()}
+        before.update({'fixture/Owner' + str(index): '.class public Lfixture/Owner' + str(index) + ';\n'
+                       for index in range(510)})
+        after = dict(before, **{
+            core.OWNER: before[core.OWNER].replace('"push_agent"', '"fixture_delta"'),
+            core.collect.VODINFO: vodinfo_smali(changed_vodinfo_bodies()),
+        })
+        self.assertEqual(core.static_gate(before, before, calibration=True)['status'], 'PASS')
+        result = core.static_gate(before, after)
+        self.assertEqual(result['status'], 'PASS')
+        self.assertEqual(result['nonTargetOwnerCount'], 511)
+        self.assertEqual(result['changedExistingOwners'], [core.OWNER])
+        self.assertTrue(result['vodInfoOwnerChanged'])
+        self.assertEqual(result['vodInfoChangedMethods'], sorted(core.collect.VODINFO_METHODS))
+        self.assertTrue(result['vodInfoChangedMethodsWithinContract'])
+        nl = chr(10)
+        bad = [
+            vodinfo_smali({'getPlayPosition()J': '    nop\n    return-wide v0'}),
+            vodinfo_smali({'<init>()V': '    nop\n    return-void'}),
+            vodinfo_smali().replace('public final extractNumber', 'public extractNumber', 1),
+            vodinfo_smali().replace('.class public L', '.class final L', 1),
+            vodinfo_smali().replace('.field public pic:Ljava/lang/String;',
+                                    '.field private pic:Ljava/lang/String;', 1),
+            vodinfo_smali().replace('.super Ljava/lang/Object;' + nl,
+                                    '.super Ljava/lang/Object;' + nl +
+                                    '.annotation runtime LDrift;' + nl + '.end annotation' + nl, 1),
+            vodinfo_smali() + '.method public static extra()V\n    .registers 2\n    return-void\n.end method\n',
+        ]
+        for value in bad:
+            with self.subTest(value=value[:80]), self.assertRaises(ValueError):
+                core.static_gate(before, dict(after, **{core.collect.VODINFO: value}))
 
     def test_each_mutation_changes_one_method_without_mutating_input(self):
         before = {core.OWNER:bean_smali(), 'Other':'preserved'}

@@ -1,0 +1,76 @@
+{
+  "mutation": "Change only the query key wd to word in the S1-12 SourceViewModel test copy",
+  "owner": "com/github/tvbox/osc/viewmodel/SourceViewModel.smali",
+  "originalSha256": "9bcf0a3f21282525d833687dbad42d240e8a641cef92cf44825dd5b2acf4019f",
+  "mutantSha256": "ddd4feb6dc33f1ea05a02afa52e631ddb81abd62893c70946cb3210fe5819120",
+  "oldRunnerSha256": "2ea8fa538f963cb8c7ace68688d517b22fb1cd8f54092038fe45b35a384a4cbe",
+  "historicalRunnerResult": "PASS",
+  "fixedRunnerResult": "FAIL",
+  "differingCases": [
+    "type1-search-channel",
+    "type1-quick-channel",
+    "type1-own-target",
+    "type1-fallback-entry",
+    "type1-fallback-own-target",
+    "type1-null-body",
+    "type1-empty-body",
+    "type1-malformed-json",
+    "type1-json-empty-list",
+    "type1-json-missing-list",
+    "type1-http-error",
+    "type0-xml-fqn-root",
+    "type0-xml-rss-root",
+    "type0-xml-malformed"
+  ],
+  "fixedRunnerDualOrigins": {
+    "reference": {
+      "dexSha256": "2241016d0f1f30e6273110ce8f2abb54c1dc541cdef4a79c1961048b8bc8bced",
+      "jarSha256": "5161ca11f4ac10430babaa1ed2ba597b183af719038568e936759df87edf649e",
+      "targetOriginsVerified": true
+    },
+    "candidate": {
+      "dexSha256": "ddd4feb6dc33f1ea05a02afa52e631ddb81abd62893c70946cb3210fe5819120",
+      "jarSha256": "9b560f3dd0dee3c16e5b007ca7ba9fd2f0f29048c5c185a800ad0393d88f7397",
+      "targetOriginsVerified": true
+    }
+  },
+  "fixedRunnerOnUnmodifiedS112": {
+    "status": "PASS",
+    "referenceDexSha256": "2241016d0f1f30e6273110ce8f2abb54c1dc541cdef4a79c1961048b8bc8bced",
+    "candidateCoreSha256": "9bcf0a3f21282525d833687dbad42d240e8a641cef92cf44825dd5b2acf4019f",
+    "caseCount": 51,
+    "assertionCount": 222,
+    "replays": {
+      "reference": {
+        "dexSha256": "2241016d0f1f30e6273110ce8f2abb54c1dc541cdef4a79c1961048b8bc8bced",
+        "jarSha256": "9c646a50168302f20b2ac80784986d0a8df884b035127dfd044bb06b91c7599c",
+        "targetOriginsVerified": true
+      },
+      "candidate": {
+        "dexSha256": "9bcf0a3f21282525d833687dbad42d240e8a641cef92cf44825dd5b2acf4019f",
+        "jarSha256": "1cf8cb4f99a79d3d4e0dc491edc2e5bd92a2986944b844d0734eaee66dae18ce",
+        "targetOriginsVerified": true
+      }
+    },
+    "negativeControls": {
+      "search-no-source-guard": 25,
+      "search-wd-parameter-renamed": 14,
+      "search-detail-flag-dropped": 11,
+      "search-empty-result-channel": 4,
+      "json-search-channel-branch": 16,
+      "json-static-token": 1,
+      "absxml-split-limit": 1,
+      "post-empty-search-channel": 14,
+      "post-result-fallback-direct": 6,
+      "minify-fallback-value": 1,
+      "dispatch-quick-flag": 3,
+      "success-xml-uses-json": 1
+    },
+    "fixtureSha256": "a6aa085f26094e627a4578d798a12ba26429f27cafea88a8e7987aa647c6abfb",
+    "runnerSha256": "4c4e00e148861659a7bf554c6dca65480ab8c90e2ccf5ad0f33756bd80404aeb",
+    "dependencyApkSha256": "9828a8c5a9bdbde42c76e844aeb1ac3cd9c5186ed65ecf192fe8cbc5136f89e5",
+    "deviceTestsExecuted": false,
+    "networkExecuted": false,
+    "pluginExecuted": false
+  }
+}

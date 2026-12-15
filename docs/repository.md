@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | `tools/` | 日常构建入口、后端、锁定清单和测试 | 是 |
 | `core-src/`、`ui-src/` | Core 与 UI 的 Java 源码和编译占位类 | 是，编译占位类不进入最终 DEX |
-| `tools/baselines/` | Core 回归使用的固定参考材料 | 历史规范 JSON 在 Git 中，六份 DEX 单独备份 |
+| `tools/baselines/` | Core 回归使用的固定参考材料 | 历史规范 JSON 在 Git 中，S1-12 需要六份外部 DEX，S1-13 需要七份 |
 | `host/` | 宿主可编辑 Java / Smali、仅编译 ABI 夹具和实际 DEX 差分测试 | 是；正式产物和完整日志留在 `out/` |
 | `mpv-channel/` | 适配器、宿主桥、UI 补丁、测试及精简报告 | 是；原始证据和本地产物除外 |
 | `docs/` | 当前说明、计划、验收及历史导航 | 是 |
@@ -61,9 +61,9 @@ python3 -B tools/build.py build release13 --config local-paths.json
 2. **私有签名材料**：既有签名归档；私钥、密码和载荷 root 不进入 Git，公开证书不能替代私钥。
 3. **已实机验收产物**：保留原字节 APK 和匹配插件，工程重建使用新随机 IV 时外层摘要可能不同。
 4. **工具链**：与锁定清单匹配的工具和类库；本轮只验证同一已配置环境，不声明环境自动恢复已实现。
-5. **Core 参考 DEX** 需要另存 `tools/baselines/` 中的六份二进制。按 [Core 构建器](<../tools/patch_core13.py#L260-L287>)核对摘要，保留 Git 内的历史规范记录。仅运行顶层预检无法发现缺失的参考 DEX。
+5. **Core 参考 DEX** 需要另存 `tools/baselines/` 中的七份二进制。第七份 `core-vodinfo-s1.dex` 取自 [S1-12 最终 Core](<../reports/source-s1-12-20261214/release13-s1-12e-binding.json>)。按 [Core 构建器](<../tools/patch_core13.py#L274-L301>)核对摘要，保留 Git 内的历史规范记录。仅运行顶层预检无法发现缺失的参考 DEX。
 
-按 [E3 恢复清单](<source-e3-recovery.md>)准备材料并逐步验证。干净源码副本已在本机完成工具测试和宿主双 DEX 回读，独立环境的完整构建待执行。构建与仓库上传都不自动安装应用或清理用户数据。
+按 [E3 恢复清单](<source-e3-recovery.md>)准备材料并逐步验证。同机恢复的隔离 ARM64 用户空间已完成工具测试、宿主双 DEX 回读和完整构建（见[本次记录](<../reports/source-e3-20261215/README.md>)）；独立机器/VM 仍待执行。构建与仓库上传都不自动安装应用或清理用户数据。
 
 ## 历史材料
 

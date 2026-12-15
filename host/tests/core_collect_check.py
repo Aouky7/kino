@@ -44,6 +44,13 @@ HISTORY_WRAPPERS = {
 }
 FACADE, MODEL, STORE = (P + n for n in ('RoomDataManger', 'VodCollect', 'VodCollectStore'))
 SOURCE_BEAN = 'com/github/tvbox/osc/bean/SourceBean'
+VODINFO = 'com/github/tvbox/osc/bean/VodInfo'
+VODINFO_METHODS = {
+    'extractNumber(Ljava/lang/String;)I',
+    'isReverse(Ljava/util/List;)Z',
+    'reverse()V',
+    'setVideo(Lcom/github/tvbox/osc/bean/Movie$Video;)V',
+}
 SEARCH_VIEW_MODEL = 'com/github/tvbox/osc/viewmodel/SourceViewModel'
 SEARCH_METHODS = {
     'getSearch(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Landroidx/lifecycle/MutableLiveData;Ljava/lang/String;)V',
@@ -187,10 +194,13 @@ def static_gate(before, after, calibration=False):
     expected = set(before) | (set() if calibration else {STORE})
     require(set(after) == expected, 'Candidate class set differs from frozen one-owner addition')
     changed = []
+    vodinfo_changed = []
     for owner, text in before.items():
         other = after[owner]
         if owner == SOURCE_BEAN:
             require(sourcebean_abi(text) == sourcebean_abi(other), 'SourceBean ABI/metadata drift')
+        elif owner == VODINFO:
+            vodinfo_changed = search_owner_delta(text, other, VODINFO_METHODS, 'VodInfo')
         elif owner == MODEL:
             old_abi = sorted(line.strip() for line in no_debug(declaration(text)).splitlines()
                              if line.strip() and not line.lstrip().startswith('#'))
@@ -226,7 +236,10 @@ def static_gate(before, after, calibration=False):
             expected_code = ['invoke-static{' + registers + '},L' + STORE + ';->' + signature, 'return-void']
             require(code == expected_code, 'Wrapper skeleton drift: ' + signature)
     return dict(status='PASS', comparedClassCount=len(before), changedExistingOwners=changed,
-                nonWrapperMethodsPreserved=11, candidateAddedOwners=sorted(set(after) - set(before)))
+                nonWrapperMethodsPreserved=11, candidateAddedOwners=sorted(set(after) - set(before)),
+                vodInfoOwner=VODINFO, vodInfoOwnerChanged=VODINFO in changed,
+                vodInfoChangedMethods=vodinfo_changed,
+                vodInfoChangedMethodsWithinContract=set(vodinfo_changed) <= VODINFO_METHODS)
 
 
 def checked_blocks(text):
@@ -246,19 +259,19 @@ def history_declarations(text):
     return compat.METHODS.sub(metadata, text)
 
 
-def search_owner_delta(reference, candidate, allowed=SEARCH_METHODS):
+def search_owner_delta(reference, candidate, allowed=SEARCH_METHODS, label='Search'):
     """Require a search owner's delta to stay inside its migrated method contract."""
     require(declaration(reference) == declaration(candidate),
-            'Search owner shell/field/declaration drift')
+            label + ' owner shell/field/declaration drift')
     old, new = checked_blocks(reference), checked_blocks(candidate)
-    require(old.keys() == new.keys(), 'Search owner declared method set differs')
-    require(set(allowed) <= set(old), 'Search migrated method missing from reference')
+    require(old.keys() == new.keys(), label + ' owner declared method set differs')
+    require(set(allowed) <= set(old), label + ' migrated method missing from reference')
     for signature, method in old.items():
         if signature in allowed:
             continue
-        require(method == new[signature], 'Non-search method changed: ' + signature)
+        require(method == new[signature], 'Non-' + label.lower() + ' method changed: ' + signature)
     delta = sorted(name for name in old if old[name] != new[name])
-    require(set(delta) <= set(allowed), 'Search owner changed an unexpected method: ' + repr(delta))
+    require(set(delta) <= set(allowed), label + ' owner changed an unexpected method: ' + repr(delta))
     return delta
 
 
@@ -270,7 +283,7 @@ def history_static_projection(collection_reference, history_reference, candidate
     require(set(candidate) == set(history_reference) | {HISTORY_STORE},
             'History candidate owner set differs from the single Store addition')
     changed, search_delta, callback_delta, appdata_delta, historyhelper_delta = [], [], {}, {}, {}
-    roomdata_delta = {}
+    roomdata_delta, vodinfo_delta = {}, []
     for owner, text in history_reference.items():
         other = candidate[owner]
         if owner == HISTORY_MODEL:
@@ -323,6 +336,8 @@ def history_static_projection(collection_reference, history_reference, candidate
         elif owner == SOURCE_BEAN:
             require(sourcebean_abi(text) == sourcebean_abi(other),
                     'SourceBean ABI/metadata drift')
+        elif owner == VODINFO:
+            vodinfo_delta = search_owner_delta(text, other, VODINFO_METHODS, 'VodInfo')
         elif owner == SEARCH_VIEW_MODEL:
             search_delta = search_owner_delta(text, other)
         elif owner in SEARCH_CALLBACKS:
@@ -361,6 +376,8 @@ def history_static_projection(collection_reference, history_reference, candidate
     for owner in HISTORYHELPER_MIGRATED:
         if owner in history_reference:
             projected[owner] = history_reference[owner]
+    if VODINFO in history_reference:
+        projected[VODINFO] = history_reference[VODINFO]
     original = checked_blocks(history_reference[FACADE])
     restored = set(HISTORY_WRAPPERS) | (ROOMDATA_MIGRATED[FACADE] if frozen_present else set())
     projected[FACADE] = compat.METHODS.sub(
@@ -374,6 +391,9 @@ def history_static_projection(collection_reference, history_reference, candidate
                            changedExistingOwners=[owner for owner in changed if owner != SOURCE_BEAN],
                            sourceBeanOwnerChanged=SOURCE_BEAN in changed, sourceBeanAbiPreserved=True,
                            sourceBeanOwner=SOURCE_BEAN, candidateAddedOwners=[HISTORY_STORE],
+                           vodInfoOwner=VODINFO, vodInfoOwnerChanged=VODINFO in changed,
+                           vodInfoChangedMethods=vodinfo_delta,
+                           vodInfoChangedMethodsWithinContract=set(vodinfo_delta) <= VODINFO_METHODS,
                            searchOwner=SEARCH_VIEW_MODEL, searchOwnerChanged=SEARCH_VIEW_MODEL in changed,
                            searchMigratedMethods=sorted(SEARCH_METHODS),
                            searchChangedMethods=search_delta,

@@ -249,14 +249,18 @@ def static_gate(reference, candidate, calibration=False):
                      for owner, allowed in collect.HISTORYHELPER_MIGRATED.items() if owner in reference}
     roomdata = {owner: collect.search_owner_delta(reference[owner], candidate[owner], allowed)
                 for owner, allowed in collect.ROOMDATA_MIGRATED.items() if owner in reference}
+    vodinfo = (collect.search_owner_delta(reference[collect.VODINFO], candidate[collect.VODINFO],
+                                          collect.VODINFO_METHODS, 'VodInfo')
+               if collect.VODINFO in reference else [])
     changed = sorted(owner for owner in reference if reference[owner] != candidate[owner]
                      and owner not in collect.APPDATA_MIGRATED
                      and owner not in collect.HISTORYHELPER_MIGRATED
-                     and owner not in collect.ROOMDATA_MIGRATED)
+                     and owner not in collect.ROOMDATA_MIGRATED
+                     and owner != collect.VODINFO)
     require(all(reference[owner] == candidate[owner] for owner in reference
                 if owner not in (OWNER, search_owner, *collect.SEARCH_CALLBACKS,
                                  *collect.APPDATA_MIGRATED, *collect.HISTORYHELPER_MIGRATED,
-                                 *collect.ROOMDATA_MIGRATED)),
+                                 *collect.ROOMDATA_MIGRATED, collect.VODINFO)),
             'A non-SourceBean core owner changed')
     search_changed = (collect.search_owner_delta(reference[search_owner], candidate[search_owner])
                       if search_owner in reference else [])
@@ -267,6 +271,11 @@ def static_gate(reference, candidate, calibration=False):
     return dict(status='PASS', referenceClassCount=len(reference), candidateClassCount=len(candidate),
                 comparedClassCount=len(reference), nonTargetOwnerCount=len(reference)-1,
                 changedExistingOwners=changed, candidateAddedOwners=[], owner=OWNER,
+                vodInfoOwner=collect.VODINFO,
+                vodInfoOwnerChanged=collect.VODINFO in reference
+                and reference[collect.VODINFO] != candidate[collect.VODINFO],
+                vodInfoChangedMethods=vodinfo,
+                vodInfoChangedMethodsWithinContract=set(vodinfo) <= collect.VODINFO_METHODS,
                 searchOwner=search_owner, searchOwnerChanged=search_owner in changed,
                 searchChangedMethods=search_changed,
                 searchCallbackChangedMethods=callbacks,

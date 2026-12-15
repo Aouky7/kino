@@ -1,19 +1,20 @@
 # Kore Own 会话交接与未完工程
 
-更新于 2026-12-15。**E1、E2 和 S1-0 至 S1-12 的计划范围已完成。建议下一步验证 E3 独立环境恢复。** 当前工程候选是 `release13-s1-12e`。同机测试与公开材料核对已有结果，第二环境尚未重建。
+更新于 2026-12-15。**E1、E2、同机恢复的隔离 ARM64 用户空间构建（共享本机内核/PRoot 挂载）和 S1-0 至 S1-13 的计划范围已完成。** 当前工程候选是 `release13-s1-13c`。独立机器/VM 或跨环境备份恢复仍未执行。
 
 ## 1. 接手入口
 
-1. 在目标仓库执行 `pwd`、`git status --short --branch`、`git log -1`，确认提交与本地改动。本机工作树为 `/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel`，分支 `sync/daily-20261206` 跟踪 [origin/main](<https://github.com/Aouky7/kore-own/tree/main>)。S1-12 代码与报告已随 [2e8bb26](<https://github.com/Aouky7/kore-own/commit/2e8bb26fc7780dfa5979cc261c12ecfd178cec75>) 入库。后续提交以实际 Git 状态为准。
-2. 核对 [LATEST.json](<../LATEST.json>) 的 `release13EngineeringBuild` 与 [S1-12 构建绑定](<../reports/source-s1-12-20261214/release13-s1-12e-binding.json>)。顶层 `baseline` 记录用户验收过的 Hotfix2，工程候选另列。当前手机安装组合未核对。
+1. 在目标仓库执行 `pwd`、`git status --short --branch`、`git log -1`，确认提交与本地改动。本机工作树为 `/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel`，分支 `sync/daily-20261206` 跟踪 [origin/main](<https://github.com/Aouky7/kore-own/tree/main>)。S1-12 及此前代码与报告已入库；**S1-13 改动目前仍在工作树未提交**。后续提交以实际 Git 状态为准。
+2. 核对 [LATEST.json](<../LATEST.json>) 的 `release13EngineeringBuild` 与 [S1-13 构建绑定](<../reports/source-s1-13-20261215/release13-s1-13c-binding.json>)。顶层 `baseline` 记录用户验收过的 Hotfix2，工程候选另列。当前手机安装组合未核对。
 3. 复现构建先读 [E3 恢复清单](<source-e3-recovery.md>)。继续源码化先查[下表](<#2-已完成基线>)与[路线图](<source-roadmap.md>)，确认目标方法、保留成员和分发位置。历史批次的待办以本页和后续绑定记录为准。
 
 ## 2. 已完成基线
 
-**工程候选** `release13-s1-12e` 已完整重建。宿主 `1.6.0 / 10010`，UI `1.0.27`，Media3 `1.0.7`，MPV `1.0.9`。包名 `com.koreplay.ownapp` 和自有签名保持不变。本体与插件[独立分发](<distribution.md>)，本体不内嵌插件，启动不播种。
+**工程候选** `release13-s1-13c` 已完整重建。宿主 `1.6.0 / 10010`，UI `1.0.27`，Media3 `1.0.7`，MPV `1.0.9`。包名 `com.koreplay.ownapp` 和自有签名保持不变。本体与插件[独立分发](<distribution.md>)，本体不内嵌插件，启动不播种。
 
-- [S1-12 报告](<../reports/source-s1-12-20261214/README.md>)记录了 397 项工具测试、15 项构建门禁通过。其中宿主九套回归覆盖 651 个场景、3858 条断言。APK v2/v3 签名、zipalign、跨插件成员引用及封包回读通过。
-- APK `e39decc4…`，Core DEX `9bcf0a3f…`，UI DEX `11843b3d…`。本机复核了[四件产物摘要](<../reports/source-s1-12-20261214/SHA256SUMS>)及宿主主次 DEX、Core 和 UI DEX，均与本次绑定一致。交付前按完整摘要认定文件，不能只看版本号。
+- [S1-13 报告](<../reports/source-s1-13-20261215/README.md>)记录了 431 项工具测试、16 项构建门禁通过。宿主九套回归覆盖 651 个场景、3858 条断言；Core/UI 回放包含新增 `VodInfo` 48 用例 / 869 断言和 7 组负控；独立绑定核验 551 项断言通过。
+- APK `a018e796…`，Core DEX `43dadb8c…`，UI DEX `93556299…`；见 [S1-13 构建绑定](<../reports/source-s1-13-20261215/release13-s1-13c-binding.json>)。S1-13 最终 Core 相对 S1-12 只改变 `VodInfo` 一个 owner，UI 的 8,867 个 owner 规范化逐类一致；详见 [规范化对照](<../reports/source-s1-13-20261215/s1-13-vs-s1-12-canonical.json>)。
+- [E3 恢复记录](<../reports/source-e3-20261215/README.md>)：同机恢复的 ARM64 用户空间完成预检、397/399 项工具测试、两次宿主回读、完整 `release13` 重建、15 项回归、修正搜索补验和绑定核验。与宿主共享内核、PRoot 挂载及设备节点，不是独立机器/VM。
 - [用户验收](<acceptance.md>)保留 Hotfix2 `10009` 仅本体启动、MPV `1.0.8` 本地重选续播、UI `1.0.26` 全屏进度条及 P0/P1 整体反馈。S1-12 未自动安装，未替换用户验收基线。
 
 ### 源码接管范围
@@ -39,10 +40,11 @@
 | [S1-10](<../reports/source-s1-10-20261214/README.md>) | `AppDataManager` 及两个回调类共 8 个方法，涵盖初始化、迁移、备份与恢复 | 12 / 77 | 7/7 | [release13-s1-10d](<../reports/source-s1-10-20261214/release13-s1-10d-binding.json>) |
 | [S1-11](<../reports/source-s1-11-20261214/README.md>) | `HistoryHelper` 全部 10 个声明方法，覆盖搜索与 API 历史、线路编解码、合并与清空 | 16 / 175 | 11/11 | [release13-s1-11b](<../reports/source-s1-11-20261214/release13-s1-11b-binding.json>) |
 | [S1-12](<../reports/source-s1-12-20261214/README.md>) | `RoomDataManger` 的 13 个业务方法，含先前的收藏与历史委派、事务写入、当前 API、Gson 与记录名处理 | 17 / 67 | 8/8 | [release13-s1-12e](<../reports/source-s1-12-20261214/release13-s1-12e-binding.json>) |
+| [S1-13](<../reports/source-s1-13-20261215/README.md>) | `VodInfo` 四个业务方法：数字提取、剧集倒序判断、原地反转和 14 个资料字段转换 | 48 / 869 | 7/7 | [release13-s1-13c](<../reports/source-s1-13-20261215/release13-s1-13c-binding.json>) |
 
 ### 仍依赖固定实现的部分
 
-- 详情回退**搜索入口**已接管，完整详情业务及页面仍需单独盘点。`SourceViewModel.checkPush`、`checkThunder` 和宿主 `ApiConfig` 保留原实现。
+- 详情回退**搜索入口**已接管，`VodInfo` 四个剧集/播放资料方法已接管；完整详情业务、`SourceViewModel.hasPlayableDetail`、`checkPush`、`checkThunder`、宿主 `ApiConfig` 及页面仍需单独盘点。
 - `SearchViewModel` 的 83 个方法中 15 个来自 Java，68 个保持冻结。聚合排序仍复用原比较器。`SearchUiState` 保留 `<clinit>`、默认参数构造桥和 `copy$default`。源码范围见 [UI 构建器](<../tools/patch_ui13.py>)。
 - `AppDataManager` 相关类保留 4 个构造或初始化成员。`RoomDataManger` 保留两个 R8 合成桥及类壳、字段，`RoomDataManger$1`、`AppDataBase_Impl` 和 Room 生成的 DAO 实现仍来自固定字节码。S1-12 对比 S1-11 只改变了一个类，另外 511 个类保持一致。见 [Core 构建器](<../tools/patch_core13.py>)及[回放记录](<../reports/source-s1-12-20261214/actual-roomdata-regression.json>)。
 
@@ -50,7 +52,7 @@
 
 | 项目 | 当前状态 | 下一步与完成依据 |
 | --- | --- | --- |
-| **E3 独立环境恢复** | 优先建议。本机准备检查已开展，独立环境待落实 | 按[恢复清单](<source-e3-recovery.md>)恢复工具链与输入，跑预检、回归、全量构建和产物回读，记录共享层 |
+| **E3 环境恢复** | 同机恢复的隔离 ARM64 用户空间已完成预检、回归、全量构建和产物绑定；未在独立机器/VM 执行 | [本次记录](<../reports/source-e3-20261215/README.md>)；后续若需跨设备证明，在第二环境按[恢复清单](<source-e3-recovery.md>)重跑并记录共享层 |
 | 其余业务源码 | 按需选择 | 先列目标类、调用点和固定依赖，再用[源码化完成标准](<source-roadmap.md#如何认定源码化完成>)验证最终产物与行为 |
 | S2 高层界面 | Kotlin / Compose 工程未恢复 | 先确认 [UI 插件优先与宿主后备入口](<screen-source.md#保留的依赖和入口>)，按页恢复高层源码和构建配置。渲染与交互单独验收 |
 | S3 native / JNI | [MPV Java 适配器](<../mpv-channel/README.md#可维护实现>)可编译，原生库仍是固定输入 | 逐库核对来源、许可、ABI、JNI 与依赖，再验证源码构建及封包。设备装载与播放另记 |
@@ -77,8 +79,8 @@
 
 实际 Android/ART、Compose 渲染、设备线程、真实 Room/SQLite、Hawk 存储、网络、Spider、JNI 及播放仍需单独验证。安装器沿用原替换与失败语义，没有新增备份回滚，见[安装器说明](<../host/README.md#installer-差分>)。
 
-## 5. 下一轮从 E3 开始
+## 5. 下一轮安排
 
-1. 先确认第二台匹配机器或独立 rootfs / VM，记录共享内核、挂载与工具来源。仅换目录、使用同一套工具链的结果归入 E1/E2。环境尚未落实时可以独立推进其他已选的源码任务。
-2. 按[仓库外备份说明](<repository.md#仓库之外还需备份>)和[E3 清单](<source-e3-recovery.md>)核对目标输入、工具运行时、六份外部 Core 参考 DEX 与 Git 内的历史规范记录。私有签名归档独立管理。仅跑 `check release13` 覆盖不到这六份 DEX。
-3. 以 `release13` 为目标，在新目录按[构建说明](<build13.md>)生成本轮记录。核对 15 项门禁、签名、对齐、最终文件和实际 DEX。保留旧批次证据，记录新环境的差异和未执行项。构建不自动安装或覆盖用户数据。
+1. 同机恢复环境已提供完整构建证据，但它仍共享本机内核/PRoot 挂载；若需要独立机器/VM 结论，按[E3 清单](<source-e3-recovery.md>)在第二环境重跑并如实记录共享层。不能把当前结果扩大为跨设备或 Android/ART 验收。
+2. S1 后续先做 `SourceViewModel.hasPlayableDetail` 及详情/选集/回退调用链的独立行为盘点和回放，保持 UI 的 `getDetail`/`getPlay` 固定入口；页面级 S2 按[路线图](<source-roadmap.md#s1-详情与播放之后的安排>)评估插件管理页高层源码。S3 native/JNI 和 P2-E 品牌仍按实际修改需求分派。
+3. 继续沿用[仓库外备份说明](<repository.md#仓库之外还需备份>)：Core 参考 DEX 现为七份（含 `core-vodinfo-s1.dex`）并单独备份，`tools/baselines/` 在 Git 外；只跑顶层预检覆盖不到这些文件。构建不自动安装或覆盖用户数据。

@@ -257,6 +257,17 @@ ROOMDATA_STUB_CLASSES = {
     'com/google/gson/Gson', 'com/google/gson/GsonBuilder',
     'com/google/gson/JsonElement', 'com/orhanobut/hawk/Hawk',
 }
+VODINFO_OWNER = PREFIX + 'bean/VodInfo.smali'
+VODINFO_METHODS = {'extractNumber(Ljava/lang/String;)I', 'isReverse(Ljava/util/List;)Z',
+                   'reverse()V', 'setVideo(Lcom/github/tvbox/osc/bean/Movie$Video;)V'}
+VODINFO_FROZEN = {'<init>()V', '<clinit>()V'}
+JAVA_SOURCES[VODINFO_OWNER] = 'core-src/java/' + VODINFO_OWNER[:-6] + '.java'
+VODINFO_STUB_CLASSES = {PREFIX + name for name in (
+    'bean/Movie$Video', 'bean/Movie$Video$UrlBean', 'bean/Movie$Video$UrlBean$UrlInfo',
+    'bean/Movie$Video$UrlBean$UrlInfo$InfoBean', 'bean/VodInfo$VodSeries',
+    'bean/VodInfo$VodSeriesFlag', 'util/RegexUtils')}
+VODINFO_STUBS = tuple('core-src/compile-stubs/' + name + '.java' for name in sorted(VODINFO_STUB_CLASSES))
+
 # Frozen core baselines live beside the code, not in the cleanable out/ tree: the S1-0,
 # S1-1 and S1-3 references were deleted once by an out/ cleanup on 2026-12-13 and had to be
 # recovered from archived evidence. See reports/source-s1-8-20261213/frozen-baseline-restore.json.
@@ -285,6 +296,9 @@ S1_HISTORYHELPER_BASELINE_SHA = '3abcd9c6efc1a1bc8059be110d1807fbe8f97a63ecda381
 # business-method splice. The fresh pre-roomdata rebuild must canonically match it.
 S1_ROOMDATA_BASELINE_PATH = 'tools/baselines/core-roomdata-s1.dex'
 S1_ROOMDATA_BASELINE_SHA = '3e95f2cc72bf6ee624fab9059cc97b44b9ba0b67a5a5e42314b231c9ec9208b0'
+# S1-12 release13-s1-12e, before the four episode methods are replaced.
+S1_VODINFO_BASELINE_PATH = 'tools/baselines/core-vodinfo-s1.dex'
+S1_VODINFO_BASELINE_SHA = '9bcf0a3f21282525d833687dbad42d240e8a641cef92cf44825dd5b2acf4019f'
 
 
 def require(ok, message):
@@ -389,7 +403,7 @@ def checked_inputs(inputs_dir):
 
 def source_snapshot(root):
     expected = (set(JAVA_SOURCES.values()) | set(COMPILE_STUBS) | set(SEARCH_STUBS)
-                | set(APPDATA_STUBS) | set(ROOMDATA_STUBS) | {SEARCH_OWNER_SHAPE})
+                | set(APPDATA_STUBS) | set(ROOMDATA_STUBS) | set(VODINFO_STUBS) | {SEARCH_OWNER_SHAPE})
     actual = {p.relative_to(root).as_posix() for p in (root / 'core-src').rglob('*.java')}
     require(actual == expected, 'Core Java/stub input set differs: ' + repr(sorted(actual ^ expected)))
     paths = expected | {'tools/patch_core13.py', 'tools/build.py', 'tools/build_host13.py',
@@ -944,61 +958,70 @@ def verify_historyhelper_reference(ctx, work, rebuilt_tree):
 
 def compile_roomdata(ctx, work):
     """Compile every RoomDataManger business method from Java against compile-only stubs."""
-    root, java = Path(ctx.root), work / 'java-roomdata'
+    return compile_business_owner(ctx, work, 'roomdata', ROOMDATA_OWNER, ROOMDATA_SOURCE_METHODS,
+                                  ROOMDATA_STUBS, ROOMDATA_STUB_CLASSES, ROOMDATA_MODEL_SOURCES)
+
+
+def compile_vodinfo(ctx, work):
+    return compile_business_owner(ctx, work, 'vodinfo', VODINFO_OWNER, VODINFO_METHODS,
+                                  VODINFO_STUBS, VODINFO_STUB_CLASSES)
+
+
+def compile_business_owner(ctx, work, label, owner, targets, stub_files, stub_owners, model_sources=()):
+    """Compile one owner with an isolated classpath and keep stubs out of D8 input."""
+    root, java = Path(ctx.root), work / ('java-' + label)
     models, classes, stubs = java / 'model-classes', java / 'classes', java / 'stub-classes'
     for folder in (models, classes, stubs):
         folder.mkdir(parents=True)
     common = [ctx.tools['javac'], '-source', '8', '-target', '8', '-g:none', '-encoding', 'UTF-8']
     android = ctx.tools['android']
-    ctx.run([*common, '-bootclasspath', android, '-d', models,
-             *(root / source for source in ROOMDATA_MODEL_SOURCES)],
-            'core13-javac-roomdata-model-classpath')
+    if model_sources:
+        ctx.run([*common, '-bootclasspath', android, '-d', models,
+                 *(root / source for source in model_sources)],
+                'core13-javac-' + label + '-model-classpath')
     ctx.run([*common, '-bootclasspath', android, '-classpath', str(models), '-d', stubs,
-             *(root / stub for stub in ROOMDATA_STUBS)], 'core13-javac-roomdata-stubs')
+             *(root / stub for stub in stub_files)], 'core13-javac-' + label + '-stubs')
     stub_classes = {p.relative_to(stubs).as_posix()[:-6] for p in stubs.rglob('*.class')}
-    require(stub_classes == ROOMDATA_STUB_CLASSES,
-            'RoomDataManger compile stub class set differs: ' +
-            repr(sorted(stub_classes ^ ROOMDATA_STUB_CLASSES)))
+    require(stub_classes == stub_owners, label + ' compile stub class set differs: ' +
+            repr(sorted(stub_classes ^ stub_owners)))
     ctx.run([*common, '-bootclasspath', android, '-classpath', str(stubs), '-d', classes,
-             root / ROOMDATA_JAVA_SOURCE], 'core13-javac-roomdata-owner')
+             root / JAVA_SOURCES[owner]], 'core13-javac-' + label + '-owner')
     files = sorted(classes.rglob('*.class'))
-    require([p.relative_to(classes).as_posix() for p in files] == [ROOMDATA_OWNER[:-6] + '.class'],
-            'RoomDataManger javac emitted a nested, stub or unrelated owner')
-    source_jar = java / 'roomdata-source.jar'
-    stub_jar = java / 'roomdata-stubs.jar'
+    require([p.relative_to(classes).as_posix() for p in files] == [owner[:-6] + '.class'],
+            label + ' javac emitted a nested, stub or unrelated owner')
+    source_jar = java / (label + '-source.jar')
+    stub_jar = java / (label + '-stubs.jar')
     for folder, path in ((classes, source_jar), (stubs, stub_jar)):
         with zipfile.ZipFile(path, 'w', compression=zipfile.ZIP_DEFLATED) as archive:
             for item in sorted(folder.rglob('*.class')):
                 info = zipfile.ZipInfo(item.relative_to(folder).as_posix(), (1980, 1, 1, 0, 0, 0))
                 info.compress_type = zipfile.ZIP_DEFLATED
                 archive.writestr(info, item.read_bytes())
-    dex_dir = java / 'roomdata-source-dex'
+    dex_dir = java / (label + '-source-dex')
     dex_dir.mkdir()
     ctx.run([ctx.tools['d8'], '--min-api', '26', '--lib', android,
              '--classpath', str(stub_jar), '--output', dex_dir, source_jar],
-            'core13-d8-roomdata-source')
+            'core13-d8-' + label + '-source')
     require({p.name for p in dex_dir.iterdir()} == {'classes.dex'},
-            'RoomDataManger D8 emitted unexpected files')
+            label + ' D8 emitted unexpected files')
     dex = (dex_dir / 'classes.dex').read_bytes()
-    tree = java / 'roomdata-source-smali'
+    tree = java / (label + '-source-smali')
     ctx.run([ctx.tools['baksmali'], 'disassemble', '-a', '26', '-j', '2', '-o', tree,
-             dex_dir / 'classes.dex'], 'core13-disassemble-roomdata-source')
+             dex_dir / 'classes.dex'], 'core13-disassemble-' + label + '-source')
     compiled = read_tree(tree)
-    require(set(compiled) == {ROOMDATA_OWNER},
-            'RoomDataManger D8 contains a stub, nested or unrelated owner')
-    require(set(methods(compiled[ROOMDATA_OWNER])) == ROOMDATA_SOURCE_METHODS | {'<init>()V'},
-            'RoomDataManger compiled method set differs')
-    return compiled, dex_facts(dex, 'core-roomdata-source'), {
-        'owners': ['L' + ROOMDATA_OWNER[:-6] + ';'],
+    require(set(compiled) == {owner}, label + ' D8 contains a stub, nested or unrelated owner')
+    require(set(methods(compiled[owner])) == targets | {'<init>()V'}, label + ' compiled method set differs')
+    descriptor = 'L' + owner[:-6] + ';'
+    return compiled, dex_facts(dex, 'core-' + label + '-source'), {
+        'owners': [descriptor],
         'sourceOwnerCount': 1,
-        'migratedMethods': sorted('L' + ROOMDATA_OWNER[:-6] + ';->' + name
-                                  for name in ROOMDATA_SOURCE_METHODS),
-        'discardedCompileMembers': ['L' + ROOMDATA_OWNER[:-6] + ';-><init>()V'],
-        'discardedCompileMemberReason': 'Reference has no constructor; javac private constructor is compile scaffolding',
+        'migratedMethods': sorted(descriptor + '->' + name for name in targets),
+        'discardedCompileMembers': [descriptor + '-><init>()V'],
+        'discardedCompileMemberReason': 'The javac constructor is outside the reviewed method set',
         'sourceDexSha256': digest(dex), 'sourceJarSha256': digest(source_jar.read_bytes()),
         'compileStubJarSha256': digest(stub_jar.read_bytes()),
         'compileStubClassCount': len(stub_classes),
-        'compileModelSources': list(ROOMDATA_MODEL_SOURCES),
+        'compileModelSources': list(model_sources),
         'classSha256': {p.relative_to(classes).as_posix(): digest(p.read_bytes()) for p in files},
         'compileOnlyStubsExcluded': True,
     }
@@ -1064,6 +1087,58 @@ def stage_roomdata(baseline, compiled):
         'nonTargetOwnerPreserved': True, 'clinitMigratedFromSource': True,
         'wholeBusinessClassSourceRestored': True,
     }
+
+
+def stage_vodinfo(baseline, compiled):
+    """Only the four episode methods come from javac. Keep the serialized class layout."""
+    require(set(compiled) == {VODINFO_OWNER} and VODINFO_OWNER in baseline, 'VodInfo owner set differs')
+    original, source = baseline[VODINFO_OWNER], compiled[VODINFO_OWNER]
+    for directive in ('.class', '.super', '.implements'):
+        pattern = '^' + re.escape(directive) + r' [^\n]+$'
+        require(re.findall(pattern, original, re.M) == re.findall(pattern, source, re.M),
+                'VodInfo type differs: ' + directive)
+    fields = [item for item in FIELD.findall(original) if item[1] != '$assertionsDisabled']
+    require(FIELD.findall(source) == fields, 'VodInfo instance field ABI differs')
+    old, new = methods(original), methods(source)
+    require(set(old) == VODINFO_METHODS | VODINFO_FROZEN and set(new) == VODINFO_METHODS | {'<init>()V'},
+            'VodInfo method set differs')
+    refs = re.compile(r'L[^\s{},;]+;->[^\s,]+')
+    for name in VODINFO_METHODS:
+        before, after = old[name].group(), new[name].group()
+        require(before.splitlines()[0] == after.splitlines()[0] and '.annotation ' not in after,
+                'VodInfo method declaration differs: ' + name)
+        require(set(refs.findall(before)) == set(refs.findall(after)), 'VodInfo member references differ: ' + name)
+
+    def replace(match):
+        name = match.group().splitlines()[0].split()[-1]
+        return new[name].group() if name in VODINFO_METHODS else match.group()
+
+    owner = METHOD.sub(replace, original)
+    bodies = methods(owner)
+    require(METHOD.sub('', owner) == METHOD.sub('', original)
+            and all(bodies[name].group() == old[name].group() for name in VODINFO_FROZEN),
+            'VodInfo fields, annotations or initializers changed')
+    require(all(bodies[name].group() == new[name].group() for name in VODINFO_METHODS),
+            'VodInfo staged method differs from the compiled source')
+    return {**baseline, VODINFO_OWNER: owner}, {
+        'owner': 'L' + VODINFO_OWNER[:-6] + ';', 'migratedMethods': sorted(VODINFO_METHODS),
+        'frozenMethods': sorted(VODINFO_FROZEN), 'classShellAndFieldMetadataPreserved': True,
+        'memberReferencesPreserved': True,
+        'methodSha256': {name: text_sha(bodies[name].group()) for name in sorted(bodies)},
+        'changedMethods': sorted(name for name in bodies if old[name].group() != bodies[name].group()),
+    }
+
+
+def verify_vodinfo_reference(ctx, work, staged):
+    reference = Path(ctx.root) / S1_VODINFO_BASELINE_PATH
+    require(reference.is_file() and digest(reference.read_bytes()) == S1_VODINFO_BASELINE_SHA,
+            'Missing or changed frozen S1-12 core reference: ' + str(reference))
+    tree = work / 'vodinfo-reference-smali'
+    ctx.run([ctx.tools['baksmali'], 'disassemble', '-a', '26', '-j', '2', '-o', tree, reference],
+            'core13-readback-vodinfo-baseline')
+    require(len(staged) == 512, 'Pre-VodInfo class count differs')
+    verify_readback(staged, read_tree(tree))
+    return reference
 
 
 def verify_roomdata_reference(ctx, work, rebuilt_tree):
@@ -1752,8 +1827,11 @@ def build_dex(ctx, inputs_dir, *, host_dex=None):
         'referenceSha256': S1_ROOMDATA_BASELINE_SHA,
         'referenceMatchesPreRoomDataRebuild': roomdata_reference_report['canonicalTreeEquality'],
     }
-    staged, roomdata = stage_roomdata(staged, roomdata_compiled)
-    staged_path = work / 'merged-roomdata-smali'
+    pre_vodinfo, roomdata = stage_roomdata(staged, roomdata_compiled)
+    vodinfo_reference = verify_vodinfo_reference(ctx, work, pre_vodinfo)
+    vodinfo_compiled, vodinfo_facts, vodinfo_compilation = compile_vodinfo(ctx, work)
+    staged, vodinfo = stage_vodinfo(pre_vodinfo, vodinfo_compiled)
+    staged_path = work / 'merged-vodinfo-smali'
     for name, text in staged.items():
         path = staged_path / name
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -1778,8 +1856,13 @@ def build_dex(ctx, inputs_dir, *, host_dex=None):
                                                  appdata_module_facts['references'] |
                                                 (historyhelper_module_facts['references'] - {
                                                     'M|L' + HISTORYHELPER_OWNER[:-6] + ';-><init>()V'}) |
-                                                (roomdata_module_facts['references'] - {
-                                                    'M|L' + ROOMDATA_OWNER[:-6] + ';-><init>()V'}) |
+                                                 (roomdata_module_facts['references'] - {
+                                                     'M|L' + ROOMDATA_OWNER[:-6] + ';-><init>()V'}) |
+                                                 # javac emits generic Signature metadata for the frozen
+                                                 # VodInfo fields. It is a DEX annotation type, not a
+                                                 # runtime provider; the final class shell keeps it.
+                                                 (vodinfo_facts['references'] - {
+                                                     'C|Ldalvik/annotation/Signature;'}) |
                                                 (after['references'] - baseline_facts['references']),
                                                 after, ctx.tools['android'], host_dex, baseline_facts)
     budget = {name: struct.unpack_from('<I', blob, offset)[0] for name, offset in
@@ -1797,7 +1880,7 @@ def build_dex(ctx, inputs_dir, *, host_dex=None):
     checked_inputs(inputs_dir)
     all_stores = {STORE, HISTORY_STORE}
     fixed = baseline.keys() - {MODEL, HISTORY_MODEL, FACADE, SOURCE_BEAN, *SEARCH_OWNERS,
-                               *APPDATA_OWNERS, HISTORYHELPER_OWNER}
+                               *APPDATA_OWNERS, HISTORYHELPER_OWNER, VODINFO_OWNER}
     require(actual.keys() == baseline.keys() | all_stores, 'Core source overlay changed the owner set')
     require(all(actual[name] == baseline[name] for name in fixed), 'Core source overlay changed a fixed owner')
     require(actual[SOURCE_BEAN] != pre_sourcebean_actual[SOURCE_BEAN], 'SourceBean model owner was not rebuilt')
@@ -1810,12 +1893,18 @@ def build_dex(ctx, inputs_dir, *, host_dex=None):
             'HistoryHelper owner was not rebuilt from source')
     require(actual[ROOMDATA_OWNER] != pre_roomdata_actual[ROOMDATA_OWNER],
             'RoomDataManger owner was not rebuilt from source')
+    require({name for name in actual if actual[name] != pre_vodinfo[name]} == {VODINFO_OWNER},
+            'VodInfo migration changed an unrelated owner or failed to replace VodInfo')
+    vodinfo.update(status='PASS', compilation=vodinfo_compilation,
+                   referenceArtifact=str(vodinfo_reference), referenceSha256=S1_VODINFO_BASELINE_SHA,
+                   preSpliceTreeMatchesReference=True, preservedOwnerCount=len(actual) - 1,
+                   finalOwnerSha256=text_sha(actual[VODINFO_OWNER]), candidateCoreSha256=digest(blob))
     roomdata_baseline.update(
-        finalClassCount=len(actual),
+        finalClassCount=len(pre_vodinfo),
         actualChangedExistingOwners=sorted('L' + name[:-6] + ';' for name in pre_roomdata_actual
-                                           if actual.get(name) != pre_roomdata_actual[name]),
+                                           if pre_vodinfo.get(name) != pre_roomdata_actual[name]),
         allowedAddedOwners=[], actualAddedOwners=sorted('L' + name[:-6] + ';'
-                                                       for name in actual.keys() - pre_roomdata_actual.keys()),
+                                                       for name in pre_vodinfo.keys() - pre_roomdata_actual.keys()),
         referenceSetUnchanged=True, clinitMigratedFromSource=True,
         changedMethodsByOwner={('L' + ROOMDATA_OWNER[:-6] + ';'): sorted(
             name for name in methods(pre_roomdata_actual[ROOMDATA_OWNER])
@@ -1893,7 +1982,7 @@ def build_dex(ctx, inputs_dir, *, host_dex=None):
     upstream_added = sorted(upstream.keys() - original.keys())
     preserved = [name for name in upstream_changed + upstream_added
                  if name not in {MODEL, HISTORY_MODEL, FACADE, SOURCE_BEAN, *SEARCH_OWNERS,
-                                 *APPDATA_OWNERS, HISTORYHELPER_OWNER}]
+                                 *APPDATA_OWNERS, HISTORYHELPER_OWNER, VODINFO_OWNER}]
     require(all(actual[name] == upstream[name] for name in preserved), 'Core lost an upstream change outside reviewed targets')
     sourcebean_baseline.update(
         status='PASS', comparedExistingClassCount=len(pre_sourcebean_actual),
@@ -2004,6 +2093,7 @@ def build_dex(ctx, inputs_dir, *, host_dex=None):
         'roomDataBaseline': roomdata_baseline,
         'roomDataSource': roomdata,
         'roomDataCompilation': roomdata_compilation,
+        'vodInfoSource': vodinfo,
         'inputDexSha256': INPUT_SHA, 'preparation': preparation, 'signerSha256': signer,
         'sourceSha256': source_hashes, 'manifestCanonicalSha256': manifest_sha,
         'tools': tools, 'identityLiteralChanges': identity_counts, 'collectionSource': collection,
@@ -2024,6 +2114,7 @@ def build_dex(ctx, inputs_dir, *, host_dex=None):
         'commands': [dict(row) for row in ctx.commands[start_command:]],
         'deviceTestsExecuted': False, 'privateSigningKeysRead': False, 'coreBehaviorTestsExecuted': False,
         'limitations': ['Compilation, ABI/reference and full Smali readback gates only; independent core behavior/SQLite tests are separate.',
+            'VodInfo episode methods come from Java. Its initializers, fields and nested classes stay frozen.',
             'VodCollect, VodCollectStore, VodRecord and VodHistoryStore are complete Java source owners; four collection and three history facade methods forward to Stores.',
             'SourceViewModel is a partial source owner: the search entry and the json(...)/xml(...)/post... parse chain compile from Java; '
             'SourceViewModel$17, $18 and $18$1 keep their frozen shell, fields and constructor, and only their convertResponse/onSuccess/onError/run bodies compile from Java.',

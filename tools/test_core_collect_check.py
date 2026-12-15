@@ -56,6 +56,34 @@ def sourcebean_smali(hide_value='0x0'):
  return text
 
 
+VODINFO_METHODS = (
+ ('<init>()V', 'public constructor', '    return-void'),
+ ('extractNumber(Ljava/lang/String;)I', 'public final', '    const/4 v0, 0x0\n    return v0'),
+ ('isReverse(Ljava/util/List;)Z', 'public final', '    const/4 v0, 0x0\n    return v0'),
+ ('reverse()V', 'public', '    return-void'),
+ ('setVideo(Lcom/github/tvbox/osc/bean/Movie$Video;)V', 'public', '    return-void'),
+ ('getPlayPosition()J', 'public', '    const-wide/16 v0, 0x0\n    return-wide v0'),
+)
+
+
+def vodinfo_smali(bodies=None):
+ owner = core.VODINFO
+ text = '.class public L' + owner + ';\n.super Ljava/lang/Object;\n.source "SourceFile"\n'
+ text += '.field public id:Ljava/lang/String;\n.field public name:Ljava/lang/String;\n'
+ text += '.field public pic:Ljava/lang/String;\n'
+ bodies = bodies or {}
+ for signature, flags, body in VODINFO_METHODS:
+  text += ('.method ' + flags + ' ' + signature + '\n    .registers 2\n' +
+           bodies.get(signature, body) + '\n.end method\n')
+ return text
+
+
+def changed_vodinfo_bodies():
+ return {signature: ('    nop\n    return-void' if signature.endswith(')V')
+                      else '    const/4 v0, 0x1\n    return v0')
+         for signature, _, _ in VODINFO_METHODS if signature in core.VODINFO_METHODS}
+
+
 DDL = [
  'CREATE TABLE IF NOT EXISTS `cache` (`key` TEXT NOT NULL, `data` BLOB, PRIMARY KEY(`key`))',
  'CREATE TABLE IF NOT EXISTS `vodRecord` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `vodId` TEXT, `updateTime` INTEGER NOT NULL, `sourceKey` TEXT, `dataJson` TEXT, `apiUrl` TEXT)',
@@ -81,9 +109,11 @@ def static_trees():
   wrappers.append(fake_method(s, body='    invoke-static {' + registers + '}, L' + core.STORE + ';->' + s + '\n    return-void'))
  helper = '.class public final L' + core.STORE + ';\n.super Ljava/lang/Object;\n' + fake_method('<init>()V', 'private constructor')
  helper += ''.join(fake_method(s) for s in sorted(core.WRAPPERS))
- return {core.FACADE: old, core.MODEL: model, 'Other': '.class LOther;\n', core.SOURCE_BEAN: sourcebean_smali()}, {
+ return {core.FACADE: old, core.MODEL: model, 'Other': '.class LOther;\n',
+         core.SOURCE_BEAN: sourcebean_smali(), core.VODINFO: vodinfo_smali()}, {
      core.FACADE: facade + ''.join(wrappers) + fake_method('unchanged()V'), core.MODEL: model,
-     core.STORE: helper, 'Other': '.class LOther;\n', core.SOURCE_BEAN: sourcebean_smali('0x1')}
+     core.STORE: helper, 'Other': '.class LOther;\n', core.SOURCE_BEAN: sourcebean_smali('0x1'),
+     core.VODINFO: vodinfo_smali()}
 
 
 def history_trees():
@@ -207,6 +237,73 @@ class CoreCollectTests(unittest.TestCase):
   broken = dict(final, **{core.SOURCE_BEAN: final[core.SOURCE_BEAN].replace('api:Ljava/lang/String;', 'api:I', 1)})
   with self.assertRaisesRegex(ValueError, 'SourceBean ABI/metadata changed'):
    history_contract.static_gate(history_reference, broken)
+
+ def test_vodinfo_four_methods_are_allowed_but_abi_and_other_methods_rejected(self):
+  before, after = static_trees()
+  mutated = dict(after, **{core.VODINFO: vodinfo_smali(changed_vodinfo_bodies())})
+  result = core.static_gate(before, mutated)
+  self.assertEqual(result['status'], 'PASS')
+  self.assertIn(core.VODINFO, result['changedExistingOwners'])
+  self.assertTrue(result['vodInfoOwnerChanged'])
+  self.assertEqual(result['vodInfoChangedMethods'], sorted(core.VODINFO_METHODS))
+  self.assertTrue(result['vodInfoChangedMethodsWithinContract'])
+  nl = chr(10)
+  bad = [
+   vodinfo_smali({'getPlayPosition()J': '    nop\n    return-wide v0'}),
+   vodinfo_smali({'<init>()V': '    nop\n    return-void'}),
+   vodinfo_smali().replace('public final extractNumber', 'public extractNumber', 1),
+   vodinfo_smali().replace('.class public L', '.class final L', 1),
+   vodinfo_smali().replace('.field public pic:Ljava/lang/String;',
+                           '.field private pic:Ljava/lang/String;', 1),
+   vodinfo_smali().replace('.super Ljava/lang/Object;' + nl,
+                           '.super Ljava/lang/Object;' + nl +
+                           '.annotation runtime LDrift;' + nl + '.end annotation' + nl, 1),
+   vodinfo_smali() + fake_method('extra()V'),
+  ]
+  for value in bad:
+   with self.subTest(value=value[:80]), self.assertRaises(ValueError):
+    core.static_gate(before, dict(after, **{core.VODINFO: value}))
+
+ def test_history_projection_allows_vodinfo_and_records_it_separately(self):
+  before, history, candidate = history_trees()
+  mutated = dict(candidate, **{core.VODINFO: vodinfo_smali(changed_vodinfo_bodies())})
+  projected, result = core.history_static_projection(before, history, mutated)
+  self.assertEqual(result['status'], 'PASS')
+  self.assertEqual(result['comparedExistingClassCount'], 511)
+  self.assertEqual(result['nonTargetOwnerCount'], 509)
+  self.assertEqual(result['finalClassCount'], 512)
+  self.assertTrue(result['vodInfoOwnerChanged'])
+  self.assertEqual(result['vodInfoChangedMethods'], sorted(core.VODINFO_METHODS))
+  self.assertTrue(result['vodInfoChangedMethodsWithinContract'])
+  self.assertIn(core.VODINFO, result['changedExistingOwners'])
+  self.assertEqual(projected[core.VODINFO], history[core.VODINFO])
+  self.assertEqual(core.static_gate(before, projected)['status'], 'PASS')
+  baseline = history_contract.static_gate(history, candidate)
+  history_result = history_contract.static_gate(history, mutated)
+  self.assertEqual(history_result['status'], 'PASS')
+  self.assertEqual(history_result['nonTargetOwnerCount'], baseline['nonTargetOwnerCount'])
+  self.assertNotIn(core.VODINFO, history_result['changedExistingOwners'])
+  self.assertTrue(history_result['vodInfoOwnerChanged'])
+  self.assertEqual(history_result['vodInfoChangedMethods'], sorted(core.VODINFO_METHODS))
+  self.assertTrue(history_result['vodInfoChangedMethodsWithinContract'])
+  nl = chr(10)
+  bad = [
+   vodinfo_smali({'getPlayPosition()J': '    nop\n    return-wide v0'}),
+   vodinfo_smali({'<init>()V': '    nop\n    return-void'}),
+   vodinfo_smali().replace('public final extractNumber', 'public extractNumber', 1),
+   vodinfo_smali().replace('.class public L', '.class final L', 1),
+   vodinfo_smali().replace('.field public pic:Ljava/lang/String;',
+                           '.field private pic:Ljava/lang/String;', 1),
+   vodinfo_smali().replace('.super Ljava/lang/Object;' + nl,
+                           '.super Ljava/lang/Object;' + nl +
+                           '.annotation runtime LDrift;' + nl + '.end annotation' + nl, 1),
+   vodinfo_smali() + fake_method('extra()V'),
+  ]
+  for value in bad:
+   with self.subTest(value=value[:80]), self.assertRaises(ValueError):
+    core.history_static_projection(before, history, dict(mutated, **{core.VODINFO: value}))
+   with self.subTest(value=value[:80]), self.assertRaises(ValueError):
+    history_contract.static_gate(history, dict(mutated, **{core.VODINFO: value}))
 
  def test_missing_helper_and_unexpected_owner_fail(self):
 

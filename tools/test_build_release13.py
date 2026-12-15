@@ -515,6 +515,13 @@ class SearchRegressionGateTests(unittest.TestCase):
         self.reference.write_bytes(b'frozen s1-0 core')
         self.candidate = self.root / 'classes.dex'
         self.candidate.write_bytes(self.CORE)
+        self.work = self.root / 'work'
+        self.reference_jar = self.work / 'core/actual.jar'
+        self.candidate_jar = self.work / 'candidate-core/actual.jar'
+        for jar, content in ((self.reference_jar, b'reference search jar'),
+                             (self.candidate_jar, b'candidate search jar')):
+            jar.parent.mkdir(parents=True, exist_ok=True)
+            jar.write_bytes(content)
         self.core_report = {'artifact': str(self.candidate),
                             'referenceArtifact': str(self.reference)}
         self.frozen = release.patch_core13.S1_BASELINE_SHA
@@ -526,12 +533,21 @@ class SearchRegressionGateTests(unittest.TestCase):
         self.temporary.cleanup()
 
     def report(self):
-        cases = [{'name': 'case-' + str(index), 'expected': {'a': index}, 'observed': {'a': index}}
+        cases = [{'name': 'case-' + str(index), 'expected': {'a': index}, 'observed': {'a': index},
+                  'candidateObserved': {'a': index}}
                  for index in range(release.SEARCH_CASES)]
         return {
             'status': 'PASS', 'failures': [],
             'referenceDexSha256': sha(self.reference.read_bytes()),
             'candidateDexSha256': sha(self.CORE),
+            'replays': {
+                'reference': {'dexSha256': sha(self.reference.read_bytes()),
+                              'jarSha256': sha(self.reference_jar.read_bytes()),
+                              'targetOriginsVerified': True},
+                'candidate': {'dexSha256': sha(self.CORE),
+                              'jarSha256': sha(self.candidate_jar.read_bytes()),
+                              'targetOriginsVerified': True},
+            },
             'caseCount': release.SEARCH_CASES, 'assertionCount': release.SEARCH_ASSERTIONS,
             'fixtureSha256': 'f' * 64, 'dependencyApkSha256': 'd' * 64,
             'deviceTestsExecuted': False, 'networkExecuted': False, 'pluginExecuted': False,
@@ -542,9 +558,10 @@ class SearchRegressionGateTests(unittest.TestCase):
 
     def test_bound_search_replay_passes(self):
         result = release.verify_search_regression(self.report(), self.core_report, self.CORE,
-                                                  Path(release.__file__).parents[1])
+                                                  Path(release.__file__).parents[1], self.work)
         self.assertEqual(result['caseCount'], release.SEARCH_CASES)
         self.assertEqual(set(result['negativeControls']), release.SEARCH_NEGATIVES)
+        self.assertEqual(result['replays'], self.report()['replays'])
         self.assertEqual(result['runnerSha256'], sha(
             (Path(release.__file__).parents[1] / 'host/tests/core_search_check.py').read_bytes()))
 
@@ -558,7 +575,30 @@ class SearchRegressionGateTests(unittest.TestCase):
                 (lambda r: r.update(assertionCount=103), 'case/assertion count'),
                 (lambda r: r.update(networkExecuted=True), 'boundary'),
                 (lambda r: r.update(pluginExecuted=True), 'boundary'),
+                (lambda r: r['cases'][3].pop('candidateObserved'),
+                 'both-side candidate observations'),
                 (lambda r: r['cases'][3].update(observed={'a': -1}), 'every recorded expectation'),
+                (lambda r: r['cases'][3].update(candidateObserved={'a': -1}),
+                 'every recorded expectation'),
+                (lambda r: r.pop('replays'), 'both-side replay provenance'),
+                (lambda r: r['replays'].pop('candidate'), 'lacks candidate replay provenance'),
+                (lambda r: r['replays'].pop('reference'), 'lacks reference replay provenance'),
+                (lambda r: r['replays']['reference'].update(dexSha256='0' * 64),
+                 'reference replay DEX differs'),
+                (lambda r: r['replays']['candidate'].update(dexSha256='0' * 64),
+                 'candidate replay DEX differs'),
+                (lambda r: r['replays']['reference'].update(jarSha256='0' * 63),
+                 'reference replay JAR digest'),
+                (lambda r: r['replays']['candidate'].update(jarSha256='g' * 64),
+                 'candidate replay JAR digest'),
+                (lambda r: r['replays']['candidate'].update(
+                    jarSha256=r['replays']['reference']['jarSha256']), 'not distinct'),
+                (lambda r: r['replays']['reference'].update(targetOriginsVerified=False),
+                 'reference target origins were not verified'),
+                (lambda r: r['replays']['candidate'].update(targetOriginsVerified=False),
+                 'candidate target origins were not verified'),
+                (lambda r: r['replays']['candidate'].pop('targetOriginsVerified'),
+                 'candidate target origins were not verified'),
                 (lambda r: r['negativeControls'].pop(), 'negative controls'),
                 (lambda r: r['negativeControls'][0].update(detected=False), 'negative controls'),
                 (lambda r: r['negativeControls'][0].update(divergedCount=0), 'negative controls')):
@@ -566,7 +606,31 @@ class SearchRegressionGateTests(unittest.TestCase):
             mutate(report)
             with self.assertRaisesRegex(ValueError, message):
                 release.verify_search_regression(report, self.core_report, self.CORE,
-                                                 Path(release.__file__).parents[1])
+                                                 Path(release.__file__).parents[1], self.work)
+
+    def test_search_gate_rejects_legacy_single_side_report(self):
+        report = self.report()
+        for row in report['cases']:
+            row.pop('candidateObserved')
+        report.pop('replays')
+        with self.assertRaisesRegex(ValueError, 'candidate observations'):
+            release.verify_search_regression(report, self.core_report, self.CORE,
+                                             Path(release.__file__).parents[1], self.work)
+
+    def test_search_gate_recomputes_actual_work_jars(self):
+        report = self.report()
+        self.candidate_jar.write_bytes(b'tampered candidate jar')
+        with self.assertRaisesRegex(ValueError, 'candidate replay JAR differs from the actual work file'):
+            release.verify_search_regression(report, self.core_report, self.CORE,
+                                             Path(release.__file__).parents[1], self.work)
+        self.candidate_jar.unlink()
+        with self.assertRaisesRegex(ValueError, 'candidate replay JAR differs from the actual work file'):
+            release.verify_search_regression(report, self.core_report, self.CORE,
+                                             Path(release.__file__).parents[1], self.work)
+        self.reference_jar.unlink()
+        with self.assertRaisesRegex(ValueError, 'reference replay JAR differs from the actual work file'):
+            release.verify_search_regression(report, self.core_report, self.CORE,
+                                             Path(release.__file__).parents[1], self.work)
 
 
 class SearchHistoryGateTests(unittest.TestCase):

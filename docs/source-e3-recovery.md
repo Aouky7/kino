@@ -1,6 +1,6 @@
 # E3：第二环境恢复清单
 
-更新于 2026-12-15。**已在同机干净源码副本通过工具测试和宿主双 DEX 回读。独立环境的恢复、预检和完整构建待执行。** 本轮以 [S1-12](<../reports/source-s1-12-20261214/release13-s1-12e-binding.json>) 为工程基线，目标为 `release13`。先核对[本机准备结果](<#本机准备结果>)，再按下文恢复。
+更新于 2026-12-15。**已在恢复的 ARM64 隔离用户空间完成 S1-12 基线的预检、工具测试、宿主双 DEX 回读、完整构建和绑定核验；环境与本机共享内核及 PRoot 挂载，不是第二台机器或独立 VM。** 本轮以 [S1-12](<../reports/source-s1-12-20261214/release13-s1-12e-binding.json>) 为工程基线，目标为 `release13`。先核对[本机准备结果](<#本机准备结果>)与[本次重建记录](<../reports/source-e3-20261215/README.md>)，再按下文恢复。
 
 ## 先确定本轮证明什么
 
@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | E1 同机替代路径 | 路径配置贯通完整构建与九套子回归，固定身份不变 | [已通过](<../reports/source-e1-20261208/validation.json>)，使用同机硬链接和既有运行时 |
 | E2 干净源码副本 | 自包含单测脱离历史输出，真实宿主夹具可从源码生成 | [本次复测通过](<../reports/source-e3-20261215/readiness.json>)，沿用本机工具链与两份外部 APK |
-| E3 独立运行环境 | 恢复独立用户空间、工具与依赖，再完成同一基线的检查和构建 | 待确认第二环境及其共享层，未运行独立构建 |
+| E3 独立运行环境 | 恢复隔离用户空间、工具与依赖，再完成同一基线的检查和构建 | [同机隔离用户空间重建通过](<../reports/source-e3-20261215/README.md>)；共享同一内核/PRoot 挂载，未在第二台设备运行 |
 
 第二环境可以是独立机器或独立 rootfs/VM；若共享宿主内核，应如实记录这一层共享。运行所需的 Python/JDK/系统库/工具从材料恢复，在隔离环境内解析；记录指向原工作树、原 `/usr` 工具目录或原运行时的链接/挂载就仍有宿主依赖。源码换一个目录、建立 venv 或复用宿主工具目录，只证明相应范围的隔离。
 
@@ -20,7 +20,7 @@
 | --- | --- | --- |
 | 完整源码 | 记录提交、树和实际补丁，包括 `core-src/`、`ui-src/`、`host/`、测试、工具及构建依赖的历史脚本 | 本次干净副本取自 `2e8bb26`。除[顶层源码快照](<../tools/build.py#L114-L125>)外，单独核对 [UI 源码与构建记录](<../tools/build_release13.py#L1303>)，顶层遍历未包含 `ui-src/` |
 | release13 固定输入 | 按清单 `targets.release13.inputs` 准备 15 项：原始 RAR、官方 host/UI/Media3、Own 对照 host/UI/Media3/MPV 及七个 provider | 每项 SHA-256 与清单一致。公开 RAR 作为固定输入处理，与下表的签名归档内容分开 |
-| Core 基线 | 在源码根的 `tools/baselines/` 恢复 `core-route-s1.dex`、`core-history-s1.dex`、`core-sourcebean-s1.dex`、`core-appdata-s1.dex`、`core-historyhelper-s1.dex`、`core-roomdata-s1.dex` | 六份 DEX 均在 Git 外。[历史规范记录](<../tools/baselines/history-s1-canonical.json>)随 Git 提供。七项 SHA-256 均须与 Core 构建器一致，不能用新编候选代替参考文件 |
+| Core 基线 | 在源码根的 `tools/baselines/` 恢复 `core-route-s1.dex`、`core-history-s1.dex`、`core-sourcebean-s1.dex`、`core-appdata-s1.dex`、`core-historyhelper-s1.dex`、`core-roomdata-s1.dex`；从 S1-13 起另加 `core-vodinfo-s1.dex` | 七份 DEX 均在 Git 外。[历史规范记录](<../tools/baselines/history-s1-canonical.json>)随 Git 提供。八项 SHA-256 均须与 Core 构建器一致，不能用新编候选代替参考文件 |
 | E2 真实装配 | [宿主检查器](<../tools/check_host13_roundtrip.py#L23-L25>)需要 `host` 和 `host_base` | `host` 已在 `release13` 输入内，另补 `host_base`（Hotfix1）。两份 APK 在装配前后均须符合锁定摘要 |
 | 历史三目标 | 恢复 `host`、`ui`、`mpv` 或 `all` 时按对应目标追加材料 | `all` 是旧三目标的组合。旧版 `ui_base`（UI 1.0.25）仅供 `ui` 和 `all` 使用 |
 | 固定工具与 JAR | 恢复清单的 11 个工具入口、8 项库、完整 dex2jar 目录，并保留可执行位与相对布局 | 单文件摘要一致；dex2jar 的 23 个 JAR 按“文件名 + NUL + 摘要字节”聚合身份一致，规则见 [preflight](<../tools/build.py>) 第 68 行 |
@@ -88,7 +88,7 @@
      --out out/source-e3/release13-new-run
    ```
 
-   检查顶层及 `release13` 的 `build-record.json` 均为 `passed`，前后源码快照一致。S1-12 基线要求 15 项门禁通过，含宿主九套、Core 七项及 UI 七项。按[构建说明](<build13.md#封包门禁>)核对资源、引用、签名和封包。
+   检查顶层及 `release13` 的 `build-record.json` 均为 `passed`，前后源码快照一致。当前 S1-13 基线要求 16 项门禁通过（宿主九套、Core 八项及 UI 七项）。按[构建说明](<build13.md#封包门禁>)核对资源、引用、签名和封包。
 7. **核对新结果并形成恢复记录。** 重算本轮 APK、UI、Media3、MPV 和实际 DEX 摘要，与本轮记录逐件核对。保留实际解析路径、共享层、工具和源码摘要、[本轮回归](<../tools/build_release13.py#L296>)及差异说明。旧构建记录只作对照。
 
 外层加密封包使用随机 IV，其 SHA-256 可与另一环境产物不同；按各门禁规定比较实际 DEX、canonical/非目标内容、资源及合同，参见 [构建相等性说明](<p2d-build.md>)。最终验收结论应写“独立环境恢复并重建通过”及共享层，不由此扩展为 Android/ART、Compose、真实 JNI、播放或 native 源码重编验收。
@@ -100,7 +100,7 @@
 - 干净副本通过 397 项工具测试。另以本机两份 APK 生成宿主夹具，主 DEX 11/11、次 DEX 37/37 个类回读通过，寄存器数量变异被拒，源码摘要稳定。
 - 在原工作树按默认路径核对，`release13` 的 15 项输入、11 个工具入口、8 项库、23 个 dex2jar JAR 的集合、Python 与四包版本均匹配。六份外部 Core DEX 和 Git 内历史规范记录也与锁定值一致。
 - 2026-12-08 全清单曾有 37/37 个文件匹配。本次为 36/37，默认位置缺少旧目标的 `ui_base`，故全清单状态为 `MISMATCH`。这不影响 `release13` 或 E2。复现旧 `ui` 或 `all` 前须恢复该输入。
-- **E3 待执行。** 尚未在独立用户空间恢复运行时、执行正式预检或重建 `release13`。本轮仅复核旧候选摘要，未读取私有签名材料，未安装、联网测试或执行设备验收。
+- **E3 本次已在同机隔离用户空间执行。** 恢复运行时、执行正式预检、397+399 项工具测试、两次宿主回读、完整 `release13` 重建、15 项门禁、修正搜索补验和独立产物绑定通过；实际构建摘要与共享层见[本次记录](<../reports/source-e3-20261215/README.md>)。该结果仍共享本机内核/PRoot 挂载，不等同独立设备或 Android/ART 验收。本轮未安装、联网测试或执行设备验收。
 
 本次使用的本机辅助脚本 `out/source-e3-20261208/inventory_public.py` 不随 Git 提供。若有该脚本，可在相同相对位置复用它核对全清单公开文件与 Python 包元数据。
 
