@@ -4,7 +4,7 @@
 
 ## 1. 接手入口
 
-1. 在目标仓库执行 `pwd`、`git status --short --branch`、`git log -1`，确认提交与本地改动。本机工作树为 `/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel`，分支 `sync/daily-20261206` 跟踪 [origin/main](<https://github.com/Aouky7/kore-own/tree/main>)。S1-13 及此前代码与报告已入库；**S1-14 改动目前仍在工作树未提交**。后续提交以实际 Git 状态为准。
+1. 在目标仓库执行 `pwd`、`git status --short --branch`、`git log -1`，确认提交与本地改动。本机工作树为 `/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel`，分支 `sync/daily-20261206` 跟踪 [origin/main](<https://github.com/Aouky7/kore-own/tree/main>)。S1-14 及此前代码与报告已入库（提交 `7105e13`）。后续提交以实际 Git 状态为准。
 2. 核对 [LATEST.json](<../LATEST.json>) 的 `release13EngineeringBuild` 与 [S1-14 构建绑定](<../reports/source-s1-14-20261215/release13-s1-14d-binding.json>)。顶层 `baseline` 记录用户验收过的 Hotfix2，工程候选另列。当前手机安装组合未核对。
 3. 复现构建先读 [E3 恢复清单](<source-e3-recovery.md>)。继续源码化先查[下表](<#2-已完成基线>)与[路线图](<source-roadmap.md>)，确认目标方法、保留成员和分发位置。历史批次的待办以本页和后续绑定记录为准。
 
@@ -83,5 +83,5 @@
 ## 5. 下一轮安排
 
 1. 同机恢复环境已提供完整构建证据，但它仍共享本机内核/PRoot 挂载；若需要独立机器/VM 结论，按[E3 清单](<source-e3-recovery.md>)在第二环境重跑并如实记录共享层。不能把当前结果扩大为跨设备或 Android/ART 验收。
-2. S1 后续先做 `SourceViewModel.hasPlayableDetail` 及详情/选集/回退调用链的独立行为盘点和回放，保持 UI 的 `getDetail`/`getPlay` 固定入口；页面级 S2 按[路线图](<source-roadmap.md#s1-详情与播放之后的安排>)评估插件管理页高层源码。S3 native/JNI 和 P2-E 品牌仍按实际修改需求分派。
-3. 继续沿用[仓库外备份说明](<repository.md#仓库之外还需备份>)：Core 参考 DEX 现为七份（含 `core-vodinfo-s1.dex`）并单独备份，`tools/baselines/` 在 Git 外；只跑顶层预检覆盖不到这些文件。构建不自动安装或覆盖用户数据。
+2. S1-14 已接管 `SourceViewModel.hasPlayableDetail`；S1 后续先盘点详情/选集/回退调用链的其余固定部分（`postDetailResponse` 与 `resolvePushDetail` 调用点及副作用、`checkPush`、`checkThunder`、`SourceViewModel` 其余方法、宿主 `ApiConfig`），保持 UI 的 `getDetail`/`getPlay` 固定入口；页面级 S2 按[路线图](<source-roadmap.md#s1-详情与播放之后的安排>)评估插件管理页高层源码。S3 native/JNI 和 P2-E 品牌仍按实际修改需求分派。
+3. 继续沿用[仓库外备份说明](<repository.md#仓库之外还需备份>)：Core 参考 DEX 现为八份（含 `core-vodinfo-s1.dex` 与 `core-playabledetail-s1.dex`）并单独备份，`tools/baselines/` 在 Git 外；只跑顶层预检覆盖不到这些文件。构建不自动安装或覆盖用户数据。
