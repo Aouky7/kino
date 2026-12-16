@@ -154,6 +154,24 @@ class BuildTests(unittest.TestCase):
         self.assertFalse(record['installedAutomatically'])
         self.assertFalse(record['deviceTestsExecuted'])
 
+    def test_release20_selects_its_pinned_manifest(self):
+        with patch.object(build, 'load_settings', return_value=self.settings) as load, patch.object(
+                build, 'preflight', return_value={}) as preflight, patch('builtins.print'):
+            self.assertEqual(build.main(['check', 'release20']), 0)
+            load.assert_called_once_with(None, manifest=build.MANIFEST.with_name('build-inputs20.json').resolve())
+            preflight.assert_called_once_with(self.settings, ['release20'])
+
+    def test_target_manifest_defaults_preserve_legacy_and_explicit_override(self):
+        explicit = self.root / 'selected-inputs.json'
+        for arguments, expected in ((['check', 'release13'], build.MANIFEST),
+                                    (['check', 'host'], build.MANIFEST),
+                                    (['check', 'release20', '--manifest', str(explicit)], explicit)):
+            with self.subTest(arguments=arguments), patch.object(
+                    build, 'load_settings', return_value=self.settings) as load, patch.object(
+                    build, 'preflight', return_value={}), patch('builtins.print'):
+                self.assertEqual(build.main(arguments), 0)
+                load.assert_called_once_with(None, manifest=expected.resolve())
+
     def test_context_prefers_jdk_bin_before_tool_bin_and_inherited_path(self):
         self.settings['tools'] = {'java': Path('/usr/bin/java')}
         work = self.root / 'work'

@@ -655,7 +655,7 @@ def _restore_manager_smali(candidate: str, reference: str, owner: str) -> tuple[
 
 
 def _compile_primary_sources(ctx, primary_dex: bytes, work: Path,
-                             android_jar: Path) -> tuple[bytes, list[str], dict, dict]:
+                             android_jar: Path, *, synchronize_installer=False) -> tuple[bytes, list[str], dict, dict]:
     root = Path(ctx.root)
     sources = [root / name for name in PRIMARY_SOURCES.values()]
     for source in sources:
@@ -705,6 +705,12 @@ def _compile_primary_sources(ctx, primary_dex: bytes, work: Path,
         destination = base_smali / path.relative_to(module_smali)
         class_owner = owner(path, module_smali)
         text, reference = path.read_text(encoding='utf-8'), destination.read_text(encoding='utf-8')
+        if synchronize_installer and class_owner == INSTALLER_OWNER:
+            for identity in ('install(Landroid/content/Context;Landroid/net/Uri;)' + INSTALLER_OWNER[:-1] + '$InstalledPlugin;',
+                             'uninstall(Landroid/content/Context;Ljava/lang/String;)Z'):
+                before = '.method public final ' + identity + '\n'
+                _require(reference.count(before) == 1, 'Installer lock reference changed: ' + identity)
+                reference = reference.replace(before, '.method public final declared-synchronized ' + identity + '\n', 1)
         if class_owner in BOOTSTRAP_OWNERS:
             text, _ = _restore_bootstrap_names(text, class_owner)
             text = _restore_bootstrap_inner_flags(text, reference, class_owner)

@@ -20,6 +20,7 @@
 
 ## 当前变更
 
+- **build.20 第一阶段已完成分离交付（2026-12-16）：** 本体 `Kore-Own-build20-arm64.apk`（`com.koreplay.ownapp`，1.6.0/1006001，SHA `010519b8e15347d89c6b43db91bd9911a087e678f5c66f76c8c20593876ac127`）放入 `kore/`；UI 1.0.28（`1392b7ef…`）、Media3 1.0.9（`66f922bc…`）、追剧 1.0.12（`bfc81a3d…`）按插件 ID 覆盖为本次构建产物，其余七个插件摘要未变保持原文件；按只保留最新约定清理了被替代的旧本体 build.13、UI 1.0.27、Media3 1.0.7、追剧 1.0.7。逐文件摘要见 [交付核验](<../out/upstream-build20-20261215/phase1-verification/final2-delivery-verification.json>)。该候选未进行 Android 实机验收。
 - **S1-7b fresh release13 已完成分离交付（2026-12-13）：** 本体 `Kore-Own-build13-arm64.apk`（`com.koreplay.ownapp`，1.6.0/10010，SHA `75e2f1e138f2452de1abea535bf21f95dd3ba3785a3c4e3a0acd351d1da671d6`）放入 `kore/`；UI 1.0.27（`0ec58e2a…`）、Media3 1.0.7（`9181ab51…`）、MPV 1.0.9（`853eb507…`）按插件 ID 覆盖为本次构建产物，其余插件保持原文件。逐文件摘要与签名绑定见 [S1-7b 绑定记录](<../reports/source-s1-7b-20261213/release13-final-8-binding.json>)。该候选仍未进行 Android 实机验收。
 - **S1-2 fresh release13 已完成分离交付：** 本体 `Kore-Own-build13-arm64.apk`（`com.koreplay.ownapp`，1.6.0/10010，SHA `acbee40fbe8ceecf4a0c5189cf719a3b3a042516beb215f1789544b60479738d`）已放入 `kore/`；UI 1.0.27、Media3 1.0.7、MPV 1.0.9 和 IJK/Java/Node/NodeProjects/Python/QuickJS/Zhuiju 七个提供方已按插件 ID 放入 `kore插件/`。逐文件摘要见本批 [交付核验](<../out/source-s1-history-20261209/release13-final-1/delivery-verification.json>)。该候选仍未进行 Android 实机验收。
 - 原生音频同步面板首轮发布为独立 UI 1.0.23，见 [实现与构建说明](<../mpv-channel/native-panel/README.md>)。

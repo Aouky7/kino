@@ -1,0 +1,372 @@
+{
+ "schemaVersion": 1,
+ "package": "com.koreplay.ownapp",
+ "signerSha256": "dc00781f56d0d448d54a156594604a5866a254cd06b0a31bcf7164c2c504579d",
+ "archive": "/root/archive/kore-own-stage1",
+ "pythonVersion": "3.12.15",
+ "pythonPackages": {
+  "cryptography": "50.0.2",
+  "pycryptodome": "4.6.0",
+  "androguard": "4.1.4",
+  "loguru": "0.8.0"
+ },
+ "inputs": {
+  "host": {
+   "path": "mpv-channel/out/open-plugins/host/Kore-Own-Open-Hotfix2-arm64-20261205-120535-529249.apk",
+   "sha256": "9828a8c5a9bdbde42c76e844aeb1ac3cd9c5186ed65ecf192fe8cbc5136f89e5"
+  },
+  "host_base": {
+   "path": "mpv-channel/out/open-plugins/host/Kore-Own-Open-Hotfix1-arm64-20261205-112409-851274.apk",
+   "sha256": "de54c7b1c7eadfd8575e8cce1d99ae0969974e1a7574127b02e5981acc6706c7"
+  },
+  "host_snapshot": {
+   "path": "mpv-channel/out/open-plugins/rebuild-inputs-hotfix2.zip",
+   "sha256": "3d115f7a5b699731aa7472d139cfe530e3ae8b7cfc5f44b9032aecd41a00ac40"
+  },
+  "ui_base": {
+   "path": "out/viewport-refresh/ui-arm64-v8a-own-1.0.25.koreplugin",
+   "sha256": "5bec965a4344eb1b6afcd2a51464b4f3c57fecab93be0aef0029372ec9ce481f"
+  },
+  "ui": {
+   "path": "out/progress-controls/ui-arm64-v8a-own-1.0.26.koreplugin",
+   "sha256": "632f5983fcf5bb2e3abf41493b52257d97db9f01310037812447a9d9a7a32774"
+  },
+  "mpv": {
+   "path": "out/portrait-subtitles/mpv-arm64-v8a-own-1.0.9.koreplugin",
+   "sha256": "853eb5075f8d4cb4db211e2e4ef73110ad092eaf96d04f785f9fbbfd51f78401"
+  },
+  "host_original": {
+   "path": "/root/archive/kore-own-stage1/originals/KORE-1201.rar",
+   "sha256": "e8114277bd8ea5c96d4ec3c3192c7348fc31606030f2c9846936db181ddbbe50"
+  },
+  "host_upstream": {
+   "path": "out/upstream-build20-20261215/Koreplay-mobile-universal-v1.0.17.apk",
+   "sha256": "e93132cc85d8e10a6db04ee21d826c091215863e5a5d7e9388b060ad769b6be5"
+  },
+  "ui_upstream": {
+   "path": "out/upstream-build20-20261215/ui-arm64-v8a-v1.0.19.koreplugin",
+   "sha256": "31e37f7ca5ff4b70e2761a36307030d02445bfe9caee4898c00182d8d0ce86dc"
+  },
+  "media3_upstream": {
+   "path": "out/upstream-build20-20261215/media3-arm64-v8a-v1.0.8.koreplugin",
+   "sha256": "51348e5989672c099afe3e476952b36f17517e6992d3d3178edf8f6cc3d1374f"
+  },
+  "media3_base": {
+   "path": "mpv-channel/out/open-plugins/plugins/media3-arm64-v8a-own-1.0.6.koreplugin",
+   "sha256": "2fa0506378207b8d27d27140b4c0dbe33e3190aede6e6be89de27caf4ad7d6ff"
+  },
+  "provider_ijk": {
+   "path": "mpv-channel/out/open-plugins/plugins/ijk-arm64-v8a-own-1.0.3.koreplugin",
+   "sha256": "12c73b8a07db4d67287d2a7be97bed8c17f2b0a10bb01baee4eec9fbe2b68f9e"
+  },
+  "provider_java": {
+   "path": "mpv-channel/out/open-plugins/plugins/java-arm64-v8a-own-1.0.2.koreplugin",
+   "sha256": "3f4c11a2b212238826d42147c7ffe7228944a79761b0e1a748d82d57940528d8"
+  },
+  "provider_node": {
+   "path": "mpv-channel/out/open-plugins/plugins/node-arm64-v8a-own-1.0.2.koreplugin",
+   "sha256": "3e8e9a59ccda4d7743fef208577d9435992c5962f78c8d76d5cdaaf716c637e7"
+  },
+  "provider_nodeprojects": {
+   "path": "mpv-channel/out/open-plugins/plugins/nodeprojects-arm64-v8a-own-1.0.2.koreplugin",
+   "sha256": "917820285081735a6f5eb9fd8574faf6c602b0de89844dad04413f156b5cd75e"
+  },
+  "provider_python": {
+   "path": "mpv-channel/out/open-plugins/plugins/python-arm64-v8a-own-1.0.3.koreplugin",
+   "sha256": "a777ae737d3903b2b499fee6b77b9d00c196ac41c8c463448fbbf5ae7187bed9"
+  },
+  "provider_quickjs": {
+   "path": "mpv-channel/out/open-plugins/plugins/quickjs-arm64-v8a-own-1.0.2.koreplugin",
+   "sha256": "02a6bc8fbdb54589f66020af74c041fa6cc802f7ddfa057e25e880a202cb4e44"
+  },
+  "provider_zhuiju": {
+   "path": "mpv-channel/out/open-plugins/plugins/zhuiju-arm64-v8a-own-1.0.7.koreplugin",
+   "sha256": "27c65ae45069513e0bfe0d8f46df418fbfd19e7a317c88b118c714fdbfd5dece"
+  },
+  "provider_zhuiju_upstream": {
+   "path": "out/upstream-build20-20261215/zhuiju-arm64-v8a-v1.0.11.koreplugin",
+   "sha256": "59c81350f70ef693b5e19b20de071a00ce65a04f512f18ff392a739c0df28e2c"
+  },
+  "provider_node_upstream": {
+   "path": "out/upstream-build20-20261215/node-arm64-v8a-v1.0.2.koreplugin",
+   "sha256": "dbf17ee8e19e32b44973c45c246644070a401b5c919db938701b60d87f69615a"
+  },
+  "ui_previous": {
+   "path": "out/upstream-build13-20261207/ui-arm64-v8a-v1.0.12.koreplugin",
+   "sha256": "79a8a82fcdc95c7f48995c40057405c67db74db0e4088794376bb370e117d868"
+  },
+  "media3_previous": {
+   "path": "out/upstream-build13-20261207/media3/media3-arm64-v8a-v1.0.6.koreplugin",
+   "sha256": "faa976fcbd2733acc01fc407b858491c9bbacafeba88707d2974bae269649190"
+  },
+  "zhuiju_previous": {
+   "path": "mpv-channel/out/open-plugins/plugins/zhuiju-arm64-v8a-own-1.0.7.koreplugin",
+   "sha256": "27c65ae45069513e0bfe0d8f46df418fbfd19e7a317c88b118c714fdbfd5dece"
+  }
+ },
+ "tools": {
+  "java": {
+   "path": "/usr/bin/java",
+   "sha256": "ada2cb29ad6317526e5d07b256527052fa294337fd38e67def54d23aba91b81c"
+  },
+  "javac": {
+   "path": "/usr/bin/javac",
+   "sha256": "9579e92bc36cc165bb69c022829d8665e4b0fd94d5d0118931f4f6d4b4236fe7"
+  },
+  "javap": {
+   "path": "/usr/bin/javap",
+   "sha256": "28d661a54a62f3f7fd7210bec131ce52c2c4375fd5b50cdbdf564f5e5313d5bf"
+  },
+  "baksmali": {
+   "path": "/usr/bin/baksmali",
+   "sha256": "dcdae52d49e105045bd403e87487f91c8cfd2d25f9f752bd2c21240405a9fe5f"
+  },
+  "smali": {
+   "path": "/usr/bin/smali",
+   "sha256": "b9d8205d8610bf670c19db203c59ceaf0fff8e32c754e876c5ee6b9218396678"
+  },
+  "apksigner": {
+   "path": "/usr/bin/apksigner",
+   "sha256": "52947059a664b85f0475bcdc3dbbe6089b50f8f59e3aa051e6e74cf0ba7db70f"
+  },
+  "zipalign": {
+   "path": "/usr/bin/zipalign",
+   "sha256": "6ef8c661c0476665d85934b0aa73c38a4311e88220e896443b336905e08e286e"
+  },
+  "bash": {
+   "path": "/usr/bin/bash",
+   "sha256": "af955ef55333c8fc9c5aa50df91ad1a629d9a79a9afa125cd5e9629585f78015"
+  },
+  "android": {
+   "path": "/root/android-sdk/platforms/android-37.0/android.jar",
+   "sha256": "bf1b4387cc7ca94fc6ef684f040d9d16fbf16248e181819f020736ea2053f177"
+  },
+  "d8": {
+   "path": "/root/android-sdk/build-tools/37.0.0/d8",
+   "sha256": "b773a721be3d4988dea9660815a9e441b76100e5b0f5c72b5893cfadadc76c6f"
+  },
+  "dex2jar": {
+   "path": "/root/tools/dex-tools-v2.4/d2j-dex2jar.sh",
+   "sha256": "e83651d63a388e989f602b51b262460d9bd777346ebc67674970793be695ef50"
+  }
+ },
+ "libraries": {
+  "d8": {
+   "path": "/root/android-sdk/build-tools/37.0.0/lib/d8.jar",
+   "sha256": "a26ee56252adcff6752c379ae255a0ad538ebec60189e078ec6855487107637d",
+   "targets": [
+    "release20",
+    "release13",
+    "host",
+    "mpv"
+   ]
+  },
+  "smali": {
+   "path": "/usr/share/java/smali.jar",
+   "sha256": "786c6dde8c1d0d20d25d3fefca564add4d9e88b5e5cfe73fad2ceeb53466dbe0",
+   "targets": [
+    "release20",
+    "release13",
+    "host",
+    "ui"
+   ]
+  },
+  "baksmali": {
+   "path": "/usr/share/java/baksmali.jar",
+   "sha256": "44f430d8f3e05e6c9f044190c946e7873768f7d5981608c30d8e67564fbf4ff5",
+   "targets": [
+    "release20",
+    "release13",
+    "host",
+    "ui"
+   ]
+  },
+  "dexlib2": {
+   "path": "/usr/share/java/dexlib2.jar",
+   "sha256": "0c09465b2264180f2d52d21c0b5aab6c407a4d8fa8fd8dbade68cf50c39b4bd5",
+   "targets": [
+    "release20",
+    "release13",
+    "host",
+    "ui"
+   ]
+  },
+  "apksigner": {
+   "path": "/usr/share/java/apksigner.jar",
+   "sha256": "b545f2e247e44364e59e19057da0af10499b83c10113c50c7bd1508ed3ff018f",
+   "targets": [
+    "release20",
+    "release13",
+    "host"
+   ]
+  },
+  "json": {
+   "path": "/root/tools/dex-tools-v2.4/lib/javax.json-1.0.4.jar",
+   "sha256": "0e1dec40a1ede965941251eda968aeee052cc4f50378bc316cc48e8159bdbeb4",
+   "targets": [
+    "release20",
+    "release13",
+    "host"
+   ]
+  },
+  "kotlin": {
+   "path": "/root/archive/kore-own-stage1/dependencies/kotlin-stdlib-2.2.10.jar",
+   "sha256": "9c67cc79efd6b9215b49d2a4308f5f3433537376c7c88e89bdd6729bd096e61a",
+   "targets": [
+    "release20",
+    "release13",
+    "host"
+   ]
+  },
+  "coroutines": {
+   "path": "/root/archive/kore-own-stage1/dependencies/kotlinx-coroutines-core-jvm-1.10.2.jar",
+   "sha256": "5ca175b38df331fd64155b35cd8cae1251fa9ee369709b36d42e0a288ccce3fd",
+   "targets": [
+    "release20",
+    "release13",
+    "host"
+   ]
+  }
+ },
+ "dex2jarLibraries": {
+  "path": "/root/tools/dex-tools-v2.4/lib",
+  "jarCount": 23,
+  "sha256": "8a7bc171d94efdf0fea779322ceed4696155055848e2ef2b16a0c0e8a2cb012f"
+ },
+ "targets": {
+  "host": {
+   "version": "Hotfix2",
+   "inputs": [
+    "host",
+    "host_base",
+    "host_snapshot"
+   ],
+   "tools": [
+    "java",
+    "javac",
+    "javap",
+    "smali",
+    "baksmali",
+    "android",
+    "d8",
+    "zipalign",
+    "apksigner",
+    "bash",
+    "dex2jar"
+   ]
+  },
+  "ui": {
+   "version": "1.0.26",
+   "inputs": [
+    "ui_base",
+    "ui"
+   ],
+   "tools": [
+    "java",
+    "javac",
+    "javap",
+    "smali",
+    "baksmali",
+    "dex2jar",
+    "bash"
+   ]
+  },
+  "mpv": {
+   "version": "1.0.9",
+   "inputs": [
+    "mpv",
+    "ui",
+    "host"
+   ],
+   "tools": [
+    "java",
+    "javac",
+    "javap",
+    "android",
+    "d8"
+   ]
+  },
+  "release13": {
+   "version": "build.13 / 10010",
+   "inputs": [
+    "host",
+    "ui",
+    "mpv",
+    "host_original",
+    "host_upstream",
+    "ui_upstream",
+    "media3_upstream",
+    "media3_base",
+    "provider_ijk",
+    "provider_java",
+    "provider_node",
+    "provider_nodeprojects",
+    "provider_python",
+    "provider_quickjs",
+    "provider_zhuiju"
+   ],
+   "tools": [
+    "java",
+    "javac",
+    "javap",
+    "smali",
+    "baksmali",
+    "android",
+    "d8",
+    "zipalign",
+    "apksigner",
+    "bash",
+    "dex2jar"
+   ]
+  },
+  "release20": {
+   "version": "build.20 / 1006001",
+   "inputs": [
+    "host",
+    "host_original",
+    "host_upstream",
+    "media3_base",
+    "media3_previous",
+    "media3_upstream",
+    "mpv",
+    "provider_ijk",
+    "provider_java",
+    "provider_node",
+    "provider_node_upstream",
+    "provider_nodeprojects",
+    "provider_python",
+    "provider_quickjs",
+    "provider_zhuiju",
+    "provider_zhuiju_upstream",
+    "ui",
+    "ui_previous",
+    "ui_upstream",
+    "zhuiju_previous"
+   ],
+   "tools": [
+    "java",
+    "javac",
+    "javap",
+    "smali",
+    "baksmali",
+    "android",
+    "d8",
+    "zipalign",
+    "apksigner",
+    "bash",
+    "dex2jar"
+   ]
+  }
+ },
+ "release20": {
+  "tag": "v1.6.0-build.20",
+  "hostVersionCode": 1006000,
+  "hostVersionName": "1.6.0",
+   "ownVersionCode": 1006001,
+   "uiVersion": "1.0.28",
+   "media3Version": "1.0.9",
+   "zhuijuVersion": "1.0.12",
+  "nodeVersion": "1.0.2",
+   "notes": "Phase-one Own versions match build20_config.py. Preserve upstream defaults and reviewed Own hooks; no S1 replay, embedded plugins or startup seeding. See reports/upstream-build20-20261215/decisions.md."
+ }
+}

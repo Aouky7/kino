@@ -1,12 +1,14 @@
 # Kore Own 会话交接与未完工程
 
-更新于 2026-12-15。**E1、E2、同机恢复的隔离 ARM64 用户空间构建（共享本机内核/PRoot 挂载）和 S1-0 至 S1-14 的计划范围已完成。** 当前工程候选是 `release13-s1-14d`。独立机器/VM 或跨环境备份恢复仍未执行。
+更新于 2026-12-16。**build.20 第一阶段迁移与发布已完成；第二阶段 S1 源码化重放按用户要求暂停。** 入口见 [build.20 第一阶段交接](<../reports/upstream-build20-20261215/phase1-release.md>) 和 [最新执行检查点](<../reports/upstream-build20-20261215/takeover-20261216.md>)：完整发布构建 `final2` 通过全部强制门禁，九套宿主回归 871 场景 / 14801 断言通过，封包签名与认证回读、最终只读核验通过；本体与十个插件已交付到固定目录。尚无 Android 实机验收结论。
+
+下文保留 build.13 历史完成证据。**E1、E2、同机恢复的隔离 ARM64 用户空间构建（共享本机内核/PRoot 挂载）和 build.13 S1-0 至 S1-14 的计划范围已完成。** 历史工程候选为 `release13-s1-14d`；独立机器/VM 或跨环境备份恢复仍未执行。
 
 ## 1. 接手入口
 
 1. 在目标仓库执行 `pwd`、`git status --short --branch`、`git log -1`，确认提交与本地改动。本机工作树为 `/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel`，分支 `sync/daily-20261206` 跟踪 [origin/main](<https://github.com/Aouky7/kore-own/tree/main>)。S1-14 及此前代码与报告已入库（提交 `7105e13`）。后续提交以实际 Git 状态为准。
 2. 核对 [LATEST.json](<../LATEST.json>) 的 `release13EngineeringBuild` 与 [S1-14 构建绑定](<../reports/source-s1-14-20261215/release13-s1-14d-binding.json>)。顶层 `baseline` 记录用户验收过的 Hotfix2，工程候选另列。当前手机安装组合未核对。
-3. 复现构建先读 [E3 恢复清单](<source-e3-recovery.md>)。继续源码化先查[下表](<#2-已完成基线>)与[路线图](<source-roadmap.md>)，确认目标方法、保留成员和分发位置。历史批次的待办以本页和后续绑定记录为准。
+3. 继续当前 build.20 工作先读顶部两份交接，核对活动构建及源码冻结后再操作；第一阶段完成标准为九套回归、封包、签名回读和实际字节摘要全部通过。第二阶段仅在用户恢复后启动。复现历史 build.13 时再读 [E3 恢复清单](<source-e3-recovery.md>)与[源码化路线图](<source-roadmap.md>)。
 
 ## 2. 已完成基线
 
@@ -53,6 +55,8 @@
 
 | 项目 | 当前状态 | 下一步与完成依据 |
 | --- | --- | --- |
+| **build.20 第一阶段** | 已完成并交付：构建、九套回归、封包签名、认证回读与最终只读核验通过；原失败、校准及历史任务记录保留 | [第一阶段交接](<../reports/upstream-build20-20261215/phase1-release.md>)列出实际报告、版本、产物摘要与交付记录 |
+| **build.20 第二阶段** | S1 源码化重放暂停 | 用户恢复后在新基线上重建参考链并分批重放；保留 build.13 历史证据 |
 | **E3 环境恢复** | 同机恢复的隔离 ARM64 用户空间已完成预检、回归、全量构建和产物绑定；未在独立机器/VM 执行 | [本次记录](<../reports/source-e3-20261215/README.md>)；后续若需跨设备证明，在第二环境按[恢复清单](<source-e3-recovery.md>)重跑并记录共享层 |
 | 其余业务源码 | 按需选择 | 先列目标类、调用点和固定依赖，再用[源码化完成标准](<source-roadmap.md#如何认定源码化完成>)验证最终产物与行为 |
 | S2 高层界面 | Kotlin / Compose 工程未恢复 | 先确认 [UI 插件优先与宿主后备入口](<screen-source.md#保留的依赖和入口>)，按页恢复高层源码和构建配置。渲染与交互单独验收 |
@@ -82,7 +86,9 @@
 
 ## 5. 下一轮安排
 
+当前先完成 build.20 第一阶段；下面 E3、后续源码化与页面/native 项是保留的历史后续方向，待用户恢复相应范围后执行。
+
 1. 同机恢复环境已提供完整构建证据，但它仍共享本机内核/PRoot 挂载；若需要独立机器/VM 结论，按[E3 清单](<source-e3-recovery.md>)在第二环境重跑并如实记录共享层。不能把当前结果扩大为跨设备或 Android/ART 验收。
 2. S1-14 已接管 `SourceViewModel.hasPlayableDetail`；S1 后续先盘点详情/选集/回退调用链的其余固定部分（`postDetailResponse` 与 `resolvePushDetail` 调用点及副作用、`checkPush`、`checkThunder`、`SourceViewModel` 其余方法、宿主 `ApiConfig`），保持 UI 的 `getDetail`/`getPlay` 固定入口；页面级 S2 按[路线图](<source-roadmap.md#s1-详情与播放之后的安排>)评估插件管理页高层源码。S3 native/JNI 和 P2-E 品牌仍按实际修改需求分派。
 3. 继续沿用[仓库外备份说明](<repository.md#仓库之外还需备份>)：Core 参考 DEX 现为八份（含 `core-vodinfo-s1.dex` 与 `core-playabledetail-s1.dex`）并单独备份，`tools/baselines/` 在 Git 外；只跑顶层预检覆盖不到这些文件。构建不自动安装或覆盖用户数据。
-4. 上游已于 2026-12-15 到 `v1.6.0-build.20`（本体 1.0.17、UI 1.0.19、Media3 1.0.8），盘点见[上游 build.20 核对](<upstream-build20-review-20261215.md>)；仅发行说明层面，未下载包。是否先做“官方 build.20 接入”批次由用户决定，未决定前继续以 build.13 为基线。
+4. 上游 `v1.6.0-build.20`（本体 1.0.17、UI 1.0.19、Media3 1.0.8）已下载认证并进入第一阶段；[最初发行说明核对](<upstream-build20-review-20261215.md>)保留为历史盘点，当前执行状态以顶部第一阶段交接为准。

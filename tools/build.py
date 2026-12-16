@@ -233,12 +233,15 @@ def execute(settings, targets, work, out):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('command', choices=('check', 'build'))
-    parser.add_argument('target', choices=('host', 'ui', 'mpv', 'all', 'release13'))
+    parser.add_argument('target', choices=('host', 'ui', 'mpv', 'all', 'release13', 'release20'))
+    parser.add_argument('--manifest', type=Path,
+                        help='Pinned input manifest; release20 defaults to build-inputs20.json')
     parser.add_argument('--config', type=Path, help='Local path-only overrides; hashes remain pinned')
     parser.add_argument('--work', type=Path, help='New temporary build root')
     parser.add_argument('--out', type=Path, help='New artifact/report root')
     args = parser.parse_args(argv)
-    settings = load_settings(args.config)
+    manifest = args.manifest or (MANIFEST.with_name('build-inputs20.json') if args.target == 'release20' else MANIFEST)
+    settings = load_settings(args.config, manifest=manifest.resolve())
     targets = ['host', 'ui', 'mpv'] if args.target == 'all' else [args.target]
     if args.command == 'check':
         result = preflight(settings, targets)
