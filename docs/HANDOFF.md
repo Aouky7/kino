@@ -1,6 +1,6 @@
 # Kore Own 会话交接与未完工程
 
-更新于 2026-12-16。**build.20 第一阶段迁移与发布已完成；第二阶段 S1 源码化重放按用户要求暂停。** 入口见 [build.20 第一阶段交接](<../reports/upstream-build20-20261215/phase1-release.md>) 和 [最新执行检查点](<../reports/upstream-build20-20261215/takeover-20261216.md>)：完整发布构建 `final2` 通过全部强制门禁，九套宿主回归 871 场景 / 14801 断言通过，封包签名与认证回读、最终只读核验通过；本体与十个插件已交付到固定目录。尚无 Android 实机验收结论。
+更新于 2026-12-16。**build.20 第一阶段迁移与发布已完成；第二阶段 S1 源码化重放按用户要求暂停。** 入口见 [build.20 第一阶段交接](<../reports/upstream-build20-20261215/phase1-release.md>) 和 [最新执行检查点](<../reports/upstream-build20-20261215/takeover-20261216.md>)：完整发布构建 `final2` 通过全部强制门禁，九套宿主回归 871 场景 / 14801 断言通过，封包签名与认证回读、最终只读核验通过；本体与十个插件已交付到固定目录。尚无 Android 实机验收结论。源码化的目标、阶段顺序与门禁以[源码化总计划](<source-master-plan.md>)为准。
 
 下文保留 build.13 历史完成证据。**E1、E2、同机恢复的隔离 ARM64 用户空间构建（共享本机内核/PRoot 挂载）和 build.13 S1-0 至 S1-14 的计划范围已完成。** 历史工程候选为 `release13-s1-14d`；独立机器/VM 或跨环境备份恢复仍未执行。
 
@@ -8,7 +8,7 @@
 
 1. 在目标仓库执行 `pwd`、`git status --short --branch`、`git log -1`，确认提交与本地改动。本机工作树为 `/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel`，分支 `sync/daily-20261206` 跟踪 [origin/main](<https://github.com/Aouky7/kore-own/tree/main>)。S1-14 及此前代码与报告已入库（提交 `7105e13`）。后续提交以实际 Git 状态为准。
 2. 核对 [LATEST.json](<../LATEST.json>) 的 `release13EngineeringBuild` 与 [S1-14 构建绑定](<../reports/source-s1-14-20261215/release13-s1-14d-binding.json>)。顶层 `baseline` 记录用户验收过的 Hotfix2，工程候选另列。当前手机安装组合未核对。
-3. 继续当前 build.20 工作先读顶部两份交接，核对活动构建及源码冻结后再操作；第一阶段完成标准为九套回归、封包、签名回读和实际字节摘要全部通过。第二阶段仅在用户恢复后启动。复现历史 build.13 时再读 [E3 恢复清单](<source-e3-recovery.md>)与[源码化路线图](<source-roadmap.md>)。
+3. 继续当前 build.20 工作先读顶部两份交接，核对活动构建及源码冻结后再操作；第一阶段完成标准为九套回归、封包、签名回读和实际字节摘要全部通过。第二阶段仅在用户恢复后启动，施工要点见[源码化总计划](<source-master-plan.md#5-阶段-a-施工要点>)。复现历史 build.13 时再读 [E3 恢复清单](<source-e3-recovery.md>)与[源码化路线图](<source-roadmap.md>)。
 
 ## 2. 已完成基线
 
@@ -58,7 +58,7 @@
 | **build.20 第一阶段** | 已完成并交付：构建、九套回归、封包签名、认证回读与最终只读核验通过；原失败、校准及历史任务记录保留 | [第一阶段交接](<../reports/upstream-build20-20261215/phase1-release.md>)列出实际报告、版本、产物摘要与交付记录 |
 | **build.20 第二阶段** | S1 源码化重放暂停 | 用户恢复后在新基线上重建参考链并分批重放；保留 build.13 历史证据 |
 | **E3 环境恢复** | 同机恢复的隔离 ARM64 用户空间已完成预检、回归、全量构建和产物绑定；未在独立机器/VM 执行 | [本次记录](<../reports/source-e3-20261215/README.md>)；后续若需跨设备证明，在第二环境按[恢复清单](<source-e3-recovery.md>)重跑并记录共享层 |
-| 其余业务源码 | 按需选择 | 先列目标类、调用点和固定依赖，再用[源码化完成标准](<source-roadmap.md#如何认定源码化完成>)验证最终产物与行为 |
+| 其余业务源码 | 按需选择 | 先列目标类、调用点和固定依赖，再用[源码化完成标准](<source-master-plan.md#2-完成标准与门禁>)验证最终产物与行为；阶段顺序见[源码化总计划](<source-master-plan.md>) |
 | S2 高层界面 | Kotlin / Compose 工程未恢复 | 先确认 [UI 插件优先与宿主后备入口](<screen-source.md#保留的依赖和入口>)，按页恢复高层源码和构建配置。渲染与交互单独验收 |
 | S3 native / JNI | [MPV Java 适配器](<../mpv-channel/README.md#可维护实现>)可编译，原生库仍是固定输入 | 逐库核对来源、许可、ABI、JNI 与依赖，再验证源码构建及封包。设备装载与播放另记 |
 | [P2-E 品牌与界面](<p2-plan.md#p2-e品牌与界面统一>) | 未启动，暂用 Kore Own | 确定名称和图标，再统一关于页、版本与关键页面，维持包名、签名、数据位置和插件编号 |
