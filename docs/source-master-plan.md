@@ -33,18 +33,18 @@
 | 项 | 状态 |
 | --- | --- |
 | 发布基线 | build.20 第一阶段 `final2` 已通过并交付（[交接](<../reports/upstream-build20-20261215/phase1-release.md>)）：宿主 `1.6.0 / 1006001`、UI `1.0.28`、Media3 `1.0.9`、追剧 `1.0.12`、MPV `1.0.9`；四份 DEX primary `46d707f8…`、secondary `1a53b28d…`、Core `92a5bcbb…`、UI `a827f56d…` |
-| 源码化进度 | build.13 上 S1-0 至 S1-14 共 17 批已完成（`release13-s1-14d`）；**build.20 上 17 批也已全部重放并交付**（`phase2-final1`，`s1SourcesUsed=true`，见[第二阶段交接](<../reports/upstream-build20-20261215/phase2-release.md>)） |
+| 源码化进度 | build.13 上 S1-0 至 S1-14 共 17 批已完成（`release13-s1-14d`）；**build.20 上 17 批也已全部重放并交付**（`phase2-final1`，`s1SourcesUsed=true`，见[第二阶段交接](<../reports/upstream-build20-20261215/phase2-release.md>)）。**阶段 B 类级盘点已完成**（见[阶段 B 盘点](<../reports/upstream-build20-20261215/phaseB-inventory.md>)），尚未开工 |
 | 源码位置 | Core `core-src/`、UI `ui-src/`、源配置 `source-config/`、宿主 `host/`；S1 共 15 份 Core 源文件、4 份 UI 源文件 |
 | 构建接缝 | `tools/patch_core20.py`、`tools/patch_ui20.py` 支持按批 `s1_batches`（默认仍为 phase1）；`reports/upstream-build20-20261215/phase2_release.py` 是第二阶段累积构建入口；`tools/build_release20.py` 管完整构建/九套回归/phase-2 门禁；`tools/package_build20.py` 管封包 |
 | 参考 DEX | `tools/baselines/` 在 Git 外，需随[仓库外备份](<repository.md#仓库之外还需备份>)保留 |
-| 二阶段 | 阶段 A 已完成并交付（Timeline `tree-241daafa4ba0e470`）；原 `tree-c545fecd7d5e1f9b` 暂停条目被本阶段取代，build.13 历史证据保留 |
+| 二阶段 | 阶段 A 已完成并交付（Timeline `tree-241daafa4ba0e470`）；阶段 B 盘点完成，批次 B1a 起待开工（Timeline `tree-de799457e12f4e84`）；原 `tree-c545fecd7d5e1f9b` 暂停条目被本阶段取代，build.13 历史证据保留 |
 
 ## 4. 阶段与顺序
 
 | 阶段 | 内容 | 前置 | 完成门禁 | 状态 |
 | --- | --- | --- | --- | --- |
 | **A. build.20 二阶段重放** | 把 build.13 已接管的 17 批 S1 源码在 build.20 基线上重放 | 用户恢复；build.20 一阶段 `final2` 基线 | 全部批次进入 build.20 产物；每批差分与负控；九套回归、封包与独立核验通过；新候选交付 | 已完成并交付（`phase2-final1`） |
-| **B. S1 剩余业务** | 详情/选集/回退剩余调用链、`checkPush`、`checkThunder`、`SourceViewModel` 其余方法、宿主 `ApiConfig`、`SearchViewModel` 其余 68 方法等 | A 完成或用户指定 | 先出类级盘点，再按批执行同一门禁 | 下一阶段（需先出类级盘点） |
+| **B. S1 剩余业务** | 详情/选集/回退剩余调用链、`checkPush`、`checkThunder`、`SourceViewModel` 其余方法、宿主 `ApiConfig`、`SearchViewModel` 其余 68 方法等 | A 完成或用户指定 | 先出类级盘点，再按批执行同一门禁 | 盘点已完成（[报告](<../reports/upstream-build20-20261215/phaseB-inventory.md>)）；待按批开工 |
 | **C. S2 高层界面** | 先恢复宿主后备插件管理页的 Kotlin/Compose 源码与构建配置，再按页扩展 | 工具链锁定（Kotlin/Compose 版本与依赖） | 高层源码进入实际入口；127 场景 / 514 断言与负控；真实渲染/点击另行验收 | 未开始 |
 | **D. S3 native / JNI** | 首选 MPV JNI 桥，逐库核定来源、许可、ABI、JNI 合同与 NDK 构建 | 选定库；NDK 与源码版本核定 | 源码构建产物封包回读、JNI 合同检查；设备装载/播放另记 | 未开始 |
 | **E. P2-E 品牌与界面** | 名称/图标、关于页与版本信息、关键页面一致性 | 用户确定名称与图标 | 资源、签名、覆盖更新与数据保留实测 | 未开始 |

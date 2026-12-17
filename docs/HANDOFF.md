@@ -8,7 +8,7 @@
 
 1. 在目标仓库执行 `pwd`、`git status --short --branch`、`git log -1`，确认提交与本地改动。本机工作树为 `/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel`，分支 `sync/daily-20261206` 跟踪 [origin/main](<https://github.com/Aouky7/kore-own/tree/main>)。S1-14 及此前代码与报告已入库（提交 `7105e13`）。后续提交以实际 Git 状态为准。
 2. 核对 [LATEST.json](<../LATEST.json>) 的 `release20Phase2EngineeringBuild`（当前工程候选）及 [独立审计](<../out/upstream-build20-20261217/phase2-audit/phase2-independent-audit.json>)。顶层 `baseline` 记录用户验收过的 Hotfix2，历史工程候选另列；当前手机安装组合未核对。
-3. 继续 build.20 工作先读第二阶段交接，核对源码冻结与最新产物后再操作；阶段 A 已完成，下一步按[源码化总计划](<source-master-plan.md#4-阶段与顺序>)进入阶段 B 盘点与分批源码化（先出类级清单）。复现历史 build.13 时再读 [E3 恢复清单](<source-e3-recovery.md>)与[源码化路线图](<source-roadmap.md>)。
+3. 继续 build.20 工作先读第二阶段交接，核对源码冻结与最新产物后再操作；阶段 A 已完成，阶段 B 的[类级盘点](<../reports/upstream-build20-20261215/phaseB-inventory.md>)已完成，按[源码化总计划](<source-master-plan.md#4-阶段与顺序>)从 B1a 起分批源码化。复现历史 build.13 时再读 [E3 恢复清单](<source-e3-recovery.md>)与[源码化路线图](<source-roadmap.md>)。
 
 ## 2. 已完成基线
 
@@ -56,7 +56,8 @@
 | 项目 | 当前状态 | 下一步与完成依据 |
 | --- | --- | --- |
 | **build.20 第一阶段** | 已完成并交付：构建、九套回归、封包签名、认证回读与最终只读核验通过；原失败、校准及历史任务记录保留 | [第一阶段交接](<../reports/upstream-build20-20261215/phase1-release.md>)列出实际报告、版本、产物摘要与交付记录 |
-| **build.20 第二阶段** | 已完成并交付：17 批 S1 重放（参考链 + 逐批差分/负控）、累积构建 `phase2-final1`、九套回归、封包签名、独立审计与规范 DEX 对照、固定目录交付均通过 | [第二阶段交接](<../reports/upstream-build20-20261215/phase2-release.md>)列出参考链、回放、构建、审计与交付证据；下一阶段为阶段 B |
+| **build.20 第二阶段** | 已完成并交付：17 批 S1 重放（参考链 + 逐批差分/负控）、累积构建 `phase2-final1`、九套回归、封包签名、独立审计与规范 DEX 对照、固定目录交付均通过 | [第二阶段交接](<../reports/upstream-build20-20261215/phase2-release.md>)列出参考链、回放、构建、审计与交付证据 |
+| **build.20 阶段 B（S1 剩余业务）** | 类级盘点已完成（[报告](<../reports/upstream-build20-20261215/phaseB-inventory.md>)），尚未开工 | 从 B1a 起按批实现、编译拼接、双 DEX 回放与负控，全部完成后累积构建、审计与交付 |
 | **E3 环境恢复** | 同机恢复的隔离 ARM64 用户空间已完成预检、回归、全量构建和产物绑定；未在独立机器/VM 执行 | [本次记录](<../reports/source-e3-20261215/README.md>)；后续若需跨设备证明，在第二环境按[恢复清单](<source-e3-recovery.md>)重跑并记录共享层 |
 | 其余业务源码 | 按需选择 | 先列目标类、调用点和固定依赖，再用[源码化完成标准](<source-master-plan.md#2-完成标准与门禁>)验证最终产物与行为；阶段顺序见[源码化总计划](<source-master-plan.md>) |
 | S2 高层界面 | Kotlin / Compose 工程未恢复 | 先确认 [UI 插件优先与宿主后备入口](<screen-source.md#保留的依赖和入口>)，按页恢复高层源码和构建配置。渲染与交互单独验收 |
@@ -86,9 +87,9 @@
 
 ## 5. 下一轮安排
 
-当前 build.20 阶段 A（S1 重放）已完成并交付；下一步按总计划进入阶段 B（S1 剩余业务，先出类级盘点）。下面 E3、后续源码化与页面/native 项待用户指定相应范围后执行。
+当前 build.20 阶段 A（S1 重放）已完成并交付；阶段 B（S1 剩余业务）的类级盘点已完成，下一步从 B1a 起按批开工。下面 E3、后续源码化与页面/native 项待用户指定相应范围后执行。
 
 1. 同机恢复环境已提供完整构建证据，但它仍共享本机内核/PRoot 挂载；若需要独立机器/VM 结论，按[E3 清单](<source-e3-recovery.md>)在第二环境重跑并如实记录共享层。不能把当前结果扩大为跨设备或 Android/ART 验收。
-2. 阶段 B 先盘点详情/选集/回退调用链的其余固定部分（`postDetailResponse` 与 `resolvePushDetail` 调用点及副作用、`checkPush`、`checkThunder`、`SourceViewModel` 其余方法、宿主 `ApiConfig`、`SearchViewModel` 其余 68 方法等），保持既有入口；类级清单写入报告后再按批开工。页面级 S2 按[路线图](<source-roadmap.md#s1-详情与播放之后的安排>)评估宿主后备插件管理页高层源码；S3 native/JNI 首选 MPV JNI 桥；P2-E 名称与图标待用户确定。
+2. 阶段 B 的类级盘点见[阶段 B 盘点](<../reports/upstream-build20-20261215/phaseB-inventory.md>)：目标为 `SourceViewModel` 主类 62 个真实方法 + 33 个内部类（86 真实方法）、宿主 `ApiConfig` 98 个真实方法 + 17 个内部类、`SearchViewModel` 68 个方法 + 24 个内部类，另列 `AbsJson$AbsJsonVod` 与 `ApiConfigViewModel` 候选；建议批次 B1a–B10。页面级 S2 按[路线图](<source-roadmap.md#s1-详情与播放之后的安排>)评估宿主后备插件管理页高层源码；S3 native/JNI 首选 MPV JNI 桥；P2-E 名称与图标待用户确定。
 3. 继续沿用[仓库外备份说明](<repository.md#仓库之外还需备份>)：Core 参考 DEX 现为八份（含 `core-vodinfo-s1.dex` 与 `core-playabledetail-s1.dex`）并单独备份，`tools/baselines/` 在 Git 外；只跑顶层预检覆盖不到这些文件。构建不自动安装或覆盖用户数据。
 4. 上游 `v1.6.0-build.20`（本体 1.0.17、UI 1.0.19、Media3 1.0.8）已下载认证并进入第一阶段；[最初发行说明核对](<upstream-build20-review-20261215.md>)保留为历史盘点，当前执行状态以顶部第一阶段交接为准。
