@@ -11,6 +11,7 @@
 package com.github.tvbox.osc.viewmodel;
 
 import android.os.Handler;
+import android.os.Looper;
 import android.text.TextUtils;
 import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModel;
@@ -55,6 +56,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executor;
 import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.greenrobot.eventbus.EventBus;
@@ -62,41 +64,41 @@ import org.json.JSONObject;
 
 public class SourceViewModel extends ViewModel {
 
-    public Gson gson;
+    public Gson gson = new Gson();
 
-    public MutableLiveData actionResult;
+    public MutableLiveData actionResult = new MutableLiveData();
 
-    public MutableLiveData detailFallbackSearchResult;
+    public MutableLiveData detailFallbackSearchResult = new MutableLiveData();
 
-    public MutableLiveData detailResult;
+    public MutableLiveData detailResult = new MutableLiveData();
 
-    public MutableLiveData listResult;
+    public MutableLiveData listResult = new MutableLiveData();
 
-    public MutableLiveData playResult;
+    public MutableLiveData playResult = new MutableLiveData();
 
-    public MutableLiveData quickSearchResult;
+    public MutableLiveData quickSearchResult = new MutableLiveData();
 
-    public MutableLiveData searchResult;
+    public MutableLiveData searchResult = new MutableLiveData();
 
-    public MutableLiveData sortResult;
+    public MutableLiveData sortResult = new MutableLiveData();
 
-    public final Handler mainHandler = null;
+    public final Handler mainHandler = new Handler(Looper.getMainLooper());
 
-    public static final ExecutorService httpPrepareThreadPool = null;
+    public static final ExecutorService httpPrepareThreadPool = Executors.newFixedThreadPool(3);
 
-    public static final ConcurrentHashMap extendCache = null;
+    public static final ConcurrentHashMap extendCache = new ConcurrentHashMap();
 
-    public static final Map sortCache = null;
+    public static final Map sortCache = new SourceViewModel$1(5, 0.75f, true);
 
-    public static final ExecutorService spThreadPool = null;
+    public static final ExecutorService spThreadPool = Executors.newSingleThreadExecutor();
 
-    public final Map listTasks = null;
+    public final Map listTasks = new ConcurrentHashMap();
 
-    public final Map sortTasks = null;
+    public final Map sortTasks = new ConcurrentHashMap();
 
-    public final AtomicInteger playRequestSeq = null;
+    public final AtomicInteger playRequestSeq = new AtomicInteger();
 
-    public boolean resolvePushDetails;
+    public boolean resolvePushDetails = true;
 
     public final AbsXml json(MutableLiveData result, String body, String sourceKey) {
         return json(result, body, sourceKey, "");
@@ -676,18 +678,6 @@ public class SourceViewModel extends ViewModel {
         throw new AssertionError("compile-only");
     }
 
-    public static String safe(String value) {
-        throw new AssertionError("compile-only");
-    }
-
-    public static String summarizeXml(AbsXml absXml) {
-        throw new AssertionError("compile-only");
-    }
-
-    public static void trace(String step, SourceBean sourceBean, String stage, String detail) {
-        throw new AssertionError("compile-only");
-    }
-
     public final String getFixUrlDirect(String url) {
         throw new AssertionError("compile-only");
     }
@@ -741,22 +731,6 @@ public class SourceViewModel extends ViewModel {
         postEmptySearchResult(result, sourceBean.getKey(), searchToken);
     }
 
-    public static boolean shouldBypassSortCache(String sourceKey, SourceBean sourceBean) {
-        throw new AssertionError("compile-only");
-    }
-
-    public static boolean hasHomeRecVideos(AbsSortXml sortXml) {
-        throw new AssertionError("compile-only");
-    }
-
-    public static boolean hasActionSort(AbsSortXml sortXml) {
-        throw new AssertionError("compile-only");
-    }
-
-    public static String summarizeSort(AbsSortXml sortXml) {
-        throw new AssertionError("compile-only");
-    }
-
     public final String getFixUrl(String url) {
         throw new AssertionError("compile-only");
     }
@@ -765,5 +739,146 @@ public class SourceViewModel extends ViewModel {
     public static boolean usesSpider(SourceBean sourceBean) {
         return sourceBean != null
                 && (sourceBean.getType() == 3 || ApiConfig.isNodeJsSource(sourceBean));
+    }
+
+    // ---- B1b: summaries, source judgement, helpers and initialisers ----
+
+    public static String safe(String value) {
+        return value == null ? "null" : value;
+    }
+
+    public static String sourceName(SourceBean sourceBean) {
+        return sourceBean == null ? "null" : sourceBean.getName();
+    }
+
+    public static void appendVideoSummary(StringBuilder builder, List videos) {
+        if (videos == null) {
+            return;
+        }
+        int limit = Math.min(videos.size(), 30);
+        for (int index = 0; index < limit; index++) {
+            Movie$Video video = (Movie$Video) videos.get(index);
+            if (video == null) {
+                continue;
+            }
+            builder.append(" | vod{id=").append(safe(video.id))
+                    .append(",name=").append(safe(video.name))
+                    .append(",remarks=").append(safe(video.note))
+                    .append(",state=").append(safe(video.state))
+                    .append(",tag=").append(safe(video.tag))
+                    .append(",yearText=").append(safe(video.yearText))
+                    .append(",year=").append(video.year)
+                    .append(",style=").append(safe(video.style))
+                    .append("}");
+        }
+        if (videos.size() > limit) {
+            builder.append(" | ...").append(videos.size() - limit).append(" more");
+        }
+    }
+
+    public static String summarizeSort(AbsSortXml sortXml) {
+        if (sortXml == null) {
+            return "result=null";
+        }
+        StringBuilder builder = new StringBuilder();
+        int classCount = sortXml.classes != null && sortXml.classes.sortList != null
+                ? sortXml.classes.sortList.size() : 0;
+        int listCount = sortXml.list != null && sortXml.list.videoList != null
+                ? sortXml.list.videoList.size() : 0;
+        int homeCount = sortXml.videoList == null ? 0 : sortXml.videoList.size();
+        builder.append("classes=").append(classCount)
+                .append(" list=").append(listCount)
+                .append(" home=").append(homeCount);
+        if (sortXml.classes != null && sortXml.classes.sortList != null) {
+            for (MovieSort$SortData sortData : sortXml.classes.sortList) {
+                builder.append(" | class{id=").append(safe(sortData.id))
+                        .append(",name=").append(safe(sortData.name))
+                        .append(",style=").append(safe(sortData.style))
+                        .append(",flag=").append(safe(sortData.flag))
+                        .append("}");
+            }
+        }
+        List videos = sortXml.videoList != null ? sortXml.videoList
+                : sortXml.list == null ? null : sortXml.list.videoList;
+        appendVideoSummary(builder, videos);
+        return builder.toString();
+    }
+
+    public static String summarizeXml(AbsXml absXml) {
+        if (absXml == null) {
+            return "result=null";
+        }
+        int videos = absXml.movie != null && absXml.movie.videoList != null
+                ? absXml.movie.videoList.size() : 0;
+        StringBuilder builder = new StringBuilder("videos=");
+        builder.append(videos).append(" msg=").append(safe(absXml.msg));
+        appendVideoSummary(builder, absXml.movie == null ? null : absXml.movie.videoList);
+        return builder.toString();
+    }
+
+    public static boolean containsDouban(String value) {
+        if (TextUtils.isEmpty(value)) {
+            return false;
+        }
+        return value.toLowerCase().contains("douban") || value.contains("\u8c46\u74e3");
+    }
+
+    public static boolean isDoubanSource(SourceBean sourceBean) {
+        return sourceBean != null
+                && (containsDouban(sourceBean.getKey())
+                || containsDouban(sourceBean.getName())
+                || containsDouban(sourceBean.getApi())
+                || containsDouban(sourceBean.getExt()));
+    }
+
+    public static boolean isFirstSource(String sourceKey) {
+        List sources = ApiConfig.get().getSourceBeanList();
+        return !sources.isEmpty() && sources.get(0) != null
+                && sourceKey.equals(((SourceBean) sources.get(0)).getKey());
+    }
+
+    public static boolean shouldBypassSortCache(String sourceKey, SourceBean sourceBean) {
+        return isFirstSource(sourceKey) && isDoubanSource(sourceBean);
+    }
+
+    public static boolean hasHomeRecVideos(AbsSortXml sortXml) {
+        return sortXml != null && sortXml.videoList != null && !sortXml.videoList.isEmpty();
+    }
+
+    public static boolean hasActionVideo(List videos) {
+        if (videos == null) {
+            return false;
+        }
+        for (Object item : videos) {
+            Movie$Video video = (Movie$Video) item;
+            if (video != null && video.action != null) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public static boolean hasActionSort(AbsSortXml sortXml) {
+        if (sortXml == null) {
+            return false;
+        }
+        if (hasActionVideo(sortXml.videoList)) {
+            return true;
+        }
+        return sortXml.list != null && hasActionVideo(sortXml.list.videoList);
+    }
+
+    public static void trace(String step, SourceBean sourceBean, String stage, String detail) {
+        LOG.trace(step, sourceBean == null ? null : sourceBean.getKey(),
+                sourceName(sourceBean), stage, detail);
+    }
+
+    public void setResolvePushDetails(boolean resolve) {
+        resolvePushDetails = resolve;
+    }
+
+    @Override
+    public void onCleared() {
+        super.onCleared();
     }
 }

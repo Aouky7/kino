@@ -1307,8 +1307,9 @@ def _method_blocks(text):
     return result
 
 
-def structural_binding(reference_tree, candidate_tree):
-    """The candidate must differ from the phase-2 baseline only in the B1a method bodies."""
+def structural_binding(reference_tree, candidate_tree, planned=None):
+    """The candidate must differ from its baseline only in the planned method bodies."""
+    plan = B1A_OWNERS if planned is None else planned
     require(isinstance(reference_tree, dict) and isinstance(candidate_tree, dict),
             'Disassembled trees must be mappings')
     require(set(reference_tree) == set(candidate_tree),
@@ -1317,18 +1318,18 @@ def structural_binding(reference_tree, candidate_tree):
     for owner in sorted(reference_tree):
         before, after = reference_tree[owner], candidate_tree[owner]
         if before == after:
-            require(owner not in B1A_OWNERS, 'Planned B1a owner is unchanged: ' + owner)
+            require(owner not in plan, 'Planned owner is unchanged: ' + owner)
             continue
-        require(owner in B1A_OWNERS, 'Unplanned owner changed in B1a candidate: ' + owner)
+        require(owner in plan, 'Unplanned owner changed in candidate: ' + owner)
         old, new = _method_blocks(before), _method_blocks(after)
-        require(set(old) == set(new), 'B1a owner method set changed: ' + owner)
+        require(set(old) == set(new), 'Owner method set changed: ' + owner)
         rows = sorted(name for name in old if old[name] != new[name])
-        require(rows == sorted(B1A_OWNERS[owner]),
-                'B1a changed methods differ for ' + owner + ': ' + repr(rows))
+        require(rows == sorted(plan[owner]),
+                'Changed methods differ for ' + owner + ': ' + repr(rows))
         changed.append(owner)
-    require(set(changed) == set(B1A_OWNERS), 'B1a changed owner set differs from plan')
+    require(set(changed) == set(plan), 'Changed owner set differs from plan')
     return {'changedOwners': changed,
-            'changedMethodCount': sum(len(rows) for rows in B1A_OWNERS.values()),
+            'changedMethodCount': sum(len(rows) for rows in plan.values()),
             'nonTargetOwnersByteIdentical': True}
 
 

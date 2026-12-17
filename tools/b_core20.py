@@ -34,7 +34,7 @@ SRC_ROOT = ROOT / 'b-src20'
 VM = 'com/github/tvbox/osc/viewmodel/'
 OWNER = VM + 'SourceViewModel.smali'
 
-BATCH_ORDER = ('B1a',)
+BATCH_ORDER = ('B1a', 'B1b')
 
 # ---- B1a: SourceViewModel list / sort / home-rec main chain -----------------
 B1A_MAIN = frozenset({
@@ -101,11 +101,53 @@ B1A_COMPILE_EXTRA = (
     'core-src/java/com/github/tvbox/osc/viewmodel/SourceViewModel$17.java',
     'core-src/java/com/github/tvbox/osc/viewmodel/SourceViewModel$18.java',
     'core-src/java/com/github/tvbox/osc/viewmodel/SourceViewModel$18$1.java',
+    'core-src/java/com/github/tvbox/osc/viewmodel/SourceViewModel$1.java',
 )
+
+# ---- B1b: SourceViewModel summaries, source judgement and initialisers ------
+B1B_MAIN = frozenset({
+    'hasActionSort(Lcom/github/tvbox/osc/bean/AbsSortXml;)Z',
+    'hasActionVideo(Ljava/util/List;)Z',
+    'hasHomeRecVideos(Lcom/github/tvbox/osc/bean/AbsSortXml;)Z',
+    'appendVideoSummary(Ljava/lang/StringBuilder;Ljava/util/List;)V',
+    'summarizeSort(Lcom/github/tvbox/osc/bean/AbsSortXml;)Ljava/lang/String;',
+    'summarizeXml(Lcom/github/tvbox/osc/bean/AbsXml;)Ljava/lang/String;',
+    'containsDouban(Ljava/lang/String;)Z',
+    'isDoubanSource(Lcom/github/tvbox/osc/bean/SourceBean;)Z',
+    'sourceName(Lcom/github/tvbox/osc/bean/SourceBean;)Ljava/lang/String;',
+    'isFirstSource(Ljava/lang/String;)Z',
+    'shouldBypassSortCache(Ljava/lang/String;Lcom/github/tvbox/osc/bean/SourceBean;)Z',
+    'setResolvePushDetails(Z)V',
+    'onCleared()V',
+    'safe(Ljava/lang/String;)Ljava/lang/String;',
+    'trace(Ljava/lang/String;Lcom/github/tvbox/osc/bean/SourceBean;Ljava/lang/String;Ljava/lang/String;)V',
+    '<init>()V',
+    '<clinit>()V',
+})
+B1B_INNER = {
+    VM + 'SourceViewModel$1.smali': frozenset({
+        '<init>(IFZ)V',
+        'removeEldestEntry(Ljava/util/Map$Entry;)Z'}),
+}
+B1B_OWNERS = {OWNER: B1B_MAIN, **B1B_INNER}
+B1B_SOURCES = {owner: 'core-src/java/' + owner[:-6] + '.java' for owner in B1B_OWNERS}
+# The owner source file carries every batch's method bodies, so the B1b javac pass
+# must also see the B1a inner classes, the shared interface it still implements and
+# the already-taken S1 callbacks it still instantiates.
+B1B_COMPILE_EXTRA = tuple(path for path in (
+    *('core-src/java/' + owner[:-6] + '.java' for owner in (*B1A_OWNERS, *B1A_VERIFY_ONLY)),
+    *B1A_COMPILE_EXTRA,
+) if path not in B1B_SOURCES.values())
 BATCHES = {
     'B1a': {'owners': {**B1A_OWNERS, **B1A_VERIFY_ONLY},
             'sources': B1A_SOURCES,
             'compileExtra': B1A_COMPILE_EXTRA,
+            'model': ('core-src/java/com/github/tvbox/osc/bean/SourceBean.java',
+                      'core-src/java/com/github/tvbox/osc/cache/VodCollect.java',
+                      'core-src/java/com/github/tvbox/osc/cache/VodRecord.java')},
+    'B1b': {'owners': B1B_OWNERS,
+            'sources': B1B_SOURCES,
+            'compileExtra': B1B_COMPILE_EXTRA,
             'model': ('core-src/java/com/github/tvbox/osc/bean/SourceBean.java',
                       'core-src/java/com/github/tvbox/osc/cache/VodCollect.java',
                       'core-src/java/com/github/tvbox/osc/cache/VodRecord.java')},

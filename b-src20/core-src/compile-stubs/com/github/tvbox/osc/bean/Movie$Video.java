@@ -2,6 +2,7 @@
 package com.github.tvbox.osc.bean;
 
 public class Movie$Video {
+    public String action;
     public String id;
     public String name;
     public String sourceKey;
@@ -13,8 +14,11 @@ public class Movie$Video {
     public String lang;
     public String area;
     public int year;
+    public String yearText;
     public String state;
     public String note;
+    public String style;
+    public String tag;
     public String actor;
     public String director;
     public String des;

@@ -88,7 +88,7 @@ class StructuralBindingTests(unittest.TestCase):
         try:
             runner.B1A_OWNERS = {'a.smali': {'target()V'}}
             text = '.class La;\n.method target()V\n return-void\n.end method\n'
-            with self.assertRaisesRegex(ValueError, 'Planned B1a owner is unchanged'):
+            with self.assertRaisesRegex(ValueError, 'Planned owner is unchanged'):
                 runner.structural_binding({'a.smali': text}, {'a.smali': text})
         finally:
             runner.B1A_OWNERS = original
