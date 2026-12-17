@@ -24,4 +24,10 @@ public class ApiConfig {
         SearchBridge.event("apiConfig.getCSP:" + (source == null ? "null" : source.getKey()));
         return new core.search.fixture.SpiderDouble();
     }
+
+    /** build.20: a nodejs source is addressed by its /spider/ API path, never by a URL. */
+    public static boolean isNodeJsSource(SourceBean source) {
+        String api = source == null ? "" : source.getApi();
+        return api.startsWith("/spider/") && !api.contains("://");
+    }
 }

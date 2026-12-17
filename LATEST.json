@@ -466,5 +466,135 @@
     "replacesUserAcceptedBaseline": false,
     "subtitleIssuePaused": true,
     "limitations": "Static DEX, JVM regression, archive and signature gates only; Android/ART installation, rendering, real network and playback acceptance remain open; second phase S1 source replay remains paused."
+  },
+  "release20Phase2EngineeringBuild": {
+    "date": "2026-12-17",
+    "status": "fresh-build-verified-phase2-s1-replay",
+    "build": "phase2-final1",
+    "stage": "build.20 phase 2 (S1 source replay, 17 batches: Core 10 + UI 7)",
+    "host": "build.20 / 1.6.0 (1006001) / ownBuild.feature=build20-phase2-s1",
+    "ui": "1.0.28",
+    "media3": "1.0.9",
+    "zhuiju": "1.0.12",
+    "mpv": "1.0.9",
+    "signerSha256": "dc00781f56d0d448d54a156594604a5866a254cd06b0a31bcf7164c2c504579d",
+    "artifacts": {
+      "Kore-Own-build20-arm64.apk": {
+        "path": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/out/upstream-build20-20261217/phase2-final1/release20/Kore-Own-build20-arm64.apk",
+        "bytes": 17385739,
+        "sha256": "ec2b3dc6c58fad3abdd1fecdc3562bcd1271e635f10e2175cff689ab4821f8db"
+      },
+      "ui-arm64-v8a-own-1.0.28.koreplugin": {
+        "path": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/out/upstream-build20-20261217/phase2-final1/release20/ui-arm64-v8a-own-1.0.28.koreplugin",
+        "bytes": 6405784,
+        "sha256": "489c6e7780df5bfb31dea685beab28d85d533ac63cc8a3cc5edd569db4c10ee0"
+      },
+      "media3-arm64-v8a-own-1.0.9.koreplugin": {
+        "path": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/out/upstream-build20-20261217/phase2-final1/release20/media3-arm64-v8a-own-1.0.9.koreplugin",
+        "bytes": 14610514,
+        "sha256": "bd55aa3cbb209f4ee5205205101b719fcf692a18a67577286007e7a8a168a2d1"
+      },
+      "zhuiju-arm64-v8a-own-1.0.12.koreplugin": {
+        "path": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/out/upstream-build20-20261217/phase2-final1/release20/zhuiju-arm64-v8a-own-1.0.12.koreplugin",
+        "bytes": 738309,
+        "sha256": "e8f8d57572dcff65da8b377fce7ac356602a25664bd2d162c26d6f645acd190a"
+      },
+      "mpv-arm64-v8a-own-1.0.9.koreplugin": {
+        "path": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/out/upstream-build20-20261217/phase2-final1/release20/mpv-arm64-v8a-own-1.0.9.koreplugin",
+        "bytes": 20754072,
+        "sha256": "853eb5075f8d4cb4db211e2e4ef73110ad092eaf96d04f785f9fbbfd51f78401"
+      },
+      "ijk-arm64-v8a-own-1.0.3.koreplugin": {
+        "path": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/out/upstream-build20-20261217/phase2-final1/release20/ijk-arm64-v8a-own-1.0.3.koreplugin",
+        "bytes": 6252684,
+        "sha256": "12c73b8a07db4d67287d2a7be97bed8c17f2b0a10bb01baee4eec9fbe2b68f9e"
+      },
+      "java-arm64-v8a-own-1.0.2.koreplugin": {
+        "path": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/out/upstream-build20-20261217/phase2-final1/release20/java-arm64-v8a-own-1.0.2.koreplugin",
+        "bytes": 15703,
+        "sha256": "3f4c11a2b212238826d42147c7ffe7228944a79761b0e1a748d82d57940528d8"
+      },
+      "node-arm64-v8a-own-1.0.2.koreplugin": {
+        "path": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/out/upstream-build20-20261217/phase2-final1/release20/node-arm64-v8a-own-1.0.2.koreplugin",
+        "bytes": 26794323,
+        "sha256": "3e8e9a59ccda4d7743fef208577d9435992c5962f78c8d76d5cdaaf716c637e7"
+      },
+      "nodeprojects-arm64-v8a-own-1.0.2.koreplugin": {
+        "path": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/out/upstream-build20-20261217/phase2-final1/release20/nodeprojects-arm64-v8a-own-1.0.2.koreplugin",
+        "bytes": 227965,
+        "sha256": "917820285081735a6f5eb9fd8574faf6c602b0de89844dad04413f156b5cd75e"
+      },
+      "python-arm64-v8a-own-1.0.3.koreplugin": {
+        "path": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/out/upstream-build20-20261217/phase2-final1/release20/python-arm64-v8a-own-1.0.3.koreplugin",
+        "bytes": 12948364,
+        "sha256": "a777ae737d3903b2b499fee6b77b9d00c196ac41c8c463448fbbf5ae7187bed9"
+      },
+      "quickjs-arm64-v8a-own-1.0.2.koreplugin": {
+        "path": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/out/upstream-build20-20261217/phase2-final1/release20/quickjs-arm64-v8a-own-1.0.2.koreplugin",
+        "bytes": 928060,
+        "sha256": "02a6bc8fbdb54589f66020af74c041fa6cc802f7ddfa057e25e880a202cb4e44"
+      }
+    },
+    "dex": {
+      "primary": "0474607f87bb842a7152bea35940751fcb536a0332c7095d9affe3cb9c93d421",
+      "secondary": "65cd8ee326e800910c74b97cec88cf80d3dee0f489a232e4df3b90e823e65db6",
+      "core": "db15885ad8c10b52a39fae1cef886d38a01642df5b515eb4298cba48a9d0dac4",
+      "ui": "0de3c571967da3a17ea9b5141a2c3ffb0b3222f44e669e97f69deb5947c3be7d"
+    },
+    "gates": {
+      "hostSuites": 9,
+      "hostCases": 871,
+      "hostAssertions": 14801,
+      "toolTests": 556,
+      "toolTestsSkipped": 1,
+      "replayBatches": 17,
+      "replayNegativeControls": 117,
+      "apkSignaturesVerified": [
+        2,
+        3
+      ],
+      "zipAlignVerified": true,
+      "actualContracts": "PASS",
+      "crossProviderMissingMembers": 0,
+      "bundledPlugins": 0,
+      "startupSeeding": false
+    },
+    "audit": "out/upstream-build20-20261217/phase2-audit/phase2-independent-audit.json",
+    "auditSha256": "e7a00099978e89c0d0b67c9016a7bdb6ef7aef1930b4e146945b535bf1f5c714",
+    "delivery": "out/upstream-build20-20261217/phase2-audit/phase2-delivery-verification.json",
+    "deliverySha256": "42ee04631580e27af1fa55131306cb2e2ed9fc82ed5d18c065da97da31162432",
+    "replaySummary": "out/upstream-build20-20261217/phase2-replay/summary.json",
+    "replaySummarySha256": "47f0d1803d650936135bed3e9641085ceda29968ed8e503b9cb1a845f30ef77a",
+    "report": "reports/upstream-build20-20261215/phase2-release.md",
+    "s1SourcesUsed": true,
+    "phase1Only": false,
+    "s1Batches": {
+      "core": [
+        "S1-1",
+        "S1-2",
+        "S1-3",
+        "S1-4b",
+        "S1-6",
+        "S1-10",
+        "S1-11",
+        "S1-12",
+        "S1-13",
+        "S1-14"
+      ],
+      "ui": [
+        "S1-3",
+        "S1-4a",
+        "S1-5",
+        "S1-6b",
+        "S1-7b",
+        "S1-8",
+        "S1-9"
+      ]
+    },
+    "installedAutomatically": false,
+    "deviceTestsExecuted": false,
+    "replacesUserAcceptedBaseline": false,
+    "subtitleIssuePaused": true,
+    "limitations": "Static DEX, JVM regression, archive and signature gates only; Android/ART installation, rendering, real network and playback acceptance remain open. Canonical DEX content matches the replayed reference chain; raw DEX byte order is not asserted."
   }
 }

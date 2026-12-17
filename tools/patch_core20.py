@@ -105,8 +105,12 @@ def merge(original, own, upstream):
     return merged, rows
 
 
-def build_dex(ctx, preparation):
-    """Return (DEX bytes, report); `preparation` is a prepare_build20 work directory."""
+def build_dex(ctx, preparation, *, s1_batches=()):
+    """Return (DEX bytes, report); `preparation` is a prepare_build20 work directory.
+
+    `s1_batches` selects build.20 S1 replay batches (see tools/s1_core20.py).
+    The default stays the phase-one build.
+    """
     preparation = Path(preparation).resolve()
     record = json.loads((preparation / 'input-record.json').read_text(encoding='utf-8'))
     require(record.get('status') == 'PASS', 'Preparation record did not pass')
@@ -132,6 +136,10 @@ def build_dex(ctx, preparation):
         trees[branch] = read_tree(tree)
     tree = {name: text for name, text in trees.items()}
     merged, rows = merge(tree['original'], tree['own'], tree['upstream'])
+    s1 = None
+    if s1_batches:
+        import s1_core20
+        merged, s1 = s1_core20.apply(ctx, work, merged, s1_batches)
     stage = work / 'merged-smali'
     for name, text in merged.items():
         path = stage / name
@@ -161,8 +169,10 @@ def build_dex(ctx, preparation):
         'readbackClasses': len(actual),
         'sources': {branch: {'path': str(path), 'sha256': EXPECTED_INPUTS[branch]}
                     for branch, path in sources.items()},
-        'phase1Only': True,
-        's1SourcesUsed': False,
+        'phase1Only': not s1_batches,
+        's1SourcesUsed': bool(s1_batches),
+        's1Batches': list(s1_batches),
+        's1': s1,
         'deviceTestsExecuted': False,
         'sourceSha256': {name: digest((ROOT / name).read_bytes()) for name in
                          ('tools/patch_core20.py', 'tools/patch_core13.py', 'tools/build20_config.py',

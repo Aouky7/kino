@@ -564,6 +564,8 @@ def main(argv=None):
     parser.add_argument('--report', required=True, type=Path)
     parser.add_argument('--config', type=Path)
     parser.add_argument('--negatives', action='store_true')
+    parser.add_argument('--expected-reference-sha256',
+                        help='Expected reference core SHA-256; overrides the frozen S1-13 constant for phase-2 replay')
     args = parser.parse_args(argv)
     reference_dex = args.reference_core.resolve()
     candidate_dex = (args.candidate_core or args.reference_core).resolve()
@@ -594,7 +596,7 @@ def main(argv=None):
         report.update(referenceDexSha256=reference_sha,
                       candidateDexSha256=candidate_sha,
                       dependencyApkSha256=apk_sha)
-        require(reference_sha == REFERENCE_SHA,
+        require(reference_sha == (args.expected_reference_sha256 or REFERENCE_SHA),
                 'Reference core DEX is not the frozen hasPlayableDetail baseline')
 
         work.mkdir(parents=True)

@@ -1,12 +1,12 @@
 # Kore Own
 
-基于 Koreplay 的自有签名改造工程，保存可编辑实现、定向补丁、构建脚本、测试与验收记录。当前正在迁移官方 **build.20 / 1.6.0**，先完成第一阶段 host/Core/UI/Media3 与独立插件封包；S1 源码化重放保持暂停。当前门禁及构建入口见 [build.20 第一阶段交接](<reports/upstream-build20-20261215/phase1-release.md>)。历史 build.13、Hotfix2 与用户验收记录保留；完整业务源码和 native 源码仍未恢复。
+基于 Koreplay 的自有签名改造工程，保存可编辑实现、定向补丁、构建脚本、测试与验收记录。已完成官方 **build.20 / 1.6.0** 的第一阶段 host/Core/UI/Media3 与独立插件封包，以及第二阶段 17 批 S1 源码化重放；下一阶段 B（S1 剩余业务）待用户安排。当前门禁及构建入口见 [build.20 第二阶段交接](<reports/upstream-build20-20261215/phase2-release.md>)。历史 build.13、Hotfix2 与用户验收记录保留；完整业务源码和 native 源码仍未恢复。
 
 ## 当前状态
 
 | 范围 | 当前记录 |
 | --- | --- |
-| 当前 build.20 | 第一阶段完整发布构建通过并已交付：宿主 **1.6.0 / 1006001**、UI **1.0.28**、Media3 **1.0.9**、追剧 **1.0.12**；九套宿主回归 871 场景 / 14801 断言通过，封包签名与认证回读通过。尚无 Android 实机验收；见[第一阶段交接](<reports/upstream-build20-20261215/phase1-release.md>) |
+| 当前 build.20 | 第二阶段（S1 重放）累积构建 `phase2-final1` 通过并已交付：17 批参考链与逐批回放 PASS、负控 117/117 检出；宿主 **1.6.0 / 1006001**（`ownBuild.feature=build20-phase2-s1`）、UI **1.0.28**、Media3 **1.0.9**、追剧 **1.0.12**；九套宿主回归 871 场景 / 14801 断言通过，封包签名、认证回读、独立只读审计及参考链规范 DEX 对照通过。尚无 Android 实机验收；见[第二阶段交接](<reports/upstream-build20-20261215/phase2-release.md>)（[第一阶段交接](<reports/upstream-build20-20261215/phase1-release.md>)保留迁移证据） |
 | 历史 build.13 工程候选 | [release13-s1-14d](<reports/source-s1-14-20261215/release13-s1-14d-binding.json>)，宿主 **10010**，UI **1.0.27**、Media3 **1.0.7**、MPV **1.0.9**。见[build.13 构建](<docs/build13.md>) |
 | 用户验收基线 | **Hotfix2**；包名 `com.koreplay.ownapp`，版本 `1.6.0` / `10009`，保持自有签名 |
 | 分发方式 | 本体与插件独立分发；宿主零内嵌插件，启动不播种、不补装、不覆盖插件 |
@@ -36,7 +36,7 @@
 
 ## 日常构建
 
-当前 build.20 第一阶段使用[第一阶段构建说明](<reports/upstream-build20-20261215/phase1-release.md#构建入口>)中的 `release20` 入口，要求新的工作/输出目录及全部发布门禁通过。历史 build.13 在项目根目录运行：
+当前 build.20 第二阶段使用[第二阶段构建说明](<reports/upstream-build20-20261215/phase2-release.md#构建入口>)中的 `phase2_release.py` 入口，要求新的工作/输出目录及全部发布门禁通过；第一阶段 `release20` 入口保持可用，见[第一阶段构建说明](<reports/upstream-build20-20261215/phase1-release.md#构建入口>)。历史 build.13 在项目根目录运行：
 
 ```bash
 python3 -B tools/build.py check release13

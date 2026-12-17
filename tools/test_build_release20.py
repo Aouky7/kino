@@ -59,6 +59,26 @@ class Release20Tests(unittest.TestCase):
                                upstreamNonDexMembersPreserved=True)
         return reports
 
+    def s1_components(self):
+        reports = self.components()
+        (self.root / 's1-source.txt').write_text('s1 source')
+        s1_hash = {'s1-source.txt': release.driver.sha(self.root / 's1-source.txt')}
+        for part, batches, added in (('core', release.S1_CORE_BATCHES, release.CORE_S1_ADDED),
+                                     ('ui', release.S1_UI_BATCHES, release.UI_S1_ADDED)):
+            report = reports[part + '20']
+            report.update(phase1Only=False, s1SourcesUsed=True, s1Batches=list(batches))
+            report['s1'] = {'batches': list(batches), 's1SourcesUsed': True,
+                            'sourceSha256': s1_hash,
+                            'stages': {batch: {'status': 'PASS', 'delta': {
+                                'addedOwners': added.get(batch, []), 'removedOwners': [],
+                                'changedMethods': {'SomeOwner.smali': ['run()V']}}}
+                                for batch in batches}}
+        reports['core20'].update(classes={'upstream': 523, 'merged': 525}, readbackClasses=525)
+        reports['ui20'].update(
+            classCounts={'original': 11, 'own': 101, 'upstream': 9245, 'candidate': 9278},
+            ownHelperClasses=['helper-%d.smali' % index for index in range(30)])
+        return reports, {'core': list(release.S1_CORE_BATCHES), 'ui': list(release.S1_UI_BATCHES)}
+
     def test_component_gate_rejects_stale_bytes_missing_gates_and_source_drift(self):
         reports = self.components()
         release.verify_components(self.ctx, self.dex, reports)
@@ -204,6 +224,95 @@ class Release20Tests(unittest.TestCase):
             self.assertEqual(result['status'], 'PASS')
             self.assertTrue(result['phase1Only'])
             self.assertEqual(json.loads((self.ctx.out / 'release20-gates.json').read_text())['status'], 'PASS')
+
+    def test_phase2_component_gate_binds_s1_batches_sources_and_class_counts(self):
+        reports, batches = self.s1_components()
+        release.verify_components(self.ctx, self.dex, reports, batches)
+        with self.assertRaises(ValueError):
+            release.verify_components(self.ctx, self.dex, reports)
+        mutations = []
+        changed = copy.deepcopy(reports)
+        changed['core20']['phase1Only'] = True
+        mutations.append(('core phase flag', changed))
+        changed = copy.deepcopy(reports)
+        changed['core20']['s1Batches'] = list(release.S1_CORE_BATCHES[:-1])
+        mutations.append(('core batch selection', changed))
+        changed = copy.deepcopy(reports)
+        changed['core20']['s1']['stages'].pop('S1-14')
+        mutations.append(('missing stage', changed))
+        changed = copy.deepcopy(reports)
+        changed['core20']['s1']['stages']['S1-1']['delta']['addedOwners'] = []
+        mutations.append(('added owner', changed))
+        changed = copy.deepcopy(reports)
+        changed['core20']['s1']['stages']['S1-4b']['delta']['changedMethods'] = {}
+        mutations.append(('empty delta', changed))
+        changed = copy.deepcopy(reports)
+        changed['core20']['readbackClasses'] = 523
+        mutations.append(('core class count', changed))
+        changed = copy.deepcopy(reports)
+        changed['ui20']['s1Batches'] = list(release.S1_UI_BATCHES[:-1])
+        mutations.append(('ui batches', changed))
+        changed = copy.deepcopy(reports)
+        changed['ui20']['classCounts']['candidate'] = 9277
+        mutations.append(('ui class count', changed))
+        changed = copy.deepcopy(reports)
+        changed['ui20']['s1SourcesUsed'] = False
+        mutations.append(('ui flag', changed))
+        for label, changed in mutations:
+            with self.subTest(label=label), self.assertRaises(ValueError):
+                release.verify_components(self.ctx, self.dex, changed, batches)
+        (self.root / 's1-source.txt').write_text('changed source')
+        with self.assertRaisesRegex(ValueError, 'source changed'):
+            release.verify_components(self.ctx, self.dex, reports, batches)
+
+    def test_run_component_passes_s1_batches_only_to_core_and_ui(self):
+        settings = {name: getattr(self.ctx, name) for name in
+                    ('root', 'inputs', 'tools', 'libraries', 'archive', 'dex2jarLibraries', 'manifest')}
+        calls = []
+
+        class Backend:
+            @staticmethod
+            def build_dex(child, preparation, **kwargs):
+                calls.append(dict(kwargs))
+                if kwargs:
+                    path = child.work / 'out.dex'
+                    path.write_bytes(b'dex')
+                    return b'dex', {'status': 'PASS', 'artifact': str(path)}
+                return {'status': 'PASS'}
+
+        release.run_component(self.ctx, settings, self.root / 'prepared', 'core20', Backend,
+                              s1_batches=('S1-1',))
+        release.run_component(self.ctx, settings, self.root / 'prepared', 'host20', Backend)
+        self.assertEqual(calls, [{'s1_batches': ('S1-1',)}, {}])
+
+    def test_phase2_build_passes_selection_to_components_and_packaging(self):
+        reports, batches = self.s1_components()
+        for name, report in reports.items():
+            release.save(self.ctx.out / 'components' / name / (name + '-build.json'), report)
+        release.save(self.root / 'tools/build-inputs20.json', {})
+        raw, summary = self.regression()
+        results = [(None, reports['host20']), (self.dex['core'], reports['core20']),
+                   (self.dex['ui'], reports['ui20'])]
+        packaged = dict(status='PASS', dexSha256={name: release.package.sha(data)
+                                                  for name, data in self.dex.items()})
+        with patch.object(release.driver, 'preflight', return_value={}), \
+             patch.object(release.driver, 'source_inventory', return_value=self.hashes), \
+             patch.object(release.prepare_build20, 'verify_inputs', return_value={}), \
+             patch.object(release.prepare_build20, 'prepare', return_value={'status': 'PASS'}), \
+             patch.object(release, 'run_component', side_effect=results) as component, \
+             patch.object(release.regress_host20, 'run_host_regressions', return_value=(raw, summary)), \
+             patch.object(release.package, 'package_release', return_value=packaged) as package:
+            result = release.build(self.ctx, s1_batches=batches)
+            package.assert_called_once_with(self.ctx, self.dex, s1_batches=batches)
+            self.assertEqual(component.call_args_list[1].kwargs, {'s1_batches': batches['core']})
+            self.assertEqual(component.call_args_list[2].kwargs, {'s1_batches': batches['ui']})
+            self.assertEqual(component.call_args_list[0].kwargs, {})
+            self.assertFalse(result['phase1Only'])
+            self.assertTrue(result['s1SourcesUsed'])
+            self.assertEqual(result['s1Batches'], batches)
+            gates = json.loads((self.ctx.out / 'release20-gates.json').read_text())
+            self.assertEqual(gates['status'], 'PASS')
+            self.assertEqual(gates['s1Batches'], batches)
 
 
 if __name__ == '__main__':

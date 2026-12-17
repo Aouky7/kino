@@ -30,8 +30,8 @@ NEGATIVE_CASES = (
 NEGATIVES = tuple(name for name, _ in NEGATIVE_CASES)
 # Only these observed empty synthetic owners are renamed; SourceBean is unchanged.
 DEX2JAR_MARKERS = tuple('com/github/tvbox/osc/'+name+'-IA' for name in (
-    'player/danmu/FrameLanes', 'util/AppManager', 'util/LocalConfigSources',
-    'util/WebSniffRules', 'viewmodel/SourceViewModel'))
+    'player/danmu/DanmuEffect', 'player/danmu/FrameLanes', 'util/AppManager',
+    'util/LocalConfigSources', 'util/WebSniffRules', 'viewmodel/SourceViewModel'))
 GSON_PACKAGE_MARKERS = tuple('com/google/gson/'+suffix+'package-info' for suffix in (
     '', 'annotations/', 'internal/', 'reflect/', 'stream/'))
 
@@ -237,7 +237,9 @@ def abi(text):
 
 
 def static_gate(reference, candidate, calibration=False):
-    require(len(reference) == len(candidate) == 512 and set(reference) == set(candidate),
+    # build.13 final tree: 512 owners. build.20 phase-2 chain prefix-02: 525 owners.
+    require(len(reference) == len(candidate) and len(reference) in (512, 525)
+            and set(reference) == set(candidate),
             'SourceBean core owner set/count differs')
     require(OWNER in reference, 'Frozen SourceBean owner is missing')
     search_owner = collect.SEARCH_VIEW_MODEL
@@ -401,6 +403,8 @@ def main(argv=None):
     parser.add_argument('--work',required=True,type=Path)
     parser.add_argument('--report',required=True,type=Path)
     parser.add_argument('--config',type=Path)
+    parser.add_argument('--expected-reference-sha256',
+                        help='Expected reference core SHA-256; overrides the frozen constant for phase-2 replay')
     args=parser.parse_args(argv)
     ref,can,work,report=(getattr(args,name).resolve() for name in
                          ('reference_core','candidate_core','work','report'))
@@ -425,7 +429,7 @@ def main(argv=None):
         ref_sha,can_sha=sha(ref),sha(can)
         result['referenceCore']['sha256']=ref_sha
         result['candidateCore']['sha256']=can_sha
-        require(ref_sha==REFERENCE_SHA,'Reference identity differs')
+        require(ref_sha==(args.expected_reference_sha256 or REFERENCE_SHA),'Reference identity differs')
         calibration=ref_sha==can_sha
         result['calibrationOnly']=calibration
         work.mkdir(parents=True); (work/'logs').mkdir(); (work/'tmp').mkdir()

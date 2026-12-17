@@ -8,7 +8,7 @@
 | --- | --- |
 | [源码化总计划](<source-master-plan.md>) | 目标、不变量、完成标准与门禁、阶段 A–E 顺序与状态、阶段 A 施工要点、待用户决定事项；源码化的唯一总入口 |
 | [会话交接与未完工程](<HANDOFF.md>) | 新会话接手入口、构建复现缺口、后续源码接管及暂停/条件任务；继续项目时先读 |
-| [build.20 第一阶段交接](<../reports/upstream-build20-20261215/phase1-release.md>) | 当前 host/Core/UI/Media3 迁移、独立插件合同、完整发布门禁、历史失败与归档；第二阶段 S1 重放暂停 |
+| [build.20 第二阶段交接](<../reports/upstream-build20-20261215/phase2-release.md>) | 当前 build.20 阶段 A（17 批 S1 重放）的参考链、逐批回放、累积构建、独立审计与交付；[第一阶段交接](<../reports/upstream-build20-20261215/phase1-release.md>)保留 host/Core/UI/Media3 迁移证据 |
 | [后续开发计划：源码化与可复现构建](<source-roadmap.md>) | 主控规划、并行代理执行、任务依赖与集中集成；源码接管顺序和完成标准 |
 | [E1 路径配置贯通](<source-e1.md>) / [交叉核验](<../reports/source-e1-20261208/validation.json>) | 默认与非默认各九套 651/3858 通过，非默认完整签包通过；独立于旧冻结基线 |
 | [S1-1 收藏闭环源码化与 release13 验收](<../out/source-s1-20261208/implementation/s1-1-implementation.md>) / [最终摘要](<../out/source-s1-20261208/verification/final-summary.md>) | 2 个 core 源码 owner、4 个收藏 wrapper；release13 core/hash 绑定、70 场景差分、SQLite 合成探针、5 个负控及 143 项工具测试 |

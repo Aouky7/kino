@@ -24,11 +24,12 @@ def require(ok, text):
 
 
 def static_gate(before, after, calibration=False):
-    require(len(before) == 511, 'History reference must have 511 complete owners')
+    # build.13 pre-history tree: 511 owners. build.20 phase-2 chain prefix-01 (after S1-1): 524.
+    require(len(before) in (511, 524), 'History reference must be a recorded pre-history tree')
     if calibration:
         require(before == after, 'Calibration input trees differ')
         return dict(status='PASS', comparedClassCount=len(before), changedExistingOwners=[],
-                    candidateAddedOwners=[], nonTargetOwnerCount=509)
+                    candidateAddedOwners=[], nonTargetOwnerCount=len(before) - 2)
     require(set(after) == set(before) | {STORE}, 'History owner set differs')
     search_owner = collect.SEARCH_VIEW_MODEL
     callbacks = {owner: collect.search_owner_delta(before[owner], after[owner], allowed)

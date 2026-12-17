@@ -14,6 +14,12 @@ from package_channel import packed_symbols
 
 
 class PackageBuild20GateTests(unittest.TestCase):
+    def test_own_build_feature_reflects_selected_phase_batches(self):
+        self.assertEqual(release.own_build_feature(), 'build20-phase1')
+        self.assertEqual(release.own_build_feature({'core': [], 'ui': []}), 'build20-phase1')
+        self.assertEqual(release.own_build_feature({'core': ['S1-1'], 'ui': []}), 'build20-phase2-s1')
+        self.assertEqual(release.own_build_feature({'core': [], 'ui': ['S1-3']}), 'build20-phase2-s1')
+
     def test_exports_are_derived_only_from_actual_symbols(self):
         actual = {'C|LExample;|1|Ljava/lang/Object;|', 'M|LExample;->run()V|9'}
         exports = release.actual_exports(actual)

@@ -700,6 +700,8 @@ def main(argv=None):
     parser.add_argument('--work', required=True, type=Path)
     parser.add_argument('--report', required=True, type=Path)
     parser.add_argument('--config', type=Path)
+    parser.add_argument('--expected-reference-sha256',
+                        help='Expected reference core SHA-256; overrides the frozen S1-12 constant for phase-2 replay')
     args = parser.parse_args(argv)
     ref, can, work, report = (getattr(args, name).resolve() for name in
                               ('reference_core', 'candidate_core', 'work', 'report'))
@@ -730,7 +732,7 @@ def main(argv=None):
         result['referenceCoreSha256'], result['candidateCoreSha256'] = ref_sha, can_sha
         result['referenceCore'] = dict(path=str(ref), sha256=ref_sha)
         result['candidateCore'] = dict(path=str(can), sha256=can_sha)
-        require(ref_sha == REFERENCE_SHA, 'Reference identity differs')
+        require(ref_sha == (args.expected_reference_sha256 or REFERENCE_SHA), 'Reference identity differs')
         calibration = ref_sha == can_sha
         result['calibrationOnly'] = calibration
         work.mkdir(parents=True)

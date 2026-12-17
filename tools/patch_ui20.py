@@ -553,8 +553,12 @@ def checked_inputs(preparation, work):
                      'originalAuthentication': auth}
 
 
-def build_dex(ctx, preparation):
-    """Return (DEX bytes, report), using no build.13 or S1 build/source pipeline."""
+def build_dex(ctx, preparation, *, s1_batches=()):
+    """Return (DEX bytes, report).
+
+    `s1_batches` selects build.20 S1 UI replay batches (see tools/s1_ui20.py).
+    The default stays the phase-one build with no S1 source path.
+    """
     work, preparation, out = Path(ctx.work).resolve(), Path(preparation).resolve(), Path(ctx.out).resolve()
     require(not (work == preparation or work.is_relative_to(preparation) or preparation.is_relative_to(work)),
             'UI work overlaps preparation')
@@ -565,7 +569,8 @@ def build_dex(ctx, preparation):
             'UI work paths must be fresh')
     report_path = out / 'ui20-build.json'
     require(not report_path.exists(), 'UI report must be fresh')
-    report = {'schemaVersion': 1, 'status': 'FAIL', 'phase1Only': True, 's1SourcesUsed': False,
+    report = {'schemaVersion': 1, 'status': 'FAIL', 'phase1Only': not s1_batches,
+              's1SourcesUsed': bool(s1_batches), 's1Batches': list(s1_batches), 's1': None,
               'deviceTestsExecuted': False, 'privateSigningKeysRead': False}
     start = len(ctx.commands)
     try:
@@ -592,6 +597,10 @@ def build_dex(ctx, preparation):
                     'ui20-disassemble-' + branch, expected=0)
             trees[branch], normalization[branch] = prior.normalize_tree(prior.read_tree(folder), signer)
         merged, migrations = merge_trees(trees['original'], trees['own'], trees['upstream'])
+        if s1_batches:
+            import s1_ui20
+            merged, report['s1'] = s1_ui20.apply(ctx, work, merged, s1_batches)
+            migrations = list(migrations) + report['s1']['methodMigrations']
         report['preservation'] = prior.check_preservation(trees['upstream'], merged, migrations)
         carried = set()
         for row in migrations:
@@ -624,6 +633,8 @@ def build_dex(ctx, preparation):
         require(not missing, 'UI20 lost upstream declarations: ' + ', '.join(sorted(missing)[:8]))
         added = after['symbols'] - before['symbols']
         allowed = {'L' + name[:-6] + ';' for name in prior.OWN_HELPERS | set(prior.ADDED_FIELDS) | {prior.WINDOW_LAYOUT}}
+        if 'S1-3' in s1_batches:
+            allowed |= {'L' + name[:-6] + ';' for name in prior.LINE_STORE_OWNERS}
         require(all(row.split('|', 2)[1].split('->', 1)[0] in allowed for row in added),
                 'Unexpected added UI declaration owner')
         report['referenceClosure'] = check_references(before, after)

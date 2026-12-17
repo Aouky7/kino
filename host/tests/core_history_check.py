@@ -261,6 +261,8 @@ def main(argv=None):
     for key in ('reference-core', 'candidate-core', 'work', 'report'):
         parser.add_argument('--' + key, required=True, type=Path)
     parser.add_argument('--config', type=Path)
+    parser.add_argument('--expected-reference-sha256',
+                        help='Expected reference core SHA-256; overrides the frozen constants for phase-2 replay')
     args = parser.parse_args(argv)
     ref, can, work, report = (getattr(args, name).resolve()
                               for name in ('reference_core', 'candidate_core', 'work', 'report'))
@@ -296,10 +298,14 @@ def main(argv=None):
         # reports/source-s1-8-20261213/frozen-baseline-restore.json).
         reference_sha = sha(ref)
         require(reference_sha in ('6f871f27f1440c89310fd8789a72ada5c55960d527caaf69944058881f8a2524',
-                                  'bfcceff1e375e4bb59495a303718ba5df75ef09613ab1a3fa34af5d70fff3e4b'),
+                                  'bfcceff1e375e4bb59495a303718ba5df75ef09613ab1a3fa34af5d70fff3e4b')
+                or reference_sha == args.expected_reference_sha256,
                 'History reference identity differs')
         result['referenceOrigin'] = ('original-frozen-artifact' if reference_sha.startswith('bfcceff1')
-                                     else 'rebuilt-from-frozen-canonical-rows')
+                                     else 'rebuilt-from-frozen-canonical-rows'
+                                     if reference_sha in ('6f871f27f1440c89310fd8789a72ada5c55960d527caaf69944058881f8a2524',
+                                                          'bfcceff1e375e4bb59495a303718ba5df75ef09613ab1a3fa34af5d70fff3e4b')
+                                     else 'phase2-chain-prefix')
         calibration = sha(ref) == sha(can)
         result['calibrationOnly'] = calibration
         r = Runner(load(ROOT / 'tools/build.py', 'history_build').load_settings(args.config), work)

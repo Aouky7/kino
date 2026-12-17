@@ -62,6 +62,9 @@ SOURCES = (
     dict(key='src-detail', name='Detail \u6e90', type=4, api='https://fixture.invalid/detail', ext='1', searchable=1),
     dict(key='src-detail-empty-ext', name='Detail \u7a7a ext', type=4, api='https://fixture.invalid/detail2', ext='', searchable=1),
     dict(key='src-unknown', name='\u672a\u77e5\u7c7b\u578b', type=9, api='https://fixture.invalid/unknown', searchable=0),
+    dict(key='src-nodejs', name='NodeJs \u6e90', type=1, api='/spider/nodejs', searchable=1),
+    dict(key='src-nodejs-url', name='NodeJs URL \u6e90', type=1,
+         api='https://fixture.invalid/spider/nodejs', searchable=1),
 )
 
 MUTANTS = {
@@ -96,8 +99,26 @@ MUTANTS = {
         'Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lcom/github/tvbox/osc/bean/AbsXml;'),
 }
 
+# build.20 smali differs from build.13 in line numbers and in the register
+# allocation of the ported getSearch; each entry lists build.20-only anchors.
+MUTANT_ALTERNATES = {
+    'search-wd-parameter-renamed': [('    const-string v12, "wd"', '    const-string v12, "word"')],
+    'search-detail-flag-dropped': [('if-ne v0, v6, :cond_c1\n\n    const-string v10, "detail"',
+                                    'if-ne v0, v6, :cond_c1\n\n    const-string v10, "detail2"')],
+    'json-static-token': [('    .line 2140\n    const-string v0, ""',
+                           '    .line 2140\n    const-string v0, "tok"')],
+    'absxml-split-limit': [('    .line 1937\n    const-string v8, "\\\\$"\n\n    const/4 v9, 0x2',
+                            '    .line 1937\n    const-string v8, "\\\\$"\n\n    const/4 v9, 0x3')],
+    'post-result-fallback-direct': [
+        ('    .line 2247\n    iget-object v0, p0, Lcom/github/tvbox/osc/viewmodel/SourceViewModel;'
+         '->detailFallbackSearchResult:Landroidx/lifecycle/MutableLiveData;',
+         '    .line 2247\n    iget-object v0, p0, Lcom/github/tvbox/osc/viewmodel/SourceViewModel;'
+         '->searchResult:Landroidx/lifecycle/MutableLiveData;'),
+    ],
+}
 
-def build_cases():
+
+def build_cases(nodejs=False):
     cases = []
 
     def add(name, **fields):
@@ -174,6 +195,12 @@ def build_cases():
     add_parse('post-empty-quick-channel', 'postEmptySearchResult', target='quickSearchResult')
     add_parse('post-empty-fallback-channel', 'postEmptySearchResult', target='detailFallbackSearchResult')
     add_parse('post-empty-own-channel', 'postEmptySearchResult')
+    if nodejs:
+        # build.20 resolves nodejs sources through the spider branch; the frozen
+        # build.13 contract keeps its 51 cases, so these are opt-in.
+        add('type1-nodejs-spider', sourceKey='src-nodejs', spiderResult=FIXTURE_BODY)
+        add('type1-nodejs-spider-empty', sourceKey='src-nodejs', spiderResult=None)
+        add('type1-nodejs-url-api', sourceKey='src-nodejs-url', httpBody=FIXTURE_BODY)
     return cases
 
 
@@ -333,6 +360,12 @@ def parse_expected(case):
     return dict(events=['postValue:null'], requests=[], result=None, retClass='null')
 
 
+def is_spider(source):
+    """build.20 also routes nodejs sources (a /spider/ API path, not a URL) to the spider branch."""
+    api = source.get('api') or ''
+    return source['type'] == 3 or (api.startswith('/spider/') and '://' not in api)
+
+
 def expected(case):
     if case['entry'] in PARSE_ENTRIES:
         return parse_expected(case)
@@ -345,7 +378,7 @@ def expected(case):
                     result=empty_result(key, token))
 
     kind = source['type']
-    if kind == 3:
+    if is_spider(source):
         events += ['apiConfig.getCSP:' + key, 'spider.searchContent:%s:false' % case['word']]
         if case.get('spiderThrows') or not case.get('spiderResult'):
             # getSearch replays an empty Spider payload as an empty body through json(...).
@@ -710,10 +743,12 @@ def case_rows(cases, reference, candidate):
 def mutate(tree, kind):
     owner, old, new = MUTANTS[kind]
     text = tree[owner]
-    require(text.count(old) == 1, 'Mutation anchor is not unique: ' + kind)
-    changed = dict(tree)
-    changed[owner] = text.replace(old, new)
-    return changed
+    for anchor_old, anchor_new in [(old, new)] + list(MUTANT_ALTERNATES.get(kind, ())):
+        if text.count(anchor_old) == 1:
+            changed = dict(tree)
+            changed[owner] = text.replace(anchor_old, anchor_new)
+            return changed
+    require(False, 'Mutation anchor is not unique: ' + kind)
 
 
 def single_owner_tree(tree, owner):
@@ -728,6 +763,10 @@ def main(argv=None):
     parser.add_argument('--config', type=Path)
     parser.add_argument('--negatives', action='store_true')
     parser.add_argument('--resume', action='store_true')
+    parser.add_argument('--nodejs-cases', action='store_true',
+                        help='Add the build.20 nodejs-source cases (opt-in; the frozen build.13 contract has 51 cases)')
+    parser.add_argument('--expected-reference-sha256',
+                        help='Expected reference core SHA-256; overrides the frozen S1-0 constant for phase-2 replay')
     args = parser.parse_args(argv)
     spec = importlib.util.spec_from_file_location('search_build_settings', ROOT / 'tools/build.py')
     build = importlib.util.module_from_spec(spec)
@@ -736,7 +775,8 @@ def main(argv=None):
     reference_dex, work, report_path = args.reference_dex.resolve(), args.work.resolve(), args.report.resolve()
     candidate_dex = args.candidate_dex.resolve() if args.candidate_dex else reference_dex
     require(reference_dex.is_file() and candidate_dex.is_file(), 'Both DEX inputs must exist')
-    require(sha(reference_dex) == REFERENCE_SHA, 'Reference DEX is not the frozen core DEX')
+    require(sha(reference_dex) == (args.expected_reference_sha256 or REFERENCE_SHA),
+            'Reference DEX is not the frozen core DEX')
     require(args.resume or not work.exists(), 'Work directory must be new: ' + str(work))
     require(not report_path.exists(), 'Report must be new: ' + str(report_path))
     require(ROOT not in work.parents or ROOT / 'build' in work.parents, 'In-tree intermediates belong in build/')
@@ -786,7 +826,7 @@ def main(argv=None):
         classpath = os.pathsep.join(map(str, (libraries['jar'], reference_core['jar'])))
         json_jar = settings['libraries']['json']
         classes = compile_harness(runner, work, classpath, json_jar)
-        cases = build_cases()
+        cases = build_cases(nodejs=args.nodejs_cases)
         reference, fixture, reference_origins = replay(
             runner, classes, reference_jars, cases, work / 'reference', 'reference', json_jar,
             expected_core_jar=reference_jar)

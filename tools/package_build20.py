@@ -210,7 +210,15 @@ def verify_shared_classes(official_host, official_core, facts):
     return sorted(actual)
 
 
-def package_release(ctx, dex):
+def own_build_feature(s1_batches=None):
+    """Host ownBuild.feature label for the phase-one or phase-two build."""
+    selected = s1_batches or {}
+    if selected.get('core') or selected.get('ui'):
+        return 'build20-phase2-s1'
+    return 'build20-phase1'
+
+
+def package_release(ctx, dex, s1_batches=None):
     """Create Own build.20 APK and detached plugins from this run's actual DEX."""
     work, out = Path(ctx.work), Path(ctx.out)
     require(Path(ctx.archive).resolve() == Path('/root/archive/kore-own-stage1'),
@@ -321,7 +329,8 @@ def package_release(ctx, dex):
     system['apis']['mpv'] = 1
     system['imports']['mpv'] = old_host['pluginSystem']['imports']['mpv']
     own_build = copy.deepcopy(old_host.get('ownBuild', {}))
-    own_build.update(feature='build20-phase1', upstream=cfg.TAG, bundledPlugins=False)
+    feature = own_build_feature(s1_batches)
+    own_build.update(feature=feature, upstream=cfg.TAG, bundledPlugins=False)
     own_build.pop('pluginSeed', None)
     host['ownBuild'] = own_build
     host_refs = host_facts['references']
@@ -450,6 +459,11 @@ def package_release(ctx, dex):
     report = {
         'status': 'PASS', 'applicationId': PACKAGE, 'versionName': '1.6.0',
         'versionCode': VERSION_CODE, 'signerSha256': SIGNER_SHA,
+        'ownBuildFeature': feature,
+        'phase1Only': feature == 'build20-phase1',
+        's1SourcesUsed': feature != 'build20-phase1',
+        's1Batches': ({name: list(batches) for name, batches in (s1_batches or {}).items() if batches}
+                      if feature != 'build20-phase1' else None),
         'artifacts': artifact_rows,
         'inputs': {name: {'path': str(path), 'sha256': previous.driver.sha(path)} for name, path in {
             'officialHost': official_host_path, 'officialUi': official_ui_path,

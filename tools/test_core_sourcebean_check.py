@@ -247,7 +247,9 @@ class SourceBeanTests(unittest.TestCase):
         tree.update({owner:'.class public abstract synthetic L'+owner+';\n.super Ljava/lang/Object;\n.source "SourceFile"\n'
                      for owner in core.DEX2JAR_MARKERS})
         expected, mapping = core.converted_inventory(tree)
-        self.assertEqual(len(mapping), 5)
+        # build.20 adds the empty player/danmu/DanmuEffect marker (six total).
+        self.assertEqual(len(mapping), len(core.DEX2JAR_MARKERS))
+        self.assertEqual(len(mapping), 6)
         self.assertEqual(len(expected), len(tree))
         self.assertIn(core.OWNER, expected)
         self.assertNotIn(core.OWNER, mapping)

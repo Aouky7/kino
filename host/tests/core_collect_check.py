@@ -848,6 +848,8 @@ def main(argv=None):
     parser.add_argument('--config', type=Path)
     parser.add_argument('--history-reference', type=Path,
                         help='Frozen S1-1 core; validate history delta for static-only collection projection')
+    parser.add_argument('--expected-reference-sha256',
+                        help='Expected reference core SHA-256; overrides the frozen S1-0 constant for phase-2 replay')
     args = parser.parse_args(argv)
     history_reference = args.history_reference.resolve() if args.history_reference else None
     reference, candidate, work, report_path = (getattr(args, key).resolve() for key in ('reference_core', 'candidate_core', 'work', 'report'))
@@ -874,12 +876,13 @@ def main(argv=None):
     try:
         require(reference.is_file() and candidate.is_file(), 'Both core inputs must exist')
         report.update(referenceCore=dict(path=str(reference), sha256=sha(reference)), candidateCore=dict(path=str(candidate), sha256=sha(candidate)))
-        require(sha(reference) == REFERENCE_SHA, 'Reference core identity differs from frozen S1-0 C')
+        require(sha(reference) == (args.expected_reference_sha256 or REFERENCE_SHA),
+                'Reference core identity differs from frozen S1-0 C')
         if history_reference:
             history_sha = sha(history_reference) if history_reference.is_file() else None
             require(history_sha in (HISTORY_REFERENCE_SHA, HISTORY_REFERENCE_SHA_ORIGINAL),
                     'History reference identity differs from frozen S1-1 core')
-            report.update(referenceArtifact=str(reference), referenceDexSha256=REFERENCE_SHA,
+            report.update(referenceArtifact=str(reference), referenceDexSha256=sha(reference),
                           historyReferenceArtifact=str(history_reference), historyReferenceDexSha256=history_sha,
                           historyReferenceOrigin=('original-frozen-artifact' if history_sha == HISTORY_REFERENCE_SHA_ORIGINAL
                                                   else 'rebuilt-from-frozen-canonical-rows'),
@@ -958,7 +961,7 @@ def main(argv=None):
                                ('name-pic-swapped', ['empty-insert'])]:
             side = runner.actual(mutation(trees['reference'], kind), work / ('mutant-' + kind), 'mutant-' + kind)
             result = execute(runner, side, adapter_jar, classes, [c for c in cases if c['name'] in selected], 'mutant-' + kind, contract, work / 'fixtures')
-            negative = dict(name=kind, detected=bool(result['failures']), sourceCoreSha256=REFERENCE_SHA,
+            negative = dict(name=kind, detected=bool(result['failures']), sourceCoreSha256=sha(reference),
                             selectedDexSha256=side['selectedDexSha256'], actualJarSha256=side['actualJarSha256'],
                             observations=result['observations'], failures=result['failures'], evidenceType='actual-bytecode behavior')
             negatives.append(negative)

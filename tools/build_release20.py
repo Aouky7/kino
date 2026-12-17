@@ -22,6 +22,19 @@ HOST_GATES = ('classUniquenessVerified', 'actualPartitionVerified',
               'officialPublicAbiPreserved', 'noNewUnresolvedManagerReferences',
               'nativeIdentityHasNoNativeMethods', 'bundledSeedingDisabled',
               'allFinalSmaliSemanticRoundtripVerified')
+S1_CORE_BATCHES = ('S1-1', 'S1-2', 'S1-3', 'S1-4b', 'S1-6', 'S1-10', 'S1-11',
+                   'S1-12', 'S1-13', 'S1-14')
+S1_UI_BATCHES = ('S1-3', 'S1-4a', 'S1-5', 'S1-6b', 'S1-7b', 'S1-8', 'S1-9')
+CORE_S1_ADDED = {
+    'S1-1': ['com/github/tvbox/osc/cache/VodCollectStore.smali'],
+    'S1-2': ['com/github/tvbox/osc/cache/VodHistoryStore.smali'],
+}
+UI_S1_ADDED = {
+    'S1-3': ['com/github/tvbox/osc/mobile/data/ApiLineStore.smali',
+             'com/koreplay/sourceconfig/ApiLine.smali',
+             'com/koreplay/sourceconfig/ApiLineCodec.smali'],
+}
+S1_ALL_BATCHES = {'core': list(S1_CORE_BATCHES), 'ui': list(S1_UI_BATCHES)}
 
 
 def save(path, value):
@@ -38,7 +51,13 @@ def verify_sources(root, hashes, label):
                 label + ' source changed: ' + name)
 
 
-def verify_components(ctx, dex, reports):
+def verify_components(ctx, dex, reports, s1_batches=None):
+    """Bind component reports to the exact DEX bytes.
+
+    `s1_batches` selects phase-2 replay batches; without it the phase-one
+    contract applies unchanged.
+    """
+    selected = {name: list((s1_batches or {}).get(name, ())) for name in ('core', 'ui')}
     require(set(dex) == set(package.DEX_PARTS), 'Phase-one DEX set differs')
     host, core, ui = (reports[name] for name in ('host20', 'core20', 'ui20'))
     regress_host20.candidate_pins(ctx.out / 'components/host20', dex['primary'],
@@ -47,14 +66,44 @@ def verify_components(ctx, dex, reports):
             'A mandatory host static gate is missing')
     for name, report in (('core', core), ('ui', ui)):
         package.verify_report_bytes(name, dex[name], report)
-        require(report.get('phase1Only') is True and report.get('s1SourcesUsed') is False,
-                name + ' is not a phase-one component')
+        batches = selected[name]
+        phase_one = not batches
+        require(report.get('phase1Only') is phase_one and
+                report.get('s1SourcesUsed') is (not phase_one),
+                name + ' phase flag differs from its batch selection')
+        if phase_one:
+            require(report.get('s1Batches') in (None, []) and report.get('s1') is None,
+                    name + ' phase-one component carries S1 data')
+        else:
+            require(report.get('s1Batches') == batches, name + ' S1 batch selection differs')
+            s1 = report.get('s1') or {}
+            require(s1.get('s1SourcesUsed') is True and s1.get('batches') == batches,
+                    name + ' S1 report batches differ')
+            stages = s1.get('stages') or {}
+            require(set(stages) == set(batches), name + ' S1 stage set differs')
+            expected_added = CORE_S1_ADDED if name == 'core' else UI_S1_ADDED
+            for batch in batches:
+                stage = stages[batch]
+                require(stage.get('status') == 'PASS', name + ' S1 stage failed: ' + batch)
+                delta = stage.get('delta') or {}
+                require(delta.get('addedOwners') == expected_added.get(batch, []),
+                        name + ' S1 added owners differ: ' + batch)
+                require(delta.get('removedOwners') == [], name + ' S1 removed owners: ' + batch)
+                require(bool(delta.get('changedMethods')), name + ' S1 stage changed no method: ' + batch)
+            verify_sources(ctx.root, s1.get('sourceSha256'), name + ' S1')
         artifact = Path(report['artifact'])
         require(artifact.is_file() and artifact.read_bytes() == dex[name],
                 name + ' published DEX differs')
-    require(core.get('readbackClasses') == core.get('classes', {}).get('upstream') ==
-            core.get('classes', {}).get('merged') and core.get('readbackClasses', 0) > 0,
-            'Core class/readback gate differs')
+    counts = core.get('classes', {})
+    require(counts.get('merged') == core.get('readbackClasses') and
+            core.get('readbackClasses', 0) > 0, 'Core class/readback gate differs')
+    if not selected['core']:
+        require(counts.get('upstream') == counts.get('merged'), 'Core phase-one class count differs')
+    else:
+        delta_classes = sum(len(stage['delta']['addedOwners']) - len(stage['delta']['removedOwners'])
+                            for stage in core['s1']['stages'].values())
+        require(counts.get('merged') == counts.get('upstream') + delta_classes,
+                'Core S1 class count differs')
     actual = {(row['class'], row['method']) for row in core.get('replacedMethods', [])}
     expected = {(owner, method) for owner, methods in cfg.PHASE1_CORE_METHODS.items()
                 for method in methods}
@@ -63,6 +112,11 @@ def verify_components(ctx, dex, reports):
     require(all(ui.get(name) is True for name in
                 ('allUpstreamDeclarationsPreserved', 'fullSmaliReadbackMatches',
                  'upstreamNonDexMembersPreserved')), 'A mandatory UI static gate is missing')
+    if selected['ui']:
+        ui_counts = ui.get('classCounts') or {}
+        added = sum(len(stage['delta']['addedOwners']) for stage in ui['s1']['stages'].values())
+        require(ui_counts.get('candidate') == ui_counts.get('upstream') +
+                len(ui.get('ownHelperClasses') or []) + added, 'UI S1 class count differs')
     for name, report in reports.items():
         verify_sources(ctx.root, report.get('sourceSha256'), name)
     return {name: {'sha256': package.sha(data), 'bytes': len(data)}
@@ -101,7 +155,7 @@ def verify_regression(ctx, dex, report, summary, host_report):
     return dict(summary)
 
 
-def run_component(ctx, settings, preparation, name, backend):
+def run_component(ctx, settings, preparation, name, backend, s1_batches=()):
     """Retain emitted bytes, reports and command logs before temporary cleanup."""
     out = ctx.out / 'components' / name
     out.mkdir(parents=True)
@@ -110,7 +164,10 @@ def run_component(ctx, settings, preparation, name, backend):
     with tempfile.TemporaryDirectory(prefix='rev-kore-release20-' + name + '-') as temporary:
         child = driver.Context(settings, Path(temporary) / 'work', out)
         try:
-            result = backend.build_dex(child, preparation)
+            if s1_batches:
+                result = backend.build_dex(child, preparation, s1_batches=s1_batches)
+            else:
+                result = backend.build_dex(child, preparation)
             if name == 'host20':
                 report = result
             else:
@@ -141,8 +198,16 @@ def run_component(ctx, settings, preparation, name, backend):
             save(report_path, report)
 
 
-def build(ctx):
+def build(ctx, s1_batches=None):
+    """Build the release; `s1_batches` switches to phase-2 S1 replay gates."""
     require(not cfg.pending(), 'Release20 decisions are incomplete')
+    if s1_batches:
+        require(isinstance(s1_batches, dict) and set(s1_batches) <= {'core', 'ui'},
+                'S1 batch selection must be a core/ui mapping')
+    batches_map = {name: list((s1_batches or {}).get(name, ())) for name in ('core', 'ui')}
+    require(not (s1_batches and not (batches_map['core'] or batches_map['ui'])),
+            'S1 batch selection contains no batch')
+    use_s1 = bool(batches_map['core'] or batches_map['ui'])
     settings = {name: getattr(ctx, name) for name in
                 ('root', 'inputs', 'tools', 'libraries', 'archive', 'dex2jarLibraries', 'manifest')}
     manifest = Path(ctx.root) / 'tools/build-inputs20.json'
@@ -150,7 +215,8 @@ def build(ctx):
     manifest_sha = driver.sha(manifest)
     checked = driver.preflight(settings, ['release20'])
     preparation_inputs = prepare_build20.verify_inputs()
-    record = dict(status='FAIL', phase1Only=True, s1SourcesUsed=False,
+    record = dict(status='FAIL', phase1Only=not use_s1, s1SourcesUsed=use_s1,
+                  s1Batches=batches_map if use_s1 else None,
                   deviceTestsExecuted=False, installedAutomatically=False,
                   sourceSha256=source_snapshot, manifestSha256=manifest_sha,
                   inputsAndTools=checked, components={})
@@ -172,7 +238,12 @@ def build(ctx):
             save(ctx.out / 'reports/preparation20.json', prepared)
             dex, reports = {}, {}
             for name, backend in (('host20', build_host20), ('core20', patch_core20), ('ui20', patch_ui20)):
-                blob, reports[name] = run_component(ctx, settings, preparation, name, backend)
+                if name == 'host20':
+                    blob, reports[name] = run_component(ctx, settings, preparation, name, backend)
+                else:
+                    blob, reports[name] = run_component(
+                        ctx, settings, preparation, name, backend,
+                        s1_batches=batches_map[name[:-2]])
                 path = ctx.out / 'components' / name / (name + '-build.json')
                 record['components'][name] = dict(report=str(path), sha256=driver.sha(path))
                 if name == 'host20':
@@ -180,22 +251,28 @@ def build(ctx):
                         dex[part] = (path.parent / member).read_bytes()
                 else:
                     dex[name[:-2]] = blob
-            record['dex'] = verify_components(ctx, dex, reports)
+            selected = batches_map if use_s1 else None
+            record['dex'] = verify_components(ctx, dex, reports, selected)
             verify_state()
             raw, summary = regress_host20.run_host_regressions(
                 ctx, dex['primary'], dex['secondary'], reports['host20'],
                 ctx.out / 'components/host20')
             record['regression'] = verify_regression(ctx, dex, raw, summary, reports['host20'])
-            verify_components(ctx, dex, reports)
+            verify_components(ctx, dex, reports, selected)
             verify_state()
-            result = package.package_release(ctx, dex)
+            if use_s1:
+                result = package.package_release(ctx, dex, s1_batches=batches_map)
+            else:
+                result = package.package_release(ctx, dex)
             require(result.get('status') == 'PASS' and result.get('dexSha256') ==
                     {name: package.sha(data) for name, data in dex.items()},
                     'Packaged DEX differs from gated components')
             verify_state()
             record.update(status='PASS', packageReport=str(ctx.out / 'package-record.json'))
             result.update(regression=record['regression'], componentReports=record['components'],
-                          phase1Only=True, s1SourcesUsed=False, versionsChangedFromPinnedOwnInputs=True)
+                          phase1Only=not use_s1, s1SourcesUsed=use_s1,
+                          s1Batches=batches_map if use_s1 else None,
+                          versionsChangedFromPinnedOwnInputs=True)
             return result
     except Exception as error:
         record['error'] = dict(type=type(error).__name__, message=str(error))
