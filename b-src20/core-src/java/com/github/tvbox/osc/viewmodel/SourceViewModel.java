@@ -1,0 +1,769 @@
+// Partial owner source for the S1-4b search entry and the S1-6 callback/parse chain.
+//
+// The build compiles this file and splices only the members listed in
+// patch_core13.SEARCH_METHODS into the reference Smali; every other
+// SourceViewModel member, field and annotation stays byte-identical. The
+// hasPlayableDetail body compiles here as well but is spliced only after all
+// existing stages (including VodInfo), per patch_core13.PLAYABLEDETAIL_METHODS.
+// Declarations
+// whose bodies throw AssertionError are compile-only stubs so javac can check the
+// migrated bodies against the fixed ABI of the shipped class.
+package com.github.tvbox.osc.viewmodel;
+
+import android.os.Handler;
+import android.text.TextUtils;
+import androidx.lifecycle.MutableLiveData;
+import androidx.lifecycle.ViewModel;
+import com.github.catvod.crawler.Spider;
+import com.github.tvbox.osc.api.ApiConfig;
+import android.util.Base64;
+import com.github.tvbox.osc.bean.AbsJson;
+import com.github.tvbox.osc.bean.AbsSortJson;
+import com.github.tvbox.osc.bean.AbsSortXml;
+import com.github.tvbox.osc.bean.AbsXml;
+import com.github.tvbox.osc.bean.Movie;
+import com.github.tvbox.osc.bean.Movie$Video;
+import com.github.tvbox.osc.bean.Movie$Video$UrlBean;
+import com.github.tvbox.osc.bean.Movie$Video$UrlBean$UrlInfo;
+import com.github.tvbox.osc.bean.Movie$Video$UrlBean$UrlInfo$InfoBean;
+import com.github.tvbox.osc.bean.MovieSort$SortData;
+import com.github.tvbox.osc.bean.MovieSort$SortFilter;
+import com.github.tvbox.osc.bean.SourceBean;
+import com.github.tvbox.osc.event.RefreshEvent;
+import com.github.tvbox.osc.player.thirdparty.RemoteTVBox;
+import com.github.tvbox.osc.util.LOG;
+import com.google.gson.Gson;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import com.google.gson.reflect.TypeToken;
+import com.lzy.okgo.OkGo;
+import com.lzy.okgo.request.GetRequest;
+import com.lzy.okgo.request.base.Request;
+import com.orhanobut.hawk.Hawk;
+import com.thoughtworks.xstream.XStream;
+import com.thoughtworks.xstream.io.xml.DomDriver;
+import java.io.UnsupportedEncodingException;
+import java.net.URLEncoder;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.Executor;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Future;
+import java.util.concurrent.atomic.AtomicInteger;
+import org.greenrobot.eventbus.EventBus;
+import org.json.JSONObject;
+
+public class SourceViewModel extends ViewModel {
+
+    public Gson gson;
+
+    public MutableLiveData actionResult;
+
+    public MutableLiveData detailFallbackSearchResult;
+
+    public MutableLiveData detailResult;
+
+    public MutableLiveData listResult;
+
+    public MutableLiveData playResult;
+
+    public MutableLiveData quickSearchResult;
+
+    public MutableLiveData searchResult;
+
+    public MutableLiveData sortResult;
+
+    public final Handler mainHandler = null;
+
+    public static final ExecutorService httpPrepareThreadPool = null;
+
+    public static final ConcurrentHashMap extendCache = null;
+
+    public static final Map sortCache = null;
+
+    public static final ExecutorService spThreadPool = null;
+
+    public final Map listTasks = null;
+
+    public final Map sortTasks = null;
+
+    public final AtomicInteger playRequestSeq = null;
+
+    public boolean resolvePushDetails;
+
+    public final AbsXml json(MutableLiveData result, String body, String sourceKey) {
+        return json(result, body, sourceKey, "");
+    }
+
+    public final AbsXml json(MutableLiveData result, String body, String sourceKey, String searchToken) {
+        try {
+            TypeToken<AbsJson> token = new SourceViewModel$27(this);
+            AbsJson parsed = gson.fromJson(body, token.getType());
+            AbsXml absXml = parsed.toAbsXml();
+            absXml(absXml, sourceKey, searchToken);
+            trace("parse", ApiConfig.get().getSource(sourceKey), "JSON\u89e3\u6790\u7ed3\u679c", summarizeXml(absXml));
+            if (searchResult == result) {
+                EventBus.getDefault().post(new RefreshEvent(6, absXml));
+                return absXml;
+            }
+            if (quickSearchResult == result) {
+                postSearchResult(result, absXml);
+                EventBus.getDefault().post(new RefreshEvent(7, absXml));
+                return absXml;
+            }
+            if (result != null) {
+                if (result == detailResult) {
+                    AbsXml checked = checkPush(absXml);
+                    checkThunder(checked, 0);
+                    return checked;
+                }
+                postSearchResult(result, absXml);
+            }
+            return absXml;
+        } catch (Throwable failure) {
+            LOG.trace("parse", sourceKey, null, "JSON\u89e3\u6790\u5f02\u5e38",
+                    failure.getClass().getSimpleName() + ":" + safe(failure.getMessage()));
+            if (searchResult == result || quickSearchResult == result || detailFallbackSearchResult == result) {
+                postEmptySearchResult(result, sourceKey, searchToken);
+            } else if (result != null) {
+                if (result == detailResult) {
+                    AbsXml empty = new AbsXml();
+                    empty.sourceKey = sourceKey;
+                    result.postValue(empty);
+                } else {
+                    result.postValue(null);
+                }
+            }
+            return null;
+        }
+    }
+
+    public final AbsXml xml(MutableLiveData result, String body, String sourceKey) {
+        return xml(result, body, sourceKey, "");
+    }
+
+    public final AbsXml xml(MutableLiveData result, String body, String sourceKey, String searchToken) {
+        try {
+            XStream xStream = new XStream(new DomDriver());
+            xStream.autodetectAnnotations(true);
+            xStream.processAnnotations(AbsXml.class);
+            xStream.ignoreUnknownElements();
+            String payload = body;
+            if (payload.contains("<year></year>")) {
+                payload = payload.replace("<year></year>", "<year>0</year>");
+            }
+            if (payload.contains("<state></state>")) {
+                payload = payload.replace("<state></state>", "<state>0</state>");
+            }
+            AbsXml absXml = (AbsXml) xStream.fromXML(payload);
+            absXml(absXml, sourceKey, searchToken);
+            trace("parse", ApiConfig.get().getSource(sourceKey), "XML\u89e3\u6790\u7ed3\u679c", summarizeXml(absXml));
+            if (searchResult == result) {
+                EventBus.getDefault().post(new RefreshEvent(6, absXml));
+                return absXml;
+            }
+            if (quickSearchResult == result) {
+                postSearchResult(result, absXml);
+                EventBus.getDefault().post(new RefreshEvent(7, absXml));
+                return absXml;
+            }
+            if (result != null) {
+                if (result == detailResult) {
+                    AbsXml checked = checkPush(absXml);
+                    checkThunder(checked, 0);
+                    return checked;
+                }
+                postSearchResult(result, absXml);
+            }
+            return absXml;
+        } catch (Throwable failure) {
+            LOG.trace("parse", sourceKey, null, "XML\u89e3\u6790\u5f02\u5e38",
+                    failure.getClass().getSimpleName() + ":" + safe(failure.getMessage()));
+            if (searchResult == result || quickSearchResult == result || detailFallbackSearchResult == result) {
+                postEmptySearchResult(result, sourceKey, searchToken);
+            } else if (result != null) {
+                if (result == detailResult) {
+                    AbsXml empty = new AbsXml();
+                    empty.sourceKey = sourceKey;
+                    result.postValue(empty);
+                } else {
+                    result.postValue(null);
+                }
+            }
+            return null;
+        }
+    }
+
+    public final void absXml(AbsXml absXml, String sourceKey, String searchToken) {
+        absXml.sourceKey = sourceKey;
+        absXml.searchToken = searchToken;
+        Movie movie = absXml.movie;
+        if (movie != null && movie.videoList != null) {
+            for (Movie$Video video : movie.videoList) {
+                Movie$Video$UrlBean urlBean = video.urlBean;
+                if (urlBean != null && urlBean.infoList != null) {
+                    for (Movie$Video$UrlBean$UrlInfo urlInfo : urlBean.infoList) {
+                        String[] parts = urlInfo.urls.contains("#")
+                                ? urlInfo.urls.split("#") : new String[]{urlInfo.urls};
+                        List<Movie$Video$UrlBean$UrlInfo$InfoBean> beans = new ArrayList<>();
+                        for (String part : parts) {
+                            String[] fields = part.split("\\$", 2);
+                            if (fields.length >= 2) {
+                                beans.add(new Movie$Video$UrlBean$UrlInfo$InfoBean(fields[0], fields[1]));
+                            } else if (fields.length > 0) {
+                                beans.add(new Movie$Video$UrlBean$UrlInfo$InfoBean(
+                                        String.valueOf(beans.size() + 1), fields[0]));
+                            }
+                        }
+                        urlInfo.beanList = beans;
+                    }
+                }
+                video.sourceKey = sourceKey;
+            }
+        }
+    }
+
+    public final String tryMinifyJson(String body) {
+        String text = body;
+        try {
+            text = body.trim();
+            JsonElement element = JsonParser.parseString(text);
+            return gson.toJson(element);
+        } catch (Throwable failure) {
+            return text;
+        }
+    }
+
+    public final void postSearchResult(MutableLiveData result, AbsXml absXml) {
+        if (result == detailFallbackSearchResult) {
+            mainHandler.post(new SourceViewModel$28(this, result, absXml));
+            return;
+        }
+        result.postValue(absXml);
+    }
+
+    public final void postEmptySearchResult(MutableLiveData result, String sourceKey, String searchToken) {
+        AbsXml empty = new AbsXml();
+        empty.sourceKey = sourceKey;
+        empty.searchToken = searchToken;
+        if (searchResult == result) {
+            EventBus.getDefault().post(new RefreshEvent(6, empty));
+            return;
+        }
+        if (quickSearchResult == result) {
+            postSearchResult(result, empty);
+            EventBus.getDefault().post(new RefreshEvent(7, empty));
+            return;
+        }
+        if (result != null) {
+            postSearchResult(result, empty);
+        }
+    }
+
+    public final boolean hasPlayableDetail(AbsXml absXml) {
+        if (absXml != null && absXml.movie != null && absXml.movie.videoList != null
+                && !absXml.movie.videoList.isEmpty()) {
+            Movie$Video video = (Movie$Video) absXml.movie.videoList.get(0);
+            if (video != null && video.urlBean != null && video.urlBean.infoList != null) {
+                for (Movie$Video$UrlBean$UrlInfo urlInfo : video.urlBean.infoList) {
+                    if (urlInfo != null && urlInfo.beanList != null) {
+                        for (Movie$Video$UrlBean$UrlInfo$InfoBean bean : urlInfo.beanList) {
+                            if (bean != null && !TextUtils.isEmpty(bean.url)) {
+                                return true;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
+    // ---- B1a: list / sort / home recommendation chain ----
+
+    public void getSort(String sourceKey) {
+        long startedAt = System.currentTimeMillis();
+        LOG.trace("sort", sourceKey, null, "开始", "method=homeContent sourceKey=" + sourceKey);
+        if (sourceKey == null) {
+            LOG.trace("sort", null, null, "结束",
+                    "reason=sourceKey-null elapsedMs=" + (System.currentTimeMillis() - startedAt));
+            postSortResult(null, null);
+            return;
+        }
+        cancelSort(sourceKey);
+        SourceBean sourceBean = ApiConfig.get().getSource(sourceKey);
+        if (sourceBean == null) {
+            LOG.i("echo--getSort-source-null--".concat(sourceKey));
+            postSortResult(sourceKey, null);
+            trace("sort", null, "结束",
+                    "reason=source-null elapsedMs=" + (System.currentTimeMillis() - startedAt));
+            return;
+        }
+        trace("sort", sourceBean, "开始",
+                "type=" + sourceBean.getType() + " api=" + safe(sourceBean.getApi()));
+        if (sourceBean.getName().length() <= 3 && sourceBean.getName().endsWith("搜")) {
+            postSortResult(sourceKey, null);
+            return;
+        }
+        if (!shouldBypassSortCache(sourceKey, sourceBean)) {
+            AbsSortXml cached = (AbsSortXml) sortCache.get(sourceKey);
+            if (cached != null) {
+                boolean usable;
+                if (((Integer) Hawk.get("home_rec", 1)).intValue() == 1) {
+                    usable = cached.videoList != null && !cached.videoList.isEmpty();
+                } else {
+                    usable = true;
+                }
+                if (usable) {
+                    attachSortSource(sourceKey, cached);
+                    postSortResult(sourceKey, cached);
+                    trace("sort", sourceBean, "缓存",
+                            summarizeSort(cached) + " elapsedMs="
+                                    + (System.currentTimeMillis() - startedAt));
+                    return;
+                }
+            }
+        }
+        int type = sourceBean.getType();
+        if (usesSpider(sourceBean)) {
+            Future future = httpPrepareThreadPool.submit(
+                    new SourceViewModel$2(this, sourceBean, startedAt, sourceKey));
+            sortTasks.put(sourceKey, future);
+            return;
+        }
+        if (type == 0 || type == 1) {
+            Request request = OkGo.get(sourceBean.getApi());
+            request = request.tag(sourceBean.getKey() + "_sort");
+            request.execute(new SourceViewModel$3(this, type, sourceBean, startedAt, sourceKey));
+            return;
+        }
+        if (type == 4) {
+            String ext = sourceBean.getExt();
+            String fixUrl = getFixUrl(ext);
+            if (URLEncoder.encode(fixUrl).length() < 1000) {
+                Request request = OkGo.get(sourceBean.getApi());
+                request = request.tag(sourceBean.getKey() + "_sort");
+                request = request.params("filter", "true", new boolean[0]);
+                if (fixUrl != null && !fixUrl.isEmpty()) {
+                    request = request.params("extend", fixUrl, new boolean[0]);
+                }
+                request.execute(new SourceViewModel$4(this, sourceBean, startedAt, sourceKey));
+                return;
+            }
+            try {
+                HashMap map = new HashMap();
+                map.put("filter", "true");
+                if (fixUrl != null && !fixUrl.isEmpty()) {
+                    map.put("extend", fixUrl);
+                }
+                RemoteTVBox.post(sourceBean.getApi(), map,
+                        new SourceViewModel$5(this, sourceKey, sourceBean));
+            } catch (Exception e) {
+                postSortResult(sourceKey, null);
+            }
+            return;
+        }
+        postSortResult(sourceKey, null);
+    }
+
+    public void getList(MovieSort$SortData sortData, int page) {
+        long startedAt = System.currentTimeMillis();
+        if (sortData == null) {
+            LOG.i("echo-getList-sortData-null");
+            listResult.postValue(null);
+            return;
+        }
+        SourceBean sourceBean = ApiConfig.get().getHomeSourceBean();
+        if (sourceBean != null) {
+            cancelList(sourceBean.getKey());
+        }
+        trace("list", sourceBean, "开始",
+                "method=categoryContent id=" + safe(sortData.id) + " page=" + page
+                        + " filters=" + sortData.filterSelect);
+        int type = sourceBean.getType();
+        if (usesSpider(sourceBean)) {
+            Future future = spThreadPool.submit(
+                    new SourceViewModel$6(this, sourceBean, sortData, page, startedAt));
+            listTasks.put(sourceBean.getKey(), future);
+            return;
+        }
+        if (type == 0 || type == 1) {
+            Request request = OkGo.get(sourceBean.getApi());
+            request = request.tag(sourceBean.getKey() + "_list");
+            request = request.params("ac", type == 0 ? "videolist" : "detail", new boolean[0]);
+            request = request.params("t", sortData.id, new boolean[0]);
+            request = request.params("pg", page, new boolean[0]);
+            request = request.params(sortData.filterSelect, new boolean[0]);
+            String f = "";
+            if (sortData.filterSelect != null && sortData.filterSelect.size() > 0) {
+                f = new JSONObject(sortData.filterSelect).toString();
+            }
+            request = request.params("f", f, new boolean[0]);
+            request.execute(new SourceViewModel$7(this, type, sourceBean, startedAt));
+            return;
+        }
+        if (type == 4) {
+            String ext = sourceBean.getExt();
+            String fixUrl = getFixUrl(ext);
+            String ext64 = "";
+            if (sortData.filterSelect != null && sortData.filterSelect.size() > 0) {
+                try {
+                    ext64 = Base64.encodeToString(
+                            new JSONObject(sortData.filterSelect).toString().getBytes("UTF-8"), 2);
+                } catch (UnsupportedEncodingException e) {
+                    e.printStackTrace();
+                }
+            } else {
+                ext64 = Base64.encodeToString("{}".getBytes(), 2);
+            }
+            Request request = OkGo.get(sourceBean.getApi());
+            request = request.tag(sourceBean.getKey() + "_list");
+            request = request.params("ac", "detail", new boolean[0]);
+            request = request.params("filter", "true", new boolean[0]);
+            request = request.params("t", sortData.id, new boolean[0]);
+            request = request.params("pg", page, new boolean[0]);
+            request = request.params("ext", ext64, new boolean[0]);
+            if (fixUrl != null && !fixUrl.isEmpty()) {
+                request = request.params("extend", fixUrl, new boolean[0]);
+            }
+            request.execute(new SourceViewModel$8(this, sourceBean, startedAt));
+            return;
+        }
+        listResult.postValue(null);
+    }
+
+    public void getList(String sourceKey, String sortId) {
+        getList(sourceKey, sortId, 1, null);
+    }
+
+    public void getList(String sourceKey, String sortId, int page, Map filters) {
+        long startedAt = System.currentTimeMillis();
+        SourceBean sourceBean = ApiConfig.get().getSource(sourceKey);
+        if (sourceBean == null || TextUtils.isEmpty(sortId)) {
+            listResult.postValue(null);
+            return;
+        }
+        page = Math.max(page, 1);
+        HashMap params;
+        if (filters == null) {
+            params = new HashMap();
+        } else {
+            params = new HashMap(filters);
+        }
+        int type = sourceBean.getType();
+        trace("list", sourceBean, "开始",
+                "method=categoryContent id=" + sortId + " page=" + page + " filters=" + params);
+        if (usesSpider(sourceBean)) {
+            spThreadPool.execute(new SourceViewModel$9(this, sourceBean, sortId, page, params, startedAt));
+            return;
+        }
+        if (type == 0 || type == 1) {
+            Request request = OkGo.get(sourceBean.getApi());
+            request = request.tag(sourceBean.getKey() + "_folder");
+            request = request.params("ac", type == 0 ? "videolist" : "detail", new boolean[0]);
+            request = request.params("t", sortId, new boolean[0]);
+            request = request.params("pg", page, new boolean[0]);
+            request = request.params(params, new boolean[0]);
+            if (!params.isEmpty()) {
+                request = request.params("f", new JSONObject(params).toString(), new boolean[0]);
+            }
+            request.execute(new SourceViewModel$10(this, sourceBean, type, startedAt));
+            return;
+        }
+        if (type == 4) {
+            String fixUrl = getFixUrl(sourceBean.getExt());
+            String ext64;
+            try {
+                ext64 = Base64.encodeToString(new JSONObject(params).toString().getBytes("UTF-8"), 2);
+            } catch (UnsupportedEncodingException e) {
+                ext64 = Base64.encodeToString("{}".getBytes(), 2);
+            }
+            Request request = OkGo.get(sourceBean.getApi());
+            request = request.tag(sourceBean.getKey() + "_folder");
+            request = request.params("ac", "detail", new boolean[0]);
+            request = request.params("filter", "true", new boolean[0]);
+            request = request.params("t", sortId, new boolean[0]);
+            request = request.params("pg", page, new boolean[0]);
+            request = request.params("ext", ext64, new boolean[0]);
+            if (!TextUtils.isEmpty(fixUrl)) {
+                request = request.params("extend", fixUrl, new boolean[0]);
+            }
+            request.execute(new SourceViewModel$11(this, sourceBean, startedAt));
+            return;
+        }
+        listResult.postValue(null);
+    }
+
+    public void getHomeRecList(SourceBean sourceBean, ArrayList ids,
+                               SourceViewModel$HomeRecCallback callback) {
+        int type = sourceBean.getType();
+        if (usesSpider(sourceBean)) {
+            spThreadPool.execute(new SourceViewModel$12(this, sourceBean, callback));
+            return;
+        }
+        if (type != 0 && type != 1) {
+            callback.done(null);
+            return;
+        }
+        Request request = OkGo.get(sourceBean.getApi());
+        request = request.tag("detail");
+        request = request.params("ac", type == 0 ? "videolist" : "detail", new boolean[0]);
+        request = request.params("ids", TextUtils.join(",", ids), new boolean[0]);
+        request.execute(new SourceViewModel$13(this, sourceBean, callback));
+    }
+
+    public final MovieSort$SortFilter getSortFilter(JsonObject json) {
+        String key = json.get("key").getAsString();
+        String name = json.get("name").getAsString();
+        JsonArray value = json.getAsJsonArray("value");
+        LinkedHashMap values = new LinkedHashMap();
+        Iterator iterator = value.iterator();
+        while (iterator.hasNext()) {
+            JsonElement item = (JsonElement) iterator.next();
+            JsonObject obj = item.getAsJsonObject();
+            String n = obj.has("n") ? obj.get("n").getAsString() : "";
+            String v = obj.has("v") ? obj.get("v").getAsString() : "";
+            values.put(n, v);
+        }
+        MovieSort$SortFilter filter = new MovieSort$SortFilter();
+        filter.key = key;
+        filter.name = name;
+        filter.values = values;
+        return filter;
+    }
+
+    public final AbsSortXml sortJson(MutableLiveData result, String body) {
+        try {
+            if (TextUtils.isEmpty(body)) {
+                return new AbsSortJson().toAbsSortXml();
+            }
+            JsonObject json = JsonParser.parseString(body).getAsJsonObject();
+            AbsSortJson parsed = (AbsSortJson) gson.fromJson(json,
+                    new SourceViewModel$25(this).getType());
+            AbsSortXml sortXml = parsed.toAbsSortXml();
+            try {
+                if (json.has("filters")) {
+                    LinkedHashMap map = new LinkedHashMap();
+                    JsonObject filters = json.getAsJsonObject("filters");
+                    Iterator keys = filters.keySet().iterator();
+                    while (keys.hasNext()) {
+                        String key = (String) keys.next();
+                        ArrayList list = new ArrayList();
+                        JsonElement element = filters.get(key);
+                        if (element.isJsonObject()) {
+                            list.add(getSortFilter(element.getAsJsonObject()));
+                        } else {
+                            Iterator array = element.getAsJsonArray().iterator();
+                            while (array.hasNext()) {
+                                list.add(getSortFilter(((JsonElement) array.next()).getAsJsonObject()));
+                            }
+                        }
+                        map.put(key, list);
+                    }
+                    if (sortXml.classes != null && sortXml.classes.sortList != null) {
+                        for (MovieSort$SortData sortData : sortXml.classes.sortList) {
+                            if (map.containsKey(sortData.id) && map.get(sortData.id) != null) {
+                                sortData.filters = (ArrayList) map.get(sortData.id);
+                            }
+                        }
+                    }
+                }
+            } catch (Throwable ignored) {
+            }
+            return sortXml;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    public final AbsSortXml sortXml(MutableLiveData result, String body) {
+        try {
+            XStream xStream = new XStream(new DomDriver());
+            xStream.autodetectAnnotations(true);
+            xStream.processAnnotations(AbsSortXml.class);
+            xStream.ignoreUnknownElements();
+            AbsSortXml sortXml = (AbsSortXml) xStream.fromXML(body);
+            for (MovieSort$SortData sortData : sortXml.classes.sortList) {
+                if (sortData.filters == null) {
+                    sortData.filters = new ArrayList();
+                }
+            }
+            return sortXml;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    public final void postSortResult(String sourceKey, AbsSortXml sortXml) {
+        if (sortXml == null) {
+            sortXml = new AbsSortXml();
+            sortXml.requestFailed = true;
+        }
+        sortResult.postValue(attachSortSource(sourceKey, sortXml));
+    }
+
+    public static AbsSortXml attachSortSource(String sourceKey, AbsSortXml sortXml) {
+        if (sortXml != null) {
+            sortXml.sourceKey = sourceKey;
+        }
+        return sortXml;
+    }
+
+    public static void cacheSort(String sourceKey, AbsSortXml sortXml) {
+        if (sortXml == null || sortXml.requestFailed || sortXml.recommendFailed) {
+            return;
+        }
+        attachSortSource(sourceKey, sortXml);
+        SourceBean sourceBean = ApiConfig.get().getSource(sourceKey);
+        if (((Integer) Hawk.get("home_rec", 1)).intValue() == 1 && !hasHomeRecVideos(sortXml)) {
+            return;
+        }
+        if (!shouldBypassSortCache(sourceKey, sourceBean) && !hasActionSort(sortXml)) {
+            sortCache.put(sourceKey, sortXml);
+        }
+    }
+
+    public static void clearSortCache(String sourceKey) {
+        sortCache.remove(sourceKey);
+    }
+
+    public static void clearRuntimeCache() {
+        sortCache.clear();
+        extendCache.clear();
+    }
+
+    public void cancelSort(String sourceKey) {
+        if (TextUtils.isEmpty(sourceKey)) {
+            return;
+        }
+        OkGo.getInstance().cancelTag(sourceKey + "_sort");
+        Future future = (Future) sortTasks.remove(sourceKey);
+        if (future != null) {
+            future.cancel(true);
+        }
+    }
+
+    public void cancelList(String sourceKey) {
+        if (TextUtils.isEmpty(sourceKey)) {
+            return;
+        }
+        OkGo.getInstance().cancelTag(sourceKey + "_list");
+        Future future = (Future) listTasks.remove(sourceKey);
+        if (future != null) {
+            future.cancel(true);
+        }
+    }
+
+    public void cancelHomeRequests(String sourceKey) {
+        cancelSort(sourceKey);
+        cancelList(sourceKey);
+    }
+
+    // ---- compile-only declarations below this line ----
+
+    public final AbsXml checkPush(AbsXml absXml) {
+        throw new AssertionError("compile-only");
+    }
+
+    public void checkThunder(AbsXml absXml, int position) {
+        throw new AssertionError("compile-only");
+    }
+
+    public static String safe(String value) {
+        throw new AssertionError("compile-only");
+    }
+
+    public static String summarizeXml(AbsXml absXml) {
+        throw new AssertionError("compile-only");
+    }
+
+    public static void trace(String step, SourceBean sourceBean, String stage, String detail) {
+        throw new AssertionError("compile-only");
+    }
+
+    public final String getFixUrlDirect(String url) {
+        throw new AssertionError("compile-only");
+    }
+
+    public void getDetailFallbackSearch(String sourceKey, String searchWd, String searchToken) {
+        getSearch(sourceKey, searchWd, searchToken, detailFallbackSearchResult, "detail_fallback_search");
+    }
+
+    public final void getSearch(String sourceKey, String searchWd, String searchToken,
+                                MutableLiveData result, String requestTag) {
+        String empty = "";
+        long startedAt = System.currentTimeMillis();
+        SourceBean sourceBean = ApiConfig.get().getSource(sourceKey);
+        if (sourceBean == null) {
+            postEmptySearchResult(result, sourceKey, searchToken);
+            return;
+        }
+        int type = sourceBean.getType();
+        String detail = new StringBuilder("method=searchContent wd=").append(safe(searchWd))
+                .append(" quick=false requestTag=").append(requestTag).toString();
+        trace("search", sourceBean, "\u5f00\u59cb", detail);
+        if (usesSpider(sourceBean)) {
+            try {
+                Spider spider = ApiConfig.get().getCSP(sourceBean);
+                String body = spider.searchContent(searchWd, false);
+                trace("search", sourceBean, "\u539f\u59cb\u8fd4\u56de searchContent", body);
+                if (!TextUtils.isEmpty(body)) {
+                    json(result, body, sourceBean.getKey(), searchToken);
+                    return;
+                }
+                json(result, empty, sourceBean.getKey(), searchToken);
+            } catch (Throwable failure) {
+                failure.printStackTrace();
+                json(result, empty, sourceBean.getKey(), searchToken);
+            }
+            return;
+        }
+        if (type == 0 || type == 1) {
+            Request request = OkGo.get(sourceBean.getApi());
+            request = request.params("wd", searchWd, new boolean[0]);
+            request = request.params(type == 1 ? "ac" : null, type == 1 ? "detail" : null, new boolean[0]);
+            request.tag(requestTag);
+            request.execute(new SourceViewModel$17(this, type, sourceBean, result, searchToken, startedAt));
+            return;
+        }
+        if (type == 4) {
+            ((Executor) httpPrepareThreadPool).execute(
+                    new SourceViewModel$18(this, sourceBean, requestTag, searchWd, result, searchToken, startedAt));
+            return;
+        }
+        postEmptySearchResult(result, sourceBean.getKey(), searchToken);
+    }
+
+    public static boolean shouldBypassSortCache(String sourceKey, SourceBean sourceBean) {
+        throw new AssertionError("compile-only");
+    }
+
+    public static boolean hasHomeRecVideos(AbsSortXml sortXml) {
+        throw new AssertionError("compile-only");
+    }
+
+    public static boolean hasActionSort(AbsSortXml sortXml) {
+        throw new AssertionError("compile-only");
+    }
+
+    public static String summarizeSort(AbsSortXml sortXml) {
+        throw new AssertionError("compile-only");
+    }
+
+    public final String getFixUrl(String url) {
+        throw new AssertionError("compile-only");
+    }
+
+    // build.20: spider sources include nodejs sources resolved through ApiConfig.
+    public static boolean usesSpider(SourceBean sourceBean) {
+        return sourceBean != null
+                && (sourceBean.getType() == 3 || ApiConfig.isNodeJsSource(sourceBean));
+    }
+}

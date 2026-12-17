@@ -105,10 +105,11 @@ def merge(original, own, upstream):
     return merged, rows
 
 
-def build_dex(ctx, preparation, *, s1_batches=()):
+def build_dex(ctx, preparation, *, s1_batches=(), b_batches=()):
     """Return (DEX bytes, report); `preparation` is a prepare_build20 work directory.
 
-    `s1_batches` selects build.20 S1 replay batches (see tools/s1_core20.py).
+    `s1_batches` selects build.20 S1 replay batches (see tools/s1_core20.py);
+    `b_batches` selects phase B source-takeover batches (see tools/b_core20.py).
     The default stays the phase-one build.
     """
     preparation = Path(preparation).resolve()
@@ -140,6 +141,10 @@ def build_dex(ctx, preparation, *, s1_batches=()):
     if s1_batches:
         import s1_core20
         merged, s1 = s1_core20.apply(ctx, work, merged, s1_batches)
+    phase_b = None
+    if b_batches:
+        import b_core20
+        merged, phase_b = b_core20.apply(ctx, work, merged, b_batches)
     stage = work / 'merged-smali'
     for name, text in merged.items():
         path = stage / name
@@ -169,10 +174,13 @@ def build_dex(ctx, preparation, *, s1_batches=()):
         'readbackClasses': len(actual),
         'sources': {branch: {'path': str(path), 'sha256': EXPECTED_INPUTS[branch]}
                     for branch, path in sources.items()},
-        'phase1Only': not s1_batches,
+        'phase1Only': not s1_batches and not b_batches,
         's1SourcesUsed': bool(s1_batches),
         's1Batches': list(s1_batches),
         's1': s1,
+        'phaseBSourcesUsed': bool(b_batches),
+        'bBatches': list(b_batches),
+        'phaseB': phase_b,
         'deviceTestsExecuted': False,
         'sourceSha256': {name: digest((ROOT / name).read_bytes()) for name in
                          ('tools/patch_core20.py', 'tools/patch_core13.py', 'tools/build20_config.py',

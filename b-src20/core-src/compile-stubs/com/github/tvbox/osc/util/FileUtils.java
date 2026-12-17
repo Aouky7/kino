@@ -1,0 +1,10 @@
+// Compile-only declaration; never include in a runtime artifact.
+package com.github.tvbox.osc.util;
+
+import java.io.File;
+
+public final class FileUtils {
+    private FileUtils() { }
+
+    public static void copyFile(File source, File target) { throw new AssertionError("compile-only"); }
+}
