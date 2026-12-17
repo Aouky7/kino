@@ -17,6 +17,7 @@ import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModel;
 import com.github.catvod.crawler.Spider;
 import com.github.tvbox.osc.api.ApiConfig;
+import com.github.tvbox.osc.base.App;
 import android.util.Base64;
 import com.github.tvbox.osc.bean.AbsJson;
 import com.github.tvbox.osc.bean.AbsSortJson;
@@ -33,6 +34,7 @@ import com.github.tvbox.osc.bean.SourceBean;
 import com.github.tvbox.osc.event.RefreshEvent;
 import com.github.tvbox.osc.player.thirdparty.RemoteTVBox;
 import com.github.tvbox.osc.util.LOG;
+import com.github.tvbox.osc.util.thunder.Thunder;
 import com.google.gson.Gson;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -58,6 +60,7 @@ import java.util.concurrent.Executor;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.greenrobot.eventbus.EventBus;
 import org.json.JSONObject;
@@ -668,13 +671,264 @@ public class SourceViewModel extends ViewModel {
         cancelList(sourceKey);
     }
 
-    // ---- compile-only declarations below this line ----
+    // ---- B2: detail / push / Thunder chain ----
+
+    public void getDetail(String sourceKey, String id) {
+        getDetail(sourceKey, id, false);
+    }
+
+    public void getDetail(String sourceKey, String id, boolean fallback) {
+        long startedAt = System.currentTimeMillis();
+        LOG.trace("detail", sourceKey, null, "\u5f00\u59cb",
+                "method=detailContent id=" + safe(id) + " fallback=" + fallback);
+        if (TextUtils.isEmpty(id)) {
+            postDetailError(sourceKey, "\u63a8\u9001\u6216\u8be6\u60c5\u5730\u5740\u4e3a\u7a7a");
+            return;
+        }
+        String detailId = id;
+        String targetKey = sourceKey;
+        if (id.startsWith("push://")) {
+            try {
+                detailId = decodePushUrl(id);
+            } catch (Exception e) {
+                postDetailError(sourceKey, "\u63a8\u9001\u5730\u5740\u7f16\u7801\u65e0\u6548");
+                return;
+            }
+            SourceBean pushBean = ApiConfig.get().getSource(sourceKey);
+            if (isCastPushUrl(detailId)) {
+                targetKey = "push_fallback";
+            } else if (!"push_fallback".equals(sourceKey)
+                    && (pushBean == null || !pushBean.isPush())) {
+                targetKey = ApiConfig.get().getPushSourceBean().getKey();
+            }
+        } else if ("push_agent".equals(sourceKey) && isCastPushUrl(id)) {
+            targetKey = "push_fallback";
+        }
+        SourceBean sourceBean = ApiConfig.get().getSource(targetKey);
+        if (sourceBean == null || TextUtils.isEmpty(detailId)) {
+            postDetailError(targetKey, sourceBean == null
+                    ? "\u63a8\u9001\u7ad9\u70b9\u5df2\u5931\u6548\uff0c\u8bf7\u68c0\u67e5\u63a5\u53e3\u914d\u7f6e\u540e\u91cd\u8bd5"
+                    : "\u63a8\u9001\u5730\u5740\u4e3a\u7a7a");
+            return;
+        }
+        if (isPushFallback(targetKey, sourceBean)) {
+            trace("detail", sourceBean, "\u7ed3\u675f", "push-fallback elapsedMs="
+                    + (System.currentTimeMillis() - startedAt));
+            AbsXml pushXml = createPushDetail(detailId, "push_fallback");
+            pushXml.sourceKey = targetKey;
+            detailResult.postValue(pushXml);
+            return;
+        }
+        trace("detail", sourceBean, "\u5f00\u59cb", "type=" + sourceBean.getType()
+                + " id=" + safe(detailId));
+        int type = sourceBean.getType();
+        if (usesSpider(sourceBean)) {
+            spThreadPool.execute(new SourceViewModel$14(this, sourceBean, detailId, fallback));
+            return;
+        }
+        if (type != 0 && type != 1 && type != 4) {
+            AbsXml empty = new AbsXml();
+            empty.sourceKey = targetKey;
+            detailResult.postValue(empty);
+            return;
+        }
+        String ext = sourceBean.getExt();
+        ext = fallback ? getFixUrl(ext, 6L) : getFixUrl(ext);
+        Request request = OkGo.get(sourceBean.getApi());
+        request = request.tag("detail");
+        request = request.params("ac", type == 0 ? "videolist" : "detail", new boolean[0]);
+        request = request.params("ids", detailId, new boolean[0]);
+        if (ext != null && !ext.isEmpty()) {
+            request.params("extend", ext, new boolean[0]);
+        }
+        request.execute(new SourceViewModel$15(this, type, sourceBean, detailId, startedAt));
+    }
+
+    public final void postDetailError(String sourceKey, String message) {
+        AbsXml empty = new AbsXml();
+        empty.sourceKey = sourceKey;
+        empty.msg = message;
+        detailResult.postValue(empty);
+    }
+
+    public final void postDetailResponse(String body, SourceBean sourceBean, String id, boolean useXml) {
+        AbsXml absXml = useXml
+                ? xml(null, body, sourceBean.getKey())
+                : json(null, body, sourceBean.getKey());
+        if (!hasPlayableDetail(absXml) && sourceBean.isPush() && containsHttpPushUrl(id)) {
+            absXml = createPushDetail(id, "push_fallback");
+            absXml.sourceKey = sourceBean.getKey();
+        }
+        if (absXml == null) {
+            absXml = new AbsXml();
+            absXml.sourceKey = sourceBean.getKey();
+        }
+        if (sourceBean.isPush() && absXml.movie != null && absXml.movie.videoList != null
+                && !absXml.movie.videoList.isEmpty()) {
+            ((Movie$Video) absXml.movie.videoList.get(0)).id = id;
+        }
+        spThreadPool.execute(
+                new $$ExternalSynthetic$kp$79f61f8f3ec496a323c07c17a1e6f3e0(this, absXml));
+    }
+
+    public final AbsXml resolvePushDetail(String url, String sourceKey) {
+        if (TextUtils.isEmpty(url)) {
+            return null;
+        }
+        SourceBean sourceBean = ApiConfig.get().getSource(sourceKey);
+        if (sourceBean == null || !sourceBean.isPush()) {
+            sourceBean = ApiConfig.get().getPushSourceBean();
+        }
+        if (isCastPushUrl(url) || isPushFallback(sourceBean.getKey(), sourceBean)) {
+            return createPushDetail(url, "push_fallback");
+        }
+        AbsXml absXml = null;
+        try {
+            if (usesSpider(sourceBean)) {
+                List ids = new ArrayList();
+                ids.add(url);
+                absXml = json(null, ApiConfig.get().getCSP(sourceBean).detailContent(ids),
+                        sourceBean.getKey());
+            } else if (sourceBean.getType() == 0 || sourceBean.getType() == 1
+                    || sourceBean.getType() == 4) {
+                Request request = OkGo.get(sourceBean.getApi());
+                request = request.params("ac",
+                        sourceBean.getType() == 0 ? "videolist" : "detail", new boolean[0]);
+                request = request.params("ids", url, new boolean[0]);
+                if (!TextUtils.isEmpty(sourceBean.getExt())) {
+                    request.params("extend", getFixUrlDirect(sourceBean.getExt()), new boolean[0]);
+                }
+                try (okhttp3.Response response = request.execute()) {
+                    String body = response.body() == null ? "" : response.body().string();
+                    absXml = sourceBean.getType() == 0
+                            ? xml(null, body, sourceBean.getKey())
+                            : json(null, body, sourceBean.getKey());
+                }
+            }
+        } catch (Exception e) {
+            if (!containsHttpPushUrl(url)) {
+                throw e;
+            }
+        }
+        if (!hasPlayableDetail(absXml) && containsHttpPushUrl(url)) {
+            return createPushDetail(url, "push_fallback");
+        }
+        return absXml;
+    }
 
     public final AbsXml checkPush(AbsXml absXml) {
-        throw new AssertionError("compile-only");
+        if (absXml.movie == null || absXml.movie.videoList == null || absXml.movie.videoList.isEmpty()) {
+            return absXml;
+        }
+        Movie$Video video = (Movie$Video) absXml.movie.videoList.get(0);
+        if (video == null || video.urlBean == null || video.urlBean.infoList == null) {
+            return absXml;
+        }
+        for (int index = 0; index < video.urlBean.infoList.size(); index++) {
+            Movie$Video$UrlBean$UrlInfo urlInfo =
+                    (Movie$Video$UrlBean$UrlInfo) video.urlBean.infoList.get(index);
+            if (urlInfo == null || urlInfo.beanList == null) {
+                continue;
+            }
+            Iterator beans = urlInfo.beanList.iterator();
+            while (beans.hasNext()) {
+                Movie$Video$UrlBean$UrlInfo$InfoBean bean =
+                        (Movie$Video$UrlBean$UrlInfo$InfoBean) beans.next();
+                String url = bean.url;
+                if (url == null || !url.startsWith("push://")) {
+                    continue;
+                }
+                ExecutorService executor = Executors.newSingleThreadExecutor();
+                Future future = executor.submit(
+                        new $$ExternalSynthetic$kp$8355ecb3942a8f1c4f5ccb9d7f0f36b5(this, bean, absXml));
+                try {
+                    AbsXml resolved = (AbsXml) future.get(15L, TimeUnit.SECONDS);
+                    Movie$Video detailVideo = null;
+                    if (resolved != null && resolved.movie != null
+                            && resolved.movie.videoList != null
+                            && !resolved.movie.videoList.isEmpty()) {
+                        detailVideo = (Movie$Video) resolved.movie.videoList.get(0);
+                    }
+                    if (detailVideo != null && detailVideo.urlBean != null
+                            && detailVideo.urlBean.infoList != null
+                            && !detailVideo.urlBean.infoList.isEmpty()) {
+                        if (urlInfo.beanList.size() == 1) {
+                            video.urlBean.infoList.remove(index);
+                        } else {
+                            urlInfo.beanList.remove(bean);
+                        }
+                        video.urlBean.infoList.addAll(detailVideo.urlBean.infoList);
+                        video.sourceKey = detailVideo.sourceKey;
+                        video.id = decodePushUrl(bean.url);
+                        future.cancel(true);
+                        executor.shutdownNow();
+                        return absXml;
+                    }
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    future.cancel(true);
+                    executor.shutdownNow();
+                    return absXml;
+                } catch (Exception e) {
+                    LOG.i("echo--push-detail--error: " + e.getMessage());
+                } catch (Throwable failure) {
+                    future.cancel(true);
+                    executor.shutdownNow();
+                    throw failure;
+                }
+                future.cancel(true);
+                executor.shutdownNow();
+                bean.name = "\u89e3\u6790\u5931\u8d25 >>> " + bean.name;
+            }
+        }
+        return absXml;
     }
 
     public void checkThunder(AbsXml absXml, int position) {
+        if (absXml.movie != null && absXml.movie.videoList != null
+                && absXml.movie.videoList.size() == 1) {
+            Movie$Video video = (Movie$Video) absXml.movie.videoList.get(0);
+            if (video != null && video.urlBean != null && video.urlBean.infoList != null) {
+                for (int index = 0; index < video.urlBean.infoList.size(); index++) {
+                    Movie$Video$UrlBean$UrlInfo urlInfo =
+                            (Movie$Video$UrlBean$UrlInfo) video.urlBean.infoList.get(index);
+                    Iterator beans = urlInfo.beanList.iterator();
+                    while (beans.hasNext()) {
+                        Movie$Video$UrlBean$UrlInfo$InfoBean bean =
+                                (Movie$Video$UrlBean$UrlInfo$InfoBean) beans.next();
+                        if (Thunder.isSupportUrl(bean.url)) {
+                            Thunder.parse(App.getInstance(), video.urlBean,
+                                    new SourceViewModel$26(this, video, absXml));
+                            return;
+                        }
+                    }
+                }
+            }
+        }
+        if (position == 0) {
+            detailResult.postValue(absXml);
+        }
+    }
+
+    // ---- compile-only declarations below this line ----
+
+    public final boolean containsHttpPushUrl(String url) {
+        throw new AssertionError("compile-only");
+    }
+
+    public final AbsXml createPushDetail(String id, String sourceKey) {
+        throw new AssertionError("compile-only");
+    }
+
+    public final String decodePushUrl(String url) {
+        throw new AssertionError("compile-only");
+    }
+
+    public final boolean isCastPushUrl(String url) {
+        throw new AssertionError("compile-only");
+    }
+
+    public final boolean isPushFallback(String sourceKey, SourceBean sourceBean) {
         throw new AssertionError("compile-only");
     }
 
@@ -732,6 +986,10 @@ public class SourceViewModel extends ViewModel {
     }
 
     public final String getFixUrl(String url) {
+        throw new AssertionError("compile-only");
+    }
+
+    public final String getFixUrl(String url, long timeout) {
         throw new AssertionError("compile-only");
     }
 

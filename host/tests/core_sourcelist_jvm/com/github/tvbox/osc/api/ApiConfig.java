@@ -25,6 +25,12 @@ public class ApiConfig {
         return ListBridge.SOURCES.get(ListBridge.homeSourceKey);
     }
 
+    /** B2: the configured push provider the detail/push chain falls back to. */
+    public SourceBean getPushSourceBean() {
+        ListBridge.event("apiConfig.getPushSourceBean:" + ListBridge.pushSourceKey);
+        return ListBridge.SOURCES.get(ListBridge.pushSourceKey);
+    }
+
     public Spider getCSP(SourceBean source) {
         ListBridge.event("apiConfig.getCSP:" + (source == null ? "null" : source.getKey()));
         return new core.sourcelist.fixture.SpiderDouble(source == null ? null : source.getKey());

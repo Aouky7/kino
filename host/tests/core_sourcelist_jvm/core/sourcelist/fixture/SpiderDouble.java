@@ -38,4 +38,20 @@ public class SpiderDouble extends Spider {
         }
         return ListBridge.spiderCategory;
     }
+
+    @Override
+    public String detailContent(java.util.List<String> ids) {
+        StringBuilder summary = new StringBuilder();
+        if (ids != null) {
+            for (String id : ids) {
+                if (summary.length() > 0) summary.append(',');
+                summary.append(id);
+            }
+        }
+        ListBridge.event("spider.detailContent:" + key + ":" + summary);
+        if (ListBridge.spiderDetailThrows) {
+            throw new IllegalStateException("fixture-detailContent-failure");
+        }
+        return ListBridge.spiderDetail;
+    }
 }

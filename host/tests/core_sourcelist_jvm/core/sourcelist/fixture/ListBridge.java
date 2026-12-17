@@ -31,6 +31,35 @@ public final class ListBridge {
     public static String spiderCategory;
     public static boolean spiderCategoryThrows;
 
+    // ---- B2 detail / push / Thunder seam ----
+
+    /** Key ApiConfig.getPushSourceBean() resolves in SOURCES; null means "no push source". */
+    public static String pushSourceKey;
+
+    /** Spider.detailContent reply, and the switch that makes it throw instead. */
+    public static String spiderDetail;
+    public static boolean spiderDetailThrows;
+
+    /** Thunder double switches; null or false makes Thunder.isSupportUrl() report false. */
+    public static Boolean thunderSupport;
+    public static boolean thunderParseThrows;
+
+    /**
+     * What the shadowed Thunder double does with the callback it is handed:
+     * "none" (an asynchronous player would answer later), "list" or "status".
+     */
+    public static String thunderCallback = "none";
+
+    /** callback.list payload: comma separated index=urls entries, in map iteration order. */
+    public static String thunderListSpec;
+    public static int thunderStatusCode;
+    public static String thunderStatusMessage;
+
+    /** com.github.catvod.net.OkHttp double: reply body, artificial latency and failure switch. */
+    public static String okHttpBody;
+    public static long okHttpDelayMs;
+    public static boolean okHttpThrows;
+
     /** Last AbsXml handed to a LiveData or RefreshEvent, whichever channel fired. */
     public static AbsXml lastResult;
 
@@ -49,6 +78,18 @@ public final class ListBridge {
         spiderHomeVideoThrows = false;
         spiderCategory = null;
         spiderCategoryThrows = false;
+        pushSourceKey = null;
+        spiderDetail = null;
+        spiderDetailThrows = false;
+        thunderSupport = null;
+        thunderParseThrows = false;
+        thunderCallback = "none";
+        thunderListSpec = null;
+        thunderStatusCode = 0;
+        thunderStatusMessage = null;
+        okHttpBody = null;
+        okHttpDelayMs = 0L;
+        okHttpThrows = false;
         lastResult = null;
     }
 

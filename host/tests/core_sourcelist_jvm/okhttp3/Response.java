@@ -15,4 +15,12 @@ public class Response {
         if (body == null) return null;
         return new ResponseBody(body);
     }
+
+    /**
+     * resolvePushDetail releases the response in a try-with-resources block; the double keeps
+     * no resources, so closing is a no-op that still proves the release path ran.
+     */
+    public void close() {
+        ListBridge.event("response.close");
+    }
 }

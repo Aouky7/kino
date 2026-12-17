@@ -34,7 +34,7 @@ SRC_ROOT = ROOT / 'b-src20'
 VM = 'com/github/tvbox/osc/viewmodel/'
 OWNER = VM + 'SourceViewModel.smali'
 
-BATCH_ORDER = ('B1a', 'B1b')
+BATCH_ORDER = ('B1a', 'B1b', 'B2')
 
 # ---- B1a: SourceViewModel list / sort / home-rec main chain -----------------
 B1A_MAIN = frozenset({
@@ -138,6 +138,48 @@ B1B_COMPILE_EXTRA = tuple(path for path in (
     *('core-src/java/' + owner[:-6] + '.java' for owner in (*B1A_OWNERS, *B1A_VERIFY_ONLY)),
     *B1A_COMPILE_EXTRA,
 ) if path not in B1B_SOURCES.values())
+
+# ---- B2: getDetail / push resolution / Thunder chain ------------------------
+B2_MAIN = frozenset({
+    'getDetail(Ljava/lang/String;Ljava/lang/String;)V',
+    'getDetail(Ljava/lang/String;Ljava/lang/String;Z)V',
+    'postDetailResponse(Ljava/lang/String;Lcom/github/tvbox/osc/bean/SourceBean;'
+    'Ljava/lang/String;Z)V',
+    'postDetailError(Ljava/lang/String;Ljava/lang/String;)V',
+    'resolvePushDetail(Ljava/lang/String;Ljava/lang/String;)Lcom/github/tvbox/osc/bean/AbsXml;',
+    'checkPush(Lcom/github/tvbox/osc/bean/AbsXml;)Lcom/github/tvbox/osc/bean/AbsXml;',
+    'checkThunder(Lcom/github/tvbox/osc/bean/AbsXml;I)V',
+})
+B2_INNER = {
+    VM + 'SourceViewModel$14.smali': frozenset({
+        '<init>(Lcom/github/tvbox/osc/viewmodel/SourceViewModel;'
+        'Lcom/github/tvbox/osc/bean/SourceBean;Ljava/lang/String;Z)V',
+        'run()V'}),
+    VM + 'SourceViewModel$14$1.smali': frozenset({
+        '<init>(Lcom/github/tvbox/osc/viewmodel/SourceViewModel$14;)V',
+        'call()Ljava/lang/String;'}),
+    VM + 'SourceViewModel$15.smali': frozenset({
+        '<init>(Lcom/github/tvbox/osc/viewmodel/SourceViewModel;I'
+        'Lcom/github/tvbox/osc/bean/SourceBean;Ljava/lang/String;J)V',
+        'convertResponse(Lokhttp3/Response;)Ljava/lang/String;',
+        'onError(Lcom/lzy/okgo/model/Response;)V',
+        'onSuccess(Lcom/lzy/okgo/model/Response;)V'}),
+    VM + 'SourceViewModel$26.smali': frozenset({
+        '<init>(Lcom/github/tvbox/osc/viewmodel/SourceViewModel;'
+        'Lcom/github/tvbox/osc/bean/Movie$Video;Lcom/github/tvbox/osc/bean/AbsXml;)V',
+        'list(Ljava/util/Map;)V',
+        'status(ILjava/lang/String;)V'}),
+}
+B2_OWNERS = {OWNER: B2_MAIN, **B2_INNER}
+B2_SOURCES = {owner: 'core-src/java/' + owner[:-6] + '.java' for owner in B2_OWNERS}
+# The owner source carries every batch's bodies, so the B2 javac pass also needs
+# the B1a/B1b owners and the already-taken S1 callbacks it still instantiates.
+B2_COMPILE_EXTRA = tuple(path for path in (
+    *('core-src/java/' + owner[:-6] + '.java' for owner in (*B1A_OWNERS, *B1A_VERIFY_ONLY)),
+    *('core-src/java/' + owner[:-6] + '.java' for owner in B1B_OWNERS),
+    *B1A_COMPILE_EXTRA,
+) if path not in B2_SOURCES.values())
+
 BATCHES = {
     'B1a': {'owners': {**B1A_OWNERS, **B1A_VERIFY_ONLY},
             'sources': B1A_SOURCES,
@@ -151,7 +193,19 @@ BATCHES = {
             'model': ('core-src/java/com/github/tvbox/osc/bean/SourceBean.java',
                       'core-src/java/com/github/tvbox/osc/cache/VodCollect.java',
                       'core-src/java/com/github/tvbox/osc/cache/VodRecord.java')},
+    'B2': {'owners': B2_OWNERS,
+           'sources': B2_SOURCES,
+           'compileExtra': B2_COMPILE_EXTRA,
+           'model': ('core-src/java/com/github/tvbox/osc/bean/SourceBean.java',
+                     'core-src/java/com/github/tvbox/osc/cache/VodCollect.java',
+                     'core-src/java/com/github/tvbox/osc/cache/VodRecord.java')},
 }
+
+# The owner source carries every batch's bodies, so a batch only compiles after
+# the later batches' inner classes exist. Each javac pass therefore sees the
+# union of all batch sources; only the batch's own owners reach its DEX.
+ALL_SOURCES = tuple(sorted({path for name in BATCH_ORDER
+                            for path in BATCHES[name]['sources'].values()}))
 
 
 def source_snapshot(batch):
@@ -160,6 +214,7 @@ def source_snapshot(batch):
     paths |= {p.relative_to(SRC_ROOT).as_posix() for p in (SRC_ROOT / 'core-src/compile-stubs').rglob('*.java')}
     paths |= set(spec['model'])
     paths |= set(spec['compileExtra'])
+    paths |= set(ALL_SOURCES)
     paths |= {'tools/b_core20.py'}
     return {name: digest((SRC_ROOT / name).read_bytes()) if not name.startswith('tools/')
             else digest((ROOT / name).read_bytes()) for name in sorted(paths)}
@@ -185,7 +240,7 @@ def compile_batch(ctx, work, batch):
     ctx.run([*common, '-bootclasspath', android, '-classpath', os.pathsep.join((str(model), str(shim))),
              '-d', stubs, *stub_files], 'b-javac-' + batch.lower() + '-stubs')
     owners = sorted(spec['sources'].values())
-    joint_sources = owners + list(spec['compileExtra'])
+    joint_sources = sorted(set(ALL_SOURCES) | set(spec['compileExtra']) | set(owners))
     ctx.run([*common, '-bootclasspath', android, '-classpath', os.pathsep.join((str(model), str(stubs))),
              '-d', joint, *[src / path for path in joint_sources]], 'b-javac-' + batch.lower() + '-owners')
     expected = sorted(owner[:-6] + '.class' for owner in spec['sources'])
