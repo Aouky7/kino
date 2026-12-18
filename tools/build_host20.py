@@ -539,8 +539,12 @@ def prepared_inputs(inputs_dir, upstream, reference_path):
             'cores': checked, 'referenceApk': str(reference_path)}
 
 
-def build_dex(ctx, inputs_dir):
-    """Return a JSON-compatible record and leave classes.dex/classes2.dex in ctx.out."""
+def build_dex(ctx, inputs_dir, *, b_batches=()):
+    """Return a JSON-compatible record and leave classes.dex/classes2.dex in ctx.out.
+
+    `b_batches` selects phase B host source-takeover batches (see tools/b_host20.py);
+    the default stays the phase-one build.
+    """
     out = Path(ctx.out).resolve()
     out.mkdir(parents=True, exist_ok=True)
     targets = [out / name for name in (*probe.MEMBERS, 'host20-build.json')]
@@ -552,6 +556,7 @@ def build_dex(ctx, inputs_dir):
     report = {'schemaVersion': 1, 'status': 'building', 'versionCode': cfg.OWN_VERSION_CODE,
               'applicationId': OWN_PACKAGE, 'signerSha256': OWN_SIGNER,
               'privateSigningKeysRead': False, 'apkProduced': False, 'deviceTestsExecuted': False,
+              'phaseBSourcesUsed': bool(b_batches), 'bBatches': list(b_batches), 'phaseB': None,
               'limitations': ['DEX migration only; caller must rewrite resources and reseal the matching core/plugins.',
                               'Static DEX/ABI/readback gates are not Android or behavioral regression.']}
     command_start = len(ctx.commands)
@@ -644,6 +649,22 @@ def build_dex(ctx, inputs_dir):
                     literals[owner] = counts
                     if owner not in changed:
                         changed[owner] = 'identityLiteralsOnly'
+            phase_b = None
+            if b_batches:
+                import b_host20
+                inventory = text_inventory(trees)
+                # b_host20 works on the Smali tree keyed by relative .smali path.
+                texts = {owner[1:-1] + '.smali': path.read_text(encoding='utf-8')
+                         for owner, (_, path, _) in inventory.items()}
+                merged, phase_b = b_host20.apply(ctx, work, texts, tuple(b_batches))
+                for name in sorted(merged):
+                    if merged[name] != texts[name]:
+                        owner = 'L' + name[:-6] + ';'
+                        inventory[owner][1].write_text(merged[name], encoding='utf-8')
+                        changed[owner] = 'phaseBSource'
+                report['phaseBSourcesUsed'] = True
+                report['bBatches'] = list(b_batches)
+                report['phaseB'] = phase_b
             final_tree = text_inventory(trees)
             untouched = set(baseline) - changed.keys()
             require(all(baseline[owner][2] == final_tree[owner][2] for owner in untouched),
@@ -714,6 +735,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--inputs', type=Path, default=Path('/tmp/rev-kore-build20-prep2'))
     parser.add_argument('--out', type=Path, required=True)
+    parser.add_argument('--b-batches', default='')
     args = parser.parse_args(argv)
     out = args.out.resolve()
     require(out.is_relative_to(ROOT / 'out/upstream-build20-20261215/host20'), 'CLI outputs belong in the dedicated host20 directory')
@@ -721,7 +743,8 @@ def main(argv=None):
     with tempfile.TemporaryDirectory(prefix='rev-kore-host20-driver-') as temporary:
         ctx = probe.ProbeContext(settings, Path(temporary) / 'commands', out)
         with redirect_stdout(sys.stderr):
-            result = build_dex(ctx, args.inputs)
+            result = build_dex(ctx, args.inputs,
+                               b_batches=tuple(name for name in args.b_batches.split(',') if name))
         print(json.dumps({'status': result['status'], 'dex': result['dex'], 'report': str(out / 'host20-build.json')}, indent=2))
     return 0
 
