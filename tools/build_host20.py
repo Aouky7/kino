@@ -658,7 +658,7 @@ def build_dex(ctx, inputs_dir):
                 for member, tree in trees.items():
                     output = work / ('final-' + member)
                     label = 'host20-final-' + member.replace('.', '-')
-                    host._run(ctx, [ctx.tools['smali'], 'assemble', tree, '-o', output, '-j', '2'],
+                    host._run(ctx, [ctx.tools['smali'], 'assemble', tree, '-o', output, '-j', '1'],
                                label)
                     if not output.is_file():
                         log = Path(ctx.work) / 'logs' / (label + '.log')

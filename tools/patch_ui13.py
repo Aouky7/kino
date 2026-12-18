@@ -843,7 +843,7 @@ def build_dex(ctx, inputs_dir):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text, encoding='utf-8')
     pre_dex = work / 'pre-linestore.dex'
-    ctx.run([ctx.tools['smali'], 'assemble', '-a', '26', '-j', '2', '-o', pre_dex, pre_stage],
+    ctx.run([ctx.tools['smali'], 'assemble', '-a', '26', '-j', '1', '-o', pre_dex, pre_stage],
             'ui13-assemble-pre-linestore', expected=0)
     retained_pre = ctx.out / 'pre-linestore.dex'
     shutil.copy2(pre_dex, retained_pre)
@@ -856,7 +856,7 @@ def build_dex(ctx, inputs_dir):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text, encoding='utf-8')
     pre_visibility_dex = work / 'pre-source-visibility.dex'
-    ctx.run([ctx.tools['smali'], 'assemble', '-a', '26', '-j', '2', '-o', pre_visibility_dex,
+    ctx.run([ctx.tools['smali'], 'assemble', '-a', '26', '-j', '1', '-o', pre_visibility_dex,
              pre_visibility_stage], 'ui13-assemble-pre-source-visibility', expected=0)
     retained_pre_visibility = ctx.out / 'pre-source-visibility.dex'
     shutil.copy2(pre_visibility_dex, retained_pre_visibility)
@@ -869,7 +869,7 @@ def build_dex(ctx, inputs_dir):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text, encoding='utf-8')
     pre_search_dex = work / 'pre-search-view.dex'
-    ctx.run([ctx.tools['smali'], 'assemble', '-a', '26', '-j', '2', '-o', pre_search_dex,
+    ctx.run([ctx.tools['smali'], 'assemble', '-a', '26', '-j', '1', '-o', pre_search_dex,
              pre_search_stage], 'ui13-assemble-pre-search-view', expected=0)
     retained_pre_search = ctx.out / 'pre-search-view.dex'
     shutil.copy2(pre_search_dex, retained_pre_search)
@@ -883,7 +883,7 @@ def build_dex(ctx, inputs_dir):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text, encoding='utf-8')
     pre_state_dex = work / 'pre-search-ui-state.dex'
-    ctx.run([ctx.tools['smali'], 'assemble', '-a', '26', '-j', '2', '-o', pre_state_dex,
+    ctx.run([ctx.tools['smali'], 'assemble', '-a', '26', '-j', '1', '-o', pre_state_dex,
              pre_state_stage], 'ui13-assemble-pre-search-ui-state', expected=0)
     retained_pre_state = ctx.out / 'pre-search-ui-state.dex'
     shutil.copy2(pre_state_dex, retained_pre_state)
@@ -896,7 +896,7 @@ def build_dex(ctx, inputs_dir):
         path = staged / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text, encoding='utf-8')
-    ctx.run([ctx.tools['smali'], 'assemble', '-a', '26', '-j', '2', '-o', output, staged], 'ui13-assemble', expected=0)
+    ctx.run([ctx.tools['smali'], 'assemble', '-a', '26', '-j', '1', '-o', output, staged], 'ui13-assemble', expected=0)
     blob = output.read_bytes()
     before, after = dex_facts(inputs['upstream'].read_bytes(), 'upstream-ui13'), dex_facts(blob, 'own-ui13')
     require(before['symbols'] <= after['symbols'], 'UI13 lost upstream declarations')

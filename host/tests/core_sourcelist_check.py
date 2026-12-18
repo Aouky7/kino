@@ -1400,7 +1400,7 @@ def build_mutant(runner, reference_tree, kind, directory):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(body, encoding='utf-8')
     dex = directory / 'mutant.dex'
-    runner.run([runner.tools['smali'], 'assemble', str(smali_dir), '-o', str(dex), '-j', '2'],
+    runner.run([runner.tools['smali'], 'assemble', str(smali_dir), '-o', str(dex), '-j', '1'],
                'mutant-smali-' + kind)
     converted = directory / 'converted.jar'
     runner.run([runner.tools['bash'], runner.tools['dex2jar'], '--force', '-o', str(converted),

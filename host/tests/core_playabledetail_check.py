@@ -518,7 +518,7 @@ def build_mutant(runner, reference_tree, kind, directory):
     source.parent.mkdir(parents=True)
     source.write_text(mutated[OWNER])
     mutant_dex = directory / 'mutant.dex'
-    runner.run([runner.tools['smali'], 'assemble', str(smali_dir), '-o', str(mutant_dex), '-j', '2'],
+    runner.run([runner.tools['smali'], 'assemble', str(smali_dir), '-o', str(mutant_dex), '-j', '1'],
                'mutant-smali-' + kind)
     converted = directory / 'converted.jar'
     runner.run([runner.tools['bash'], runner.tools['dex2jar'], '--force', '-o', str(converted),

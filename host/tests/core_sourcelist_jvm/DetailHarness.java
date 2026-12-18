@@ -36,14 +36,50 @@ import java.util.regex.Pattern;
  * <ul>
  *   <li>Every recorded event is normalised: only {@code elapsedMs=<digits>} (a wall-clock
  *       measurement inside the exercised bodies) is rewritten to {@code elapsedMs=*}. Nothing is
- *       dropped and the event list is not sorted.</li>
- *   <li>After the action the two fixed thread pools are drained: their {@link ThreadPoolExecutor}
- *       is located behind {@code Executors.newSingleThreadExecutor()} and polled until no task is
- *       queued and none is running. That makes the ordering between the calling thread and the
- *       pool tasks stable, so events can be compared in arrival order.</li>
+ *       dropped and no group is sorted.</li>
+ *   <li>Events are recorded per thread role: the case's driver thread (the replay's own thread)
+ *       and every pool thread that the bodies hand work to. Concretely, {@code getDetail}'s OkGo
+ *       callback runs on the driver and logs {@code 解析完成}, while the lambda that
+ *       {@code postDetailResponse} submits runs on {@code spThreadPool} and logs the Thunder
+ *       checks and the {@code postValue}. Which one runs first is a genuine race, so arrival
+ *       order differs between runs; each thread's own order does not. Observations therefore
+ *       carry {@code events.main} and {@code events.pool}, compared group by group, and the flat
+ *       arrival list is never compared.</li>
+ *   <li>After the action the two fixed thread pools are drained by a barrier handshake: each pool
+ *       is a single thread executor, so a task submitted at that point runs only after every task
+ *       the case submitted, and three such barriers leave each group complete before the
+ *       observation is written. Polling {@code getActiveCount()} is only used to avoid waiting out
+ *       a slow task; it is not treated as proof of completion, because a worker that has dequeued
+ *       a task but not started it yet looks idle and would then leak the task into the next case.
+ *       The barriers also clear a leaked interrupt flag before the next case. The same drain runs
+ *       again before a case clears its caches, so no late write can land in a case that has
+ *       already started, and an overrun is reported as a fixture failure, never tolerated.</li>
+ *   <li>The recorded HTTP traffic is split along the same seam, into {@code requestsMain} and
+ *       {@code requestsPool}. {@code getDetail}'s OkGo call runs on the driver, while
+ *       {@code resolvePushDetail} (reached from {@code checkPush} and from
+ *       {@code postDetailResponse}) issues its OkGo call on {@code spThreadPool}. Each group is
+ *       an exact ordered list because one thread produces it, and both are asserted exactly;
+ *       there is no flat list left to compare across the race.</li>
  *   <li>The B2 statics ({@code sortCache}, {@code extendCache}) are cleared before every case so a
- *       case cannot inherit a cached value from the previous one.</li>
+ *       case cannot inherit a cached value from the previous one, and a case that needs a warm
+ *       entry puts it there explicitly.</li>
+ *   <li>No case decides its verdict by racing the wall clock. A resolving fetch is held for
+ *       300 ms, far inside the 20 s window, and the expiry case is held until the caller cancels
+ *       it, so its window always expires first however long the machine took to reach the case.
+ *       A hold measured from case start would be the other way round: a frozen JVM resumes past
+ *       the deadline, answers at once, and the case reads as "the fetch won".</li>
  * </ul>
+ *
+ * <p>Documented behaviour of the http {@code ext} (not a defect, and not a race): {@code
+ * getDetail} resolves it synchronously through {@code getFixUrl} and uses the returned value in
+ * the request. A warm {@code extendCache} returns the stored payload without any fetch; a fetch
+ * that finishes inside the window returns the payload; the fetch window is 20 s by default and
+ * 6 s when {@code fallback} is set, and when it expires the raw extension URL is what the request
+ * carries, with nothing retried for that call. The first detail request for a slow extension
+ * source therefore reaches the server with the URL and later ones with the cached payload.
+ *
+ * <p>Set {@code -Dharness.timing=true} to print one {@code case <name> <ms>} line per case on
+ * stderr; it never touches the observation files.
  *
  * <p>Two provider classes are not part of the migrated seam and are shadowed from this harness
  * source tree (they precede the DEX jar on the classpath): {@code Thunder}, which needs a device
@@ -187,7 +223,9 @@ public final class DetailHarness {
     }
 
     private static JsonObject runCase(JsonObject testCase) {
+        long caseStartedAt = System.currentTimeMillis();
         ListBridge.reset();
+        ListBridge.beginCase();
         JsonObject observation = new JsonObject();
         observation.addProperty("name", string(testCase, "name"));
         observation.addProperty("entry", string(testCase, "entry"));
@@ -196,8 +234,14 @@ public final class DetailHarness {
         boolean introspected = false;
         SourceViewModel model = null;
         try {
+            // The previous case's work has to be over before the caches are cleared: a task that
+            // is still running can write extendCache after the clear and poison this case.  The
+            // drain that closes the previous case normally guarantees this, so a failure here is
+            // a harness fault, and it is reported as one instead of being tolerated.
+            if (!awaitQuiescence()) harnessFailure(observation, "pools not drained before the case");
             clearStaticCaches();
             configure(testCase);
+            requireExtendCache(testCase, observation);
             model = new SourceViewModel();
             if (testCase.has("resolvePushDetails") && !testCase.get("resolvePushDetails").isJsonNull()) {
                 model.setResolvePushDetails(bool(testCase, "resolvePushDetails"));
@@ -225,28 +269,46 @@ public final class DetailHarness {
         } catch (Throwable failure) {
             observation.addProperty("exception", describe(failure));
         }
+        long entryDoneAt = System.currentTimeMillis();
         try {
             introspected = introspectable(staticField("spThreadPool"));
             quiesced = awaitQuiescence();
+            if (!quiesced) harnessFailure(observation, "pools not drained after the case");
         } catch (Throwable failure) {
             observation.addProperty("quiescenceFailure", describe(failure));
         }
+        long drainDoneAt = System.currentTimeMillis();
         observation.add("ret", dump(held));
         Object detail = model == null ? null : model.detailResult.getValue();
         observation.add("detailResult", dump(detail instanceof AbsXml ? (AbsXml) detail : null));
-        JsonArray events = new JsonArray();
+        JsonArray mainEvents = new JsonArray();
+        JsonArray poolEvents = new JsonArray();
         int posts = 0;
-        for (String item : ListBridge.EVENTS) {
+        for (String item : ListBridge.EVENTS_MAIN) {
             if (item.startsWith("postValue:")) posts++;
-            events.add(normalise(item));
+            mainEvents.add(normalise(item));
         }
-        observation.add("events", events);
-        JsonArray requests = new JsonArray();
-        for (String item : ListBridge.REQUESTS) requests.add(item);
-        observation.add("requests", requests);
+        for (String item : ListBridge.EVENTS_POOL) {
+            if (item.startsWith("postValue:")) posts++;
+            poolEvents.add(normalise(item));
+        }
+        observation.add("events.main", mainEvents);
+        observation.add("events.pool", poolEvents);
+        JsonArray mainRequests = new JsonArray();
+        JsonArray poolRequests = new JsonArray();
+        for (String item : ListBridge.REQUESTS_MAIN) mainRequests.add(item);
+        for (String item : ListBridge.REQUESTS_POOL) poolRequests.add(item);
+        observation.add("requestsMain", mainRequests);
+        observation.add("requestsPool", poolRequests);
         observation.addProperty("postValueCount", posts);
         observation.addProperty("executorIntrospected", introspected);
         observation.addProperty("quiesced", quiesced);
+        if (Boolean.getBoolean("harness.timing")) {
+            System.err.println("case " + observation.get("name").getAsString() + " "
+                    + (System.currentTimeMillis() - caseStartedAt) + " ms"
+                    + " (entry " + (entryDoneAt - caseStartedAt)
+                    + " ms, drain " + (drainDoneAt - entryDoneAt) + " ms)");
+        }
         return observation;
     }
 
@@ -274,35 +336,38 @@ public final class DetailHarness {
     }
 
     private static boolean awaitQuiescence() throws Exception {
-        boolean quiet = awaitPool(staticField("spThreadPool"));
-        quiet = awaitPool(staticField("httpPrepareThreadPool")) && quiet;
-        return quiet;
+        boolean prepare = awaitPool("httpPrepareThreadPool", staticField("httpPrepareThreadPool"));
+        boolean spider = awaitPool("spThreadPool", staticField("spThreadPool"));
+        // Both pools are drained even when the first one overruns: the second one is where the
+        // leftover work would otherwise surface, one case later.
+        return spider && prepare;
     }
 
-    private static boolean awaitPool(Object poolObject) throws Exception {
-        ExecutorService pool = (ExecutorService) poolObject;
-        ThreadPoolExecutor executor = behindDelegation(pool);
-        if (executor == null) {
-            // Fallback: three sequential barriers, each also clearing a leaked interrupt flag.
-            for (int round = 0; round < 3; round++) {
-                CountDownLatch latch = new CountDownLatch(1);
-                pool.execute(new Barrier(latch));
-                if (!latch.await(30000L, TimeUnit.MILLISECONDS)) return false;
-                Thread.sleep(20L);
-            }
-            return true;
-        }
-        long deadline = System.currentTimeMillis() + 40000L;
-        int idle = 0;
+    private static boolean poolDrained(ExecutorService pool) throws Exception {
+        long deadline = System.currentTimeMillis() + 60000L;
         while (System.currentTimeMillis() < deadline) {
-            if (executor.getActiveCount() == 0 && executor.getQueue().isEmpty()) {
-                if (++idle >= 3) return true;
-            } else {
-                idle = 0;
-            }
+            ThreadPoolExecutor executor = behindDelegation(pool);
+            if (executor == null
+                    || (executor.getActiveCount() == 0 && executor.getQueue().isEmpty())) break;
             Thread.sleep(10L);
         }
-        return false;
+        for (int handshake = 0; handshake < 3; handshake++) {
+            CountDownLatch latch = new CountDownLatch(1);
+            pool.execute(new Barrier(latch));
+            long remaining = deadline - System.currentTimeMillis();
+            if (remaining <= 0L || !latch.await(remaining, TimeUnit.MILLISECONDS)) return false;
+        }
+        return true;
+    }
+
+    private static boolean awaitPool(String name, Object poolObject) throws Exception {
+        long startedAt = System.currentTimeMillis();
+        boolean drained = poolDrained((ExecutorService) poolObject);
+        if (Boolean.getBoolean("harness.timing")) {
+            System.err.println("pool " + name + " drained=" + drained + " "
+                    + (System.currentTimeMillis() - startedAt) + " ms");
+        }
+        return drained;
     }
 
     private static ThreadPoolExecutor behindDelegation(Object pool) {
@@ -356,7 +421,7 @@ public final class DetailHarness {
         return field.get(null);
     }
 
-    private static void configure(JsonObject testCase) {
+    private static void configure(JsonObject testCase) throws Exception {
         ListBridge.pushSourceKey = nullableString(testCase, "pushSourceKey");
         if (testCase.has("sources")) {
             for (JsonElement element : testCase.getAsJsonArray("sources")) {
@@ -386,9 +451,63 @@ public final class DetailHarness {
         ListBridge.thunderStatusCode = intValue(testCase, "thunderStatusCode", 0);
         ListBridge.thunderStatusMessage = nullableString(testCase, "thunderStatusMessage");
         ListBridge.okHttpBody = nullableString(testCase, "okHttpBody");
-        ListBridge.okHttpDelayMs = testCase.has("okHttpDelayMs")
-                ? testCase.get("okHttpDelayMs").getAsLong() : 0L;
+        ListBridge.okHttpHoldMs = testCase.has("okHttpHoldMs")
+                ? testCase.get("okHttpHoldMs").getAsLong() : 0L;
+        ListBridge.armOkHttpHold();
         ListBridge.okHttpThrows = bool(testCase, "okHttpThrows");
+        if (testCase.has("extendCache")) {
+            JsonObject warm = testCase.getAsJsonObject("extendCache");
+            Map cache = (Map) staticField("extendCache");
+            cache.put(extendCacheKey(warm.get("url").getAsString()),
+                    warm.get("body").getAsString());
+        }
+    }
+
+    /**
+     * The cache key the exercised code itself computes: {@code MD5.string2MD5(url)}.
+     *
+     * <p>Resolved reflectively because the MD5 helper ships in the side JAR under replay, not in
+     * the harness; a warm-cache case must key the map exactly as the code looks it up, or it would
+     * silently stay cold.
+     */
+    private static String extendCacheKey(String url) throws Exception {
+        Class<?> md5 = Class.forName("com.github.tvbox.osc.util.MD5");
+        return (String) md5.getMethod("string2MD5", String.class).invoke(null, url);
+    }
+
+    /**
+     * Records a fixture-side fault, never a verdict about the exercised code: the replay did not
+     * produce a trustworthy observation, so the case fails and names the fault instead of leaving
+     * a diff in some later assertion to be interpreted.
+     */
+    private static void harnessFailure(JsonObject observation, String text) {
+        JsonArray failures = observation.getAsJsonArray("harnessFailures");
+        if (failures == null) {
+            failures = new JsonArray();
+            observation.add("harnessFailures", failures);
+        }
+        failures.add(text);
+    }
+
+    /**
+     * Requires {@code extendCache} to hold exactly what this case seeded: nothing for a cold case,
+     * the case's own entry for a warm one. A leftover entry would otherwise surface later as a
+     * request value no assertion can explain.
+     */
+    private static void requireExtendCache(JsonObject testCase, JsonObject observation)
+            throws Exception {
+        Map cache = (Map) staticField("extendCache");
+        if (!testCase.has("extendCache")) {
+            if (!cache.isEmpty()) {
+                harnessFailure(observation, "extendCache not empty: " + cache.keySet());
+            }
+            return;
+        }
+        JsonObject warm = testCase.getAsJsonObject("extendCache");
+        String expected = extendCacheKey(warm.get("url").getAsString());
+        if (cache.size() != 1 || !cache.containsKey(expected)) {
+            harnessFailure(observation, "extendCache is not the seeded entry: " + cache.keySet());
+        }
     }
 
     // ---- scenario observables ----
@@ -552,6 +671,12 @@ public final class DetailHarness {
     private static void verifyExpectations(JsonObject testCase, JsonObject observation,
                                            List<String> failures) {
         String name = string(testCase, "name");
+        JsonArray harnessFailures = observation.getAsJsonArray("harnessFailures");
+        if (harnessFailures != null) {
+            for (JsonElement item : harnessFailures) {
+                failures.add(name + " harness: " + item.getAsString());
+            }
+        }
         if (testCase.has("expect")) {
             for (Map.Entry<String, JsonElement> entry : testCase.getAsJsonObject("expect").entrySet()) {
                 JsonElement actual = path(observation, entry.getKey());
@@ -562,7 +687,11 @@ public final class DetailHarness {
             }
         }
         List<String> events = new ArrayList<String>();
-        for (JsonElement item : observation.getAsJsonArray("events")) events.add(item.getAsString());
+        for (String group : new String[] {"events.main", "events.pool"}) {
+            JsonArray recorded = observation.getAsJsonArray(group);
+            if (recorded == null) continue;
+            for (JsonElement item : recorded) events.add(item.getAsString());
+        }
         if (testCase.has("eventsContain")) {
             for (JsonElement wanted : testCase.getAsJsonArray("eventsContain")) {
                 if (!events.contains(wanted.getAsString())) {
@@ -666,10 +795,22 @@ public final class DetailHarness {
         expect(row).add(path, JsonNull.INSTANCE);
     }
 
+    /** OkGo traffic issued on the driver thread (getDetail's own request). */
     private static void expectRequests(JsonObject row, String... requests) {
+        requestList(row, "requestsMain", requests);
+        requestList(row, "requestsPool");
+    }
+
+    /** OkGo traffic issued from spThreadPool (resolvePushDetail's request). */
+    private static void expectPoolRequests(JsonObject row, String... requests) {
+        requestList(row, "requestsPool", requests);
+        requestList(row, "requestsMain");
+    }
+
+    private static void requestList(JsonObject row, String field, String... requests) {
         JsonArray array = new JsonArray();
         for (String item : requests) array.add(item);
-        expect(row).add("requests", array);
+        expect(row).add(field, array);
     }
 
     private static void eventsContain(JsonObject row, String... events) {
@@ -899,7 +1040,17 @@ public final class DetailHarness {
         expectRequests(unsupported);
         cases.add(unsupported);
 
-        // 16-19: the fallback flag reaches getFixUrl with the 6 s timeout, the default path with 20 s.
+        // 16-21: how the http ext is resolved.  getDetail calls getFixUrl synchronously and puts
+        // its return value into the request, so the case set pins every observable outcome of that
+        // call: fetch resolves (payload), fetch still pending when the window expires (raw URL),
+        // and a warm extendCache (payload, no fetch at all).
+        //
+        // The timeout direction is pinned without a wall-clock race: the pending fetch is held
+        // until the caller cancels it, so "the window expired first" is true no matter how long
+        // the machine took to run the case.  A hold of a few seconds measured from case start
+        // would instead let a frozen JVM resume past the armed deadline and answer at once, which
+        // reads as "the fetch won" and flips the case.  The resolve direction keeps a short hold
+        // (300 ms) for the same reason: it can never be stretched into a timeout by scheduling.
         JsonObject extendFast = row("detail-extend-default-fast", "getDetail");
         withSources(extendFast);
         extendFast.addProperty("sourceKey", "src-ext");
@@ -932,13 +1083,38 @@ public final class DetailHarness {
                 "execute:https://fixture.invalid/src-ext");
         cases.add(extendFallbackFast);
 
-        JsonObject extendSlowDefault = row("detail-extend-default-slow", "getDetail");
+        // 18: a warm extendCache short-circuits the prefetch: no OkHttp traffic, cached payload.
+        JsonObject extendCacheHit = row("detail-extend-cache-hit", "getDetail");
+        withSources(extendCacheHit);
+        extendCacheHit.addProperty("sourceKey", "src-ext");
+        extendCacheHit.addProperty("id", "8");
+        extendCacheHit.addProperty("httpBody", JSON_PLAYABLE);
+        extendCacheHit.addProperty("okHttpBody", "extend-payload");
+        JsonObject warm = new JsonObject();
+        warm.addProperty("url", "https://fixture.invalid/extend.json");
+        // Stored in the shape a real fetch would leave there: the minified JSON text, which is what
+        // getFixUrl returns and getDetail puts into the request.
+        warm.addProperty("body", "{\"k\":1}");
+        extendCacheHit.add("extendCache", warm);
+        expectRequests(extendCacheHit,
+                "GET:https://fixture.invalid/src-ext",
+                "tag:detail",
+                "params:ac=detail",
+                "params:ids=8",
+                "params:extend={\"k\":1}",
+                "execute:https://fixture.invalid/src-ext");
+        eventsExclude(extendCacheHit, "okHttp.string:https://fixture.invalid/extend.json");
+        cases.add(extendCacheHit);
+
+        JsonObject extendSlowDefault = row("detail-extend-default-pending", "getDetail");
         withSources(extendSlowDefault);
         extendSlowDefault.addProperty("sourceKey", "src-ext");
         extendSlowDefault.addProperty("id", "8");
         extendSlowDefault.addProperty("httpBody", JSON_PLAYABLE);
         extendSlowDefault.addProperty("okHttpBody", "extend-payload");
-        extendSlowDefault.addProperty("okHttpDelayMs", 9000L);
+        // The fetch is not instant, but it is far inside the 20 s default window, so the default
+        // path must still carry the payload.
+        extendSlowDefault.addProperty("okHttpHoldMs", 300L);
         expectRequests(extendSlowDefault,
                 "GET:https://fixture.invalid/src-ext",
                 "tag:detail",
@@ -948,14 +1124,17 @@ public final class DetailHarness {
                 "execute:https://fixture.invalid/src-ext");
         cases.add(extendSlowDefault);
 
-        JsonObject extendSlowFallback = row("detail-extend-fallback-slow", "getDetail");
+        JsonObject extendSlowFallback = row("detail-extend-fallback-timeout", "getDetail");
         withSources(extendSlowFallback);
         extendSlowFallback.addProperty("sourceKey", "src-ext");
         extendSlowFallback.addProperty("id", "8");
         extendSlowFallback.addProperty("fallback", true);
         extendSlowFallback.addProperty("httpBody", JSON_PLAYABLE);
         extendSlowFallback.addProperty("okHttpBody", "extend-payload");
-        extendSlowFallback.addProperty("okHttpDelayMs", 9000L);
+        // Held for an hour: the 6 s fallback window always expires first, and the fetched payload
+        // never reaches the request no matter how delayed the case starts.  The caller cancels the
+        // future on timeout, which interrupts the hold.
+        extendSlowFallback.addProperty("okHttpHoldMs", 3600000L);
         expectRequests(extendSlowFallback,
                 "GET:https://fixture.invalid/src-ext",
                 "tag:detail",
@@ -1036,7 +1215,7 @@ public final class DetailHarness {
         resolveOn.addProperty("httpBody", JSON_PLAYABLE);
         expectText(resolveOn, "detailResult.videos.0.id", "https://cdn.invalid/p");
         expectCount(resolveOn, "detailResult.videos.0.infoList.0.beanCount", 2);
-        expectRequests(resolveOn,
+        expectPoolRequests(resolveOn,
                 "GET:https://fixture.invalid/push-http",
                 "params:ac=detail",
                 "params:ids=https://cdn.invalid/p");
@@ -1054,7 +1233,7 @@ public final class DetailHarness {
         expectCount(checkSingle, "ret.videos.0.urlInfoCount", 1);
         expectText(checkSingle, "ret.videos.0.infoList.0.flag", "\u7ebf\u8def\u4e00");
         expectCount(checkSingle, "ret.videos.0.infoList.0.beanCount", 2);
-        expectRequests(checkSingle,
+        expectPoolRequests(checkSingle,
                 "GET:https://fixture.invalid/push-http",
                 "params:ac=detail",
                 "params:ids=https://cdn.invalid/p");

@@ -236,7 +236,7 @@ def assemble(settings, upstream, baseline, overlay, declarations, report, emit_d
                         label = 'host13-' + mode + '-' + member.replace('.', '-')
                         try:
                             with redirect_stdout(sys.stderr):
-                                host._run(ctx, [settings['tools']['smali'], 'assemble', tree, '-o', output, '-j', '2'], label)
+                                host._run(ctx, [settings['tools']['smali'], 'assemble', tree, '-o', output, '-j', '1'], label)
                             require(output.is_file(), 'Assembler produced no DEX')
                             candidate[member] = facts(output.read_bytes(), mode + '/' + member)
                         except (RuntimeError, ValueError) as error:

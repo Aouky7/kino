@@ -249,7 +249,7 @@ class Runner:
 
     def convert(self, tree, out, label):
         dex = out / 'selected.dex'
-        self.run([self.tools['smali'], 'assemble', tree, '-o', dex, '-j', '2'], label + '-smali')
+        self.run([self.tools['smali'], 'assemble', tree, '-o', dex, '-j', '1'], label + '-smali')
         converted = out / 'converted.jar'
         self.run([self.tools['bash'], self.tools['dex2jar'], '--force', '-o', converted, dex],
                  label + '-dex2jar')

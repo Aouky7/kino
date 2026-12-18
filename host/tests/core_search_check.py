@@ -649,7 +649,7 @@ def extract_libraries(runner, apk, out, provided):
     actual = sourcebean.read_tree(tree)
     require(set(actual) == selected, 'Final library set differs from the disassembled set')
     converted = out / 'converted.jar'
-    runner.run([runner.tools['smali'], 'assemble', str(tree), '-o', str(out / 'libs.dex'), '-j', '2'], 'lib-smali')
+    runner.run([runner.tools['smali'], 'assemble', str(tree), '-o', str(out / 'libs.dex'), '-j', '1'], 'lib-smali')
     runner.run([runner.tools['bash'], runner.tools['dex2jar'], '--force', '-o', converted, out / 'libs.dex'], 'lib-dex2jar')
     require(not list(out.glob('*error*.zip')), 'dex2jar error archive for libraries')
     expected, _ = sourcebean.converted_inventory(actual)
@@ -854,7 +854,7 @@ def main(argv=None):
                 (smali / (target_owner + '.smali')).parent.mkdir(parents=True, exist_ok=True)
                 (smali / (target_owner + '.smali')).write_text(mutant[target_owner])
                 dex = directory / 'mutant.dex'
-                runner.run([runner.tools['smali'], 'assemble', str(smali), '-o', str(dex), '-j', '2'], 'mutant-smali-' + kind)
+                runner.run([runner.tools['smali'], 'assemble', str(smali), '-o', str(dex), '-j', '1'], 'mutant-smali-' + kind)
                 converted = directory / 'converted.jar'
                 runner.run([runner.tools['bash'], runner.tools['dex2jar'], '--force', '-o', converted, dex], 'mutant-dex2jar-' + kind)
                 require(not list(directory.glob('*error*.zip')), 'dex2jar error archive: ' + kind)

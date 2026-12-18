@@ -622,7 +622,7 @@ def build_dex(ctx, preparation, *, s1_batches=()):
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(text, encoding='utf-8')
         output = work / 'classes.dex'
-        ctx.run([ctx.tools['smali'], 'assemble', '-a', '26', '-j', '2', '-o', output, stage],
+        ctx.run([ctx.tools['smali'], 'assemble', '-a', '26', '-j', '1', '-o', output, stage],
                 'ui20-assemble', expected=0)
         require(output.is_file() and output.read_bytes().startswith(b'dex\n'), 'Assembler emitted no UI DEX')
         blob = output.read_bytes()

@@ -120,7 +120,7 @@ def extract_owner(run, work, dex, label):
 
 def build_jar(run, work, tree, label):
     dex = work / (label + '-owner.dex')
-    run([run.paths['tools']['smali'], 'assemble', '-a', '26', '-j', '2', '-o', dex, tree], label + '-assemble')
+    run([run.paths['tools']['smali'], 'assemble', '-a', '26', '-j', '1', '-o', dex, tree], label + '-assemble')
     require(dex.is_file() and dex.stat().st_size > 0, label + ' smali assemble produced no DEX')
     raw = work / (label + '-raw.jar')
     run([run.paths['tools']['bash'], run.paths['tools']['dex2jar'], '--force', '-o', raw, dex], label + '-dex2jar')

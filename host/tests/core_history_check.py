@@ -173,7 +173,7 @@ class Runner:
         if classes: args[2:2]=['--classes',','.join('L'+x+';' for x in classes)]
         self.run(args,label); return read_tree(Path(out))
     def convert(self, tree, out, label):
-        dex=out/'selected.dex'; self.run([self.tools['smali'],'assemble',tree,'-o',dex,'-j','2'],label+'-smali')
+        dex=out/'selected.dex'; self.run([self.tools['smali'],'assemble',tree,'-o',dex,'-j','1'],label+'-smali')
         converted=out/'converted.jar'; self.run([self.tools['bash'],self.tools['dex2jar'],'--force','-o',converted,dex],label+'-dex2jar')
         frame=out/'actual.jar'; self.run([self.java,'-cp',self.frame_cp,'FrameFix',converted,frame],label+'-frames'); return frame
 

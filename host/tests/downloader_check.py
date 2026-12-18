@@ -68,7 +68,7 @@ def common_classes(runner, reference, settings, work):
     require(not selected.intersection(TARGETS), 'Common library shadows target')
     # dex2jar maps Java-illegal dependency symbols; enforce the complete exact mapping.
     dex, converted, fixed = (common / n for n in ('selected.dex', 'converted.jar', 'actual.jar'))
-    runner.run([runner.tools['smali'], 'assemble', tree, '-o', dex, '-j', '2'], 'common-smali')
+    runner.run([runner.tools['smali'], 'assemble', tree, '-o', dex, '-j', '1'], 'common-smali')
     runner.run([runner.tools['bash'], runner.tools['dex2jar'], '--force', '-o', converted, dex], 'common-dex2jar')
     require(not list(common.glob('*error*.zip')), 'HTTP dex2jar error archive')
     names = sorted(n.replace('-', '_') for n in selected)

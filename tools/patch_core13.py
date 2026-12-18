@@ -1769,7 +1769,7 @@ def build_dex(ctx, inputs_dir, *, host_dex=None):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text, encoding='utf-8')
     baseline_dex = work / 'routing-baseline.dex'
-    ctx.run([ctx.tools['smali'], 'assemble', '-a', '26', '-j', '2', '-o', baseline_dex, routing_tree],
+    ctx.run([ctx.tools['smali'], 'assemble', '-a', '26', '-j', '1', '-o', baseline_dex, routing_tree],
             'core13-verify-s1-reference')
     baseline_blob = baseline_dex.read_bytes()
     reference_blob, route_comparison = compare_route_baseline(ctx, baseline_blob, baseline, work)
@@ -1785,7 +1785,7 @@ def build_dex(ctx, inputs_dir, *, host_dex=None):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text, encoding='utf-8')
     prehistory_dex = work / 'prehistory.dex'
-    ctx.run([ctx.tools['smali'], 'assemble', '-a', '26', '-j', '2', '-o', prehistory_dex, prehistory_stage],
+    ctx.run([ctx.tools['smali'], 'assemble', '-a', '26', '-j', '1', '-o', prehistory_dex, prehistory_stage],
             'core13-assemble-pre-history', expected=0)
     prehistory_readback = work / 'prehistory-readback-smali'
     ctx.run([ctx.tools['baksmali'], 'disassemble', '-a', '26', '-j', '2', '-o', prehistory_readback, prehistory_dex],
@@ -1802,7 +1802,7 @@ def build_dex(ctx, inputs_dir, *, host_dex=None):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text, encoding='utf-8')
     pre_sourcebean_dex = work / 'pre-sourcebean.dex'
-    ctx.run([ctx.tools['smali'], 'assemble', '-a', '26', '-j', '2', '-o', pre_sourcebean_dex,
+    ctx.run([ctx.tools['smali'], 'assemble', '-a', '26', '-j', '1', '-o', pre_sourcebean_dex,
              pre_sourcebean_stage], 'core13-assemble-pre-sourcebean', expected=0)
     pre_sourcebean_readback = work / 'pre-sourcebean-readback-smali'
     ctx.run([ctx.tools['baksmali'], 'disassemble', '-a', '26', '-j', '2', '-o', pre_sourcebean_readback,
@@ -1819,7 +1819,7 @@ def build_dex(ctx, inputs_dir, *, host_dex=None):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text, encoding='utf-8')
     presearch_dex = work / 'pre-search.dex'
-    ctx.run([ctx.tools['smali'], 'assemble', '-a', '26', '-j', '2', '-o', presearch_dex, presearch_stage],
+    ctx.run([ctx.tools['smali'], 'assemble', '-a', '26', '-j', '1', '-o', presearch_dex, presearch_stage],
             'core13-assemble-pre-search', expected=0)
     presearch_readback = work / 'pre-search-readback-smali'
     ctx.run([ctx.tools['baksmali'], 'disassemble', '-a', '26', '-j', '2', '-o', presearch_readback, presearch_dex],
@@ -1834,7 +1834,7 @@ def build_dex(ctx, inputs_dir, *, host_dex=None):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text, encoding='utf-8')
     pre_appdata_dex = work / 'pre-appdata.dex'
-    ctx.run([ctx.tools['smali'], 'assemble', '-a', '26', '-j', '2', '-o', pre_appdata_dex,
+    ctx.run([ctx.tools['smali'], 'assemble', '-a', '26', '-j', '1', '-o', pre_appdata_dex,
              pre_appdata_stage], 'core13-assemble-pre-appdata', expected=0)
     pre_appdata_readback = work / 'pre-appdata-readback-smali'
     ctx.run([ctx.tools['baksmali'], 'disassemble', '-a', '26', '-j', '2', '-o', pre_appdata_readback,
@@ -1857,7 +1857,7 @@ def build_dex(ctx, inputs_dir, *, host_dex=None):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text, encoding='utf-8')
     pre_historyhelper_dex = work / 'pre-historyhelper.dex'
-    ctx.run([ctx.tools['smali'], 'assemble', '-a', '26', '-j', '2', '-o', pre_historyhelper_dex,
+    ctx.run([ctx.tools['smali'], 'assemble', '-a', '26', '-j', '1', '-o', pre_historyhelper_dex,
              pre_historyhelper_stage], 'core13-assemble-pre-historyhelper', expected=0)
     pre_historyhelper_readback = work / 'pre-historyhelper-readback-smali'
     ctx.run([ctx.tools['baksmali'], 'disassemble', '-a', '26', '-j', '2', '-o',
@@ -1884,7 +1884,7 @@ def build_dex(ctx, inputs_dir, *, host_dex=None):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text, encoding='utf-8')
     pre_roomdata_dex = work / 'pre-roomdata.dex'
-    ctx.run([ctx.tools['smali'], 'assemble', '-a', '26', '-j', '2', '-o', pre_roomdata_dex,
+    ctx.run([ctx.tools['smali'], 'assemble', '-a', '26', '-j', '1', '-o', pre_roomdata_dex,
              pre_roomdata_stage], 'core13-assemble-pre-roomdata', expected=0)
     pre_roomdata_readback = work / 'pre-roomdata-readback-smali'
     ctx.run([ctx.tools['baksmali'], 'disassemble', '-a', '26', '-j', '2', '-o',
@@ -1913,7 +1913,7 @@ def build_dex(ctx, inputs_dir, *, host_dex=None):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text, encoding='utf-8')
     pre_playabledetail_dex = work / 'pre-playabledetail.dex'
-    ctx.run([ctx.tools['smali'], 'assemble', '-a', '26', '-j', '2', '-o', pre_playabledetail_dex,
+    ctx.run([ctx.tools['smali'], 'assemble', '-a', '26', '-j', '1', '-o', pre_playabledetail_dex,
              pre_playabledetail_stage], 'core13-assemble-pre-playabledetail', expected=0)
     pre_playabledetail_readback = work / 'pre-playabledetail-readback-smali'
     ctx.run([ctx.tools['baksmali'], 'disassemble', '-a', '26', '-j', '2', '-o',
@@ -1931,7 +1931,7 @@ def build_dex(ctx, inputs_dir, *, host_dex=None):
         path = staged_path / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text, encoding='utf-8')
-    ctx.run([ctx.tools['smali'], 'assemble', '-a', '26', '-j', '2', '-o', output, staged_path],
+    ctx.run([ctx.tools['smali'], 'assemble', '-a', '26', '-j', '1', '-o', output, staged_path],
             'core13-assemble', expected=0)
     blob = output.read_bytes()
     before, after = dex_facts(inputs['upstream'].read_bytes(), 'upstream-core'), dex_facts(blob, 'own-core13')

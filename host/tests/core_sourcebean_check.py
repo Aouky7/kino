@@ -170,7 +170,7 @@ class Runner:
         self.run([self.tools['baksmali'],'disassemble',dex,'-o',out,'-j','2'],label)
         return read_tree(Path(out))
     def convert(self,tree,out,label):
-        dex=out/'selected.dex'; self.run([self.tools['smali'],'assemble',tree,'-o',dex,'-j','2'],label+'-smali')
+        dex=out/'selected.dex'; self.run([self.tools['smali'],'assemble',tree,'-o',dex,'-j','1'],label+'-smali')
         converted=out/'converted.jar'; self.run([self.tools['bash'],self.tools['dex2jar'],'--force','-o',converted,dex],label+'-dex2jar')
         expected, _ = converted_inventory(read_tree(Path(tree)))
         require(not list(out.glob('*error*.zip')), 'dex2jar error archive: '+label)
@@ -213,7 +213,7 @@ def actual(runner, dex, out, mutated_tree=None):
     else:
         source_tree=out/'mutated-smali'; source_tree.mkdir(); copy_owner(mutated_tree,OWNER,source_tree)
         source_text=mutated_tree[OWNER]
-        runner.run([runner.tools['smali'],'assemble',source_tree,'-o',target_dex,'-j','2'],'mutant-smali')
+        runner.run([runner.tools['smali'],'assemble',source_tree,'-o',target_dex,'-j','1'],'mutant-smali')
     converted=out/'converted.jar'
     runner.run([runner.tools['bash'],runner.tools['dex2jar'],'--force','-o',converted,target_dex],'full-dex2jar')
     expected, renamed = converted_inventory(all_classes) if mutated_tree is None else ({OWNER}, {})

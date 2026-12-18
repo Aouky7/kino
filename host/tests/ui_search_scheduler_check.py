@@ -259,7 +259,7 @@ def convert(runner, tree, out, label):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text, encoding='utf-8')
     dex = out / 'selected.dex'
-    runner.run([runner.tools['smali'], 'assemble', '-a', '26', '-j', '2', '-o', dex, staged], label + '-smali')
+    runner.run([runner.tools['smali'], 'assemble', '-a', '26', '-j', '1', '-o', dex, staged], label + '-smali')
     converted = out / 'converted.jar'
     runner.run([runner.tools['bash'], runner.tools['dex2jar'], '--force', '-o', converted, dex],
                label + '-dex2jar')

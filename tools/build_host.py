@@ -454,7 +454,7 @@ def _compile_host_sources(ctx, primary_dex: bytes, base_dex: bytes, work: Path,
 
     output = work / 'build/host2/classes.dex'
     output.parent.mkdir(parents=True, exist_ok=True)
-    _run(ctx, [_tool(ctx, 'smali'), 'assemble', str(base_smali), '-o', str(output), '-j', '2'],
+    _run(ctx, [_tool(ctx, 'smali'), 'assemble', str(base_smali), '-o', str(output), '-j', '1'],
          'host-smali-assemble-host2')
     _require(output.is_file(), 'smali did not produce rebuilt host2 DEX')
     sources = {path.relative_to(root).as_posix(): _file_sha(path) for path in source_files}
@@ -725,7 +725,7 @@ def _compile_primary_sources(ctx, primary_dex: bytes, work: Path,
     (work / 'screen-primary.json').write_text(json.dumps(screen, indent=2) + '\n', encoding='utf-8')
     output = work / 'build/host-primary/classes.dex'
     output.parent.mkdir(parents=True, exist_ok=True)
-    _run(ctx, [_tool(ctx, 'smali'), 'assemble', base_smali, '-o', output, '-j', '2'],
+    _run(ctx, [_tool(ctx, 'smali'), 'assemble', base_smali, '-o', output, '-j', '1'],
          'host-smali-assemble-primary')
     source_hashes = {source.relative_to(root).as_posix(): _file_sha(source) for source in sources}
     source_hashes.update({path: row['sha256'] for path, row in screen['sources'].items()})

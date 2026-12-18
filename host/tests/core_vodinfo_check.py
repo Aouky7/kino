@@ -647,7 +647,7 @@ def actual(runner, dex, out, label, mutated_tree=None):
             sourcebean.copy_owner(all_classes, owner, selected_tree)
         full_dex_sha, complete = None, False
     selected_dex = out / 'selected.dex'
-    runner.run([runner.tools['smali'], 'assemble', selected_tree, '-o', selected_dex, '-j', '2'],
+    runner.run([runner.tools['smali'], 'assemble', selected_tree, '-o', selected_dex, '-j', '1'],
                label + '-smali')
     converted = out / 'converted.jar'
     runner.run([runner.tools['bash'], runner.tools['dex2jar'], '--force', '-o', converted, selected_dex],

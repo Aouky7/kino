@@ -377,7 +377,7 @@ def build_dex(ctx, inputs_dir):
             with redirect_stdout(sys.stderr):
                 for member, tree in trees.items():
                     output = work / ('final-' + member)
-                    host._run(ctx, [ctx.tools['smali'], 'assemble', tree, '-o', output, '-j', '2'],
+                    host._run(ctx, [ctx.tools['smali'], 'assemble', tree, '-o', output, '-j', '1'],
                               'host13-final-' + member.replace('.', '-'))
                     candidate[member] = output.read_bytes()
             actual = {member: probe.facts(data, 'final/' + member) for member, data in candidate.items()}

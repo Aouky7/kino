@@ -18,18 +18,46 @@ public final class OkHttp {
 
     public static String string(String url, Map headers) {
         ListBridge.event("okHttp.string:" + url);
-        if (ListBridge.okHttpDelayMs > 0L) {
-            try {
-                Thread.sleep(ListBridge.okHttpDelayMs);
-            } catch (InterruptedException interrupted) {
-                // A cancelled future interrupts the pool task; report it as a failure, never as a
-                // value, and leave the worker thread's interrupt status cleared for the next task.
-                throw new IllegalStateException("fixture-okhttp-interrupted");
-            }
-        }
+        hold();
         if (ListBridge.okHttpThrows) {
             throw new IllegalStateException("fixture-okhttp-failure");
         }
         return ListBridge.okHttpBody;
+    }
+
+    /**
+     * Applies the case's artificial latency before answering.
+     *
+     * <p>The release deadline is absolute (case start + {@code okHttpHoldMs}), because the two
+     * directions a case can pin have opposite needs and only this one keeps both honest:
+     *
+     * <ul>
+     *   <li>A resolving case uses a few hundred milliseconds, far inside the caller's window, so a
+     *       late start cannot stretch the fetch past it.</li>
+     *   <li>An expiry case uses a very large value and relies on the caller cancelling the future:
+     *       the fetch is still pending whenever the window expires, however long the machine took
+     *       to get here. The cancel interrupts this hold.</li>
+     * </ul>
+     *
+     * <p>The interrupt is reported as a failure, never as a value, and the worker's interrupt
+     * status is left cleared for the next task.
+     */
+    private static void hold() {
+        long until = ListBridge.okHttpHoldUntilNanos;
+        if (Boolean.getBoolean("harness.timing")) {
+            System.err.println("hold enter thread=" + Thread.currentThread().getName()
+                    + " armed=" + (until != 0L)
+                    + " remainingMs=" + (until == 0L ? 0L : (until - System.nanoTime()) / 1000000L));
+        }
+        while (until != 0L) {
+            long remaining = until - System.nanoTime();
+            if (remaining <= 0L) return;
+            try {
+                Thread.sleep(Math.max(1L, Math.min(remaining / 1000000L, 25L)));
+            } catch (InterruptedException interrupted) {
+                // A cancelled future interrupts the pool task here.
+                throw new IllegalStateException("fixture-okhttp-interrupted");
+            }
+        }
     }
 }

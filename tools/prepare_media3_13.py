@@ -138,7 +138,7 @@ def identity_rewrite(data, work, commands):
     if not counts:
         return data, dict(counts={}, classesChanged=[], reassembled=False)
     result = work / 'identity.dex'
-    run_command(['smali', 'assemble', '-a', '26', '-j', '2', '-o', result, tree], work, 'assemble', commands)
+    run_command(['smali', 'assemble', '-a', '26', '-j', '1', '-o', result, tree], work, 'assemble', commands)
     updated = result.read_bytes()
     return updated, dict(counts=dict(counts), classesChanged=changed, reassembled=True)
 

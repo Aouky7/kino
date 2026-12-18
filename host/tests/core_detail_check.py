@@ -8,9 +8,19 @@ JAR.  Android, LiveData, OkGo, Spider and Hawk are doubles; the Thunder provider
 catvod OkHttp helper are harness shadows; Gson/XStream come from the pinned APK.  The
 fixtures and their expected observations are frozen inside DetailHarness itself, so both
 sides are judged by the same contract; a second, differential comparison requires every
-observation field to be byte-identical between the two DEX builds.  Negative controls
-mutate only the disassembled reference tree.  No Android, device, network or plugin code
-is executed.
+observation field to be byte-identical between the two DEX builds.  Recorded events are
+split by thread role (`events.main` for the replay driver, `events.pool` for the threads
+the bodies hand work to) because the interleaving of the two threads is a genuine race
+while each thread's own order is not.  The gate also replays both sides five times each
+and requires all ten observation files to be byte-identical.  Negative controls mutate
+only the disassembled reference tree.  No Android, device, network or plugin code is
+executed.
+
+The recorded HTTP traffic is split along the same seam into `requestsMain` and
+`requestsPool`: `getDetail`'s OkGo call runs on the driver, while `resolvePushDetail`
+(reached from `checkPush` and from `postDetailResponse`) issues its OkGo call on
+`spThreadPool`.  Each group is one thread's exact ordered list, so both stay asserted and
+no flat cross-thread request order is compared.
 
 Frame policy: both sides are converted with FrameFix's `interface-static` mode, which
 emits class version 49 (no StackMapTable) and lets the JVM use the inferencing verifier.
@@ -22,6 +32,7 @@ bytecode; the frame-fix step remains mandatory for the interface call-site repai
 from __future__ import annotations
 
 import argparse
+import hashlib
 import importlib.util
 import json
 import os
@@ -43,7 +54,7 @@ VM = 'com/github/tvbox/osc/viewmodel/'
 OWNER = VM + 'SourceViewModel'
 HARNESS = HERE / 'core_sourcelist_jvm'
 # The B1b-verified candidate; the B2 gate replays forward from it.
-REFERENCE_SHA = '22c839bb7990d289bf3c88a032509db6857c95af058c5e9f27121024ca0b9462'
+REFERENCE_SHA = '923c82dedf87c889fae27dad94501a4073b690bc332d2e7e9d83a6a6e21e16f9'
 
 B2_OWNERS = {
     VM + 'SourceViewModel': {
@@ -277,13 +288,59 @@ def compare(cases, reference, candidate):
     return failures
 
 
+def recorded_items(observation, groups, flat):
+    """Count a thread-role split field, falling back to the pre-split flat list.
+
+    Observations written before the split carry one flat `events` / `requests` list; the
+    report keeps summarising those correctly instead of silently counting zero.
+    """
+    present = [observation.get(group) for group in groups if observation.get(group) is not None]
+    if present:
+        return sum(len(items) for items in present)
+    return len(observation.get(flat) or [])
+
+
 def case_rows(cases, reference, candidate):
     return [dict(name=case['name'], entry=case['entry'],
                  identical=reference[index] == candidate[index],
                  postValueCount=reference[index].get('postValueCount'),
-                 events=len(reference[index].get('events') or []),
-                 requests=len(reference[index].get('requests') or []))
+                 events=recorded_items(reference[index], ('events.main', 'events.pool'), 'events'),
+                 requests=recorded_items(reference[index],
+                                         ('requestsMain', 'requestsPool'), 'requests'))
             for index, case in enumerate(cases)]
+
+
+def run_stability(runner, classes, fixture, work, reference, jars, library_jar, json_jar,
+                  rounds=5):
+    """Replay each side `rounds` times; all observation files must be byte-identical.
+
+    A single differential replay passing proves the two DEX builds agree once, not that
+    they always agree.  This stage keeps every observation on disk as the evidence.
+    """
+    directory = work / 'stability'
+    directory.mkdir(parents=True, exist_ok=False)
+    files = []
+    for side, jar in jars:
+        for round_ in range(1, rounds + 1):
+            label = 'stability-%s-%d' % (side, round_)
+            observations, summary, _ = run_harness(
+                runner, classes, jar, library_jar, fixture, directory / label, label,
+                json_jar, jar, library_jar)
+            require(summary['failures'] == 0,
+                    label + ' self-check failed: ' + str(summary['failures']))
+            require(observations == reference,
+                    label + ' observations differ from the canonical reference replay')
+            path = directory / label / 'observations.json'
+            files.append(dict(label=label, path=str(path),
+                              sha256=hashlib.sha256(path.read_bytes()).hexdigest()))
+    unique = sorted({row['sha256'] for row in files})
+    require(len(unique) == 1, 'stability replays are not byte-identical: ' + repr(files))
+    return dict(runsPerSide=rounds, observationFiles=len(files), byteIdentical=True,
+                sha256=unique[0],
+                command='java -ea -Xmx512m -cp <harness-classes>:<side.jar>:<libraries.jar>'
+                        ' DetailHarness <fixtures.json> '
+                        '<stability>/<side>-<n>/observations.json <side.jar> <libraries.jar>',
+                files=files)
 
 
 def build_mutant(runner, reference_tree, kind, directory):
@@ -303,7 +360,7 @@ def build_mutant(runner, reference_tree, kind, directory):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(body, encoding='utf-8')
     dex = directory / 'mutant.dex'
-    runner.run([runner.tools['smali'], 'assemble', str(smali_dir), '-o', str(dex), '-j', '2'],
+    runner.run([runner.tools['smali'], 'assemble', str(smali_dir), '-o', str(dex), '-j', '1'],
                'mutant-smali-' + kind)
     converted = directory / 'converted.jar'
     runner.run([runner.tools['bash'], runner.tools['dex2jar'], '--force', '-o', str(converted),
@@ -345,6 +402,12 @@ def main(argv=None):
         ' Android/LiveData/OkGo/Spider/Hawk are doubles from host/tests/core_sourcelist_jvm.',
         'Fixtures and expectations are frozen inside DetailHarness; Python additionally'
         ' requires every observation to be identical between the two DEX builds.',
+        'Events are grouped by thread role (events.main / events.pool) and compared per'
+        ' group; the flat cross-thread arrival order is a race and is never compared.',
+        'Recorded HTTP traffic is split the same way (requestsMain / requestsPool); each'
+        ' group is one thread\'s exact ordered list and both are compared.',
+        'Stability: each side is replayed five times and all ten observation files must be'
+        ' byte-identical, so a single lucky pass cannot carry the differential verdict.',
         'Negative controls mutate only the disassembled reference tree; neither input DEX'
         ' is modified. No Android ART, device, network, plugin provider or UI is executed.',
     ]
@@ -406,6 +469,10 @@ def main(argv=None):
                                             harnessFailures=cand_summary['failures'],
                                             targetOriginsVerified=True)},
                       cases=case_rows(cases, reference, candidate))
+        report['stability'] = run_stability(
+            runner, classes, fixture, work, reference,
+            (('reference', reference_jar), ('candidate', candidate_jar)),
+            library_jar, json_jar)
         if args.negatives:
             controls = []
             for kind in MUTANTS:

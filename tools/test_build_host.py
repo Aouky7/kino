@@ -730,7 +730,7 @@ class ScreenBackendTests(unittest.TestCase):
                 self.assertTrue(record['currentSourceBytesStaged'] and record['otherSmaliUnchanged'])
                 self.assertEqual((tree / 'Unrelated.smali').read_bytes(), other_before)
                 dex, readback = root / (group + '.dex'), root / (group + '-readback')
-                for command in ([str(settings['tools']['smali']), 'assemble', str(tree), '-o', str(dex), '-j', '2'],
+                for command in ([str(settings['tools']['smali']), 'assemble', str(tree), '-o', str(dex), '-j', '1'],
                                 [str(settings['tools']['baksmali']), 'disassemble', str(dex), '-o', str(readback), '-j', '2']):
                     result = subprocess.run(command, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
                     self.assertEqual(result.returncode, 0, result.stdout)

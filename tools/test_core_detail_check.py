@@ -78,7 +78,21 @@ class CompareTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             runner.compare(cases, left, left)
 
-    def test_case_rows_summarise_observation_shape(self):
+    def test_case_rows_summarise_the_thread_split_shape(self):
+        case = {'name': 'a', 'entry': 'getDetail'}
+        row = self.observation('a', postValueCount=1)
+        del row['events']
+        del row['requests']
+        row['events.main'] = ['e1', 'e2']
+        row['events.pool'] = ['e3']
+        row['requestsMain'] = ['GET:x']
+        row['requestsPool'] = []
+        rows = runner.case_rows([case], [row], [dict(row)])
+        self.assertEqual(rows[0]['identical'], True)
+        self.assertEqual(rows[0]['events'], 3)
+        self.assertEqual(rows[0]['requests'], 1)
+
+    def test_case_rows_still_summarise_the_flat_shape(self):
         case = {'name': 'a', 'entry': 'getDetail'}
         row = self.observation('a', events=['e1'], requests=['GET:x'], postValueCount=1)
         rows = runner.case_rows([case], [row], [dict(row)])

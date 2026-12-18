@@ -86,7 +86,7 @@ def probe(inputs, report_path):
                     'Non-target session method changed')
             (tree / OWNER).write_text(candidate)
             dex = work / 'session.dex'
-            run(['/usr/bin/smali', 'assemble', '-a', '26', '-j', '2', '-o', dex, tree])
+            run(['/usr/bin/smali', 'assemble', '-a', '26', '-j', '1', '-o', dex, tree])
             require(dex.is_file() and dex.read_bytes().startswith(b'dex\n'), 'Assembler emitted no DEX')
             readback = work / 'readback'
             run(['/usr/bin/baksmali', 'disassemble', '-a', '26', '-j', '2', '-o', readback, dex])

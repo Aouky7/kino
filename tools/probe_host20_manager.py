@@ -43,7 +43,7 @@ def probe(report_path):
             original = {owner: (tree / (owner[1:-1] + '.smali')).read_text()
                         for owner in host20.OFFICIAL_MANAGER}
             selected = work / 'selected.dex'
-            run(['/usr/bin/smali', 'assemble', tree, '-o', selected, '-j', '2'])
+            run(['/usr/bin/smali', 'assemble', tree, '-o', selected, '-j', '1'])
             require(selected.is_file(), 'Input slice emitted no DEX')
             before = host20.probe.facts(selected.read_bytes(), 'manager-before')
             overlay = dict(original)
@@ -61,7 +61,7 @@ def probe(report_path):
                 (tree / (owner[1:-1] + '.smali')).write_text(text)
             require(sum(map(len, changed.values())) == 6, 'Expected exactly six manager method patches')
             candidate = work / 'candidate.dex'
-            run(['/usr/bin/smali', 'assemble', tree, '-o', candidate, '-j', '2'])
+            run(['/usr/bin/smali', 'assemble', tree, '-o', candidate, '-j', '1'])
             require(candidate.is_file(), 'Manager assembly emitted no DEX')
             facts = host20.probe.facts(candidate.read_bytes(), 'manager-candidate')
             require(facts['symbols'] == expected_symbols == before['symbols'], 'Manager declarations changed')

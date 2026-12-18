@@ -150,7 +150,7 @@ def build_dex(ctx, preparation, *, s1_batches=(), b_batches=()):
         path = stage / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text, encoding='utf-8')
-    ctx.run([ctx.tools['smali'], 'assemble', '-a', '26', '-j', '2', '-o', output, stage],
+    ctx.run([ctx.tools['smali'], 'assemble', '-a', '26', '-j', '1', '-o', output, stage],
             'core20-assemble', expected=0)
     readback_tree = work / 'readback-smali'
     ctx.run([ctx.tools['baksmali'], 'disassemble', '-a', '26', '-j', '2', '-o', readback_tree, output],

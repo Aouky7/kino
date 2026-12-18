@@ -117,7 +117,7 @@ def extract(run, work, dex, label):
 
 def build_jar(run, work, smali_dir, label):
     dex = work / (label + '.dex')
-    run([run.paths['smali'], 'assemble', '-a', '26', '-j', '2', '-o', dex, smali_dir], label + '-assemble')
+    run([run.paths['smali'], 'assemble', '-a', '26', '-j', '1', '-o', dex, smali_dir], label + '-assemble')
     raw = work / (label + '-raw.jar')
     run([run.paths['bash'], run.paths['dex2jar'], '-f', '-o', raw, dex], label + '-dex2jar')
     frame_dir, fixed = work / 'frame-classes', work / (label + '.jar')

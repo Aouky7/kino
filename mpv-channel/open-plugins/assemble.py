@@ -19,7 +19,7 @@ def assemble_one(work, part):
     output.parent.mkdir(parents=True, exist_ok=True)
     temporary = output.with_suffix('.assembling.dex')
     temporary.unlink(missing_ok=True)
-    command = ['smali', 'assemble', str(work / 'smali' / part), '-o', str(temporary), '-j', '2']
+    command = ['smali', 'assemble', str(work / 'smali' / part), '-o', str(temporary), '-j', '1']
     result = subprocess.run(command, capture_output=True, text=True)
     text = result.stdout + result.stderr
     log = work / 'build' / part / 'assembly.log'

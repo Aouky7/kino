@@ -120,7 +120,7 @@ def extract(run, work, dex, label):
 
 def build_jar(run, work, tree, label):
     dex = work / (label + '-owners.dex')
-    run([run.paths['tools']['smali'], 'assemble', '-a', '26', '-j', '2', '-o', dex, tree], label + '-assemble')
+    run([run.paths['tools']['smali'], 'assemble', '-a', '26', '-j', '1', '-o', dex, tree], label + '-assemble')
     raw = work / (label + '-raw.jar')
     run([run.paths['tools']['bash'], run.paths['tools']['dex2jar'], '--force', '-o', raw, dex], label + '-dex2jar')
     frame_classes = work / 'frame-classes'

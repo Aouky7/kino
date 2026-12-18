@@ -307,7 +307,7 @@ class Runner:
 
     def convert(self, tree, destination, label):
         dex = destination / 'selected.dex'
-        self.run([self.tools['smali'], 'assemble', tree, '-o', dex, '-j', '2'], label + '-smali')
+        self.run([self.tools['smali'], 'assemble', tree, '-o', dex, '-j', '1'], label + '-smali')
         converted = destination / 'converted.jar'
         self.run([self.tools['bash'], self.tools['dex2jar'], '--force', '-o', converted, dex], label + '-dex2jar')
         require(not list(destination.glob('*error*.zip')), 'dex2jar error archive: ' + label)

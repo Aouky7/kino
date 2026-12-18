@@ -30,7 +30,7 @@ OWNER = 'com/github/tvbox/osc/viewmodel/SourceViewModel'
 LRU = 'com/github/tvbox/osc/viewmodel/SourceViewModel$1'
 HARNESS = HERE / 'core_sourcelist_jvm'
 # The B1a-verified candidate; the B1b gate replays forward from it.
-REFERENCE_SHA = '84c3e965d89b61315593d68c73d3f1df8e73f3d95ffba0ff0769bd69fa9a10e3'
+REFERENCE_SHA = '15867a768fbd38e704d1dc139eaaef3142b40b573fb5373d66c873f6887f50a6'
 
 B1B_MAIN = {
     'hasActionSort(Lcom/github/tvbox/osc/bean/AbsSortXml;)Z',
@@ -622,7 +622,7 @@ def build_mutant(runner, reference_tree, kind, directory):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(body, encoding='utf-8')
     dex = directory / 'mutant.dex'
-    runner.run([runner.tools['smali'], 'assemble', str(smali_dir), '-o', str(dex), '-j', '2'],
+    runner.run([runner.tools['smali'], 'assemble', str(smali_dir), '-o', str(dex), '-j', '1'],
                'mutant-smali-' + kind)
     converted = directory / 'converted.jar'
     runner.run([runner.tools['bash'], runner.tools['dex2jar'], '--force', '-o', str(converted),

@@ -106,7 +106,7 @@ def rewrite_dex(data: bytes, signer: str) -> tuple[bytes, dict]:
                     counts.update(changes)
             if not counts:
                 return data, {}
-            subprocess.run(['smali', 'assemble', '-a', '26', '-j', '2',
+            subprocess.run(['smali', 'assemble', '-a', '26', '-j', '1',
                             '-o', str(result), str(tree)], check=True)
             updated = result.read_bytes()
             _validate(updated)

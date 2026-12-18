@@ -251,7 +251,7 @@ def patch_check():
     out = ROOT / 'build/patched'
     out.mkdir(parents=True, exist_ok=True)
     for part in ['core', 'ui']:
-        run(['smali', 'assemble', work / part, '-o', out / (part + '.dex'), '-j', '2'])
+        run(['smali', 'assemble', work / part, '-o', out / (part + '.dex'), '-j', '1'])
     # An anchor drift anywhere must fail before any file is written.
     settings = work / 'ui/com/github/tvbox/osc/mobile/ui/settings/PlaybackSettingScreenKt.smali'
     saved = settings.read_text()

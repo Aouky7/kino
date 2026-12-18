@@ -33,11 +33,11 @@
 | 项 | 状态 |
 | --- | --- |
 | 发布基线 | build.20 第一阶段 `final2` 已通过并交付（[交接](<../reports/upstream-build20-20261215/phase1-release.md>)）：宿主 `1.6.0 / 1006001`、UI `1.0.28`、Media3 `1.0.9`、追剧 `1.0.12`、MPV `1.0.9`；四份 DEX primary `46d707f8…`、secondary `1a53b28d…`、Core `92a5bcbb…`、UI `a827f56d…` |
-| 源码化进度 | build.13 上 S1-0 至 S1-14 共 17 批已完成（`release13-s1-14d`）；**build.20 上 17 批也已全部重放并交付**（`phase2-final1`，`s1SourcesUsed=true`，见[第二阶段交接](<../reports/upstream-build20-20261215/phase2-release.md>)）。**阶段 B 类级盘点已完成**（见[阶段 B 盘点](<../reports/upstream-build20-20261215/phaseB-inventory.md>)），尚未开工 |
+| 源码化进度 | build.13 上 S1-0 至 S1-14 共 17 批已完成（`release13-s1-14d`）；**build.20 上 17 批也已全部重放并交付**（`phase2-final1`，`s1SourcesUsed=true`，见[第二阶段交接](<../reports/upstream-build20-20261215/phase2-release.md>)）。**阶段 B 类级盘点已完成**（见[阶段 B 盘点](<../reports/upstream-build20-20261215/phaseB-inventory.md>)），批次 B1a、B1b、B2 已接管 `SourceViewModel` 全部方法与内部类并通过双 DEX 回放门禁；装配改为串行后批次链可重建（见[装配可复现性](<../reports/upstream-build20-20261215/phaseB-reproducibility.md>)) |
 | 源码位置 | Core `core-src/`、UI `ui-src/`、源配置 `source-config/`、宿主 `host/`；S1 共 15 份 Core 源文件、4 份 UI 源文件 |
 | 构建接缝 | `tools/patch_core20.py`、`tools/patch_ui20.py` 支持按批 `s1_batches`（默认仍为 phase1）；`reports/upstream-build20-20261215/phase2_release.py` 是第二阶段累积构建入口；`tools/build_release20.py` 管完整构建/九套回归/phase-2 门禁；`tools/package_build20.py` 管封包 |
 | 参考 DEX | `tools/baselines/` 在 Git 外，需随[仓库外备份](<repository.md#仓库之外还需备份>)保留 |
-| 二阶段 | 阶段 A 已完成并交付（Timeline `tree-241daafa4ba0e470`）；阶段 B 盘点完成，批次 B1a 起待开工（Timeline `tree-de799457e12f4e84`）；原 `tree-c545fecd7d5e1f9b` 暂停条目被本阶段取代，build.13 历史证据保留 |
+| 二阶段 | 阶段 A 已完成并交付（Timeline `tree-241daafa4ba0e470`）；阶段 B 批次 B1a–B2 已接管并重跑门禁，下一批 B3（播放/推送地址解析）待开工（Timeline `tree-de799457e12f4e84`）；原 `tree-c545fecd7d5e1f9b` 暂停条目被本阶段取代，build.13 历史证据保留 |
 
 ## 4. 阶段与顺序
 
