@@ -6,4 +6,6 @@ public abstract class JsonElement {
     public JsonObject getAsJsonObject() { throw new AssertionError("compile-only"); }
     public JsonArray getAsJsonArray() { throw new AssertionError("compile-only"); }
     public boolean isJsonObject() { throw new AssertionError("compile-only"); }
+    public boolean isJsonArray() { throw new AssertionError("compile-only"); }
+    public boolean isJsonNull() { throw new AssertionError("compile-only"); }
 }

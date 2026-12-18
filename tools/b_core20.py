@@ -34,7 +34,7 @@ SRC_ROOT = ROOT / 'b-src20'
 VM = 'com/github/tvbox/osc/viewmodel/'
 OWNER = VM + 'SourceViewModel.smali'
 
-BATCH_ORDER = ('B1a', 'B1b', 'B2', 'B3')
+BATCH_ORDER = ('B1a', 'B1b', 'B2', 'B3', 'B10')
 
 # ---- B1a: SourceViewModel list / sort / home-rec main chain -----------------
 B1A_MAIN = frozenset({
@@ -249,6 +249,34 @@ B3_COMPILE_EXTRA = tuple(path for path in (
     *B1A_COMPILE_EXTRA,
 ) if path not in B3_SOURCES.values())
 
+# ---- B10: AbsJson detail payload -> Movie.Video mapping ----------------------
+BEAN = 'com/github/tvbox/osc/bean/'
+B10_MAIN = frozenset({
+    '<init>(Lcom/github/tvbox/osc/bean/AbsJson;)V',
+    'applyPlayDetailTargets(Lcom/github/tvbox/osc/bean/Movie$Video;Ljava/lang/Object;)V',
+    'applyVodFlagEpisodes(Lcom/github/tvbox/osc/bean/Movie$Video;Ljava/lang/Object;)V',
+    'articleJson()Ljava/lang/String;',
+    'firstArray(Lcom/google/gson/JsonObject;[Ljava/lang/String;)Lcom/google/gson/JsonArray;',
+    'firstNonBlank([Ljava/lang/String;)Ljava/lang/String;',
+    'firstPresent([Ljava/lang/Object;)Ljava/lang/Object;',
+    'firstString(Lcom/google/gson/JsonObject;[Ljava/lang/String;)Ljava/lang/String;',
+    'jsonText(Ljava/lang/Object;)Ljava/lang/String;',
+    'nonNumericYearText()Ljava/lang/String;',
+    'rawText(Ljava/lang/Object;)Ljava/lang/String;',
+    'toXmlVideo()Lcom/github/tvbox/osc/bean/Movie$Video;',
+})
+B10_OWNERS = {BEAN + 'AbsJson$AbsJsonVod.smali': B10_MAIN}
+B10_SOURCES = {owner: 'core-src/java/' + owner[:-6] + '.java' for owner in B10_OWNERS}
+# The owner source carries every batch's bodies, so the B10 javac pass also needs
+# the B1a/B1b/B2/B3 owners and the already-taken S1 callbacks it still instantiates.
+B10_COMPILE_EXTRA = tuple(path for path in (
+    *('core-src/java/' + owner[:-6] + '.java' for owner in (*B1A_OWNERS, *B1A_VERIFY_ONLY)),
+    *('core-src/java/' + owner[:-6] + '.java' for owner in B1B_OWNERS),
+    *('core-src/java/' + owner[:-6] + '.java' for owner in B2_OWNERS),
+    *('core-src/java/' + owner[:-6] + '.java' for owner in B3_OWNERS),
+    *B1A_COMPILE_EXTRA,
+) if path not in B10_SOURCES.values())
+
 BATCHES = {
     'B1a': {'owners': {**B1A_OWNERS, **B1A_VERIFY_ONLY},
             'sources': B1A_SOURCES,
@@ -274,6 +302,12 @@ BATCHES = {
            'model': ('core-src/java/com/github/tvbox/osc/bean/SourceBean.java',
                      'core-src/java/com/github/tvbox/osc/cache/VodCollect.java',
                      'core-src/java/com/github/tvbox/osc/cache/VodRecord.java')},
+    'B10': {'owners': B10_OWNERS,
+            'sources': B10_SOURCES,
+            'compileExtra': B10_COMPILE_EXTRA,
+            'model': ('core-src/java/com/github/tvbox/osc/bean/SourceBean.java',
+                      'core-src/java/com/github/tvbox/osc/cache/VodCollect.java',
+                      'core-src/java/com/github/tvbox/osc/cache/VodRecord.java')},
 }
 
 # The owner source carries every batch's bodies, so a batch only compiles after

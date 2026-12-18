@@ -22,4 +22,7 @@ public class Movie$Video {
     public String actor;
     public String director;
     public String des;
+    public String contentJson;
+    public String episodeMetaJson;
+    public String playDetailJson;
 }

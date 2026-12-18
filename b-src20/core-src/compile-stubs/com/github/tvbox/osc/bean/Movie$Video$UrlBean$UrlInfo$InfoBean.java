@@ -10,4 +10,6 @@ public class Movie$Video$UrlBean$UrlInfo$InfoBean {
     public String url;
 
     public Movie$Video$UrlBean$UrlInfo$InfoBean(String name, String url) { }
+    public Movie$Video$UrlBean$UrlInfo$InfoBean(String name, String url, String subtitle,
+                                                 String desc, String pic, String cover) { }
 }
