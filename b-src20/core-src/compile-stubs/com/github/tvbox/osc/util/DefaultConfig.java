@@ -6,4 +6,7 @@ public final class DefaultConfig {
 
     public static boolean isVideoFormat(String url) { throw new AssertionError("compile-only"); }
     public static String checkReplaceProxy(String url) { throw new AssertionError("compile-only"); }
+    public static String safeJsonString(com.google.gson.JsonObject object, String key, String fallback) {
+        throw new AssertionError("compile-only");
+    }
 }

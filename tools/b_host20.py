@@ -34,7 +34,7 @@ SRC_ROOT = ROOT / 'b-src20'
 API = 'com/github/tvbox/osc/api/'
 OWNER = API + 'ApiConfig.smali'
 
-BATCH_ORDER = ('B4',)
+BATCH_ORDER = ('B4', 'B5a')
 
 # ---- B4: ApiConfig source management (16 methods) ---------------------------
 B4_METHODS = frozenset({
@@ -58,11 +58,39 @@ B4_METHODS = frozenset({
 B4_OWNERS = {OWNER: B4_METHODS}
 B4_SOURCES = {OWNER: 'host-src/java/com/github/tvbox/osc/api/ApiConfig.java'}
 
+# ---- B5a: ApiConfig config text parsing and address helpers (13 methods) ----
+B5A_METHODS = frozenset({
+    'closeQuietly(Ljava/io/Closeable;)V',
+    'jarLoadWarning(Lcom/github/tvbox/osc/api/ApiConfig$LoadConfigCallback;'
+    'Ljava/lang/String;)V',
+    'clanContentFix(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;',
+    'trimJsonObject(Ljava/lang/String;)Ljava/lang/String;',
+    'resetConfigData()V',
+    'extractQuotedAttr(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;',
+    'clearApiLinesIfUnmatched(Ljava/lang/String;)V',
+    'clanToAddress(Ljava/lang/String;)Ljava/lang/String;',
+    'fixContentPath(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;',
+    'switchApiCollectionIfNeeded(Ljava/lang/String;Ljava/lang/String;)Z',
+    'configUrl(Ljava/lang/String;)Ljava/lang/String;',
+    'parseApiCollection(Ljava/lang/String;)Ljava/util/ArrayList;',
+    'FindResult(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;',
+})
+B5A_OWNERS = {OWNER: B5A_METHODS}
+B5A_SOURCES = {OWNER: 'host-src/java/com/github/tvbox/osc/api/ApiConfig.java'}
+
 # The owner source carries the batch bodies; the other declarations it calls are
 # compile-only stubs (never dexed).  SourceBean is the real Core source so the
 # compiled bodies see the shipped method signatures.
 HOST_STUBS = (
     'core-src/compile-stubs/android/os/Handler.java',
+    'core-src/compile-stubs/android/util/Base64.java',
+    'core-src/compile-stubs/com/github/tvbox/osc/player/MediaUriResolver.java',
+    'core-src/compile-stubs/com/github/tvbox/osc/server/ControlManager.java',
+    'core-src/compile-stubs/com/github/tvbox/osc/util/AES.java',
+    'core-src/compile-stubs/com/github/tvbox/osc/util/DefaultConfig.java',
+    'core-src/compile-stubs/com/github/tvbox/osc/util/HistoryHelper.java',
+    'core-src/compile-stubs/com/github/tvbox/osc/util/LOG.java',
+    'core-src/compile-stubs/com/github/tvbox/osc/util/RegexUtils.java',
     'core-src/compile-stubs/android/os/Looper.java',
     'core-src/compile-stubs/android/text/TextUtils.java',
     'core-src/compile-stubs/com/github/tvbox/osc/util/MD5.java',
@@ -77,6 +105,7 @@ HOST_EXTRA = ('core-src/java/com/github/tvbox/osc/bean/SourceBean.java',)
 
 BATCHES = {
     'B4': {'owners': B4_OWNERS, 'sources': B4_SOURCES, 'stubs': HOST_STUBS, 'extra': HOST_EXTRA},
+    'B5a': {'owners': B5A_OWNERS, 'sources': B5A_SOURCES, 'stubs': HOST_STUBS, 'extra': HOST_EXTRA},
 }
 
 ALL_SOURCES = tuple(sorted({path for name in BATCH_ORDER
@@ -121,8 +150,16 @@ def compile_batch(ctx, work, batch):
                             path.removeprefix('core-src/java/')[:-5] + '.class'
                             for path in joint_sources)
     actual = sorted(p.relative_to(joint).as_posix() for p in joint.rglob('*.class'))
-    require(actual == expected_joint, 'Host batch javac emitted an unexpected owner set: '
-            + repr(sorted(set(actual) ^ set(expected_joint))))
+    # A batch source may declare nested types (the shipped ApiConfig callbacks) so the
+    # batch bodies compile against the real declarations.  They are scaffolding only:
+    # exactly the listed owners are dexed, and every nested type must already exist in
+    # the reference class file, which stage_batch re-checks against the Smali tree.
+    owner_bases = {owner[:-6] for owner in spec['sources']}
+    nested = [name for name in actual if name not in expected_joint
+              and '$' in name and name.split('$', 1)[0] in owner_bases]
+    unexpected = sorted(set(actual) - set(expected_joint) - set(nested))
+    require(not unexpected, 'Host batch javac emitted an unexpected owner set: '
+            + repr(unexpected))
     classes = java / 'classes'
     classes.mkdir()
     for owner in spec['sources']:
@@ -157,6 +194,7 @@ def compile_batch(ctx, work, batch):
             'Host batch D8 contains a stub, nested or unrelated owner')
     return compiled, {
         'owners': sorted('L' + name[:-6] + ';' for name in compiled),
+        'compileOnlyNested': sorted('L' + name[:-6] + ';' for name in nested),
         'sourceOwnerCount': len(compiled),
         'sourceDexSha256': digest(dex),
         'sourceJarSha256': digest(jars[0].read_bytes()),
@@ -167,9 +205,14 @@ def compile_batch(ctx, work, batch):
     }
 
 
-def stage_batch(tree, compiled, batch):
+def stage_batch(tree, compiled, batch, nested=()):
     """Splice the batch's target methods into the frozen reference owners."""
     spec = BATCHES[batch]
+    missing_nested = sorted(owner for owner in nested
+                           if owner[1:-1] + '.smali' not in tree)
+    require(not missing_nested,
+            'Compile-only nested type is absent from the reference class set: '
+            + repr(missing_nested))
     owners = {owner: set(names) for owner, names in spec['owners'].items()}
     require(set(compiled) == set(owners), 'Host batch owner set differs: '
             + repr(sorted(set(compiled) ^ set(owners))))
@@ -280,7 +323,7 @@ def apply(ctx, work, tree, batches):
         before = dict(state)
         bwork = work / ('b-host-' + batch.lower())
         compiled, facts = compile_batch(ctx, bwork, batch)
-        state, rows = stage_batch(state, compiled, batch)
+        state, rows = stage_batch(state, compiled, batch, facts['compileOnlyNested'])
         report['stages'][batch] = {
             'status': 'PASS', 'stage': rows, 'delta': _delta(before, state), 'compile': facts,
             'sourceSha256': source_snapshot(batch),

@@ -9,25 +9,41 @@ package com.github.tvbox.osc.api;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.TextUtils;
+import android.util.Base64;
 import com.github.tvbox.osc.bean.SourceBean;
+import com.github.tvbox.osc.player.MediaUriResolver;
+import com.github.tvbox.osc.server.ControlManager;
+import com.github.tvbox.osc.util.AES;
+import com.github.tvbox.osc.util.DefaultConfig;
+import com.github.tvbox.osc.util.HistoryHelper;
+import com.github.tvbox.osc.util.LOG;
 import com.github.tvbox.osc.util.MD5;
+import com.github.tvbox.osc.util.RegexUtils;
 import com.github.tvbox.osc.viewmodel.SourceViewModel;
 import com.google.gson.Gson;
 import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 import com.orhanobut.hawk.Hawk;
+import java.io.Closeable;
 import java.util.ArrayList;
 import java.util.ConcurrentModificationException;
 import java.util.HashSet;
+import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 public class ApiConfig {
     public static ApiConfig instance;
     public String TempKey;
+
+    public JsonArray configLives;
     public final ExecutorService configLoadExecutor;
     public String currentLivePyKey;
     public String currentPlaySourceKey;
@@ -251,6 +267,246 @@ public class ApiConfig {
     public static boolean isNodeJsSource(SourceBean bean) {
         String api = bean == null ? "" : bean.getApi();
         return api.startsWith("/spider/") && !api.contains("://");
+    }
+
+    // ---- B5a: config text parsing and address helpers -------------------------
+
+    public interface LoadConfigCallback {
+        void notice(String text);
+
+        void success();
+
+        void error(String text);
+    }
+
+    public final void closeQuietly(Closeable stream) {
+        if (stream == null) {
+            return;
+        }
+        try {
+            stream.close();
+        } catch (Throwable ignored) {
+        }
+    }
+
+    public final void jarLoadWarning(LoadConfigCallback callback, String message) {
+        LOG.i("echo---jar ignored: " + message);
+        callback.notice(message);
+        callback.success();
+    }
+
+    public String clanContentFix(String url, String content) {
+        String base = url.substring(0, url.indexOf("/file/") + 6);
+        String replaced = content.replace("clan://localhost/", base);
+        return replaced.replace("file://", base);
+    }
+
+    public final String trimJsonObject(String text) {
+        if (text == null) {
+            return "";
+        }
+        String value = text.trim();
+        int start = value.indexOf("{");
+        int end = value.lastIndexOf("}");
+        if (start >= 0 && end > start) {
+            value = value.substring(start, end + 1);
+        }
+        return value;
+    }
+
+    public final void resetConfigData() {
+        clearSpiderCache();
+        String empty = "";
+        currentPlaySourceKey = empty;
+        logo = empty;
+        sourceBeanList.clear();
+        liveChannelGroupList.clear();
+        parseBeanList.clear();
+        searchSourceBeanList = new ArrayList();
+        configLives = null;
+        Hawk.put("live_group_list", new JsonArray());
+    }
+
+    public final String extractQuotedAttr(String text, String attr) {
+        String token = attr + "=\"";
+        int start = text.indexOf(token);
+        if (start < 0) {
+            return "";
+        }
+        start += token.length();
+        int end = text.indexOf("\"", start);
+        if (end < 0) {
+            return "";
+        }
+        return text.substring(start, end).trim();
+    }
+
+    public final void clearApiLinesIfUnmatched(String url) {
+        ArrayList lines = (ArrayList) Hawk.get("api_line_list", new ArrayList());
+        if (lines.isEmpty()) {
+            return;
+        }
+        int size = lines.size();
+        int index = 0;
+        while (index < size) {
+            String line = (String) lines.get(index);
+            index++;
+            if (url.equals(HistoryHelper.getApiLineUrl(line))) {
+                return;
+            }
+        }
+        HistoryHelper.clearApiLineList();
+    }
+
+    public String clanToAddress(String url) {
+        if (url.startsWith("clan://localhost/")) {
+            return url.replace("clan://localhost/",
+                    ControlManager.get().getAddress(true) + "file/");
+        }
+        String rest = url.substring(7);
+        int slash = rest.indexOf('/');
+        return "http://" + rest.substring(0, slash) + "/file/" + rest.substring(slash + 1);
+    }
+
+    public String fixContentPath(String url, String content) {
+        if (!content.contains("\"./") && !content.contains("\"../")) {
+            return content;
+        }
+        String base = url.replace("file://", "clan://localhost/");
+        if (!base.startsWith("http") && !base.startsWith("clan://")) {
+            base = "http://" + base;
+        }
+        if (base.startsWith("clan://")) {
+            base = clanToAddress(base);
+        }
+        String replaced = content.replace("../", MediaUriResolver.resolve(base, "../"));
+        return replaced.replace("./", MediaUriResolver.resolve(base, "./"));
+    }
+
+    public final boolean switchApiCollectionIfNeeded(String currentUrl, String body) {
+        ArrayList lines = parseApiCollection(body);
+        if (lines.isEmpty()) {
+            return false;
+        }
+        String lineUrl = HistoryHelper.getApiLineUrl((String) lines.get(0));
+        if (TextUtils.isEmpty(lineUrl) || lineUrl.equals(currentUrl)) {
+            return false;
+        }
+        ArrayList stored = (ArrayList) Hawk.get("api_line_list", new ArrayList());
+        Hawk.put("api_line_list", HistoryHelper.mergeApiLines(stored, lines));
+        Hawk.put("api_line_source", currentUrl);
+        Hawk.put("api_url", lineUrl);
+        HistoryHelper.setApiHistory(currentUrl);
+        String liveUrl = (String) Hawk.get("live_api_url", "");
+        if (TextUtils.isEmpty(liveUrl) || liveUrl.equals(currentUrl)) {
+            Hawk.put("live_api_url", lineUrl);
+            HistoryHelper.setLiveApiHistory(lineUrl);
+        }
+        return true;
+    }
+
+    public final String configUrl(String url) {
+        TempKey = null;
+        String value = url.replace("file://", "clan://localhost/");
+        if (value.contains(";pk;")) {
+            String[] parts = value.split(";pk;");
+            TempKey = parts[1];
+            if (value.startsWith("clan")) {
+                return clanToAddress(parts[0]);
+            }
+            if (value.startsWith("http")) {
+                return parts[0];
+            }
+            return "http://" + parts[0];
+        }
+        if (value.startsWith("clan")) {
+            return clanToAddress(value);
+        }
+        if (!value.startsWith("http")) {
+            return "http://" + value;
+        }
+        return value;
+    }
+
+    public final ArrayList parseApiCollection(String text) {
+        String urls = "urls";
+        ArrayList lines = new ArrayList();
+        try {
+            String json = trimJsonObject(text);
+            if (TextUtils.isEmpty(json)) {
+                return lines;
+            }
+            JsonObject root = (JsonObject) gson.fromJson(json, JsonObject.class);
+            if (root == null) {
+                return lines;
+            }
+            if (root.has("sites") || !root.has(urls) || !root.get(urls).isJsonArray()) {
+                return lines;
+            }
+            Iterator items = root.get(urls).getAsJsonArray().iterator();
+            while (items.hasNext()) {
+                JsonElement element = (JsonElement) items.next();
+                String name = "";
+                String url;
+                if (element.isJsonObject()) {
+                    JsonObject object = element.getAsJsonObject();
+                    name = DefaultConfig.safeJsonString(object, "name", "");
+                    url = DefaultConfig.safeJsonString(object, "url", "");
+                    if (TextUtils.isEmpty(url)) {
+                        url = DefaultConfig.safeJsonString(object, "api", "");
+                    }
+                } else if (element.isJsonPrimitive()) {
+                    url = element.getAsString();
+                } else {
+                    url = "";
+                }
+                if (!TextUtils.isEmpty(url)) {
+                    lines.add(HistoryHelper.buildApiLine(name, url));
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return lines;
+    }
+
+    public static String FindResult(String content, String key) {
+        String zero = "0";
+        try {
+            if (AES.isJson(content)) {
+                return content;
+            }
+            Pattern pattern = RegexUtils.getPattern("[A-Za-z0-9]{8}\\*\\*");
+            Matcher matcher = pattern.matcher(content);
+            String body;
+            if (matcher.find()) {
+                int start = content.indexOf(matcher.group()) + 10;
+                body = new String(Base64.decode(content.substring(start), 0));
+            } else {
+                body = content;
+            }
+            String trimmed = body.trim();
+            if (trimmed.startsWith("2423")) {
+                String compact = trimmed.replaceAll("\\s+", "");
+                String cipher = compact.substring(compact.indexOf("2324") + 4,
+                        compact.length() - 26);
+                String hex = new String(AES.toBytes(compact)).toLowerCase();
+                String iv = AES.rightPadding(
+                        hex.substring(hex.indexOf("$#") + 2, hex.indexOf("#$")), zero, 16);
+                String secret = AES.rightPadding(hex.substring(hex.length() - 13), zero, 16);
+                return AES.CBC(cipher, iv, secret);
+            }
+            if (key != null && !AES.isJson(trimmed)) {
+                return AES.ECB(trimmed, key);
+            }
+            return trimmed;
+        } catch (Exception error) {
+            error.printStackTrace();
+            return content;
+        }
+    }
+
+    public void clearSpiderCache() {
+        throw new AssertionError("compile-only");
     }
 
     public void clearLoader() {
