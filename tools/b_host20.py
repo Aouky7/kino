@@ -420,6 +420,27 @@ def canonical(row):
     return (kind, _identity(member)[1])
 
 
+LITERAL = re.compile(r'const-string(?:/jumbo)? [vp]\d+, "((?:[^"\\]|\\.)*)"')
+
+
+def check_literals(owner, identity, reference_body, staged_body):
+    """The spliced body must carry exactly the string literals the sealed body carries.
+
+    Keys, log tags and user-facing messages are the part of a hand-written translation that
+    a call-graph comparison cannot see: `if (!managed) log("a:" + x)` and
+    `if (managed) log("a:" + x)` call the same members and differ only in the condition and
+    the branch.  The literals pin the messages and the keys; the branch conditions are
+    covered by the behavioural replay gate.
+    """
+    before, after = Counter(LITERAL.findall(reference_body)), Counter(LITERAL.findall(staged_body))
+    if before != after:
+        detail = {'missing': sorted((before - after).elements())[:5],
+                  'added': sorted((after - before).elements())[:5]}
+        raise ValueError('Host batch string literals differ: ' + owner + ' ' + identity
+                         + ' ' + repr(detail))
+    return {'literalsCompared': sum(after.values())}
+
+
 def declarations(text):
     """Map identity -> flag set for every .method declaration in a class."""
     rows = {}
@@ -493,8 +514,10 @@ def stage_batch(tree, compiled, batch, nested=(), added=()):
     staged, migrated, frozen_extras, preserved = dict(tree), {}, {}, {}
     metadata_dropped = {}
     fidelity_rows = {}
+    literal_rows = {}
     call_rows = {}
     call_rows_by_owner = {}
+    literal_rows_by_owner = {}
     synthetic_restored = {}
 
     def shell(text):
@@ -551,6 +574,9 @@ def stage_batch(tree, compiled, batch, nested=(), added=()):
                     'Host batch method declaration differs: ' + owner + ' ' + identity)
         fidelity = check_declaration_fidelity(owner, original, source)
         for identity in sorted(targets):
+            literal_rows[identity] = check_literals(owner, identity, old[identity].group(),
+                                                    new[identity].group())
+        for identity in sorted(targets):
             call_rows[identity] = check_call_sequence(owner, identity, old[identity].group(),
                                                       new[identity].group(), alias)
         staged_owner = METHOD.sub(
@@ -562,6 +588,7 @@ def stage_batch(tree, compiled, batch, nested=(), added=()):
                     if name not in targets), 'Host batch splice changed a non-target method: ' + owner)
         staged[owner] = staged_owner
         fidelity_rows[owner] = fidelity
+        literal_rows_by_owner[owner] = dict(literal_rows)
         call_rows_by_owner[owner] = dict(call_rows)
         migrated['L' + owner[:-6] + ';'] = sorted(targets)
         frozen_extras['L' + owner[:-6] + ';'] = sorted(old.keys() - targets)
@@ -578,6 +605,7 @@ def stage_batch(tree, compiled, batch, nested=(), added=()):
     return staged, {
         'droppedCompiledMetadata': metadata_dropped,
         'callSequences': {('L' + owner[:-6] + ';'): rows for owner, rows in call_rows_by_owner.items()},
+        'stringLiterals': {('L' + owner[:-6] + ';'): rows for owner, rows in literal_rows_by_owner.items()},
         'addedClasses': sorted('L' + name[:-6] + ';' for name in added),
         'retiredClasses': sorted('L' + name[:-6] + ';' for name in retired),
         'migratedMethodsByOwner': migrated,

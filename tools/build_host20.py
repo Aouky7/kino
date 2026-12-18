@@ -40,6 +40,7 @@ GUARD = 'Lcom/github/tvbox/osc/security/ExecutionGuard;'
 POLICY = GUARD[:-1] + '$Policy;'
 RELEASE_INTEGRITY = 'Lcom/github/tvbox/osc/mobile/security/ReleaseIntegrity;'
 MAIN = 'Lcom/github/tvbox/osc/mobile/MainActivity;'
+API_CONFIG_OWNER = 'Lcom/github/tvbox/osc/api/ApiConfig;'
 MOBILE_APP = 'Lcom/github/tvbox/osc/mobile/MobileApp;'
 VIDEO_VIEW = 'Lxyz/doikki/videoplayer/player/VideoView;'
 RESTORED = {NATIVE, GUARD, POLICY}
@@ -349,13 +350,18 @@ def public_abi_delta(before, after):
             'officialPublicSymbolCount': len(previous)}
 
 
-def validate_public_abi(before, after):
+def validate_public_abi(before, after, retired=()):
+    """Official public ABI must survive, except for classes a phase B batch retires on
+    purpose (the shipped anonymous callbacks it replaces with named stand-ins)."""
     delta = public_abi_delta(before, after)
-    missing = delta['missing']
+    retired = set(retired)
+    exempt = {row for row in delta['missing'] if host._owner(row) in retired}
+    missing = set(delta['missing']) - exempt
     require(not missing, 'Official public ABI was removed or changed: ' + ', '.join(sorted(missing)[:8]))
     return {'officialPublicAbiPreserved': True,
             'officialPublicSymbolCount': delta['officialPublicSymbolCount'],
-            'ownPublicSymbolAdditions': len(delta['added'])}
+            'ownPublicSymbolAdditions': len(delta['added']),
+            'retiredOwnerSymbols': sorted(exempt)}
 
 
 def preserve_official_downloaders(overlay, symbols, official, official_symbols):
@@ -657,11 +663,30 @@ def build_dex(ctx, inputs_dir, *, b_batches=()):
                 texts = {owner[1:-1] + '.smali': path.read_text(encoding='utf-8')
                          for owner, (_, path, _) in inventory.items()}
                 merged, phase_b = b_host20.apply(ctx, work, texts, tuple(b_batches))
+
+                def container_of(owner):
+                    """Find the Smali directory a class of this build belongs to."""
+                    for candidate, (member, path, _) in inventory.items():
+                        if owner.startswith(candidate[:-1]) or candidate.startswith(owner[:-1]):
+                            return member, path.parent
+                    return None, None
+
                 for name in sorted(merged):
-                    if merged[name] != texts[name]:
-                        owner = 'L' + name[:-6] + ';'
+                    if merged[name] == texts.get(name):
+                        continue
+                    owner = 'L' + name[:-6] + ';'
+                    if owner in inventory:
                         inventory[owner][1].write_text(merged[name], encoding='utf-8')
                         changed[owner] = 'phaseBSource'
+                        continue
+                    # A batch may add a class it declares as the named replacement for a
+                    # retired anonymous one; it lands beside the class that declares it.
+                    member, folder = container_of(owner)
+                    require(folder is not None, 'Phase B added class has no container: ' + owner)
+                    target = folder / name.rsplit('/', 1)[-1]
+                    require(not target.exists(), 'Phase B added class would overwrite a file: ' + owner)
+                    target.write_text(merged[name], encoding='utf-8')
+                    changed[owner] = 'phaseBSourceAdded'
                 # A batch may retire a class it replaces (the named stand-ins for shipped
                 # anonymous callbacks).  The Smali file has to leave the tree, or the
                 # assembler would keep shipping the class the batch retired.
@@ -702,16 +727,18 @@ def build_dex(ctx, inputs_dir, *, b_batches=()):
             actual = {member: probe.facts(data, 'final/' + member) for member, data in candidate.items()}
             phase_b_added, phase_b_retired = {}, set()
             if phase_b:
-                container = mapping.get('Lcom/github/tvbox/osc/api/ApiConfig;')
+                placements = probe.locations(actual)
                 for stage in phase_b['stages'].values():
                     for owner in stage['stage']['addedClasses']:
+                        container = placements.get(API_CONFIG_OWNER)
                         require(container is not None,
                                 'Phase B added class has no host DEX: ' + owner)
                         phase_b_added[owner] = container
                     phase_b_retired.update(stage['stage']['retiredClasses'])
             report['gates'] = probe.verify_candidate(up_facts, actual, OVERLAYS, expected_symbols,
                                                     mapping, phase_b_added, phase_b_retired)
-            report['gates'].update(validate_public_abi(union_symbols(up_facts), union_symbols(actual)))
+            report['gates'].update(validate_public_abi(union_symbols(up_facts), union_symbols(actual),
+                                                     phase_b_retired))
             report['gates'].update(check_migrated_references(up_facts, actual))
             report['gates']['phaseBAddedClasses'] = sorted(phase_b_added)
             report['gates']['phaseBRetiredClasses'] = sorted(phase_b_retired)

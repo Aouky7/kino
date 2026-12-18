@@ -233,3 +233,48 @@ class PhaseBFidelityTests(unittest.TestCase):
         self.assertIn('target()I', rows['droppedCompiledMetadata']['Lcom/example/Owner;->target()I']
                       if 'Lcom/example/Owner;->target()I' in rows['droppedCompiledMetadata'] else
                       ''.join(rows['droppedCompiledMetadata']))
+
+
+class PhaseBLiteralTests(unittest.TestCase):
+    OWNER = 'com/example/Owner.smali'
+
+    def setUp(self):
+        self.spec = {'owners': {self.OWNER: {'target()I'}},
+                     'sources': {self.OWNER: 'host-src/java/x.java'},
+                     'stubs': (), 'extra': ()}
+        self.saved = phase_b.BATCHES.get('B4')
+        phase_b.BATCHES['B4'] = self.spec
+
+    def tearDown(self):
+        if self.saved is None:
+            phase_b.BATCHES.pop('B4', None)
+        else:
+            phase_b.BATCHES['B4'] = self.saved
+
+    @staticmethod
+    def with_literal(value):
+        return (HEADER + '.method public static target()I\n'
+                '    .registers 2\n'
+                '    const-string v0, "' + value + '"\n'
+                '    invoke-static {v0}, Lcom/example/LOG;->i(Ljava/lang/String;)V\n'
+                '    return v0\n.end method\n')
+
+    def test_same_literals_pass_and_are_reported(self):
+        reference = self.with_literal('echo-load jar refresh:')
+        staged, rows = phase_b.stage_batch({self.OWNER: reference}, {self.OWNER: reference}, 'B4')
+        self.assertEqual(rows['stringLiterals']['Lcom/example/Owner;']['target()I']['literalsCompared'], 1)
+
+    def test_changed_literal_fails_closed(self):
+        reference = self.with_literal('echo-load jar refresh:')
+        compiled = self.with_literal('echo-load jar refreshX:')
+        with self.assertRaisesRegex(ValueError, 'string literals differ'):
+            phase_b.stage_batch({self.OWNER: reference}, {self.OWNER: compiled}, 'B4')
+
+    def test_missing_literal_fails_closed(self):
+        reference = self.with_literal('echo-load jar start:')
+        compiled = (HEADER + '.method public static target()I\n'
+                    '    .registers 1\n'
+                    '    const/4 v0, 0\n'
+                    '    return v0\n.end method\n')
+        with self.assertRaisesRegex(ValueError, 'string literals differ'):
+            phase_b.stage_batch({self.OWNER: reference}, {self.OWNER: compiled}, 'B4')

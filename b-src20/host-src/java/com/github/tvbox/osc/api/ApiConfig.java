@@ -593,7 +593,7 @@ public class ApiConfig {
         String md5 = parts.length > 1 ? parts[1].trim() : "";
         File cache = new File(App.getInstance().getFilesDir().getAbsolutePath() + "/csp/"
                 + MD5.string2MD5(requestUrl) + ".jar");
-        if (managedLocal && (md5.isEmpty() || useCache)) {
+        if (!managedLocal && (!md5.isEmpty() || useCache)) {
             if (cache.exists() && (useCache || md5.equalsIgnoreCase(MD5.getFileMd5(cache)))) {
                 if (cache.exists()) {
                     loadJarAsync(cache, new JarCacheLoadCallback(callback));
@@ -613,7 +613,7 @@ public class ApiConfig {
         boolean img = requestUrl.startsWith("img+");
         String spider = requestUrl.replace("img+", "");
         LOG.i("echo-load jar start:" + spider);
-        downloadJarAsync(spider, img, cache, new JarDownloadCallbackImpl(retry, cache, requestUrl,
+        downloadJarAsync(spider, img, cache, new JarDownloadCallbackImpl(retry, cache, spider,
                 name, callback, managedLocal));
     }
 
