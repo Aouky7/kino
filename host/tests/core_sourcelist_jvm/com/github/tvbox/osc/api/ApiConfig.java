@@ -36,6 +36,15 @@ public class ApiConfig {
         return new core.sourcelist.fixture.SpiderDouble(source == null ? null : source.getKey());
     }
 
+    /** B3: the vip parse flags handed to {@code Spider.playerContent}. */
+    public List<String> getVipParseFlags() {
+        List<String> flags = new ArrayList<String>();
+        for (String flag : ListBridge.vipParseFlags.split(",")) {
+            if (!flag.isEmpty()) flags.add(flag);
+        }
+        return flags;
+    }
+
     /** build.20: a nodejs source is addressed by its /spider/ API path, never by a URL. */
     public static boolean isNodeJsSource(SourceBean source) {
         String api = source == null ? "" : source.getApi();

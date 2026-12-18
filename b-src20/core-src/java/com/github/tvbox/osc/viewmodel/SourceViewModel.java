@@ -19,6 +19,7 @@ import com.github.catvod.crawler.Spider;
 import com.github.tvbox.osc.api.ApiConfig;
 import com.github.tvbox.osc.base.App;
 import android.util.Base64;
+import com.github.catvod.net.OkHttp;
 import com.github.tvbox.osc.bean.AbsJson;
 import com.github.tvbox.osc.bean.AbsSortJson;
 import com.github.tvbox.osc.bean.AbsSortXml;
@@ -33,7 +34,10 @@ import com.github.tvbox.osc.bean.MovieSort$SortFilter;
 import com.github.tvbox.osc.bean.SourceBean;
 import com.github.tvbox.osc.event.RefreshEvent;
 import com.github.tvbox.osc.player.thirdparty.RemoteTVBox;
+import com.github.tvbox.osc.util.DefaultConfig;
+import com.github.tvbox.osc.util.FileUtils;
 import com.github.tvbox.osc.util.LOG;
+import com.github.tvbox.osc.util.MD5;
 import com.github.tvbox.osc.util.thunder.Thunder;
 import com.google.gson.Gson;
 import com.google.gson.JsonArray;
@@ -48,6 +52,7 @@ import com.orhanobut.hawk.Hawk;
 import com.thoughtworks.xstream.XStream;
 import com.thoughtworks.xstream.io.xml.DomDriver;
 import java.io.UnsupportedEncodingException;
+import java.net.URLDecoder;
 import java.net.URLEncoder;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -61,8 +66,13 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import org.greenrobot.eventbus.EventBus;
+import org.json.JSONArray;
+import org.json.JSONException;
 import org.json.JSONObject;
 
 public class SourceViewModel extends ViewModel {
@@ -910,30 +920,372 @@ public class SourceViewModel extends ViewModel {
         }
     }
 
-    // ---- compile-only declarations below this line ----
+    // ---- B3: playback result and push URL resolution ----
+
+    public void getPlay(String sourceKey, String playFlag, String proKey, String url, String subtKey) {
+        long startedAt = System.currentTimeMillis();
+        int requestSeq = playRequestSeq.incrementAndGet();
+        if (!resolvePushDetails && url != null && url.startsWith("push://")) {
+            try {
+                JSONObject directResult = new JSONObject();
+                directResult.put("url", url);
+                directResult.put("parse", 0);
+                directResult.put("flag", playFlag);
+                postPlayResult(requestSeq, directResult);
+                return;
+            } catch (JSONException failure) {
+                postPlayResult(requestSeq, null);
+                return;
+            }
+        }
+        SourceBean sourceBean = ApiConfig.get().getSource(sourceKey);
+        LOG.trace("play", sourceKey, null, "\u5f00\u59cb",
+                "method=playerContent flag=" + safe(playFlag) + " url=" + safe(url)
+                        + " seq=" + requestSeq);
+        boolean fallback = isPushFallback(sourceKey, sourceBean);
+        SourceViewModel$PushUrl pushUrl = fallback ? parsePushUrl(url) : createPushUrl(url);
+        String requestUrl = pushUrl.url;
+        if (fallback) {
+            trace("play", sourceBean, "\u7ed3\u675f", "push-fallback elapsedMs="
+                    + (System.currentTimeMillis() - startedAt));
+            postPlayResult(requestSeq,
+                    createPushPlayResult(url, pushUrl, proKey, subtKey, playFlag));
+            return;
+        }
+        if (sourceBean == null) {
+            postPlayResult(requestSeq, null);
+            return;
+        }
+        JSONObject direct = null;
+        if (sourceBean.isPush() && isDirectPushVideo(requestUrl)) {
+            direct = createDirectPlayResult(url, pushUrl, proKey, subtKey, playFlag);
+        }
+        int type = sourceBean.getType();
+        if (usesSpider(sourceBean)) {
+            spThreadPool.execute(new SourceViewModel$21(this, sourceBean, requestUrl, playFlag, url,
+                    pushUrl, proKey, subtKey, requestSeq, startedAt, direct));
+            return;
+        }
+        if (type == 0 || type == 1) {
+            JSONObject result = new JSONObject();
+            try {
+                result.put("key", url);
+                String playUrl = sourceBean.getPlayerUrl().trim();
+                if (DefaultConfig.isVideoFormat(requestUrl) && playUrl.isEmpty()) {
+                    result.put("parse", 0);
+                    result.put("url", requestUrl);
+                } else {
+                    result.put("parse", 1);
+                    result.put("url", requestUrl);
+                }
+                mergePushHeaders(result, pushUrl);
+                result.put("proKey", proKey);
+                result.put("subtKey", subtKey);
+                result.put("playUrl", playUrl);
+                result.put("flag", playFlag);
+                postPlayResult(requestSeq, result);
+            } catch (Throwable failure) {
+                failure.printStackTrace();
+                postPlayResult(requestSeq, direct);
+            }
+            return;
+        }
+        if (type == 4) {
+            String extend = getFixUrl(sourceBean.getExt());
+            Request request = OkGo.get(sourceBean.getApi()).tag("play");
+            request = request.params("play", requestUrl, new boolean[0]);
+            request = request.params("flag", playFlag, new boolean[0]);
+            if (extend != null && !extend.isEmpty()) {
+                request.params("extend", extend, new boolean[0]);
+            }
+            request.execute(new SourceViewModel$22(this, sourceBean, url, pushUrl, proKey,
+                    subtKey, playFlag, requestSeq, startedAt, direct));
+            return;
+        }
+        postPlayResult(requestSeq, direct);
+    }
+
+    public final void postPlayResult(int requestSeq, JSONObject result) {
+        mainHandler.post(new SourceViewModel$23(this, requestSeq, result));
+    }
+
+    public final JSONObject createDirectPlayResult(String url, SourceViewModel$PushUrl pushUrl,
+                                                   String proKey, String subtKey, String playFlag) {
+        try {
+            JSONObject result = new JSONObject();
+            result.put("key", url);
+            result.put("proKey", proKey);
+            result.put("subtKey", subtKey);
+            result.put("flag", playFlag);
+            result.put("parse", 0);
+            result.put("jx", 0);
+            result.put("url", pushUrl.url);
+            mergePushHeaders(result, pushUrl);
+            LOG.i("echo--getPlay--direct:" + pushUrl.url);
+            return result;
+        } catch (Throwable failure) {
+            failure.printStackTrace();
+            return null;
+        }
+    }
+
+    public final JSONObject createPushPlayResult(String url, SourceViewModel$PushUrl pushUrl,
+                                                 String proKey, String subtKey, String playFlag) {
+        try {
+            JSONObject result = new JSONObject();
+            result.put("key", url);
+            result.put("proKey", proKey);
+            result.put("subtKey", subtKey);
+            result.put("flag", playFlag);
+            int parse;
+            if (!"\u55c5\u63a2".equals(playFlag) && ("\u76f4\u8fde".equals(playFlag)
+                    || !shouldSniffPushUrl(url))) {
+                parse = 0;
+            } else {
+                parse = 1;
+            }
+            result.put("parse", parse);
+            result.put("url", pushUrl.url);
+            mergePushHeaders(result, pushUrl);
+            return result;
+        } catch (Throwable failure) {
+            failure.printStackTrace();
+            return null;
+        }
+    }
+
+    public final SourceViewModel$PushUrl createPushUrl(String url) {
+        SourceViewModel$PushUrl pushUrl = new SourceViewModel$PushUrl();
+        pushUrl.url = url == null ? "" : url;
+        return pushUrl;
+    }
+
+    public final SourceViewModel$PushUrl parsePushUrl(String url) {
+        SourceViewModel$PushUrl pushUrl = createPushUrl(url);
+        parseMarkedHeaders(pushUrl);
+        return pushUrl;
+    }
+
+    public final String decodePushUrl(String url) throws UnsupportedEncodingException {
+        String value = url.substring(7);
+        if (value.startsWith("b64:")) {
+            String encoded = value.substring(4).replace('-', '+').replace('_', '/');
+            return new String(Base64.decode(encoded, 2), "UTF-8");
+        }
+        if (value.matches("^[a-zA-Z][a-zA-Z0-9+.-]*:.*")) {
+            return value;
+        }
+        return URLDecoder.decode(value, "UTF-8");
+    }
+
+    public final AbsXml createPushDetail(String content, String sourceKey) {
+        AbsXml absXml = new AbsXml();
+        absXml.sourceKey = sourceKey;
+        Movie movie = new Movie();
+        movie.videoList = new ArrayList();
+        Movie$Video video = new Movie$Video();
+        video.id = content;
+        video.name = "\u63a8\u9001\u64ad\u653e";
+        video.type = "\u63a8\u9001";
+        video.sourceKey = sourceKey;
+        Movie$Video$UrlBean urlBean = new Movie$Video$UrlBean();
+        video.urlBean = urlBean;
+        urlBean.infoList = new ArrayList();
+        Movie$Video$UrlBean$UrlInfo direct = new Movie$Video$UrlBean$UrlInfo();
+        direct.flag = "\u76f4\u8fde";
+        direct.beanList = new ArrayList();
+        String[] lines = content.split("\\r?\\n");
+        for (int index = 0; index < lines.length; index++) {
+            String line = lines[index].trim();
+            if (line.isEmpty()) {
+                continue;
+            }
+            String name = "\u64ad\u653e " + (direct.beanList.size() + 1);
+            int separator = line.indexOf('$');
+            if (separator > 0 && !line.matches("(?i)^[a-z][a-z0-9+.-]*://.*")) {
+                int start = separator + 1;
+                if (line.substring(start).trim().matches("(?i)^[a-z][a-z0-9+.-]*://.*")) {
+                    name = line.substring(0, separator).trim();
+                    line = line.substring(start).trim();
+                }
+            }
+            Matcher matcher = Pattern.compile("(?i)https?://[^\\s<>\"\uff0c\u3002\uff1b\uff01]+")
+                    .matcher(line);
+            if (matcher.find()) {
+                line = matcher.group();
+            } else if (!line.matches("(?i)^(rtsp|rtmp|file|content)://.*")) {
+                continue;
+            }
+            direct.beanList.add(new Movie$Video$UrlBean$UrlInfo$InfoBean(name, line));
+        }
+        if (direct.beanList.isEmpty()) {
+            absXml.msg = "\u672a\u8bc6\u522b\u53ef\u64ad\u653e\u5730\u5740\uff0c\u8bf7\u68c0\u67e5\u94fe\u63a5\u6216\u5206\u4eab\u5185\u5bb9";
+            absXml.movie = movie;
+            return absXml;
+        }
+        StringBuilder builder = new StringBuilder();
+        for (Object item : direct.beanList) {
+            Movie$Video$UrlBean$UrlInfo$InfoBean bean = (Movie$Video$UrlBean$UrlInfo$InfoBean) item;
+            if (builder.length() > 0) {
+                builder.append('#');
+            }
+            builder.append(bean.name).append('$').append(bean.url);
+        }
+        direct.urls = builder.toString();
+        Movie$Video$UrlBean$UrlInfo$InfoBean first = (Movie$Video$UrlBean$UrlInfo$InfoBean) direct.beanList.get(0);
+        if (!first.name.startsWith("\u64ad\u653e ")) {
+            video.name = first.name;
+        }
+        Movie$Video$UrlBean$UrlInfo sniff = new Movie$Video$UrlBean$UrlInfo();
+        sniff.flag = "\u55c5\u63a2";
+        sniff.urls = direct.urls;
+        sniff.beanList = new ArrayList();
+        for (Object item : direct.beanList) {
+            Movie$Video$UrlBean$UrlInfo$InfoBean bean = (Movie$Video$UrlBean$UrlInfo$InfoBean) item;
+            sniff.beanList.add(new Movie$Video$UrlBean$UrlInfo$InfoBean(bean.name, bean.url));
+        }
+        if (shouldSniffPushUrl(first.url)) {
+            video.urlBean.infoList.add(sniff);
+            video.urlBean.infoList.add(direct);
+        } else {
+            video.urlBean.infoList.add(direct);
+            video.urlBean.infoList.add(sniff);
+        }
+        movie.videoList.add(video);
+        absXml.movie = movie;
+        return absXml;
+    }
 
     public final boolean containsHttpPushUrl(String url) {
-        throw new AssertionError("compile-only");
+        return url != null && Pattern.compile("(?i)https?://[^\\s<>\"\uff0c\u3002\uff1b\uff01]+")
+                .matcher(url).find();
     }
 
-    public final AbsXml createPushDetail(String id, String sourceKey) {
-        throw new AssertionError("compile-only");
-    }
-
-    public final String decodePushUrl(String url) {
-        throw new AssertionError("compile-only");
+    public final boolean isHttpPushUrl(String url) {
+        return url != null && (url.startsWith("http://") || url.startsWith("https://"));
     }
 
     public final boolean isCastPushUrl(String url) {
-        throw new AssertionError("compile-only");
+        return !TextUtils.isEmpty(url) && url.contains("@Headers=");
+    }
+
+    public final boolean isDirectPushVideo(String url) {
+        return isHttpPushUrl(url) && DefaultConfig.isVideoFormat(url);
     }
 
     public final boolean isPushFallback(String sourceKey, SourceBean sourceBean) {
-        throw new AssertionError("compile-only");
+        return "push_fallback".equals(sourceKey)
+                || (sourceBean != null && "push_agent".equals(sourceBean.getKey())
+                && sourceBean.getType() == -1);
     }
 
-    public final String getFixUrlDirect(String url) {
-        throw new AssertionError("compile-only");
+    public final boolean shouldDirectPlay(SourceBean sourceBean, String url) {
+        return sourceBean != null && !TextUtils.isEmpty(url)
+                && (url.startsWith("http://") || url.startsWith("https://"));
+    }
+
+    public final boolean shouldSniffPushUrl(String url) {
+        SourceViewModel$PushUrl pushUrl = parsePushUrl(url);
+        return isHttpPushUrl(pushUrl.url) && !DefaultConfig.isVideoFormat(pushUrl.url)
+                && !isCastPushUrl(url);
+    }
+
+    public final void mergePushHeaders(JSONObject result, SourceViewModel$PushUrl pushUrl) {
+        if (result == null || pushUrl == null || pushUrl.headers.isEmpty()) {
+            return;
+        }
+        try {
+            JSONObject header = result.optJSONObject("header");
+            if (header == null) {
+                header = result.optJSONObject("headers");
+            }
+            if (header == null) {
+                header = new JSONObject();
+            }
+            for (Object item : pushUrl.headers.keySet()) {
+                String key = (String) item;
+                header.put(key, pushUrl.headers.get(key));
+            }
+            result.put("header", header);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    public final JSONObject normalizePlayerResult(JSONObject result) {
+        if (result == null) {
+            return null;
+        }
+        try {
+            String playUrl = result.optString("playUrl", "");
+            String url = result.optString("url", "");
+            if (TextUtils.isEmpty(url)) {
+                return result;
+            }
+            if (url.startsWith("[") && url.endsWith("]")) {
+                JSONArray array = new JSONArray(url);
+                for (int index = 0; index < array.length(); index++) {
+                    Object item = array.get(index);
+                    if (!(item instanceof String)) {
+                        continue;
+                    }
+                    String value = (String) item;
+                    if (value.startsWith("proxy://")) {
+                        array.put(index, DefaultConfig.checkReplaceProxy(value));
+                    } else if (value.startsWith("video://")) {
+                        array.put(index, value.substring(8));
+                    }
+                }
+                result.put("url", array.toString());
+                result.put("parse", 0);
+                return result;
+            }
+            if (url.startsWith("video://")) {
+                result.put("url", url.substring(8));
+                result.put("parse", 1);
+                return result;
+            }
+            if (url.startsWith("proxy://")) {
+                result.put("url", DefaultConfig.checkReplaceProxy(url));
+                result.put("parse", 0);
+                return result;
+            }
+            if (playUrl.length() == 0 && DefaultConfig.isVideoFormat(url)
+                    && !result.has("parse") && !result.has("jx")) {
+                result.put("parse", 0);
+            }
+            return result;
+        } catch (Throwable failure) {
+            failure.printStackTrace();
+            return result;
+        }
+    }
+
+    public final boolean parseMarkedHeaders(SourceViewModel$PushUrl pushUrl) {
+        int start = pushUrl.url.indexOf("@Headers=");
+        if (start < 0) {
+            return false;
+        }
+        int marker = start + 9;
+        int end = pushUrl.url.indexOf(64, marker);
+        if (end < 0) {
+            return false;
+        }
+        try {
+            JSONObject headers = new JSONObject(URLDecoder.decode(
+                    pushUrl.url.substring(marker, end), "UTF-8"));
+            Iterator keys = headers.keys();
+            while (keys.hasNext()) {
+                String key = (String) keys.next();
+                String value = headers.optString(key, "");
+                if (!TextUtils.isEmpty(key)) {
+                    pushUrl.headers.put(key, value);
+                }
+            }
+            pushUrl.url = pushUrl.url.substring(0, start) + pushUrl.url.substring(end + 1);
+            return true;
+        } catch (Throwable failure) {
+            return false;
+        }
     }
 
     public void getDetailFallbackSearch(String sourceKey, String searchWd, String searchToken) {
@@ -986,11 +1338,69 @@ public class SourceViewModel extends ViewModel {
     }
 
     public final String getFixUrl(String url) {
-        throw new AssertionError("compile-only");
+        return getFixUrl(url, 20L);
     }
 
     public final String getFixUrl(String url, long timeout) {
-        throw new AssertionError("compile-only");
+        if (TextUtils.isEmpty(url)) {
+            return "";
+        }
+        if (!url.startsWith("http")) {
+            return url;
+        }
+        String key = MD5.string2MD5(url);
+        ConcurrentHashMap cache = extendCache;
+        if (cache.containsKey(key)) {
+            LOG.i("echo-getFixUrl Cache");
+            return (String) cache.get(key);
+        }
+        Future future = spThreadPool.submit(new SourceViewModel$24(this, url, key));
+        try {
+            return (String) future.get(timeout, TimeUnit.SECONDS);
+        } catch (TimeoutException failure) {
+            failure.printStackTrace();
+            future.cancel(true);
+            return url;
+        } catch (Exception failure) {
+            failure.printStackTrace();
+            return url;
+        }
+    }
+
+    public final String getFixUrlDirect(String url) {
+        if (TextUtils.isEmpty(url)) {
+            return "";
+        }
+        if (!url.startsWith("http")) {
+            return url;
+        }
+        String key = MD5.string2MD5(url);
+        ConcurrentHashMap cache = extendCache;
+        if (cache.containsKey(key)) {
+            return (String) cache.get(key);
+        }
+        try {
+            if (url.startsWith("http://127.0.0.1")) {
+                String path = url.replaceAll("^http.+/file/", FileUtils.getRootPath() + "/")
+                        .replaceAll("localhost/", "/");
+                String content = tryMinifyJson(FileUtils.readFileToString(path, "UTF-8"));
+                cache.putIfAbsent(key, content);
+                return content;
+            }
+            String body = OkHttp.string(url, null);
+            if (TextUtils.isEmpty(body)) {
+                return body;
+            }
+            String minified = tryMinifyJson(body);
+            if (minified.length() > 2500) {
+                minified = url;
+            }
+            cache.putIfAbsent(key, minified);
+            return minified;
+        } catch (Throwable failure) {
+            failure.printStackTrace();
+            return url;
+        }
     }
 
     // build.20: spider sources include nodejs sources resolved through ApiConfig.

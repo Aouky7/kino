@@ -34,7 +34,7 @@ SRC_ROOT = ROOT / 'b-src20'
 VM = 'com/github/tvbox/osc/viewmodel/'
 OWNER = VM + 'SourceViewModel.smali'
 
-BATCH_ORDER = ('B1a', 'B1b', 'B2')
+BATCH_ORDER = ('B1a', 'B1b', 'B2', 'B3')
 
 # ---- B1a: SourceViewModel list / sort / home-rec main chain -----------------
 B1A_MAIN = frozenset({
@@ -180,6 +180,75 @@ B2_COMPILE_EXTRA = tuple(path for path in (
     *B1A_COMPILE_EXTRA,
 ) if path not in B2_SOURCES.values())
 
+# ---- B3: playback result and push URL resolution ----------------------------
+B3_MAIN = frozenset({
+    'getPlay(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;'
+    'Ljava/lang/String;Ljava/lang/String;)V',
+    'postPlayResult(ILorg/json/JSONObject;)V',
+    'normalizePlayerResult(Lorg/json/JSONObject;)Lorg/json/JSONObject;',
+    'mergePushHeaders(Lorg/json/JSONObject;'
+    'Lcom/github/tvbox/osc/viewmodel/SourceViewModel$PushUrl;)V',
+    'parseMarkedHeaders(Lcom/github/tvbox/osc/viewmodel/SourceViewModel$PushUrl;)Z',
+    'createDirectPlayResult(Ljava/lang/String;'
+    'Lcom/github/tvbox/osc/viewmodel/SourceViewModel$PushUrl;'
+    'Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lorg/json/JSONObject;',
+    'createPushPlayResult(Ljava/lang/String;'
+    'Lcom/github/tvbox/osc/viewmodel/SourceViewModel$PushUrl;'
+    'Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lorg/json/JSONObject;',
+    'createPushDetail(Ljava/lang/String;Ljava/lang/String;)'
+    'Lcom/github/tvbox/osc/bean/AbsXml;',
+    'createPushUrl(Ljava/lang/String;)Lcom/github/tvbox/osc/viewmodel/SourceViewModel$PushUrl;',
+    'parsePushUrl(Ljava/lang/String;)Lcom/github/tvbox/osc/viewmodel/SourceViewModel$PushUrl;',
+    'decodePushUrl(Ljava/lang/String;)Ljava/lang/String;',
+    'getFixUrl(Ljava/lang/String;)Ljava/lang/String;',
+    'getFixUrl(Ljava/lang/String;J)Ljava/lang/String;',
+    'getFixUrlDirect(Ljava/lang/String;)Ljava/lang/String;',
+    'containsHttpPushUrl(Ljava/lang/String;)Z',
+    'isHttpPushUrl(Ljava/lang/String;)Z',
+    'isCastPushUrl(Ljava/lang/String;)Z',
+    'isDirectPushVideo(Ljava/lang/String;)Z',
+    'isPushFallback(Ljava/lang/String;Lcom/github/tvbox/osc/bean/SourceBean;)Z',
+    'shouldDirectPlay(Lcom/github/tvbox/osc/bean/SourceBean;Ljava/lang/String;)Z',
+    'shouldSniffPushUrl(Ljava/lang/String;)Z',
+})
+B3_INNER = {
+    VM + 'SourceViewModel$PushUrl.smali': frozenset({'<init>()V'}),
+    VM + 'SourceViewModel$21.smali': frozenset({
+        '<init>(Lcom/github/tvbox/osc/viewmodel/SourceViewModel;'
+        'Lcom/github/tvbox/osc/bean/SourceBean;Ljava/lang/String;Ljava/lang/String;'
+        'Ljava/lang/String;Lcom/github/tvbox/osc/viewmodel/SourceViewModel$PushUrl;'
+        'Ljava/lang/String;Ljava/lang/String;IJLorg/json/JSONObject;)V',
+        'run()V'}),
+    VM + 'SourceViewModel$21$1.smali': frozenset({
+        '<init>(Lcom/github/tvbox/osc/viewmodel/SourceViewModel$21;)V',
+        'call()Ljava/lang/String;'}),
+    VM + 'SourceViewModel$22.smali': frozenset({
+        '<init>(Lcom/github/tvbox/osc/viewmodel/SourceViewModel;'
+        'Lcom/github/tvbox/osc/bean/SourceBean;Ljava/lang/String;'
+        'Lcom/github/tvbox/osc/viewmodel/SourceViewModel$PushUrl;'
+        'Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IJLorg/json/JSONObject;)V',
+        'convertResponse(Lokhttp3/Response;)Ljava/lang/String;',
+        'onError(Lcom/lzy/okgo/model/Response;)V',
+        'onSuccess(Lcom/lzy/okgo/model/Response;)V'}),
+    VM + 'SourceViewModel$23.smali': frozenset({
+        '<init>(Lcom/github/tvbox/osc/viewmodel/SourceViewModel;ILorg/json/JSONObject;)V',
+        'run()V'}),
+    VM + 'SourceViewModel$24.smali': frozenset({
+        '<init>(Lcom/github/tvbox/osc/viewmodel/SourceViewModel;'
+        'Ljava/lang/String;Ljava/lang/String;)V',
+        'call()Ljava/lang/String;'}),
+}
+B3_OWNERS = {OWNER: B3_MAIN, **B3_INNER}
+B3_SOURCES = {owner: 'core-src/java/' + owner[:-6] + '.java' for owner in B3_OWNERS}
+# The owner source carries every batch's bodies, so the B3 javac pass also needs
+# the B1a/B1b/B2 owners and the already-taken S1 callbacks it still instantiates.
+B3_COMPILE_EXTRA = tuple(path for path in (
+    *('core-src/java/' + owner[:-6] + '.java' for owner in (*B1A_OWNERS, *B1A_VERIFY_ONLY)),
+    *('core-src/java/' + owner[:-6] + '.java' for owner in B1B_OWNERS),
+    *('core-src/java/' + owner[:-6] + '.java' for owner in B2_OWNERS),
+    *B1A_COMPILE_EXTRA,
+) if path not in B3_SOURCES.values())
+
 BATCHES = {
     'B1a': {'owners': {**B1A_OWNERS, **B1A_VERIFY_ONLY},
             'sources': B1A_SOURCES,
@@ -196,6 +265,12 @@ BATCHES = {
     'B2': {'owners': B2_OWNERS,
            'sources': B2_SOURCES,
            'compileExtra': B2_COMPILE_EXTRA,
+           'model': ('core-src/java/com/github/tvbox/osc/bean/SourceBean.java',
+                     'core-src/java/com/github/tvbox/osc/cache/VodCollect.java',
+                     'core-src/java/com/github/tvbox/osc/cache/VodRecord.java')},
+    'B3': {'owners': B3_OWNERS,
+           'sources': B3_SOURCES,
+           'compileExtra': B3_COMPILE_EXTRA,
            'model': ('core-src/java/com/github/tvbox/osc/bean/SourceBean.java',
                      'core-src/java/com/github/tvbox/osc/cache/VodCollect.java',
                      'core-src/java/com/github/tvbox/osc/cache/VodRecord.java')},

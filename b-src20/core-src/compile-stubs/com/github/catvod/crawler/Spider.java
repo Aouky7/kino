@@ -10,4 +10,6 @@ public class Spider {
     public String categoryContent(String tid, String pg, boolean filter, HashMap extend)
             { throw new AssertionError("compile-only"); }
     public String detailContent(java.util.List<String> ids) { throw new AssertionError("compile-only"); }
+    public String playerContent(String flag, String id, java.util.List<String> vipFlags)
+            { throw new AssertionError("compile-only"); }
 }

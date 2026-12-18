@@ -61,6 +61,11 @@ public final class ListBridge {
     public static String spiderDetail;
     public static boolean spiderDetailThrows;
 
+    /** B3: Spider.playerContent reply, its failure switch and the vip parse flags handed over. */
+    public static String spiderPlay;
+    public static boolean spiderPlayThrows;
+    public static String vipParseFlags = "";
+
     /** Thunder double switches; null or false makes Thunder.isSupportUrl() report false. */
     public static Boolean thunderSupport;
     public static boolean thunderParseThrows;
@@ -124,6 +129,9 @@ public final class ListBridge {
         pushSourceKey = null;
         spiderDetail = null;
         spiderDetailThrows = false;
+        spiderPlay = null;
+        spiderPlayThrows = false;
+        vipParseFlags = "";
         thunderSupport = null;
         thunderParseThrows = false;
         thunderCallback = "none";

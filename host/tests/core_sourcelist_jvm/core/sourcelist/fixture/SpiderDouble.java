@@ -54,4 +54,14 @@ public class SpiderDouble extends Spider {
         }
         return ListBridge.spiderDetail;
     }
+
+    @Override
+    public String playerContent(String flag, String id, java.util.List<String> vipFlags) {
+        ListBridge.event("spider.playerContent:" + key + ":" + flag + ":" + id + ":"
+                + (vipFlags == null ? "null" : String.valueOf(vipFlags)));
+        if (ListBridge.spiderPlayThrows) {
+            throw new IllegalStateException("fixture-playerContent-failure");
+        }
+        return ListBridge.spiderPlay;
+    }
 }

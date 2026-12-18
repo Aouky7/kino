@@ -12,5 +12,6 @@ public class ApiConfig {
     public SourceBean getPushSourceBean() { throw new AssertionError("compile-only"); }
     public List<SourceBean> getSourceBeanList() { throw new AssertionError("compile-only"); }
     public Spider getCSP(SourceBean bean) { throw new AssertionError("compile-only"); }
+    public List<String> getVipParseFlags() { throw new AssertionError("compile-only"); }
     public static boolean isNodeJsSource(SourceBean bean) { throw new AssertionError("compile-only"); }
 }

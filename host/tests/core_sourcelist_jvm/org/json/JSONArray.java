@@ -5,6 +5,12 @@ import java.util.*;
 public class JSONArray {
     final List<Object> values = new ArrayList<>();
     public JSONArray() {}
+    /** Parses an array literal; {@code normalizePlayerResult} decodes result URLs this way. */
+    public JSONArray(String text) throws JSONException {
+        Object parsed = Json.parse(text);
+        if (!(parsed instanceof List)) throw new JSONException("not an array");
+        values.addAll((List<?>) parsed);
+    }
     public int length() { return values.size(); }
     public JSONArray put(Object value) { values.add(value); return this; }
     public Object get(int index) throws JSONException {
@@ -32,5 +38,6 @@ public class JSONArray {
         values.set(index, value);
         return this;
     }
-    @Override public String toString() { return values.toString(); }
+    /** Android renders an array as JSON; the B3 spider path returns this string as a URL. */
+    @Override public String toString() { return JSONObject.render(values); }
 }

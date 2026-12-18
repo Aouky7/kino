@@ -1,0 +1,8 @@
+// Compile-only declaration; never include in a runtime artifact.
+package com.github.tvbox.osc.util;
+
+public final class MD5 {
+    private MD5() { }
+
+    public static String string2MD5(String source) { throw new AssertionError("compile-only"); }
+}
