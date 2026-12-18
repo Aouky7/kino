@@ -662,6 +662,18 @@ def build_dex(ctx, inputs_dir, *, b_batches=()):
                         owner = 'L' + name[:-6] + ';'
                         inventory[owner][1].write_text(merged[name], encoding='utf-8')
                         changed[owner] = 'phaseBSource'
+                # A batch may retire a class it replaces (the named stand-ins for shipped
+                # anonymous callbacks).  The Smali file has to leave the tree, or the
+                # assembler would keep shipping the class the batch retired.
+                retired = [name for name in texts if name not in merged]
+                for name in retired:
+                    owner = 'L' + name[:-6] + ';'
+                    require(owner in inventory, 'Retired phase B class is not in the inventory: ' + owner)
+                    inventory[owner][1].unlink()
+                    del inventory[owner]
+                    changed[owner] = 'phaseBRetired'
+                    baseline.pop(owner, None)
+                report['phaseBRetiredClasses'] = sorted('L' + name[:-6] + ';' for name in retired)
                 report['phaseBSourcesUsed'] = True
                 report['bBatches'] = list(b_batches)
                 report['phaseB'] = phase_b
@@ -688,9 +700,21 @@ def build_dex(ctx, inputs_dir, *, b_batches=()):
                         raise RuntimeError('smali returned no DEX (' + member + '); errors: ' + text[-2000:])
                     candidate[member] = output.read_bytes()
             actual = {member: probe.facts(data, 'final/' + member) for member, data in candidate.items()}
-            report['gates'] = probe.verify_candidate(up_facts, actual, OVERLAYS, expected_symbols, mapping)
+            phase_b_added, phase_b_retired = {}, set()
+            if phase_b:
+                container = mapping.get('Lcom/github/tvbox/osc/api/ApiConfig;')
+                for stage in phase_b['stages'].values():
+                    for owner in stage['stage']['addedClasses']:
+                        require(container is not None,
+                                'Phase B added class has no host DEX: ' + owner)
+                        phase_b_added[owner] = container
+                    phase_b_retired.update(stage['stage']['retiredClasses'])
+            report['gates'] = probe.verify_candidate(up_facts, actual, OVERLAYS, expected_symbols,
+                                                    mapping, phase_b_added, phase_b_retired)
             report['gates'].update(validate_public_abi(union_symbols(up_facts), union_symbols(actual)))
             report['gates'].update(check_migrated_references(up_facts, actual))
+            report['gates']['phaseBAddedClasses'] = sorted(phase_b_added)
+            report['gates']['phaseBRetiredClasses'] = sorted(phase_b_retired)
             report['gates'].update(verify_own_identity(candidate[mapping[NATIVE]]))
             report['versionReadback'] = {
                 'bootstrap': inspect_versions(candidate[mapping[host.BOOTSTRAP_OWNER]], host.BOOTSTRAP_OWNER, 'install', 1, 1),

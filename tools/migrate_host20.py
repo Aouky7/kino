@@ -169,13 +169,24 @@ def compile_overlays(settings, reference, expected_sources, report, log_dir=None
             require(work.parent == Path(tempfile.gettempdir()).resolve(), 'Temporary cleanup escaped its root')
 
 
-def verify_candidate(before, after, overlays, declarations, mapping):
+def verify_candidate(before, after, overlays, declarations, mapping, added=None, retired=()):
+    """Check the three class-placement and declaration invariants of the finished build.
+
+    A phase B batch may replace a shipped anonymous class with a named one, so `added` maps
+    the classes it introduces onto the DEX that hosts them and `retired` lists the classes it
+    removes.  Everything else has to sit exactly where it sat in the official build.
+    """
+    added, retired = dict(added or {}), set(retired)
     actual = locations(after)
-    expected = {owner: member for owner, member in locations(before).items() if owner not in overlays}
+    expected = {owner: member for owner, member in locations(before).items()
+                if owner not in overlays and owner not in retired}
     expected.update(mapping)
+    expected.update(added)
     require(actual == expected, 'Actual candidate class placement differs from its plan')
-    previous = {row for value in before.values() for row in value['symbols'] if host._owner(row) not in overlays}
-    current = {row for value in after.values() for row in value['symbols'] if host._owner(row) not in overlays}
+    previous = {row for value in before.values() for row in value['symbols']
+                if host._owner(row) not in overlays and host._owner(row) not in retired}
+    current = {row for value in after.values() for row in value['symbols']
+               if host._owner(row) not in overlays and host._owner(row) not in added}
     require(previous == current, 'Candidate changed a non-overlay declaration')
     replaced = {row for value in after.values() for row in value['symbols'] if host._owner(row) in overlays}
     require(replaced == declarations, 'Candidate overlay declarations differ from the compiled current sources')

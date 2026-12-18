@@ -15,6 +15,7 @@ import os
 import re
 import sys
 import zipfile
+from collections import Counter
 from pathlib import Path
 
 sys.dont_write_bytecode = True
@@ -34,7 +35,7 @@ SRC_ROOT = ROOT / 'b-src20'
 API = 'com/github/tvbox/osc/api/'
 OWNER = API + 'ApiConfig.smali'
 
-BATCH_ORDER = ('B4', 'B5a', 'B5b')
+BATCH_ORDER = ('B4', 'B5a', 'B5b', 'B5c1')
 
 # ---- B4: ApiConfig source management (16 methods) ---------------------------
 B4_METHODS = frozenset({
@@ -86,6 +87,44 @@ B5B_METHODS = frozenset({
 B5B_OWNERS = {OWNER: B5B_METHODS}
 B5B_SOURCES = {OWNER: 'host-src/java/com/github/tvbox/osc/api/ApiConfig.java'}
 
+# ---- B5c1: ApiConfig jar loader flow and its callbacks (5 methods) ----------
+# The shipped flow reached its two callbacks through four anonymous classes.  A Java
+# carrier cannot name an anonymous class, so this batch retires ApiConfig$6/$7/$7$1/$7$2
+# and ships four named inner classes with the same bodies.  Nothing outside ApiConfig
+# references those four, which stage_batch re-checks by refusing an unlisted class delta.
+B5C1_METHODS = frozenset({
+    'jarLoader()Lcom/github/catvod/crawler/JarLoader;',
+    'readConfigFile(Ljava/io/File;)Ljava/lang/String;',
+    'replaceCache(Ljava/io/File;Ljava/io/File;)Ljava/io/File;',
+    'loadJar(ZLjava/lang/String;Lcom/github/tvbox/osc/api/ApiConfig$LoadConfigCallback;)V',
+    'loadJar(ZLjava/lang/String;Lcom/github/tvbox/osc/api/ApiConfig$LoadConfigCallback;I)V',
+})
+B5C1_ADDED = (
+    'ApiConfig$JarCacheLoadCallback',
+    'ApiConfig$JarDownloadCallbackImpl',
+    'ApiConfig$JarDownloadedCallback',
+    'ApiConfig$JarCacheFallbackCallback',
+)
+B5C1_RETIRED = (
+    'ApiConfig$6',
+    'ApiConfig$7',
+    'ApiConfig$7$1',
+    'ApiConfig$7$2',
+)
+# Every class introduced by any phase B host batch.  A batch that does not declare one of
+# these compiles it as scaffolding and drops it, so the carriers stay interchangeable.
+ADDED_CLASSES = B5C1_ADDED
+
+# The named replacements take over the exact roles of the retired anonymous classes.
+B5C1_ALIASES = {
+    'ApiConfig$6': 'ApiConfig$JarCacheLoadCallback',
+    'ApiConfig$7': 'ApiConfig$JarDownloadCallbackImpl',
+    'ApiConfig$7$1': 'ApiConfig$JarDownloadedCallback',
+    'ApiConfig$7$2': 'ApiConfig$JarCacheFallbackCallback',
+}
+B5C1_OWNERS = {OWNER: B5C1_METHODS}
+B5C1_SOURCES = {OWNER: 'host-src/java/com/github/tvbox/osc/api/ApiConfig.java'}
+
 # The owner source carries the batch bodies; the other declarations it calls are
 # compile-only stubs (never dexed).  SourceBean is the real Core source so the
 # compiled bodies see the shipped method signatures.
@@ -106,6 +145,11 @@ HOST_STUBS = (
     'core-src/compile-stubs/com/github/tvbox/osc/bean/ParseBean.java',
     'core-src/compile-stubs/com/github/tvbox/osc/bean/IJKCode.java',
     'core-src/compile-stubs/com/github/tvbox/osc/util/AdBlocker.java',
+    'core-src/compile-stubs/com/github/tvbox/osc/util/FileUtils.java',
+    'core-src/compile-stubs/com/github/tvbox/osc/util/LocalConfigSources.java',
+    'core-src/compile-stubs/com/github/tvbox/osc/base/App.java',
+    'host-src/compile-stubs/com/github/catvod/crawler/JarLoader.java',
+    'host-src/compile-stubs/com/github/tvbox/osc/security/ExecutionGuard.java',
     'core-src/compile-stubs/com/github/tvbox/osc/bean/LiveSettingItem.java',
     'core-src/compile-stubs/com/github/tvbox/osc/bean/LiveSettingGroup.java',
     'core-src/compile-stubs/android/os/Looper.java',
@@ -124,6 +168,9 @@ BATCHES = {
     'B4': {'owners': B4_OWNERS, 'sources': B4_SOURCES, 'stubs': HOST_STUBS, 'extra': HOST_EXTRA},
     'B5a': {'owners': B5A_OWNERS, 'sources': B5A_SOURCES, 'stubs': HOST_STUBS, 'extra': HOST_EXTRA},
     'B5b': {'owners': B5B_OWNERS, 'sources': B5B_SOURCES, 'stubs': HOST_STUBS, 'extra': HOST_EXTRA},
+    'B5c1': {'owners': B5C1_OWNERS, 'sources': B5C1_SOURCES, 'stubs': HOST_STUBS,
+             'extra': HOST_EXTRA, 'added': B5C1_ADDED, 'retired': B5C1_RETIRED,
+             'aliases': B5C1_ALIASES},
 }
 
 ALL_SOURCES = tuple(sorted({path for name in BATCH_ORDER
@@ -173,9 +220,24 @@ def compile_batch(ctx, work, batch):
     # exactly the listed owners are dexed, and every nested type must already exist in
     # the reference class file, which stage_batch re-checks against the Smali tree.
     owner_bases = {owner[:-6] for owner in spec['sources']}
+    declared_added = set(spec.get('added', ()))
     nested = [name for name in actual if name not in expected_joint
               and '$' in name and name.split('$', 1)[0] in owner_bases]
-    unexpected = sorted(set(actual) - set(expected_joint) - set(nested))
+    def simple(name):
+        return name.rsplit('/', 1)[-1][:-6]
+
+    # A class any batch introduces compiles in every batch that shares the carrier, so only
+    # the batch that declares it dexes and stages it; the others drop it as scaffolding.
+    known_added = set(ADDED_CLASSES)
+    added = [name for name in nested if simple(name) in declared_added]
+    deferred = [name for name in nested
+                if simple(name) in known_added and simple(name) not in declared_added]
+    nested = [name for name in nested if simple(name) not in known_added]
+    missing_added = sorted(declared_added - {simple(name) for name in added})
+    require(not missing_added,
+            'Host batch did not compile the declared added classes: ' + repr(missing_added))
+    unexpected = sorted(set(actual) - set(expected_joint) - set(nested) - set(added)
+                        - set(deferred))
     require(not unexpected, 'Host batch javac emitted an unexpected owner set: '
             + repr(unexpected))
     classes = java / 'classes'
@@ -184,6 +246,13 @@ def compile_batch(ctx, work, batch):
         path = classes / (owner[:-6] + '.class')
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes((joint / (owner[:-6] + '.class')).read_bytes())
+    # A declared added class is a new inner type the batch introduces (the named
+    # replacement for a shipped anonymous callback).  It is dexed with its owner and
+    # staged as a whole new class file, so it must not exist in the reference set.
+    for name in added:
+        path = classes / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes((joint / name).read_bytes())
 
     def pack(folder, name):
         path = java / name
@@ -208,11 +277,13 @@ def compile_batch(ctx, work, batch):
     ctx.run([ctx.tools['baksmali'], 'disassemble', '-a', '26', '-j', '2', '-o', tree,
              dex_dir / 'classes.dex'], 'b-host-disassemble-' + batch.lower())
     compiled = read_tree(tree)
-    require(set(compiled) == set(spec['sources']),
+    require(set(compiled) == set(spec['sources']) | {name[:-6] + '.smali' for name in added},
             'Host batch D8 contains a stub, nested or unrelated owner')
     return compiled, {
         'owners': sorted('L' + name[:-6] + ';' for name in compiled),
         'compileOnlyNested': sorted('L' + name[:-6] + ';' for name in nested),
+        'addedClasses': sorted('L' + name[:-6] + ';' for name in added),
+        'deferredAddedClasses': sorted('L' + name[:-6] + ';' for name in deferred),
         'sourceOwnerCount': len(compiled),
         'sourceDexSha256': digest(dex),
         'sourceJarSha256': digest(jars[0].read_bytes()),
@@ -223,7 +294,164 @@ def compile_batch(ctx, work, batch):
     }
 
 
-def stage_batch(tree, compiled, batch, nested=()):
+THROWS = re.compile(r'^    \.annotation system Ldalvik/annotation/Throws;\n'
+                     r'(?:        value = \{\n(?:            [^\n]*\n)*        \}\n)?'
+                     r'    \.end annotation\n', re.M)
+
+
+class _Body:
+    """Minimal stand-in for a method regex match after metadata normalisation."""
+
+    def __init__(self, text):
+        self._text = text
+
+    def group(self):
+        return self._text
+
+
+def strip_foreign_metadata(reference_body, compiled_body):
+    """Drop compiled method metadata the reference body does not carry.
+
+    A Java carrier must spell checked exceptions the shipped R8 pass erased, so javac emits
+    a `Throws` annotation the sealed body has no counterpart for.  The reference body stays
+    authoritative: the annotation is dropped and the drop is reported.
+    """
+    if 'Ldalvik/annotation/Throws;' not in compiled_body:
+        return compiled_body
+    if 'Ldalvik/annotation/Throws;' in reference_body:
+        return compiled_body
+    return THROWS.sub('', compiled_body)
+
+
+INVOKE = re.compile(r'^    invoke-(\w+)(?:/range)? \{[^}]*\}, (L[^;]+;->[^\n(]+\([^\n]*?\)[^ \n]+)$',
+                    re.M)
+NEW = re.compile(r'^    new-instance [vp]\d+, (L[^;]+;)$', re.M)
+
+
+# javac and the shipped R8 pass legitimately pick different JDK helpers for one and the same
+# Java expression: `new StringBuilder(str)` versus `new StringBuilder()` plus appends, or a
+# `LinkedHashMap` view call lowered to `AbstractMap`.  Those carry no behavioural information,
+# so the call-graph comparison ignores the JDK language and collection packages and keeps the
+# app, framework and I/O calls that express what the method actually does.
+# String conversion is one operation with several encodings: `x.toString()` on one side,
+# `String.valueOf(x)` on the other.  Both are folded onto one canonical row so a translated
+# carrier is compared on what it converts, not on which helper the compiler picked.
+TOSTRING = 'L(?);->toString()Ljava/lang/String;'
+BUILDERS = ('java/lang/StringBuilder', 'java/lang/StringBuffer')
+# Set B_HOST20_COLLECT_CALLS=1 to record call-graph mismatches instead of failing, which is
+# how a new batch is surveyed before its translation is finished.
+COLLECT = os.environ.get('B_HOST20_COLLECT_CALLS') == '1'
+
+
+def _identity(member):
+    """Split a member reference into (owner, name+descriptor)."""
+    owner, rest = member.split(';->', 1)
+    return owner.strip('L'), rest
+
+
+def normalize_call(kind, member):
+    """Fold compiler-chosen helpers onto canonical rows; return None to drop a row."""
+    owner, rest = _identity(member)
+    if owner in BUILDERS:
+        return None
+    name = rest.split('(', 1)[0]
+    if rest == 'toString()Ljava/lang/String;' or (owner == 'java/lang/String' and name == 'valueOf'):
+        return ('virtual', TOSTRING)
+    if owner == 'java/lang/String' and name == 'concat':
+        return None
+    if owner == 'java/lang/Object' and name == '<init>':
+        return None
+    return (kind, member)
+
+
+def call_sequence(body, alias):
+    """Ordered (op, member) calls plus allocations, with the batch's aliases applied."""
+    rows, skipped = [], 0
+    for match in INVOKE.finditer(body):
+        row = normalize_call(match.group(1), alias(match.group(2)))
+        if row is None:
+            skipped += 1
+            continue
+        rows.append(row)
+    for match in NEW.finditer(body):
+        member = alias(match.group(1))
+        owner = member.strip('L;')
+        if owner in BUILDERS or owner == 'java/lang/Object':
+            skipped += 1
+            continue
+        rows.append(('new-instance', member))
+    return rows, skipped
+
+
+def check_call_sequence(owner, identity, reference_body, staged_body, alias):
+    """The spliced body must perform the same operations as the sealed body it replaces.
+
+    A hand-written translation cannot reproduce the shipped instruction order: the same Java
+    expression allocates a list before or after fetching a document, and R8 names the class
+    that declares a method rather than the receiver's static type.  What must not drift is
+    which operations the method performs, so this compares the multiset of invoke kinds and
+    member signatures and records the order differences instead of failing on them.  A batch
+    that replaces an anonymous class passes an alias map, so `ApiConfig$6` and its named
+    replacement compare equal.
+    """
+    before = [canonical(row) for row in call_sequence(reference_body, alias)[0]]
+    after = [canonical(row) for row in call_sequence(staged_body, alias)[0]]
+    missing = Counter(before) - Counter(after)
+    added = Counter(after) - Counter(before)
+    order = [index for index, (left, right) in enumerate(zip(before, after)) if left != right]
+    record = {'callsCompared': len(after), 'orderDifferences': len(order),
+              'orderShiftRecorded': bool(order) and len(before) == len(after),
+              'operationsMatched': not missing and not added}
+    if missing or added:
+        detail = {'missing': sorted(str(row) for row in missing.elements())[:5],
+                  'added': sorted(str(row) for row in added.elements())[:5]}
+        record['operationDelta'] = detail
+        if not COLLECT:
+            raise ValueError('Host batch call graph differs: ' + owner + ' ' + identity
+                             + ' ' + repr(detail))
+    return record
+
+
+def canonical(row):
+    """Reduce a call row to the operation it performs, independent of the receiver class."""
+    kind, member = row
+    if kind == 'new-instance':
+        return row
+    return (kind, _identity(member)[1])
+
+
+def declarations(text):
+    """Map identity -> flag set for every .method declaration in a class."""
+    rows = {}
+    for match in re.finditer(r'^\.method [^\n]*$', text, re.M):
+        tokens = match.group().split()[1:]
+        require(len(tokens) >= 2, 'Malformed Smali method declaration: ' + match.group())
+        rows[tokens[-1]] = frozenset(tokens[:-1])
+    return rows
+
+
+def check_declaration_fidelity(owner, reference, compiled):
+    """Every compiled owner method must exist in the reference with the same descriptor and
+    the same static/instance kind.
+
+    The Java carrier declares compile-only stubs for the members a batch calls but does not
+    take over, and the splice never touches those members.  A stub that declares a static
+    member as an instance member (or the reverse) still compiles, but the emitted invoke kind
+    is wrong: the spliced body then fails on a device with ICCE/VerifyError while every
+    structural comparison still matches.  Descriptor drift matters for the same reason.
+    """
+    wanted, got = declarations(reference), declarations(compiled)
+    extra = sorted(set(got) - set(wanted))
+    require(not extra, 'Compiled host batch added methods the reference class lacks: '
+            + owner + ' ' + repr(extra[:5]))
+    for identity in sorted(got):
+        require(('static' in got[identity]) == ('static' in wanted[identity]),
+                'Compiled host batch declares a member with the wrong static kind: '
+                + owner + ' ' + identity)
+    return {'methodsCompared': len(got), 'staticKindsMatched': True}
+
+
+def stage_batch(tree, compiled, batch, nested=(), added=()):
     """Splice the batch's target methods into the frozen reference owners."""
     spec = BATCHES[batch]
     missing_nested = sorted(owner for owner in nested
@@ -231,11 +459,42 @@ def stage_batch(tree, compiled, batch, nested=()):
     require(not missing_nested,
             'Compile-only nested type is absent from the reference class set: '
             + repr(missing_nested))
+    added = {owner[1:-1] + '.smali' for owner in added}
+    shadowed = sorted(name for name in added if name in tree)
+    require(not shadowed, 'Host batch added class shadows a shipped class: ' + repr(shadowed))
+    retired, missing_retired = set(), []
+    for name in spec.get('retired', ()):
+        matches = [key for key in tree if key.rsplit('/', 1)[-1] == name + '.smali']
+        if len(matches) != 1:
+            missing_retired.append(name + ' (' + str(len(matches)) + ' matches)')
+            continue
+        retired.add(matches[0])
+    require(not missing_retired,
+            'Host batch retired class is absent from the reference class set: '
+            + repr(missing_retired))
+    require(not (retired & added), 'Host batch both adds and retires a class')
+    def qualify(name):
+        return 'L' + name + ';' if '/' in name else 'L' + API + name + ';'
+
+    alias_pairs = sorted(((qualify(old), qualify(new))
+                          for old, new in spec.get('aliases', {}).items()),
+                         key=lambda pair: -len(pair[0]))
+
+    def alias(member):
+        for old, new in alias_pairs:
+            if member.startswith(old):
+                return new + member[len(old):]
+        return member
+
     owners = {owner: set(names) for owner, names in spec['owners'].items()}
-    require(set(compiled) == set(owners), 'Host batch owner set differs: '
-            + repr(sorted(set(compiled) ^ set(owners))))
+    require(set(compiled) == set(owners) | added, 'Host batch owner set differs: '
+            + repr(sorted(set(compiled) ^ (set(owners) | added))))
     require(set(owners) <= set(tree), 'Host batch reference owner missing')
     staged, migrated, frozen_extras, preserved = dict(tree), {}, {}, {}
+    metadata_dropped = {}
+    fidelity_rows = {}
+    call_rows = {}
+    call_rows_by_owner = {}
     synthetic_restored = {}
 
     def shell(text):
@@ -284,8 +543,16 @@ def stage_batch(tree, compiled, batch, nested=()):
                 'Compiled host batch method is absent from the reference class: ' + owner
                 + ' ' + repr(sorted(set(new) - set(old))))
         for identity in sorted(targets):
+            stripped = strip_foreign_metadata(old[identity].group(), new[identity].group())
+            if stripped != new[identity].group():
+                metadata_dropped['L' + owner[:-6] + ';' + '->' + identity] = stripped
+            new[identity] = _Body(stripped)
             require(old[identity].group().splitlines()[0] == new[identity].group().splitlines()[0],
                     'Host batch method declaration differs: ' + owner + ' ' + identity)
+        fidelity = check_declaration_fidelity(owner, original, source)
+        for identity in sorted(targets):
+            call_rows[identity] = check_call_sequence(owner, identity, old[identity].group(),
+                                                      new[identity].group(), alias)
         staged_owner = METHOD.sub(
             lambda match: new[match.group().splitlines()[0].split()[-1]].group()
             if match.group().splitlines()[0].split()[-1] in targets else match.group(), original)
@@ -294,12 +561,25 @@ def stage_batch(tree, compiled, batch, nested=()):
         require(all(methods(staged_owner)[name].group() == body.group() for name, body in old.items()
                     if name not in targets), 'Host batch splice changed a non-target method: ' + owner)
         staged[owner] = staged_owner
+        fidelity_rows[owner] = fidelity
+        call_rows_by_owner[owner] = dict(call_rows)
         migrated['L' + owner[:-6] + ';'] = sorted(targets)
         frozen_extras['L' + owner[:-6] + ';'] = sorted(old.keys() - targets)
         preserved[owner] = {name: text_sha(body.group()) for name, body in old.items() if name not in targets}
-    require(all(text == staged[name] for name, text in tree.items() if name not in owners),
+    for name in sorted(added):
+        staged[name] = compiled[name]
+    for name in sorted(retired):
+        staged.pop(name)
+    untouched = set(tree) - set(owners) - retired
+    require(untouched == set(staged) - set(owners) - added,
+            'Host batch staging added or dropped an unlisted class')
+    require(all(text == staged[name] for name, text in tree.items() if name in untouched),
             'Host batch staging changed a non-target owner')
     return staged, {
+        'droppedCompiledMetadata': metadata_dropped,
+        'callSequences': {('L' + owner[:-6] + ';'): rows for owner, rows in call_rows_by_owner.items()},
+        'addedClasses': sorted('L' + name[:-6] + ';' for name in added),
+        'retiredClasses': sorted('L' + name[:-6] + ';' for name in retired),
         'migratedMethodsByOwner': migrated,
         'migratedMethodCount': sum(len(rows) for rows in migrated.values()),
         'preservedMethodCount': sum(len(rows) for rows in preserved.values()),
@@ -307,6 +587,8 @@ def stage_batch(tree, compiled, batch, nested=()):
         'preservedMethodSha256': {('L' + owner[:-6] + ';'): rows for owner, rows in preserved.items()},
         'frozenExtrasByOwner': frozen_extras,
         'syntheticFieldFlagsRestored': synthetic_restored,
+        'declarationFidelity': {('L' + owner[:-6] + ';'): rows
+                                for owner, rows in fidelity_rows.items()},
         'classShellAndFieldMetadataPreserved': True,
         'nonTargetOwnersPreserved': True,
     }
@@ -341,7 +623,8 @@ def apply(ctx, work, tree, batches):
         before = dict(state)
         bwork = work / ('b-host-' + batch.lower())
         compiled, facts = compile_batch(ctx, bwork, batch)
-        state, rows = stage_batch(state, compiled, batch, facts['compileOnlyNested'])
+        state, rows = stage_batch(state, compiled, batch,
+                                  facts['compileOnlyNested'], facts['addedClasses'])
         report['stages'][batch] = {
             'status': 'PASS', 'stage': rows, 'delta': _delta(before, state), 'compile': facts,
             'sourceSha256': source_snapshot(batch),

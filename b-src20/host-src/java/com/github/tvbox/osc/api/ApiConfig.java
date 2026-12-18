@@ -10,6 +10,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.text.TextUtils;
 import android.util.Base64;
+import com.github.tvbox.osc.base.App;
 import com.github.tvbox.osc.bean.IJKCode;
 import com.github.tvbox.osc.bean.LiveSettingGroup;
 import com.github.tvbox.osc.bean.LiveSettingItem;
@@ -22,6 +23,7 @@ import com.github.tvbox.osc.util.AdBlocker;
 import com.github.tvbox.osc.util.DefaultConfig;
 import com.github.tvbox.osc.util.HistoryHelper;
 import com.github.tvbox.osc.util.LOG;
+import com.github.tvbox.osc.util.LocalConfigSources;
 import com.github.tvbox.osc.util.M3u8;
 import com.github.tvbox.osc.util.MD5;
 import com.github.tvbox.osc.util.OkGoHelper;
@@ -34,7 +36,14 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.orhanobut.hawk.Hawk;
+import com.github.catvod.crawler.JarLoader;
+import com.github.tvbox.osc.security.ExecutionGuard;
+import com.github.tvbox.osc.util.FileUtils;
+import java.io.BufferedReader;
 import java.io.Closeable;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.InputStreamReader;
 import java.util.ArrayList;
 import java.util.ConcurrentModificationException;
 import java.util.HashMap;
@@ -67,6 +76,8 @@ public class ApiConfig {
 
     public List ijkCodes;
     public final ExecutorService jarLoadExecutor;
+
+    public JarLoader jarLoader;
     public final List liveChannelGroupList;
     public final List liveSettingGroupList;
     public final LinkedHashMap liveSiteMap;
@@ -299,6 +310,14 @@ public class ApiConfig {
         void error(String text);
     }
 
+    public interface JarLoadCallback {
+        void complete(boolean ok);
+    }
+
+    public interface JarDownloadCallback {
+        void complete(File cache, String message);
+    }
+
     public final void closeQuietly(Closeable stream) {
         if (stream == null) {
             return;
@@ -525,6 +544,202 @@ public class ApiConfig {
         }
     }
 
+    public final synchronized JarLoader jarLoader() {
+        ExecutionGuard.require("java");
+        JarLoader loader = jarLoader;
+        if (loader == null) {
+            loader = new JarLoader();
+            jarLoader = loader;
+        }
+        return loader;
+    }
+
+    // The sealed method carries no Throws attribute: the shipped R8 pass stripped the
+    // original `Exceptions` attribute, so the carrier restores the source-level clause and
+    // stage_batch drops the annotation the reference body does not have.
+    public final String readConfigFile(File file) throws java.io.IOException {
+        BufferedReader reader = new BufferedReader(
+                new InputStreamReader(new FileInputStream(file), "UTF-8"));
+        StringBuilder text = new StringBuilder();
+        while (true) {
+            String line = reader.readLine();
+            if (line == null) {
+                reader.close();
+                return text.toString();
+            }
+            text.append(line.concat("\n"));
+        }
+    }
+
+    public final File replaceCache(File source, File cache) {
+        if (cache.exists() && !cache.delete()) {
+            LOG.i("echo---delete old jar cache failed:" + cache.getAbsolutePath());
+        }
+        if (!source.renameTo(cache)) {
+            FileUtils.copyFile(source, cache);
+            source.delete();
+        }
+        return cache;
+    }
+
+    public void loadJar(boolean useCache, String url, LoadConfigCallback callback) {
+        loadJar(useCache, url, callback, 0);
+    }
+
+    public final void loadJar(boolean useCache, String name, LoadConfigCallback callback, int retry) {
+        String[] parts = name.split(";md5;");
+        String requestUrl = parts[0];
+        boolean managedLocal = LocalConfigSources.isManaged(App.getInstance(), requestUrl);
+        String md5 = parts.length > 1 ? parts[1].trim() : "";
+        File cache = new File(App.getInstance().getFilesDir().getAbsolutePath() + "/csp/"
+                + MD5.string2MD5(requestUrl) + ".jar");
+        if (managedLocal && (md5.isEmpty() || useCache)) {
+            if (cache.exists() && (useCache || md5.equalsIgnoreCase(MD5.getFileMd5(cache)))) {
+                if (cache.exists()) {
+                    loadJarAsync(cache, new JarCacheLoadCallback(callback));
+                    return;
+                }
+                if (jarLoader().load(cache.getAbsolutePath())) {
+                    callback.success();
+                    return;
+                }
+                jarLoadWarning(callback, "\u7ad9\u6e90 Jar \u52a0\u8f7d\u5931\u8d25\uff0c"
+                        + "\u5df2\u7ee7\u7eed\u52a0\u8f7d\u63a5\u53e3");
+                return;
+            }
+        } else {
+            LOG.i("echo-load jar refresh:" + requestUrl);
+        }
+        boolean img = requestUrl.startsWith("img+");
+        String spider = requestUrl.replace("img+", "");
+        LOG.i("echo-load jar start:" + spider);
+        downloadJarAsync(spider, img, cache, new JarDownloadCallbackImpl(retry, cache, requestUrl,
+                name, callback, managedLocal));
+    }
+
+    // Shipped code reached the two callbacks below through the anonymous classes ApiConfig$6,
+    // ApiConfig$7, ApiConfig$7$1 and ApiConfig$7$2.  A Java carrier cannot name an anonymous
+    // class, so B5c1 retires those four class files and ships these named equivalents instead;
+    // the batch keeps the same sealed bodies and stage_batch asserts the class-set delta.
+    private final class JarCacheLoadCallback implements JarLoadCallback {
+        LoadConfigCallback callback;
+
+        JarCacheLoadCallback(LoadConfigCallback callback) {
+            this.callback = callback;
+        }
+
+        public final void complete(boolean ok) {
+            if (ok) {
+                callback.success();
+                return;
+            }
+            jarLoadWarning(callback, "\u7ad9\u6e90 Jar \u52a0\u8f7d\u5931\u8d25\uff0c"
+                    + "\u5df2\u7ee7\u7eed\u52a0\u8f7d\u63a5\u53e3");
+        }
+    }
+
+    private final class JarDownloadCallbackImpl implements JarDownloadCallback {
+        int retryCount;
+        File cache;
+        String requestUrl;
+        String name;
+        LoadConfigCallback callback;
+        boolean managedLocal;
+
+        JarDownloadCallbackImpl(int retryCount, File cache, String requestUrl, String name,
+                                LoadConfigCallback callback, boolean managedLocal) {
+            this.retryCount = retryCount;
+            this.cache = cache;
+            this.requestUrl = requestUrl;
+            this.name = name;
+            this.callback = callback;
+            this.managedLocal = managedLocal;
+        }
+
+        public final void complete(File result, String message) {
+            if (result != null && result.exists()) {
+                loadJarAsync(result, new JarDownloadedCallback(this));
+                return;
+            }
+            if (!TextUtils.isEmpty(message)) {
+                LOG.i("echo---jar Request failed: " + message);
+            }
+            if (!managedLocal && cache.exists()) {
+                loadJarAsync(cache, new JarCacheFallbackCallback(this));
+                return;
+            }
+            if (retryLoad("request_error")) {
+                return;
+            }
+            jarLoadWarning(callback, "\u7ad9\u6e90 Jar \u52a0\u8f7d\u5931\u8d25\uff0c"
+                    + "\u5df2\u7ee7\u7eed\u52a0\u8f7d\u63a5\u53e3");
+        }
+
+        final boolean retryLoad(String reason) {
+            if (retryCount >= 1) {
+                return false;
+            }
+            if (cache.exists() && !cache.delete()) {
+                LOG.i("echo---delete bad jar cache failed:" + cache.getAbsolutePath());
+            }
+            LOG.i("echo---retry load jar reason:" + reason + " url:" + requestUrl
+                    + " retry:" + (retryCount + 1));
+            loadJar(false, name, callback, retryCount + 1);
+            return true;
+        }
+    }
+
+    private final class JarDownloadedCallback implements JarLoadCallback {
+        JarDownloadCallbackImpl download;
+
+        JarDownloadedCallback(JarDownloadCallbackImpl download) {
+            this.download = download;
+        }
+
+        public final void complete(boolean ok) {
+            if (ok) {
+                LOG.i("echo---load-jar-success");
+                download.callback.success();
+                return;
+            }
+            LOG.e("echo---jar Loader returned false");
+            if (download.retryLoad("loader_false")) {
+                return;
+            }
+            jarLoadWarning(download.callback, "\u7ad9\u6e90 Jar \u52a0\u8f7d\u5931\u8d25\uff0c"
+                    + "\u5df2\u7ee7\u7eed\u52a0\u8f7d\u63a5\u53e3");
+        }
+    }
+
+    private final class JarCacheFallbackCallback implements JarLoadCallback {
+        JarDownloadCallbackImpl download;
+
+        JarCacheFallbackCallback(JarDownloadCallbackImpl download) {
+            this.download = download;
+        }
+
+        public final void complete(boolean ok) {
+            if (ok) {
+                download.callback.success();
+                return;
+            }
+            if (download.retryLoad("request_error")) {
+                return;
+            }
+            jarLoadWarning(download.callback, "\u7ad9\u6e90 Jar \u52a0\u8f7d\u5931\u8d25\uff0c"
+                    + "\u5df2\u7ee7\u7eed\u52a0\u8f7d\u63a5\u53e3");
+        }
+    }
+
+    public final void loadJarAsync(File file, JarLoadCallback callback) {
+        throw new AssertionError("compile-only");
+    }
+
+    public final void downloadJarAsync(String url, boolean img, File cache,
+                                       JarDownloadCallback callback) {
+        throw new AssertionError("compile-only");
+    }
+
     public void clearSpiderCache() {
         throw new AssertionError("compile-only");
     }
@@ -537,7 +752,7 @@ public class ApiConfig {
         throw new AssertionError("compile-only");
     }
 
-    public final int getLiveGroupIndex() {
+    public static int getLiveGroupIndex() {
         throw new AssertionError("compile-only");
     }
 
@@ -674,7 +889,7 @@ public class ApiConfig {
                 bean.setType(DefaultConfig.safeJsonInt(parse, "type", 0));
                 parseBeanList.add(bean);
             }
-            if (parseBeanList.size() > 0) {
+            if (!parseBeanList.isEmpty()) {
                 addSuperParse();
             }
         }

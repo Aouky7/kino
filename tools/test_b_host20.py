@@ -92,9 +92,9 @@ class PhaseBBatchTests(unittest.TestCase):
                 self.assertTrue(set(spec['sources']) <= set(spec['owners']))
 
     def test_batches_take_the_planned_api_config_methods(self):
-        self.assertEqual(phase_b.BATCH_ORDER, ('B4', 'B5a', 'B5b'))
+        self.assertEqual(phase_b.BATCH_ORDER, ('B4', 'B5a', 'B5b', 'B5c1'))
         owner = 'com/github/tvbox/osc/api/ApiConfig.smali'
-        for batch, count in (('B4', 16), ('B5a', 13), ('B5b', 2)):
+        for batch, count in (('B4', 16), ('B5a', 13), ('B5b', 2), ('B5c1', 5)):
             with self.subTest(batch=batch):
                 self.assertEqual(set(phase_b.BATCHES[batch]['owners']), {owner})
                 self.assertEqual(len(phase_b.BATCHES[batch]['owners'][owner]), count)
@@ -128,3 +128,108 @@ class PhaseBBatchTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class PhaseBFidelityTests(unittest.TestCase):
+    """The splice must refuse the class-set and call-graph drift that still assembles."""
+
+    OWNER = 'com/example/Owner.smali'
+
+    def setUp(self):
+        self.spec = {'owners': {self.OWNER: {'target()I'}},
+                     'sources': {self.OWNER: 'host-src/java/x.java'},
+                     'stubs': (), 'extra': ()}
+        self.saved = phase_b.BATCHES.get('B4')
+        phase_b.BATCHES['B4'] = self.spec
+
+    def tearDown(self):
+        if self.saved is None:
+            phase_b.BATCHES.pop('B4', None)
+        else:
+            phase_b.BATCHES['B4'] = self.saved
+
+    def test_static_kind_drift_fails_closed(self):
+        reference = HEADER + method('target', 1) + method('other', 2)
+        compiled = HEADER + method('target', 5) + method('other', 2, declaration='public')
+        with self.assertRaisesRegex(ValueError, 'wrong static kind'):
+            phase_b.stage_batch({self.OWNER: reference}, {self.OWNER: compiled}, 'B4')
+
+    def calls(self, *names):
+        body = ''.join('    invoke-static {v0}, Lcom/example/Calls;->' + name + '()I\n'
+                       '    move-result v0\n' for name in names)
+        return ('.method public static target()I\n    .registers 2\n' + body
+                + '    return v0\n.end method\n')
+
+    def test_call_operation_drift_fails_closed(self):
+        reference = HEADER + self.calls('alpha', 'beta')
+        compiled = HEADER + self.calls('alpha', 'gamma')
+        with self.assertRaisesRegex(ValueError, 'call graph differs'):
+            phase_b.stage_batch({self.OWNER: reference}, {self.OWNER: compiled}, 'B4')
+
+    def test_call_order_drift_is_recorded_not_refused(self):
+        reference = HEADER + self.calls('alpha', 'beta')
+        compiled = HEADER + self.calls('beta', 'alpha')
+        staged, rows = phase_b.stage_batch({self.OWNER: reference}, {self.OWNER: compiled}, 'B4')
+        record = rows['callSequences']['Lcom/example/Owner;']['target()I']
+        self.assertTrue(record['operationsMatched'])
+        self.assertTrue(record['orderShiftRecorded'])
+        self.assertGreater(record['orderDifferences'], 0)
+
+    def test_dropped_call_fails_closed(self):
+        reference = HEADER + self.calls('alpha', 'beta')
+        compiled = HEADER + self.calls('alpha')
+        with self.assertRaisesRegex(ValueError, 'call graph differs'):
+            phase_b.stage_batch({self.OWNER: reference}, {self.OWNER: compiled}, 'B4')
+
+    def test_alias_lets_a_named_replacement_stand_in_for_an_anonymous_class(self):
+        def calls(owner):
+            return ('.method public static target()I\n'
+                    '    .registers 2\n'
+                    '    invoke-static {v0}, Lcom/example/Calls;->alpha()I\n'
+                    '    move-result v0\n'
+                    '    invoke-static {p0}, Lcom/example/' + owner + ';->complete(Z)V\n'
+                    '    return v0\n.end method\n')
+
+        self.spec['aliases'] = {'com/example/Calls$1': 'com/example/Calls$Bridge'}
+        reference = HEADER + calls('Calls$1')
+        compiled = HEADER + calls('Calls$Bridge')
+        staged, rows = phase_b.stage_batch({self.OWNER: reference}, {self.OWNER: compiled}, 'B4')
+        self.assertIn('target()I', rows['callSequences']['Lcom/example/Owner;'])
+
+    def test_added_class_is_staged_and_retired_class_is_dropped(self):
+        self.spec['added'] = ('Owner$Bridge',)
+        self.spec['retired'] = ('Owner$1',)
+        reference = HEADER + method('target', 1)
+        retired = '.class public Lcom/example/Owner$1;\n.super Ljava/lang/Object;\n'
+        tree = {self.OWNER: reference, 'com/example/Owner$1.smali': retired}
+        added = '.class public Lcom/example/Owner$Bridge;\n.super Ljava/lang/Object;\n'
+        compiled = {self.OWNER: HEADER + method('target', 5),
+                    'com/example/Owner$Bridge.smali': added}
+        staged, rows = phase_b.stage_batch(tree, compiled, 'B4',
+                                           (), ('Lcom/example/Owner$Bridge;',))
+        self.assertNotIn('com/example/Owner$1.smali', staged)
+        self.assertEqual(staged['com/example/Owner$Bridge.smali'], added)
+        self.assertEqual(rows['addedClasses'], ['Lcom/example/Owner$Bridge;'])
+        self.assertEqual(rows['retiredClasses'], ['Lcom/example/Owner$1;'])
+
+    def test_undeclared_new_class_fails_closed(self):
+        reference = HEADER + method('target', 1)
+        compiled = {self.OWNER: HEADER + method('target', 5),
+                    'com/example/Owner$Bridge.smali': '.class public Lcom/example/Owner$Bridge;\n'}
+        with self.assertRaisesRegex(ValueError, 'owner set differs'):
+            phase_b.stage_batch({self.OWNER: reference}, compiled, 'B4')
+
+    def test_throws_metadata_the_reference_lacks_is_dropped(self):
+        reference = HEADER + method('target', 1)
+        compiled = (HEADER + '.method public static target()I\n'
+                    '    .registers 1\n'
+                    '    .annotation system Ldalvik/annotation/Throws;\n'
+                    '        value = {\n            Ljava/io/IOException;\n        }\n'
+                    '    .end annotation\n'
+                    '    const/4 v0, 5\n'
+                    '    return v0\n.end method\n')
+        staged, rows = phase_b.stage_batch({self.OWNER: reference}, {self.OWNER: compiled}, 'B4')
+        self.assertNotIn('annotation', staged[self.OWNER])
+        self.assertIn('target()I', rows['droppedCompiledMetadata']['Lcom/example/Owner;->target()I']
+                      if 'Lcom/example/Owner;->target()I' in rows['droppedCompiledMetadata'] else
+                      ''.join(rows['droppedCompiledMetadata']))
