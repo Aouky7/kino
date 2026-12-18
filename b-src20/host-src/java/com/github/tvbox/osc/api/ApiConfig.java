@@ -10,15 +10,24 @@ import android.os.Handler;
 import android.os.Looper;
 import android.text.TextUtils;
 import android.util.Base64;
+import com.github.tvbox.osc.bean.IJKCode;
+import com.github.tvbox.osc.bean.LiveSettingGroup;
+import com.github.tvbox.osc.bean.LiveSettingItem;
+import com.github.tvbox.osc.bean.ParseBean;
 import com.github.tvbox.osc.bean.SourceBean;
 import com.github.tvbox.osc.player.MediaUriResolver;
 import com.github.tvbox.osc.server.ControlManager;
 import com.github.tvbox.osc.util.AES;
+import com.github.tvbox.osc.util.AdBlocker;
 import com.github.tvbox.osc.util.DefaultConfig;
 import com.github.tvbox.osc.util.HistoryHelper;
 import com.github.tvbox.osc.util.LOG;
+import com.github.tvbox.osc.util.M3u8;
 import com.github.tvbox.osc.util.MD5;
+import com.github.tvbox.osc.util.OkGoHelper;
 import com.github.tvbox.osc.util.RegexUtils;
+import com.github.tvbox.osc.util.VideoParseRuler;
+import com.github.tvbox.osc.util.WebSniffRules;
 import com.github.tvbox.osc.viewmodel.SourceViewModel;
 import com.google.gson.Gson;
 import com.google.gson.JsonArray;
@@ -28,6 +37,7 @@ import com.orhanobut.hawk.Hawk;
 import java.io.Closeable;
 import java.util.ArrayList;
 import java.util.ConcurrentModificationException;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
@@ -41,6 +51,8 @@ import java.util.regex.Pattern;
 
 public class ApiConfig {
     public static ApiConfig instance;
+
+    public static String jarCache;
     public String TempKey;
 
     public JsonArray configLives;
@@ -52,6 +64,8 @@ public class ApiConfig {
     public final ExecutorService danmuSearchExecutor;
     public final SourceBean emptyHome;
     public final Gson gson;
+
+    public List ijkCodes;
     public final ExecutorService jarLoadExecutor;
     public final List liveChannelGroupList;
     public final List liveSettingGroupList;
@@ -59,13 +73,19 @@ public class ApiConfig {
     public String liveSpider;
     public String loadedLiveConfigUrl;
     public String logo;
+
+    public ParseBean mDefaultParse;
     public SourceBean mHomeSource;
     public final Handler mainHandler;
+
+    public Map myHosts;
     public final List parseBeanList;
     public List searchSourceBeanList;
     public final LinkedHashMap sourceBeanList;
     public String spider;
     public final String userAgent;
+
+    public List vipParseFlags;
     public String wallpaper;
     public final Set warmedSearchSpiderKeys;
 
@@ -509,11 +529,312 @@ public class ApiConfig {
         throw new AssertionError("compile-only");
     }
 
+    public void addSuperParse() {
+        throw new AssertionError("compile-only");
+    }
+
+    public final void setDefaultParse(ParseBean parse) {
+        throw new AssertionError("compile-only");
+    }
+
+    public final int getLiveGroupIndex() {
+        throw new AssertionError("compile-only");
+    }
+
+    public final void initLiveSettings() {
+        throw new AssertionError("compile-only");
+    }
+
+    public final void loadLiveApi(JsonObject config) {
+        throw new AssertionError("compile-only");
+    }
+
+    public void loadProxyRules(JsonObject config) {
+        throw new AssertionError("compile-only");
+    }
+
     public void clearLoader() {
         throw new AssertionError("compile-only");
     }
 
     public final void loadDefaultConfig() {
-        throw new AssertionError("compile-only");
+        JsonObject config = (JsonObject) gson.fromJson("{\"ijk\":[{\"options\":[{\"name\":\"opensles\",\"category\":4,\"value\":\"0\"},{\"name\":\"framedrop\",\"category\":4,\"value\":\"1\"},{\"name\":\"soundtouch\",\"category\":4,\"value\":\"1\"},{\"name\":\"start-on-prepared\",\"category\":4,\"value\":\"1\"},{\"name\":\"fflags\",\"category\":1,\"value\":\"fastseek\"},{\"name\":\"skip_loop_filter\",\"category\":2,\"value\":\"48\"},{\"name\":\"reconnect\",\"category\":1,\"value\":\"1\"},{\"name\":\"enable-accurate-seek\",\"category\":4,\"value\":\"0\"},{\"name\":\"mediacodec\",\"category\":4,\"value\":\"0\"},{\"name\":\"mediacodec-all-videos\",\"category\":4,\"value\":\"0\"},{\"name\":\"mediacodec-auto-rotate\",\"category\":4,\"value\":\"0\"},{\"name\":\"mediacodec-handle-resolution-change\",\"category\":4,\"value\":\"0\"},{\"name\":\"mediacodec-hevc\",\"category\":4,\"value\":\"0\"},{\"name\":\"max-buffer-size\",\"category\":4,\"value\":\"15728640\"}],\"group\":\"软解码\"},{\"options\":[{\"name\":\"opensles\",\"category\":4,\"value\":\"0\"},{\"name\":\"framedrop\",\"category\":4,\"value\":\"1\"},{\"name\":\"soundtouch\",\"category\":4,\"value\":\"1\"},{\"name\":\"start-on-prepared\",\"category\":4,\"value\":\"1\"},{\"name\":\"fflags\",\"category\":1,\"value\":\"fastseek\"},{\"name\":\"skip_loop_filter\",\"category\":2,\"value\":\"48\"},{\"name\":\"reconnect\",\"category\":1,\"value\":\"1\"},{\"name\":\"enable-accurate-seek\",\"category\":4,\"value\":\"0\"},{\"name\":\"mediacodec\",\"category\":4,\"value\":\"1\"},{\"name\":\"mediacodec-all-videos\",\"category\":4,\"value\":\"1\"},{\"name\":\"mediacodec-auto-rotate\",\"category\":4,\"value\":\"1\"},{\"name\":\"mediacodec-handle-resolution-change\",\"category\":4,\"value\":\"1\"},{\"name\":\"mediacodec-hevc\",\"category\":4,\"value\":\"1\"},{\"name\":\"max-buffer-size\",\"category\":4,\"value\":\"15728640\"}],\"group\":\"硬解码\"}],\"ads\":[\"mimg.0c1q0l.cn\",\"www.googletagmanager.com\",\"www.google-analytics.com\",\"mc.usihnbcq.cn\",\"mg.g1mm3d.cn\",\"mscs.svaeuzh.cn\",\"cnzz.hhttm.top\",\"tp.vinuxhome.com\",\"cnzz.mmstat.com\",\"www.baihuillq.com\",\"s23.cnzz.com\",\"z3.cnzz.com\",\"c.cnzz.com\",\"stj.v1vo.top\",\"z12.cnzz.com\",\"img.mosflower.cn\",\"tips.gamevvip.com\",\"ehwe.yhdtns.com\",\"xdn.cqqc3.com\",\"www.jixunkyy.cn\",\"sp.chemacid.cn\",\"hm.baidu.com\",\"s9.cnzz.com\",\"z6.cnzz.com\",\"um.cavuc.com\",\"mav.mavuz.com\",\"wofwk.aoidf3.com\",\"z5.cnzz.com\",\"xc.hubeijieshikj.cn\",\"tj.tianwenhu.com\",\"xg.gars57.cn\",\"k.jinxiuzhilv.com\",\"cdn.bootcss.com\",\"ppl.xunzhuo123.com\",\"xomk.jiangjunmh.top\",\"img.xunzhuo123.com\",\"z1.cnzz.com\",\"s13.cnzz.com\",\"xg.huataisangao.cn\",\"z7.cnzz.com\",\"xg.huataisangao.cn\",\"z2.cnzz.com\",\"s96.cnzz.com\",\"q11.cnzz.com\",\"thy.dacedsfa.cn\",\"xg.whsbpw.cn\",\"s19.cnzz.com\",\"z8.cnzz.com\",\"s4.cnzz.com\",\"f5w.as12df.top\",\"ae01.alicdn.com\",\"www.92424.cn\",\"k.wudejia.com\",\"vivovip.mmszxc.top\",\"qiu.xixiqiu.com\",\"cdnjs.hnfenxun.com\",\"cms.qdwght.com\"]}", JsonObject.class);
+        if (AdBlocker.isEmpty()) {
+            for (Object item : config.getAsJsonArray("ads")) {
+                AdBlocker.addAdHost(((JsonElement) item).getAsString());
+            }
+        }
+        if (ijkCodes == null) {
+            ijkCodes = new ArrayList();
+            String selected = (String) Hawk.get("ijk_codec", "\u786c\u89e3\u7801");
+            Iterator codecs = config.get("ijk").getAsJsonArray().iterator();
+            boolean matched = false;
+            while (codecs.hasNext()) {
+                JsonObject codec = (JsonObject) (JsonElement) codecs.next();
+                String name = codec.get("group").getAsString();
+                LinkedHashMap options = new LinkedHashMap();
+                Iterator items = codec.get("options").getAsJsonArray().iterator();
+                while (items.hasNext()) {
+                    JsonObject option = (JsonObject) (JsonElement) items.next();
+                    options.put(option.get("category").getAsString() + "|"
+                            + option.get("name").getAsString(), option.get("value").getAsString());
+                }
+                IJKCode code = new IJKCode();
+                code.setName(name);
+                code.setOption(options);
+                if (name.equals(selected) || TextUtils.isEmpty(selected)) {
+                    code.selected(true);
+                    matched = true;
+                    selected = name;
+                } else {
+                    code.selected(false);
+                }
+                ijkCodes.add(code);
+            }
+            if (!matched && ijkCodes.size() > 0) {
+                ((IJKCode) ijkCodes.get(0)).selected(true);
+            }
+        }
+        LOG.i("echo-default-config-----------load");
+    }
+
+    public final void parseJson(String url, String body) {
+        resetConfigData();
+        JsonObject root = (JsonObject) gson.fromJson(body, JsonObject.class);
+        SourceBean home = null;
+        WebSniffRules.load(root.has("rules") && root.get("rules").isJsonArray()
+                ? root.getAsJsonArray("rules") : null,
+                root.has("ads") && root.get("ads").isJsonArray()
+                        ? root.getAsJsonArray("ads") : null);
+        spider = DefaultConfig.safeJsonString(root, "spider", "");
+        jarCache = DefaultConfig.safeJsonString(root, "jarCache", "true");
+        danmaku = DefaultConfig.safeJsonString(root, "danmaku", "");
+        configLives = root.has("lives") && root.get("lives").isJsonArray()
+                ? root.getAsJsonArray("lives") : null;
+        wallpaper = DefaultConfig.safeJsonString(root, "wallpaper", "");
+        logo = DefaultConfig.safeJsonString(root, "logo", "");
+        for (Object entry : root.get("sites").getAsJsonArray()) {
+            JsonObject site = (JsonObject) entry;
+            if (site.has("key") && site.has("type") && site.has("api")) {
+                SourceBean bean = new SourceBean();
+                String key = site.get("key").getAsString().trim();
+                bean.setKey(key);
+                bean.setName(site.has("name") ? site.get("name").getAsString().trim() : key);
+                bean.setType(site.get("type").getAsInt());
+                bean.setApi(site.get("api").getAsString().trim());
+                bean.setSearchable(DefaultConfig.safeJsonInt(site, "searchable", 1));
+                bean.setQuickSearch(DefaultConfig.safeJsonInt(site, "quickSearch", 1));
+                bean.setPush(DefaultConfig.safeJsonInt(site, "push", 0));
+                bean.setIndexs(DefaultConfig.safeJsonInt(site, "indexs", 0));
+                bean.setChangeable(DefaultConfig.safeJsonInt(site, "changeable", 1));
+                if (key.startsWith("py_")) {
+                    bean.setFilterable(1);
+                } else {
+                    bean.setFilterable(DefaultConfig.safeJsonInt(site, "filterable", 1));
+                }
+                bean.setPlayerUrl(DefaultConfig.safeJsonString(site, "playUrl", ""));
+                bean.setExt(DefaultConfig.safeJsonString(site, "ext", ""));
+                bean.setJar(DefaultConfig.safeJsonString(site, "jar", ""));
+                bean.setPlayerType(DefaultConfig.safeJsonInt(site, "playerType", -1));
+                bean.setCategories(DefaultConfig.safeJsonStringList(site, "categories"));
+                bean.setTimeout(DefaultConfig.safeJsonInt(site, "timeout", 0));
+                bean.setClickSelector(DefaultConfig.safeJsonString(site, "click", ""));
+                bean.setStyle(DefaultConfig.safeJsonString(site, "style", ""));
+                bean.setCategory(DefaultConfig.safeJsonString(site, "category", ""));
+                bean.setGenre(DefaultConfig.safeJsonString(site, "genre", ""));
+                bean.setHide(DefaultConfig.safeJsonInt(site, "hide", 0));
+                bean.setHeader(DefaultConfig.safeJsonString(site, "header", ""));
+                if (home == null || (home.getHide() == 1 && bean.getHide() != 1)) {
+                    home = bean;
+                }
+                sourceBeanList.put(key, bean);
+            } else {
+                LOG.i("echo-skip incomplete site config: " + site);
+            }
+        }
+        if (sourceBeanList.size() > 0) {
+            SourceBean stored = getSource((String) Hawk.get("home_api", ""));
+            if (stored == null) {
+                setSourceBean(home);
+            } else {
+                setSourceBean(stored);
+            }
+        }
+        vipParseFlags = DefaultConfig.safeJsonStringList(root, "flags");
+        parseBeanList.clear();
+        if (root.has("parses")) {
+            Iterator parses = root.get("parses").getAsJsonArray().iterator();
+            while (parses.hasNext()) {
+                JsonObject parse = (JsonObject) (JsonElement) parses.next();
+                ParseBean bean = new ParseBean();
+                bean.setName(parse.get("name").getAsString().trim());
+                bean.setUrl(parse.get("url").getAsString().trim());
+                bean.setClick(DefaultConfig.safeJsonString(parse, "click", ""));
+                bean.setExt(parse.has("ext") ? parse.get("ext").getAsJsonObject().toString() : "");
+                bean.setType(DefaultConfig.safeJsonInt(parse, "type", 0));
+                parseBeanList.add(bean);
+            }
+            if (parseBeanList.size() > 0) {
+                addSuperParse();
+            }
+        }
+        if (parseBeanList.size() > 0) {
+            String defaultParse = (String) Hawk.get("parse_default", "");
+            if (!TextUtils.isEmpty(defaultParse)) {
+                for (Object item : parseBeanList) {
+                    ParseBean bean = (ParseBean) item;
+                    if (bean.getName().equals(defaultParse)) {
+                        setDefaultParse(bean);
+                    }
+                }
+            }
+            if (mDefaultParse == null) {
+                setDefaultParse((ParseBean) parseBeanList.get(0));
+            }
+        }
+        String liveUrl = (String) Hawk.get("live_api_url", "");
+        if (liveUrl.isEmpty() || url.equals(liveUrl)) {
+            LOG.i("echo-load-config_live");
+            initLiveSettings();
+            if (root.has("lives")) {
+                JsonArray lives = root.get("lives").getAsJsonArray();
+                int index = getLiveGroupIndex();
+                if (index > lives.size() - 1) {
+                    index = 0;
+                }
+                Hawk.put("live_group_list", lives);
+                try {
+                    ArrayList items = new ArrayList();
+                    for (int i = 0; i < lives.size(); i++) {
+                        JsonObject group = lives.get(i).getAsJsonObject();
+                        String name = group.has("name")
+                                ? group.get("name").getAsString() : "\u7ebf\u8def" + (i + 1);
+                        LiveSettingItem item = new LiveSettingItem();
+                        item.setItemIndex(i);
+                        item.setItemName(name);
+                        items.add(item);
+                    }
+                    ((LiveSettingGroup) liveSettingGroupList.get(5)).setLiveSettingItems(items);
+                } catch (Exception error) {
+                    error.printStackTrace();
+                }
+                loadLiveApi(lives.get(index).getAsJsonObject());
+            }
+        }
+        myHosts = new HashMap();
+        if (root.has("hosts")) {
+            JsonArray hosts = root.getAsJsonArray("hosts");
+            for (int i = 0; i < hosts.size(); i++) {
+                String[] parts = hosts.get(i).getAsString().split("=", 2);
+                if (parts.length == 2) {
+                    myHosts.put(parts[0], parts[1]);
+                }
+            }
+        }
+        loadProxyRules(root);
+        if (root.has("rules")) {
+            VideoParseRuler.clearRule();
+        }
+        if (root.has("rules") && root.get("rules").isJsonArray()) {
+            Iterator groups = root.getAsJsonArray("rules").iterator();
+            while (groups.hasNext()) {
+                JsonObject group = (JsonObject) (JsonElement) groups.next();
+                if (group.isJsonObject()) {
+                    if (group.has("host") && group.get("host").isJsonPrimitive()) {
+                        String host = group.get("host").getAsString();
+                        if (group.has("rule") && group.get("rule").isJsonArray()) {
+                            ArrayList rules = new ArrayList();
+                            Iterator ruleItems = group.getAsJsonArray("rule").iterator();
+                            while (ruleItems.hasNext()) {
+                                JsonElement rule = (JsonElement) ruleItems.next();
+                                if (rule.isJsonPrimitive()) {
+                                    rules.add(rule.getAsString());
+                                }
+                            }
+                            if (rules.size() > 0) {
+                                VideoParseRuler.addHostRule(host, rules);
+                            }
+                        }
+                        if (group.has("filter") && group.get("filter").isJsonArray()) {
+                            ArrayList filters = new ArrayList();
+                            Iterator filterItems = group.getAsJsonArray("filter").iterator();
+                            while (filterItems.hasNext()) {
+                                JsonElement filter = (JsonElement) filterItems.next();
+                                if (filter.isJsonPrimitive()) {
+                                    filters.add(filter.getAsString());
+                                }
+                            }
+                            if (filters.size() > 0) {
+                                VideoParseRuler.addHostFilter(host, filters);
+                            }
+                        }
+                    }
+                    if (group.has("hosts") && group.get("hosts").isJsonArray()
+                            && group.has("regex") && group.get("regex").isJsonArray()) {
+                        ArrayList regexRules = new ArrayList();
+                        ArrayList regexAd = new ArrayList();
+                        Iterator regexItems = group.getAsJsonArray("regex").iterator();
+                        while (regexItems.hasNext()) {
+                            JsonElement regex = (JsonElement) regexItems.next();
+                            if (regex.isJsonPrimitive()) {
+                                String text = regex.getAsString();
+                                if (M3u8.isAd(text)) {
+                                    regexAd.add(text);
+                                } else {
+                                    regexRules.add(text);
+                                }
+                            }
+                        }
+                        Iterator hostItems = group.getAsJsonArray("hosts").iterator();
+                        while (hostItems.hasNext()) {
+                            JsonElement hostCell = (JsonElement) hostItems.next();
+                            if (hostCell.isJsonPrimitive()) {
+                                String host = hostCell.getAsString();
+                                VideoParseRuler.addHostRule(host, regexRules);
+                                VideoParseRuler.addHostRegex(host, regexAd);
+                            }
+                        }
+                    }
+                    if (group.has("hosts") && group.get("hosts").isJsonArray()
+                            && group.has("script") && group.get("script").isJsonArray()) {
+                        ArrayList scripts = new ArrayList();
+                        Iterator scriptItems = group.getAsJsonArray("script").iterator();
+                        while (scriptItems.hasNext()) {
+                            JsonElement script = (JsonElement) scriptItems.next();
+                            if (script.isJsonPrimitive()) {
+                                scripts.add(script.getAsString());
+                            }
+                        }
+                        Iterator hostItems = group.getAsJsonArray("hosts").iterator();
+                        while (hostItems.hasNext()) {
+                            JsonElement hostCell = (JsonElement) hostItems.next();
+                            if (hostCell.isJsonPrimitive()) {
+                                VideoParseRuler.addHostScript(hostCell.getAsString(), scripts);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if (root.has("doh")) {
+            String doh = root.getAsJsonArray("doh").toString();
+            if (!((String) Hawk.get("doh_json", "")).equals(doh)) {
+                Hawk.put("doh_url", 0);
+                Hawk.put("doh_json", doh);
+            }
+        } else {
+            Hawk.put("doh_json", "");
+        }
+        OkGoHelper.setDnsList();
+        LOG.i("echo-api-config-----------load");
+        if (root.has("ads") && root.get("ads").isJsonArray()) {
+            Iterator ads = root.getAsJsonArray("ads").iterator();
+            while (ads.hasNext()) {
+                JsonElement ad = (JsonElement) ads.next();
+                if (ad.isJsonPrimitive() && !AdBlocker.hasHost(ad.getAsString())) {
+                    AdBlocker.addAdHost(ad.getAsString());
+                }
+            }
+        }
     }
 }

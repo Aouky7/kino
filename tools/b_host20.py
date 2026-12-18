@@ -34,7 +34,7 @@ SRC_ROOT = ROOT / 'b-src20'
 API = 'com/github/tvbox/osc/api/'
 OWNER = API + 'ApiConfig.smali'
 
-BATCH_ORDER = ('B4', 'B5a')
+BATCH_ORDER = ('B4', 'B5a', 'B5b')
 
 # ---- B4: ApiConfig source management (16 methods) ---------------------------
 B4_METHODS = frozenset({
@@ -78,6 +78,14 @@ B5A_METHODS = frozenset({
 B5A_OWNERS = {OWNER: B5A_METHODS}
 B5A_SOURCES = {OWNER: 'host-src/java/com/github/tvbox/osc/api/ApiConfig.java'}
 
+# ---- B5b: ApiConfig config materialisation (2 methods) ----------------------
+B5B_METHODS = frozenset({
+    'parseJson(Ljava/lang/String;Ljava/lang/String;)V',
+    'loadDefaultConfig()V',
+})
+B5B_OWNERS = {OWNER: B5B_METHODS}
+B5B_SOURCES = {OWNER: 'host-src/java/com/github/tvbox/osc/api/ApiConfig.java'}
+
 # The owner source carries the batch bodies; the other declarations it calls are
 # compile-only stubs (never dexed).  SourceBean is the real Core source so the
 # compiled bodies see the shipped method signatures.
@@ -91,6 +99,15 @@ HOST_STUBS = (
     'core-src/compile-stubs/com/github/tvbox/osc/util/HistoryHelper.java',
     'core-src/compile-stubs/com/github/tvbox/osc/util/LOG.java',
     'core-src/compile-stubs/com/github/tvbox/osc/util/RegexUtils.java',
+    'core-src/compile-stubs/com/github/tvbox/osc/util/WebSniffRules.java',
+    'core-src/compile-stubs/com/github/tvbox/osc/util/VideoParseRuler.java',
+    'core-src/compile-stubs/com/github/tvbox/osc/util/M3u8.java',
+    'core-src/compile-stubs/com/github/tvbox/osc/util/OkGoHelper.java',
+    'core-src/compile-stubs/com/github/tvbox/osc/bean/ParseBean.java',
+    'core-src/compile-stubs/com/github/tvbox/osc/bean/IJKCode.java',
+    'core-src/compile-stubs/com/github/tvbox/osc/util/AdBlocker.java',
+    'core-src/compile-stubs/com/github/tvbox/osc/bean/LiveSettingItem.java',
+    'core-src/compile-stubs/com/github/tvbox/osc/bean/LiveSettingGroup.java',
     'core-src/compile-stubs/android/os/Looper.java',
     'core-src/compile-stubs/android/text/TextUtils.java',
     'core-src/compile-stubs/com/github/tvbox/osc/util/MD5.java',
@@ -106,6 +123,7 @@ HOST_EXTRA = ('core-src/java/com/github/tvbox/osc/bean/SourceBean.java',)
 BATCHES = {
     'B4': {'owners': B4_OWNERS, 'sources': B4_SOURCES, 'stubs': HOST_STUBS, 'extra': HOST_EXTRA},
     'B5a': {'owners': B5A_OWNERS, 'sources': B5A_SOURCES, 'stubs': HOST_STUBS, 'extra': HOST_EXTRA},
+    'B5b': {'owners': B5B_OWNERS, 'sources': B5B_SOURCES, 'stubs': HOST_STUBS, 'extra': HOST_EXTRA},
 }
 
 ALL_SOURCES = tuple(sorted({path for name in BATCH_ORDER

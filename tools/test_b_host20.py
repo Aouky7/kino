@@ -92,18 +92,21 @@ class PhaseBBatchTests(unittest.TestCase):
                 self.assertTrue(set(spec['sources']) <= set(spec['owners']))
 
     def test_batches_take_the_planned_api_config_methods(self):
-        self.assertEqual(phase_b.BATCH_ORDER, ('B4', 'B5a'))
+        self.assertEqual(phase_b.BATCH_ORDER, ('B4', 'B5a', 'B5b'))
         owner = 'com/github/tvbox/osc/api/ApiConfig.smali'
-        for batch, count in (('B4', 16), ('B5a', 13)):
+        for batch, count in (('B4', 16), ('B5a', 13), ('B5b', 2)):
             with self.subTest(batch=batch):
                 self.assertEqual(set(phase_b.BATCHES[batch]['owners']), {owner})
                 self.assertEqual(len(phase_b.BATCHES[batch]['owners'][owner]), count)
 
     def test_host_batches_do_not_share_methods(self):
         owner = 'com/github/tvbox/osc/api/ApiConfig.smali'
-        first = phase_b.BATCHES['B4']['owners'][owner]
-        second = phase_b.BATCHES['B5a']['owners'][owner]
-        self.assertFalse(set(first) & set(second))
+        seen = set()
+        for batch in phase_b.BATCH_ORDER:
+            methods = set(phase_b.BATCHES[batch]['owners'][owner])
+            with self.subTest(batch=batch):
+                self.assertFalse(methods & seen, batch)
+            seen |= methods
 
     def test_every_batch_stub_exists(self):
         for batch in phase_b.BATCH_ORDER:
