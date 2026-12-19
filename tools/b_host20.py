@@ -35,7 +35,7 @@ SRC_ROOT = ROOT / 'b-src20'
 API = 'com/github/tvbox/osc/api/'
 OWNER = API + 'ApiConfig.smali'
 
-BATCH_ORDER = ('B4', 'B5a', 'B5b', 'B5c1')
+BATCH_ORDER = ('B4', 'B5a', 'B5b', 'B5c1', 'B5c2')
 
 # ---- B4: ApiConfig source management (16 methods) ---------------------------
 B4_METHODS = frozenset({
@@ -123,6 +123,24 @@ B5C1_ALIASES = {
     'ApiConfig$7$2': 'ApiConfig$JarCacheFallbackCallback',
 }
 B5C1_OWNERS = {OWNER: B5C1_METHODS}
+
+# ---- B5c2: ApiConfig live-config materialisation (12 methods) ---------------
+B5C2_METHODS = frozenset({
+    'initLiveSettings()V',
+    'refreshLiveApiHistoryItems()V',
+    'parseLiveSites(Lcom/google/gson/JsonObject;)V',
+    'parseLiveJson(Ljava/lang/String;Ljava/lang/String;)V',
+    'liveSite(Ljava/lang/String;)Lcom/google/gson/JsonObject;',
+    'hasLiveConfigResult()Z',
+    'isLiveJsonContent(Ljava/lang/String;)Z',
+    'isLiveSpiderApi(Ljava/lang/String;)Z',
+    'getLiveConnectTimeoutSeconds()I',
+    'getLiveGroupIndexKey()Ljava/lang/String;',
+    'getLiveGroupIndex()I',
+    'setLiveGroupIndex(I)V',
+})
+B5C2_OWNERS = {OWNER: B5C2_METHODS}
+B5C2_SOURCES = {OWNER: 'host-src/java/com/github/tvbox/osc/api/ApiConfig.java'}
 B5C1_SOURCES = {OWNER: 'host-src/java/com/github/tvbox/osc/api/ApiConfig.java'}
 
 # The owner source carries the batch bodies; the other declarations it calls are
@@ -171,6 +189,8 @@ BATCHES = {
     'B5c1': {'owners': B5C1_OWNERS, 'sources': B5C1_SOURCES, 'stubs': HOST_STUBS,
              'extra': HOST_EXTRA, 'added': B5C1_ADDED, 'retired': B5C1_RETIRED,
              'aliases': B5C1_ALIASES},
+    'B5c2': {'owners': B5C2_OWNERS, 'sources': B5C2_SOURCES, 'stubs': HOST_STUBS,
+             'extra': HOST_EXTRA},
 }
 
 ALL_SOURCES = tuple(sorted({path for name in BATCH_ORDER

@@ -45,6 +45,7 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.InputStreamReader;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.ConcurrentModificationException;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -752,14 +753,6 @@ public class ApiConfig {
         throw new AssertionError("compile-only");
     }
 
-    public static int getLiveGroupIndex() {
-        throw new AssertionError("compile-only");
-    }
-
-    public final void initLiveSettings() {
-        throw new AssertionError("compile-only");
-    }
-
     public final void loadLiveApi(JsonObject config) {
         throw new AssertionError("compile-only");
     }
@@ -770,6 +763,177 @@ public class ApiConfig {
 
     public void clearLoader() {
         throw new AssertionError("compile-only");
+    }
+
+    // ---- B5c2: live-config materialisation ------------------------------------
+
+    public final void initLiveSettings() {
+        ArrayList groups = new ArrayList(Arrays.asList("线路选择", "画面比例",
+                "播放解码", "超时换源", "偏好设置",
+                "多源切换", "配置切换"));
+        ArrayList items = new ArrayList();
+        ArrayList empty = new ArrayList();
+        ArrayList ratios = new ArrayList(Arrays.asList("默认", "16:9", "4:3", "填充",
+                "原始", "裁剪"));
+        ArrayList decoders = new ArrayList(Arrays.asList("ijk硬解", "ijk软解", "exo"));
+        ArrayList timeouts = new ArrayList(Arrays.asList("5s", "10s", "15s", "20s", "25s", "30s"));
+        ArrayList prefs = new ArrayList(Arrays.asList("显示时间", "显示网速",
+                "换台反转", "跨选分类"));
+        ArrayList empty2 = new ArrayList();
+        ArrayList empty3 = new ArrayList();
+        items.add(empty);
+        items.add(ratios);
+        items.add(decoders);
+        items.add(timeouts);
+        items.add(prefs);
+        items.add(empty2);
+        items.add(empty3);
+        liveSettingGroupList.clear();
+        for (int i = 0; i < groups.size(); i++) {
+            LiveSettingGroup group = new LiveSettingGroup();
+            ArrayList groupItems = new ArrayList();
+            group.setGroupIndex(i);
+            group.setGroupName((String) groups.get(i));
+            for (int j = 0; j < ((ArrayList) items.get(i)).size(); j++) {
+                LiveSettingItem item = new LiveSettingItem();
+                item.setItemIndex(j);
+                item.setItemName((String) ((ArrayList) items.get(i)).get(j));
+                groupItems.add(item);
+            }
+            group.setLiveSettingItems(groupItems);
+            liveSettingGroupList.add(group);
+        }
+        refreshLiveApiHistoryItems();
+    }
+
+    public void refreshLiveApiHistoryItems() {
+        if (liveSettingGroupList.size() < 7) {
+            return;
+        }
+        ArrayList items = new ArrayList();
+        ArrayList history = (ArrayList) Hawk.get("live_api_history", new ArrayList());
+        for (int i = 0; i < history.size(); i++) {
+            LiveSettingItem item = new LiveSettingItem();
+            item.setItemIndex(i);
+            item.setItemName((String) history.get(i));
+            items.add(item);
+        }
+        ((LiveSettingGroup) liveSettingGroupList.get(6)).setLiveSettingItems(items);
+    }
+
+    public final void parseLiveSites(JsonObject root) {
+        liveSiteMap.clear();
+        if (root.has("sites") && root.get("sites").isJsonArray()) {
+            Iterator sites = root.getAsJsonArray("sites").iterator();
+            while (sites.hasNext()) {
+                JsonElement element = (JsonElement) sites.next();
+                if (element.isJsonObject()) {
+                    JsonObject site = element.getAsJsonObject();
+                    if (site.has("key") && site.has("api")) {
+                        liveSiteMap.put(site.get("key").getAsString().trim(), site);
+                    }
+                }
+            }
+        }
+    }
+
+    public final void parseLiveJson(String url, String body) {
+        liveChannelGroupList.clear();
+        JsonObject root = (JsonObject) gson.fromJson(body, JsonObject.class);
+        liveSpider = DefaultConfig.safeJsonString(root, "spider", "");
+        parseLiveSites(root);
+        initLiveSettings();
+        if (root.has("lives")) {
+            JsonArray lives = root.get("lives").getAsJsonArray();
+            int index = getLiveGroupIndex();
+            if (index > lives.size() - 1) {
+                index = 0;
+            }
+            Hawk.put("live_group_list", lives);
+            try {
+                ArrayList items = new ArrayList();
+                for (int i = 0; i < lives.size(); i++) {
+                    JsonObject group = lives.get(i).getAsJsonObject();
+                    String name = group.has("name") ? group.get("name").getAsString()
+                            : "线路" + (i + 1);
+                    LiveSettingItem item = new LiveSettingItem();
+                    item.setItemIndex(i);
+                    item.setItemName(name);
+                    items.add(item);
+                }
+                ((LiveSettingGroup) liveSettingGroupList.get(5)).setLiveSettingItems(items);
+            } catch (Exception error) {
+                error.printStackTrace();
+            }
+            loadLiveApi(lives.get(index).getAsJsonObject());
+        }
+        myHosts = new HashMap();
+        if (root.has("hosts")) {
+            JsonArray hosts = root.getAsJsonArray("hosts");
+            for (int i = 0; i < hosts.size(); i++) {
+                String[] parts = hosts.get(i).getAsString().split("=", 2);
+                if (parts.length == 2) {
+                    myHosts.put(parts[0], parts[1]);
+                }
+            }
+        }
+        LOG.i("echo-api-live-config-----------load");
+    }
+
+    public final JsonObject liveSite(String key) {
+        if (TextUtils.isEmpty(key)) {
+            return null;
+        }
+        JsonObject site = (JsonObject) liveSiteMap.get(key);
+        if (site != null) {
+            return site;
+        }
+        for (Object entry : liveSiteMap.entrySet()) {
+            Map.Entry row = (Map.Entry) entry;
+            if (((String) row.getKey()).endsWith(key) || key.endsWith((String) row.getKey())) {
+                return (JsonObject) row.getValue();
+            }
+        }
+        return null;
+    }
+
+    public final boolean hasLiveConfigResult() {
+        return liveChannelGroupList != null && !liveChannelGroupList.isEmpty();
+    }
+
+    public final boolean isLiveJsonContent(String text) {
+        if (text == null) {
+            return false;
+        }
+        String trimmed = text.trim();
+        if (trimmed.startsWith("\ufeff")) {
+            trimmed = trimmed.substring(1).trim();
+        }
+        return trimmed.startsWith("{");
+    }
+
+    public final boolean isLiveSpiderApi(String api) {
+        return api.contains(".py") || api.contains(".js");
+    }
+
+    public int getLiveConnectTimeoutSeconds() {
+        return (((Integer) Hawk.get("live_connect_timeout", 1)).intValue() + 1) * 5;
+    }
+
+    public static String getLiveGroupIndexKey() {
+        String url = (String) Hawk.get("live_api_url", "");
+        if (url == null || url.length() == 0) {
+            return "live_group_index";
+        }
+        return "live_group_index_".concat(url);
+    }
+
+    public static int getLiveGroupIndex() {
+        return ((Integer) Hawk.get(getLiveGroupIndexKey(), 0)).intValue();
+    }
+
+    public static void setLiveGroupIndex(int index) {
+        Hawk.put(getLiveGroupIndexKey(), Integer.valueOf(index));
     }
 
     public final void loadDefaultConfig() {
