@@ -19,4 +19,14 @@ public final class BuildersKt {
         SchedulerBridge.lastJob = job;
         return job;
     }
+
+    /** Records the context switch and returns a scripted value without running the block. */
+    public static final Object withContext(CoroutineContext context, Function2 block,
+            kotlin.coroutines.Continuation continuation) {
+        SchedulerBridge.event("withContext:"
+                + (context == null ? "null" : context.getClass().getName()) + ":"
+                + (block == null ? "null" : block.getClass().getName()) + ":"
+                + (continuation == null ? "null" : continuation.getClass().getName()));
+        return "CONTEXT-RESULT";
+    }
 }

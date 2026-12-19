@@ -12,4 +12,9 @@ public final class BuildersKt {
             CoroutineStart start, Function2<?, ?, ?> block, int flags, Object marker) {
         return null;
     }
+
+    public static final Object withContext(CoroutineContext context, Function2 block,
+            kotlin.coroutines.Continuation continuation) {
+        throw new AssertionError("compile stub");
+    }
 }

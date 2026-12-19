@@ -1,5 +1,6 @@
 package com.github.tvbox.osc.mobile.data;
 
+import androidx.lifecycle.LiveData;
 import androidx.lifecycle.ViewModel;
 import androidx.lifecycle.ViewModelKt;
 import com.github.catvod.crawler.JsLoader;
@@ -15,11 +16,15 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.SynchronousQueue;
 import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.ThreadFactory;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import kotlin.Pair;
+import kotlin.coroutines.Continuation;
 import kotlin.TuplesKt;
 import kotlin.collections.CollectionsKt___CollectionsKt;
 import kotlin.collections.CollectionsKt__CollectionsJVMKt;
@@ -28,11 +33,15 @@ import kotlin.collections.CollectionsKt__MutableCollectionsKt;
 import kotlin.collections.MapsKt__MapsJVMKt;
 import kotlin.collections.MapsKt__MapsKt;
 import kotlin.collections.SetsKt__SetsKt;
+import kotlin.jvm.functions.Function1;
 import kotlin.jvm.internal.Intrinsics;
 import kotlin.text.StringsKt__StringsKt;
 import kotlinx.coroutines.BuildersKt;
+import kotlinx.coroutines.Dispatchers;
+import kotlinx.coroutines.ExecutorsKt;
 import kotlinx.coroutines.ExecutorCoroutineDispatcher;
 import kotlinx.coroutines.Job;
+import kotlinx.coroutines.TimeoutKt;
 import kotlinx.coroutines.flow.MutableStateFlow;
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -52,6 +61,7 @@ public final class SearchViewModel extends ViewModel {
     private ThreadPoolExecutor searchExecutor;
     private ExecutorCoroutineDispatcher searchDispatcher;
     private volatile boolean searchPaused;
+    private final Set<String> releasedKeys = new java.util.HashSet<String>();
 
     private volatile String currentToken = "";
     private final Set<String> pendingKeys = new java.util.HashSet<String>();
@@ -588,18 +598,6 @@ public final class SearchViewModel extends ViewModel {
         model.getMainHandler().post(new TimeoutDispatch(model, task));
     }
 
-    // Compile-only declarations: the released bodies of these two lambda bridges stay in the DEX.
-
-    public static final void scheduleAdvance$lambda$0$0(SearchViewModel model,
-            SearchViewModel$SearchTask task) {
-        throw new AssertionError("compile-only");
-    }
-
-    public static final void scheduleTimeout$lambda$0$0$0(SearchViewModel model,
-            SearchViewModel$SearchTask task) {
-        throw new AssertionError("compile-only");
-    }
-
     // ---- B7e: trending board dispatch ---------------------------------------------
     // The released body builds three (name, lazy fetch) pairs and maps each name to its Chinese
     // board label.  R8 had turned the three lazy fetches into synthetic Function0 classes; the
@@ -638,6 +636,94 @@ public final class SearchViewModel extends ViewModel {
             return groups;
         } catch (Throwable error) {
             return CollectionsKt__CollectionsKt.emptyList();
+        }
+    }
+
+    // ---- B7g: runtime creation, timer callbacks and suspend entry points -----------
+    // ensureSearchRuntime builds the worker pool and the single-thread timer scheduler; the
+    // released bodies used two R8 synthetic ThreadFactory classes, replaced by the named
+    // factories at the end of this file.  The three suspend methods hand the shipped
+    // continuation classes to the coroutine builder and return its result.
+
+    public final void ensureSearchRuntime() {
+        if (searchExecutor == null || searchExecutor.isShutdown()) {
+            searchExecutor = new ThreadPoolExecutor(0, SEARCH_MAX_THREADS, 30L, TimeUnit.SECONDS,
+                    new SynchronousQueue(), new SearchWorkerFactory());
+            searchDispatcher = ExecutorsKt.from(searchExecutor);
+        }
+        if (searchScheduler == null || searchScheduler.isShutdown()) {
+            searchScheduler = Executors.newSingleThreadScheduledExecutor(new SearchTimerFactory());
+        }
+    }
+
+    /** Advance callback: releases one pending source key and starts the next queued task. */
+    public static final void scheduleAdvance$lambda$0$0(SearchViewModel model,
+            SearchViewModel$SearchTask task) {
+        if (model.pendingKeys.contains(task.getSourceKey())) {
+            if (model.releasedKeys.add(task.getSourceKey())) {
+                model.startNextTask(task.getToken());
+            }
+        }
+    }
+
+    /** Timeout callback: finishes the task, cancels its job, publishes the empty result and advances. */
+    public static final void scheduleTimeout$lambda$0$0$0(SearchViewModel model,
+            SearchViewModel$SearchTask task) {
+        try {
+            if (model.markFinished(task.getSourceKey(), task.getToken())) {
+                Job job = (Job) model.runningJobs.remove(task.getSourceKey());
+                if (job != null) {
+                    kotlinx.coroutines.Job$DefaultImpls.cancel$default(job, null, 1, null);
+                }
+                model.startedTasks.remove(task);
+                model.publishResult(task, CollectionsKt__CollectionsKt.emptyList());
+                model.startNextTask(task.getToken());
+                model.finishIfDone(task.getToken());
+            }
+        } catch (Throwable ignored) {
+            // the released body wraps the whole block in runCatching
+        }
+    }
+
+    /** Observes one LiveData source for 25 seconds, mapping its value through {@code start}. */
+    private final Object request(LiveData source, Function1 start, Continuation completion) {
+        SearchViewModel$request$2 block = new SearchViewModel$request$2(start, source, null);
+        return TimeoutKt.withTimeoutOrNull(25000L, block, completion);
+    }
+
+    public final Object fetchIqiyiSuggestions(String keyword, Continuation completion) {
+        return BuildersKt.withContext(Dispatchers.getIO(),
+                new SearchViewModel$fetchIqiyiSuggestions$2(keyword, null), completion);
+    }
+
+    public final Object fetchTencentSuggestions(String keyword, Continuation completion) {
+        return BuildersKt.withContext(Dispatchers.getIO(),
+                new SearchViewModel$fetchTencentSuggestions$2(keyword, null), completion);
+    }
+
+    /** Worker-pool thread factory; the released synthetic named its threads "mobile-search". */
+    private static final class SearchWorkerFactory implements ThreadFactory {
+        SearchWorkerFactory() {
+        }
+
+        @Override
+        public Thread newThread(Runnable runnable) {
+            Thread thread = new Thread(runnable, "mobile-search");
+            thread.setDaemon(true);
+            return thread;
+        }
+    }
+
+    /** Timer-scheduler thread factory; the released synthetic used "mobile-search-timer". */
+    private static final class SearchTimerFactory implements ThreadFactory {
+        SearchTimerFactory() {
+        }
+
+        @Override
+        public Thread newThread(Runnable runnable) {
+            Thread thread = new Thread(runnable, "mobile-search-timer");
+            thread.setDaemon(true);
+            return thread;
         }
     }
 

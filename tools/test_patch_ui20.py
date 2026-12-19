@@ -215,7 +215,8 @@ class PhaseBUiBatchTests(unittest.TestCase):
     def test_phase_b_batches_append_after_the_build13_order(self):
         self.assertEqual(batches.UI_BATCH_ORDER,
                          ('S1-3', 'S1-4a', 'S1-5', 'S1-6b', 'S1-7b', 'S1-8', 'S1-9'))
-        self.assertEqual(batches.PHASE_B_UI_BATCHES, ('B7a', 'B7b', 'B7c', 'B7d', 'B7e', 'B7f'))
+        self.assertEqual(batches.PHASE_B_UI_BATCHES,
+                         ('B7a', 'B7b', 'B7c', 'B7d', 'B7e', 'B7f', 'B7g'))
         self.assertEqual(batches.SEARCH_BATCH_METHODS['B7b'],
                          batches.SEARCH_STATE_WRITE_METHODS)
         self.assertEqual(batches.SEARCH_BATCH_METHODS['B7c'],
@@ -230,6 +231,10 @@ class PhaseBUiBatchTests(unittest.TestCase):
                          batches.SEARCH_BOARD_METHODS)
         self.assertEqual(len(batches.added_owners(['B7f'])), 1)
         self.assertEqual(len(batches.retired_owners(['B7f'])), 1)
+        self.assertEqual(batches.SEARCH_BATCH_METHODS['B7g'],
+                         batches.SEARCH_RUNTIME_CALLBACK_METHODS)
+        self.assertEqual(len(batches.added_owners(['B7g'])), 2)
+        self.assertEqual(len(batches.retired_owners(['B7g'])), 2)
         self.assertEqual(len(batches.UI_EXTRA_STUBS), len(batches.UI_EXTRA_STUB_OWNERS))
         self.assertEqual(batches.UI_BATCH_SEQUENCE,
                          batches.UI_BATCH_ORDER + batches.PHASE_B_UI_BATCHES)

@@ -29,7 +29,7 @@ methods = core.methods
 UI_BATCH_ORDER = ('S1-3', 'S1-4a', 'S1-5', 'S1-6b', 'S1-7b', 'S1-8', 'S1-9')
 # Phase B UI batches run after the build.13 order on the same owner; this is the order a build
 # validates against.
-PHASE_B_UI_BATCHES = ('B7a', 'B7b', 'B7c', 'B7d', 'B7e', 'B7f')
+PHASE_B_UI_BATCHES = ('B7a', 'B7b', 'B7c', 'B7d', 'B7e', 'B7f', 'B7g')
 UI_BATCH_SEQUENCE = UI_BATCH_ORDER + PHASE_B_UI_BATCHES
 SEARCH_SCHEDULER_METHODS = (
     'submitTask(Lcom/github/tvbox/osc/mobile/data/SearchViewModel$SearchTask;)Z',
@@ -127,6 +127,21 @@ SEARCH_BOARD_METHODS = (
 )
 SEARCH_BATCH_METHODS['B7f'] = SEARCH_BOARD_METHODS
 
+# B7g takes the runtime creation, the two timer callbacks and the three suspend entry points over;
+# the released bodies used two R8 synthetic ThreadFactory classes, replaced by named ones.
+SEARCH_RUNTIME_CALLBACK_METHODS = (
+    'ensureSearchRuntime()V',
+    'scheduleAdvance$lambda$0$0(Lcom/github/tvbox/osc/mobile/data/SearchViewModel;'
+    'Lcom/github/tvbox/osc/mobile/data/SearchViewModel$SearchTask;)V',
+    'scheduleTimeout$lambda$0$0$0(Lcom/github/tvbox/osc/mobile/data/SearchViewModel;'
+    'Lcom/github/tvbox/osc/mobile/data/SearchViewModel$SearchTask;)V',
+    'request(Landroidx/lifecycle/LiveData;Lkotlin/jvm/functions/Function1;'
+    'Lkotlin/coroutines/Continuation;)Ljava/lang/Object;',
+    'fetchIqiyiSuggestions(Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;',
+    'fetchTencentSuggestions(Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;',
+)
+SEARCH_BATCH_METHODS['B7g'] = SEARCH_RUNTIME_CALLBACK_METHODS
+
 # Stubs the phase B UI batches need on top of the build.13 search-view stub set.  They stay
 # here so the build.13 pipeline (`patch_ui13`) keeps its frozen stub list.
 UI_EXTRA_STUBS = (
@@ -138,6 +153,14 @@ UI_EXTRA_STUBS = (
     'ui-src/compile-stubs/com/github/tvbox/osc/mobile/data/SearchViewModelKt.java',
     'ui-src/compile-stubs/kotlin/collections/MapsKt__MapsJVMKt.java',
     'ui-src/compile-stubs/com/github/tvbox/osc/mobile/data/TrendingItem.java',
+    'ui-src/compile-stubs/androidx/lifecycle/LiveData.java',
+    'ui-src/compile-stubs/kotlinx/coroutines/CoroutineDispatcher.java',
+    'ui-src/compile-stubs/kotlinx/coroutines/Dispatchers.java',
+    'ui-src/compile-stubs/kotlinx/coroutines/TimeoutKt.java',
+    'ui-src/compile-stubs/kotlinx/coroutines/ExecutorsKt.java',
+    'ui-src/compile-stubs/com/github/tvbox/osc/mobile/data/SearchViewModel$request$2.java',
+    'ui-src/compile-stubs/com/github/tvbox/osc/mobile/data/SearchViewModel$fetchIqiyiSuggestions$2.java',
+    'ui-src/compile-stubs/com/github/tvbox/osc/mobile/data/SearchViewModel$fetchTencentSuggestions$2.java',
 )
 UI_EXTRA_STUB_OWNERS = (
     'kotlinx/coroutines/flow/StateFlow.class',
@@ -148,6 +171,14 @@ UI_EXTRA_STUB_OWNERS = (
     'com/github/tvbox/osc/mobile/data/SearchViewModelKt.class',
     'kotlin/collections/MapsKt__MapsJVMKt.class',
     'com/github/tvbox/osc/mobile/data/TrendingItem.class',
+    'androidx/lifecycle/LiveData.class',
+    'kotlinx/coroutines/CoroutineDispatcher.class',
+    'kotlinx/coroutines/Dispatchers.class',
+    'kotlinx/coroutines/TimeoutKt.class',
+    'kotlinx/coroutines/ExecutorsKt.class',
+    'com/github/tvbox/osc/mobile/data/SearchViewModel$request$2.class',
+    'com/github/tvbox/osc/mobile/data/SearchViewModel$fetchIqiyiSuggestions$2.class',
+    'com/github/tvbox/osc/mobile/data/SearchViewModel$fetchTencentSuggestions$2.class',
 )
 
 # A phase B UI batch may need helper types that R8 had emitted as synthetic classes: a Java
@@ -167,6 +198,10 @@ UI_ADDED = {
         'com/github/tvbox/osc/mobile/data/SearchViewModel$QuarkBoard',
     ),
     'B7f': ('com/github/tvbox/osc/mobile/data/SearchViewModel$JsonErrors',),
+    'B7g': (
+        'com/github/tvbox/osc/mobile/data/SearchViewModel$SearchWorkerFactory',
+        'com/github/tvbox/osc/mobile/data/SearchViewModel$SearchTimerFactory',
+    ),
 }
 UI_RETIRED = {
     'B7c': (
@@ -181,6 +216,10 @@ UI_RETIRED = {
     ),
     'B7f': (
         'com/github/tvbox/osc/mobile/data/$$ExternalSynthetic$kp$dba9f0db8c1329f7d351a3970779177d',
+    ),
+    'B7g': (
+        'com/github/tvbox/osc/mobile/data/$$ExternalSynthetic$kp$90cbe277f5e6d198b9bc690c19d3fd42',
+        'com/github/tvbox/osc/mobile/data/$$ExternalSynthetic$kp$6010ddd60d50bf4c3c49b492e15da1c0',
     ),
 }
 
