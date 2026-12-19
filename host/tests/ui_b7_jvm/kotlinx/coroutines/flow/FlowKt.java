@@ -9,6 +9,6 @@ public final class FlowKt {
 
     public static StateFlow asStateFlow(MutableStateFlow flow) {
         SchedulerBridge.event("flow.asStateFlow");
-        return flow;
+        return new core.ui.fixture.StateFlowDouble(flow);
     }
 }

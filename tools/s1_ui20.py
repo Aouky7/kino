@@ -9,6 +9,7 @@ splices, in the build.13 UI batch order.
 """
 from __future__ import annotations
 
+import pathlib
 import sys
 from pathlib import Path
 
@@ -29,7 +30,7 @@ methods = core.methods
 UI_BATCH_ORDER = ('S1-3', 'S1-4a', 'S1-5', 'S1-6b', 'S1-7b', 'S1-8', 'S1-9')
 # Phase B UI batches run after the build.13 order on the same owner; this is the order a build
 # validates against.
-PHASE_B_UI_BATCHES = ('B7a', 'B7b', 'B7c', 'B7d', 'B7e', 'B7f', 'B7g', 'B7h', 'B8')
+PHASE_B_UI_BATCHES = ('B7a', 'B7b', 'B7c', 'B7d', 'B7e', 'B7f', 'B7g', 'B7h', 'B8', 'B9a')
 UI_BATCH_SEQUENCE = UI_BATCH_ORDER + PHASE_B_UI_BATCHES
 SEARCH_SCHEDULER_METHODS = (
     'submitTask(Lcom/github/tvbox/osc/mobile/data/SearchViewModel$SearchTask;)Z',
@@ -169,6 +170,45 @@ SEARCH_BOOTSTRAP_METHODS = (
     '<clinit>()V',
 )
 SEARCH_BATCH_METHODS['B8'] = SEARCH_BOOTSTRAP_METHODS
+
+# B9a opens the second phase B owner: the source-configuration view model.  The batch takes its
+# class initializer, constructor and the three state accessors plus the status reset; the other
+# members still ship released bodies and are declared compile-only in the editable source.
+API_CONFIG_VIEW_JAVA = 'ui-src/java/com/github/tvbox/osc/mobile/data/ApiConfigViewModel.java'
+API_CONFIG_VIEW = 'com/github/tvbox/osc/mobile/data/ApiConfigViewModel'
+API_CONFIG_VIEW_OWNER = API_CONFIG_VIEW + '.smali'
+API_CONFIG_VIEW_STUBS = (
+    'ui-src/compile-stubs/androidx/lifecycle/ViewModel.java',
+    'ui-src/compile-stubs/kotlinx/coroutines/flow/MutableStateFlow.java',
+    'ui-src/compile-stubs/kotlinx/coroutines/flow/StateFlow.java',
+    'ui-src/compile-stubs/kotlin/collections/CollectionsKt__CollectionsKt.java',
+    'ui-src/compile-stubs/kotlinx/coroutines/flow/StateFlowKt.java',
+    'ui-src/compile-stubs/kotlinx/coroutines/flow/FlowKt.java',
+    'ui-src/compile-stubs/kotlinx/coroutines/sync/Mutex.java',
+    'ui-src/compile-stubs/kotlinx/coroutines/sync/MutexKt.java',
+    'ui-src/compile-stubs/com/github/tvbox/osc/mobile/data/ApiStatus$Idle.java',
+    'ui-src/compile-stubs/com/github/tvbox/osc/mobile/data/ApiConfigViewModel$Companion.java',
+)
+API_CONFIG_VIEW_STUB_OWNERS = (
+    'androidx/lifecycle/ViewModel.class',
+    'kotlinx/coroutines/flow/MutableStateFlow.class',
+    'kotlinx/coroutines/flow/StateFlow.class',
+    'kotlin/collections/CollectionsKt__CollectionsKt.class',
+    'kotlinx/coroutines/flow/StateFlowKt.class',
+    'kotlinx/coroutines/flow/FlowKt.class',
+    'kotlinx/coroutines/sync/Mutex.class',
+    'kotlinx/coroutines/sync/MutexKt.class',
+    'com/github/tvbox/osc/mobile/data/ApiStatus$Idle.class',
+    'com/github/tvbox/osc/mobile/data/ApiConfigViewModel$Companion.class',
+)
+SEARCH_BATCH_METHODS['B9a'] = (
+    '<init>()V',
+    '<clinit>()V',
+    'getActiveUrl()Lkotlinx/coroutines/flow/StateFlow;',
+    'getLines()Lkotlinx/coroutines/flow/StateFlow;',
+    'getStatus()Lkotlinx/coroutines/flow/StateFlow;',
+    'clearStatus()V',
+)
 
 # Stubs the phase B UI batches need on top of the build.13 search-view stub set.  They stay
 # here so the build.13 pipeline (`patch_ui13`) keeps its frozen stub list.
@@ -410,11 +450,104 @@ def compile_search_view_with_added(ctx, work, added):
                       'compileOnlyStubs': list(prior.SEARCH_VIEW_STUBS) + list(UI_EXTRA_STUBS)}
 
 
+def _pack(folder, items, path):
+    """Zip class files with a fixed timestamp so the archive bytes are stable."""
+    import zipfile
+    with zipfile.ZipFile(path, 'w', compression=zipfile.ZIP_DEFLATED) as archive:
+        for item in sorted(items):
+            rel = pathlib.Path(item).relative_to(folder).as_posix()
+            info = zipfile.ZipInfo(rel, (1980, 1, 1, 0, 0, 0))
+            info.compress_type = zipfile.ZIP_DEFLATED
+            archive.writestr(info, pathlib.Path(item).read_bytes())
+    return path
+
+
+def compile_api_config_view(ctx, work):
+    """Compile the source-configuration view model from editable Java.
+
+    The owner is the second phase B source owner, so this mirrors the SearchViewModel seam for a
+    single owner that declares no nested classes of its own.
+    """
+    import shutil
+    java = work / 'java-api-config-view'
+    sources, stubs, seam = java / 'classes', java / 'stub-classes', java / 'seam'
+    for path in (sources, stubs, seam):
+        path.mkdir(parents=True, exist_ok=False)
+    common = [ctx.tools['javac'], '-source', '8', '-target', '8', '-g:none', '-encoding', 'UTF-8']
+    android, kotlin = ctx.tools['android'], str(ctx.libraries['kotlin'])
+    ctx.run([*common, '-bootclasspath', android, '-classpath', kotlin, '-d', sources,
+             ROOT / API_CONFIG_VIEW_JAVA,
+             *[ROOT / name for name in API_CONFIG_VIEW_STUBS]],
+            'ui20-javac-api-config-view')
+    emitted = sorted(path.relative_to(sources).as_posix() for path in sources.rglob('*.class'))
+    expected = sorted(set(API_CONFIG_VIEW_STUB_OWNERS) | {API_CONFIG_VIEW + '.class'})
+    require(set(emitted) == set(expected),
+            'ApiConfigViewModel javac owner set differs: ' + repr(sorted(set(emitted) ^ set(expected))))
+    owner_class = API_CONFIG_VIEW + '.class'
+    target = seam / owner_class
+    target.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(sources / owner_class, target)
+    stub_jar, seam_jar = java / 'api-config-view-stubs.jar', java / 'api-config-view-seam.jar'
+    _pack(sources, [path for path in sources.rglob('*.class')
+                    if path.relative_to(sources).as_posix() != owner_class], stub_jar)
+    _pack(seam, [target], seam_jar)
+    dex_dir = java / 'dex'
+    dex_dir.mkdir()
+    ctx.run([ctx.tools['d8'], '--min-api', '26', '--lib', android, '--classpath', str(stub_jar),
+             '--classpath', kotlin, '--output', dex_dir, seam_jar], 'ui20-d8-api-config-view')
+    require({path.name for path in dex_dir.iterdir()} == {'classes.dex'},
+            'ApiConfigViewModel D8 emitted unexpected files')
+    tree = java / 'smali'
+    ctx.run([ctx.tools['baksmali'], 'disassemble', '-a', '26', '-j', '2', '-o', tree,
+             dex_dir / 'classes.dex'], 'ui20-disassemble-api-config-view')
+    compiled = prior.read_tree(tree)
+    require(set(compiled) == {API_CONFIG_VIEW_OWNER},
+            'ApiConfigViewModel compiled owner set differs: ' + repr(sorted(compiled)))
+    return compiled, {'owner': API_CONFIG_VIEW_OWNER, 'javaSource': API_CONFIG_VIEW_JAVA,
+                      'compileOnlyStubs': list(API_CONFIG_VIEW_STUBS)}
+
+
+def stage_api_config_view(merged, compiled, targets):
+    """Splice only the requested ApiConfigViewModel methods from compiled Java."""
+    require(API_CONFIG_VIEW_OWNER in merged, 'ApiConfigViewModel owner missing before staging')
+    require(set(compiled) == {API_CONFIG_VIEW_OWNER},
+            'Compiled ApiConfigViewModel owner set differs: ' + repr(sorted(compiled)))
+    original, source = merged[API_CONFIG_VIEW_OWNER], compiled[API_CONFIG_VIEW_OWNER]
+    old, new = methods(original), methods(source)
+    rows = []
+    for identity in targets:
+        require(identity in old, 'ApiConfigViewModel target method missing: ' + identity)
+        require(identity in new, 'Compiled ApiConfigViewModel method missing: ' + identity)
+        require(old[identity].group().splitlines()[0] == new[identity].group().splitlines()[0],
+                'ApiConfigViewModel method declaration differs: ' + identity)
+        rows.append({'class': API_CONFIG_VIEW_OWNER, 'method': identity,
+                     'resolution': 'editable-java-method-rebuild',
+                     'originalCanonicalSha256': text_sha(prior.canonical_method(old[identity].group())),
+                     'compiledMethodSha256': text_sha(new[identity].group()),
+                     'mergedCanonicalSha256': text_sha(prior.canonical_method(new[identity].group()))})
+    staged_owner = METHOD.sub(
+        lambda match: new[match.group().splitlines()[0].split()[-1]].group()
+        if match.group().splitlines()[0].split()[-1] in targets else match.group(), original)
+    require(METHOD.sub('', staged_owner) == METHOD.sub('', original),
+            'ApiConfigViewModel splice changed the class shell or metadata')
+    require(all(methods(staged_owner)[name].group() == body.group() for name, body in old.items()
+                if name not in targets), 'ApiConfigViewModel splice changed a non-target method')
+    staged = dict(merged, **{API_CONFIG_VIEW_OWNER: staged_owner})
+    require(all(text == staged[name] for name, text in merged.items()
+                if name != API_CONFIG_VIEW_OWNER),
+            'ApiConfigViewModel staging changed a non-target owner')
+    return staged, {'partialSourceOwner': True, 'migratedMethods': sorted(targets),
+                    'methodMigrations': rows,
+                    'preservedMethodCount': len(old) - len(targets),
+                    'classShellAndMetadataPreserved': True, 'nonTargetOwnerPreserved': True}
+
+
 def source_snapshot():
     files = [ROOT / 'tools/patch_ui13.py', ROOT / 'tools/s1_ui20.py']
     for name in (*prior.LINE_STORE_JAVA, prior.HAWK_STUB, prior.SOURCE_VISIBILITY_JAVA,
                  prior.SOURCE_VISIBILITY_STUB, prior.SEARCH_VIEW_JAVA, *prior.SEARCH_VIEW_STUBS,
-                 prior.UI_STATE_JAVA, *prior.UI_STATE_STUBS, *UI_EXTRA_STUBS):
+                 prior.UI_STATE_JAVA, *prior.UI_STATE_STUBS, *UI_EXTRA_STUBS,
+                 API_CONFIG_VIEW_JAVA, *API_CONFIG_VIEW_STUBS):
         files.append(ROOT / name)
     return {p.relative_to(ROOT).as_posix(): digest(p.read_bytes()) for p in files}
 
@@ -536,6 +669,11 @@ def apply(ctx, work, tree, batches):
             staged, result = prior.stage_search_ui_state(state, compiled)
             state = staged
             detail = {'compile': dict(info, dexFacts=facts), **result}
+        elif batch == 'B9a':
+            compiled, info = compile_api_config_view(ctx, bwork)
+            staged, result = stage_api_config_view(state, compiled, SEARCH_BATCH_METHODS[batch])
+            state = staged
+            detail = dict(result, compile=info)
         elif batch in PHASE_B_UI_BATCHES or batch in UI_ADDED or batch in UI_RETIRED:
             added = UI_ADDED.get(batch, ())
             retired = UI_RETIRED.get(batch, ())

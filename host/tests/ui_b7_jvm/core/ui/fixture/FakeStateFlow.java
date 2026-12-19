@@ -7,6 +7,7 @@ public final class FakeStateFlow implements MutableStateFlow<Object> {
     public Object value;
     public int failures;
     public int attempts;
+    public int stores;
 
     public FakeStateFlow(Object initial) {
         this.value = initial;
@@ -15,6 +16,13 @@ public final class FakeStateFlow implements MutableStateFlow<Object> {
     @Override
     public Object getValue() {
         return value;
+    }
+
+    @Override
+    public void setValue(Object update) {
+        attempts++;
+        stores++;
+        value = update;
     }
 
     @Override
