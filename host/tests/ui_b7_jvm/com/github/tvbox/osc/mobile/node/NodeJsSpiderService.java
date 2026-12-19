@@ -28,6 +28,23 @@ public final class NodeJsSpiderService {
 
     public static Exception fetchError;
 
+    /** Scripted cached-site apply; when set, the apply throws it instead of returning a count. */
+    public static Object cachedCount = Integer.valueOf(1);
+
+    public static Exception cachedError;
+
+    public Object applyCachedSites(android.content.Context context,
+            kotlin.coroutines.Continuation completion) throws Exception {
+        SchedulerBridge.event("node.applyCachedSites:"
+                + (context == null ? "null" : context.getClass().getName()));
+        if (cachedError != null) {
+            Exception error = cachedError;
+            cachedError = null;
+            throw error;
+        }
+        return cachedCount;
+    }
+
     public static Object fetchAndMergeSites$default(NodeJsSpiderService service,
             android.content.Context context, boolean force,
             kotlin.coroutines.Continuation completion, int mask, Object marker)

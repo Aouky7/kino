@@ -31,7 +31,7 @@ UI_BATCH_ORDER = ('S1-3', 'S1-4a', 'S1-5', 'S1-6b', 'S1-7b', 'S1-8', 'S1-9')
 # Phase B UI batches run after the build.13 order on the same owner; this is the order a build
 # validates against.
 PHASE_B_UI_BATCHES = ('B7a', 'B7b', 'B7c', 'B7d', 'B7e', 'B7f', 'B7g', 'B7h', 'B8', 'B9a',
-                      'B9b1', 'B9b2', 'B9b3a', 'B9b3b', 'B9b3c')
+                      'B9b1', 'B9b2', 'B9b3a', 'B9b3b', 'B9b3c', 'B9b3d')
 UI_BATCH_SEQUENCE = UI_BATCH_ORDER + PHASE_B_UI_BATCHES
 SEARCH_SCHEDULER_METHODS = (
     'submitTask(Lcom/github/tvbox/osc/mobile/data/SearchViewModel$SearchTask;)Z',
@@ -241,6 +241,7 @@ API_CONFIG_VIEW_STUBS = (
     'ui-src/compile-stubs/com/github/tvbox/osc/mobile/data/ApiConfigViewModel$activateTraditional$1.java',
     'ui-src/compile-stubs/com/github/tvbox/osc/mobile/data/ApiConfigViewModel$activateTraditional$ok$1$1.java',
     'ui-src/compile-stubs/com/github/tvbox/osc/mobile/data/ApiConfigViewModel$activateTraditional$jarReady$1$1.java',
+    'ui-src/compile-stubs/com/github/tvbox/osc/mobile/data/ApiConfigViewModel$restorePrevious$1.java',
 )
 API_CONFIG_VIEW_STUB_OWNERS = (
     'androidx/lifecycle/ViewModel.class',
@@ -301,8 +302,9 @@ API_CONFIG_VIEW_STUB_OWNERS = (
     'com/github/tvbox/osc/mobile/data/ApiConfigViewModel$activateTraditional$1.class',
     'com/github/tvbox/osc/mobile/data/ApiConfigViewModel$activateTraditional$ok$1$1.class',
     'com/github/tvbox/osc/mobile/data/ApiConfigViewModel$activateTraditional$jarReady$1$1.class',
+    'com/github/tvbox/osc/mobile/data/ApiConfigViewModel$restorePrevious$1.class',
 )
-API_CONFIG_VIEW_BATCHES = ('B9a', 'B9b1', 'B9b2', 'B9b3a', 'B9b3b', 'B9b3c')
+API_CONFIG_VIEW_BATCHES = ('B9a', 'B9b1', 'B9b2', 'B9b3a', 'B9b3b', 'B9b3c', 'B9b3d')
 SEARCH_BATCH_METHODS['B9a'] = (
     '<init>()V',
     '<clinit>()V',
@@ -328,6 +330,12 @@ SEARCH_BATCH_METHODS['B9b1'] = (
 # returns an (ok, message) pair and the IO-scoped teardown hop.
 # B9b3c takes the traditional activation machine: node teardown, host config load and the
 # jar load, each awaited through a cancellable continuation the shipped callbacks resume.
+# B9b3d restores a previous source: it validates the target, persists it, restores the home
+# memory, refreshes, then either primes the node runtime or re-activates the traditional path.
+SEARCH_BATCH_METHODS['B9b3d'] = (
+    'restorePrevious(Landroid/app/Activity;Ljava/lang/String;Ljava/lang/String;'
+    'Lkotlin/coroutines/Continuation;)Ljava/lang/Object;',
+)
 SEARCH_BATCH_METHODS['B9b3c'] = (
     'activateTraditional(Landroid/app/Activity;Lkotlin/coroutines/Continuation;)'
     'Ljava/lang/Object;',

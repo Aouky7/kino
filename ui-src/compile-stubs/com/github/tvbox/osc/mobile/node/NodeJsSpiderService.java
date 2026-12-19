@@ -12,6 +12,11 @@ public final class NodeJsSpiderService {
         throw new AssertionError("compile stub");
     }
 
+    public Object applyCachedSites(android.content.Context context,
+            kotlin.coroutines.Continuation completion) {
+        throw new AssertionError("compile stub");
+    }
+
     public static Object fetchAndMergeSites$default(NodeJsSpiderService service,
             android.content.Context context, boolean force,
             kotlin.coroutines.Continuation completion, int mask, Object marker) {

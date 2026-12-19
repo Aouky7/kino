@@ -521,6 +521,126 @@ public final class ApiConfigViewModel extends ViewModel {
         return TuplesKt.to(Boolean.TRUE, holder.element);
     }
 
+    // ---- B9b3d: restoring the previous source ---------------------------------------
+    // The machine ignores an empty target and a no-op restore, refuses a target that is no longer
+    // persisted, then persists it, restores the home memory and refreshes before it either primes
+    // the node runtime (both host calls wrapped in runCatching) or re-activates the traditional
+    // path.
+
+    public final Object restorePrevious(Activity activity, String target, String current,
+            Continuation completion) {
+        ApiConfigViewModel$restorePrevious$1 cont;
+        if (completion instanceof ApiConfigViewModel$restorePrevious$1
+                && ((((ApiConfigViewModel$restorePrevious$1) completion).label
+                     & 0x80000000) != 0)) {
+            cont = (ApiConfigViewModel$restorePrevious$1) completion;
+            cont.label -= 0x80000000;
+        } else {
+            cont = new ApiConfigViewModel$restorePrevious$1(this, completion);
+        }
+        Object resumed = cont.result;
+        Object suspended = IntrinsicsKt__IntrinsicsKt.getCOROUTINE_SUSPENDED();
+        int label = cont.label;
+        Activity act = activity;
+        String targetLocal = target;
+        String currentLocal = current;
+        if (label == 3) {
+            currentLocal = (String) cont.L$2;
+            targetLocal = (String) cont.L$1;
+            act = (Activity) cont.L$0;
+            ResultKt.throwOnFailure(resumed);
+            return Unit.INSTANCE;
+        }
+        if (label == 2) {
+            currentLocal = (String) cont.L$2;
+            targetLocal = (String) cont.L$1;
+            act = (Activity) cont.L$0;
+            try {
+                ResultKt.throwOnFailure(resumed);
+            } catch (Throwable ignored) {
+                // the fetch step is wrapped in runCatching, so a failed resume is swallowed
+            }
+            return Unit.INSTANCE;
+        }
+        if (label != 0 && label != 1) {
+            okio.$$ExternalSynthetic$kp$b9fadf21bdf53103713d4f881ce784bf.m(
+                    "call to 'resume' before 'invoke' with coroutine");
+            return null;
+        }
+        if (label == 1) {
+            currentLocal = (String) cont.L$2;
+            targetLocal = (String) cont.L$1;
+            act = (Activity) cont.L$0;
+            try {
+                ResultKt.throwOnFailure(resumed);
+            } catch (Throwable ignored) {
+                // the cached-site apply is wrapped in runCatching as well
+            }
+        } else {
+            ResultKt.throwOnFailure(resumed);
+            if (targetLocal.length() == 0
+                    || Intrinsics.areEqual(targetLocal, currentLocal)) {
+                return Unit.INSTANCE;
+            }
+            List lines = readLines();
+            boolean found = false;
+            if (lines != null && !lines.isEmpty()) {
+                for (Object element : lines) {
+                    String raw = (String) element;
+                    if (Intrinsics.areEqual(HistoryHelper.getApiLineUrl(raw), targetLocal)) {
+                        found = true;
+                        break;
+                    }
+                }
+            }
+            if (!found) {
+                return Unit.INSTANCE;
+            }
+            Hawk.put("api_url", targetLocal);
+            restoreHome(targetLocal);
+            refresh();
+            if (!NodeJsApiStore.INSTANCE.isNodeUrl(targetLocal)) {
+                NodeJsApiStore.INSTANCE.clearActive();
+                cont.L$0 = act;
+                cont.L$1 = targetLocal;
+                cont.L$2 = currentLocal;
+                cont.label = 3;
+                Object activated = activateTraditional(act, cont);
+                if (activated == suspended) {
+                    return suspended;
+                }
+                return Unit.INSTANCE;
+            }
+            NodeJsApiStore.INSTANCE.setActive(targetLocal);
+            cont.L$0 = act;
+            cont.L$1 = targetLocal;
+            cont.L$2 = currentLocal;
+            cont.label = 1;
+            try {
+                Object cached = NodeJsSpiderService.INSTANCE.applyCachedSites(act, cont);
+                if (cached == suspended) {
+                    return suspended;
+                }
+            } catch (Throwable ignored) {
+                // runCatching: a failed cached-site apply must not stop the merge
+            }
+        }
+        cont.L$0 = act;
+        cont.L$1 = targetLocal;
+        cont.L$2 = currentLocal;
+        cont.label = 2;
+        try {
+            Object merged = NodeJsSpiderService.fetchAndMergeSites$default(
+                    NodeJsSpiderService.INSTANCE, act, false, cont, 2, null);
+            if (merged == suspended) {
+                return suspended;
+            }
+        } catch (Throwable ignored) {
+            // runCatching: a failed merge is swallowed as well
+        }
+        return Unit.INSTANCE;
+    }
+
     // Compile-only declarations for members the migrated bodies call; their released bodies are
     // kept (the two line-store delegates were migrated earlier by S1-3).
 
