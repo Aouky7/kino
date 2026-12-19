@@ -9,6 +9,10 @@ public class MapsKt__MapsKt {
         throw new AssertionError("compile stub");
     }
 
+    public static java.util.LinkedHashMap linkedMapOf(kotlin.Pair[] pairs) {
+        throw new AssertionError("compile stub");
+    }
+
     public static Map emptyMap() {
         throw new AssertionError("compile stub");
     }

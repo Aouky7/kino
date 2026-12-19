@@ -40,23 +40,41 @@ public final class SearchTrendingHarness {
                 SearchTrendingHarness.class.getClassLoader());
         List<Map<String, String>> rows = new ArrayList<Map<String, String>>();
         for (String[] scenario : SCENARIOS) {
-            rows.add(run(side, scenario[0], Integer.parseInt(scenario[1]), scenario[2],
-                    "throw".equals(scenario[3])));
+            rows.add(run(side, scenario[0], scenario[1], Integer.parseInt(scenario[2]),
+                    scenario[3], "throw".equals(scenario[4])));
         }
         Files.write(Paths.get(args[0]), json(rows).getBytes(StandardCharsets.UTF_8));
         side.close();
     }
 
-    /** case name, category, payload kind (empty|douban-3|douban-80), "throw" to fail the HTTP. */
+    /** case name, method, category, payload kind, "throw" to fail the HTTP helper. */
     private static final String[][] SCENARIOS = {
-            {"boards-empty", "1", "empty", ""},
-            {"douban-three", "2", "douban-3", ""},
-            {"douban-capped", "3", "douban-80", ""},
-            {"boards-throw", "1", "empty", "throw"},
+            {"douban-three", "fetchDoubanTrending", "2", "douban-3", ""},
+            {"douban-capped", "fetchDoubanTrending", "3", "douban-80", ""},
+            {"douban-cover-fallback", "fetchDoubanTrending", "1", "douban-cover", ""},
+            {"douban-no-rating", "fetchDoubanTrending", "2", "douban-no-rating", ""},
+            {"douban-empty-payload", "fetchDoubanTrending", "1", "empty", ""},
+            {"douban-bad-category", "fetchDoubanTrending", "9", "douban-3", ""},
+            {"douban-http-fails", "fetchDoubanTrending", "1", "douban-3", "throw"},
+            {"komect-three", "fetchKomectTrending", "1", "komect-3", ""},
+            {"komect-bad-recode", "fetchKomectTrending", "1", "komect-bad-recode", ""},
+            {"komect-no-items", "fetchKomectTrending", "1", "komect-no-items", ""},
+            {"komect-empty-title", "fetchKomectTrending", "4", "komect-empty-title", ""},
+            {"komect-bad-category", "fetchKomectTrending", "5", "komect-3", ""},
+            {"komect-http-fails", "fetchKomectTrending", "1", "komect-3", "throw"},
+            {"quark-three", "fetchQuarkTrending", "1", "quark-3", ""},
+            {"quark-empty-title", "fetchQuarkTrending", "2", "quark-empty-title", ""},
+            {"quark-no-item", "fetchQuarkTrending", "3", "empty", ""},
+            {"quark-bad-category", "fetchQuarkTrending", "9", "quark-3", ""},
+            {"quark-http-fails", "fetchQuarkTrending", "1", "quark-3", "throw"},
+            {"dispatch-douban", "fetchTrending", "2", "douban-3", ""},
+            {"dispatch-komect", "fetchTrending", "1", "komect-3", ""},
+            {"dispatch-quark", "fetchTrending", "3", "quark-3", ""},
+            {"dispatch-empty", "fetchTrending", "1", "empty", ""},
     };
 
-    private static Map<String, String> run(URLClassLoader side, String name, int category,
-            String payload, boolean throwing) throws Exception {
+    private static Map<String, String> run(URLClassLoader side, String name, String method,
+            int category, String payload, boolean throwing) throws Exception {
         Map<String, String> row = new LinkedHashMap<String, String>();
         row.put("name", name);
         SchedulerBridge.reset();
@@ -69,11 +87,11 @@ public final class SearchTrendingHarness {
         String thrown = "";
         Object result = null;
         try {
-            result = model.getClass().getMethod("fetchTrending", int.class).invoke(model, category);
+            result = model.getClass().getMethod(method, int.class).invoke(model, category);
         } catch (Throwable error) {
             thrown = describe(error);
         }
-        row.put("groups", describeGroups(result));
+        row.put("result", describeResult(result));
         row.put("network", String.valueOf(SchedulerBridge.NETWORK));
         row.put("thrown", thrown);
         return row;
@@ -83,45 +101,128 @@ public final class SearchTrendingHarness {
         if (kind.equals("empty")) {
             return "{}";
         }
+        if (kind.startsWith("douban")) {
+            return doubanPayload(kind);
+        }
+        if (kind.startsWith("komect")) {
+            return komectPayload(kind);
+        }
+        return quarkPayload(kind);
+    }
+
+    private static String doubanPayload(String kind) {
         int count = kind.equals("douban-80") ? 80 : 3;
         StringBuilder text = new StringBuilder("{\"subject_collection_items\":[");
         for (int i = 0; i < count; i++) {
             if (i > 0) {
                 text.append(',');
             }
-            text.append("{\"title\":\"Item ").append(i)
-                    .append("\",\"rating\":{\"value\":").append(8 + (i % 10) / 10.0)
-                    .append(",\"count\":").append(120 + i)
-                    .append("},\"cover\":{\"url\":\"https://img.example/").append(i)
-                    .append("\"},\"pic\":{\"large\":\"https://img.example/l/").append(i)
-                    .append("\",\"normal\":\"https://img.example/n/").append(i)
-                    .append("\"},\"card_subtitle\":\"sub ").append(i).append("\"}");
+            text.append("{\"title\":\"Item ").append(i).append("\"");
+            if (!kind.equals("douban-no-rating")) {
+                text.append(",\"rating\":{\"value\":").append(8 + (i % 10) / 10.0)
+                        .append(",\"count\":").append(120 + i).append('}');
+            }
+            if (kind.equals("douban-cover")) {
+                // i=0: cover.url present; i=1: only pic.large; i=2: only pic.normal
+                if (i == 0) {
+                    text.append(",\"cover\":{\"url\":\"https://img.example/0\"}");
+                } else if (i == 1) {
+                    text.append(",\"pic\":{\"large\":\"https://img.example/l/1\"}");
+                } else {
+                    text.append(",\"pic\":{\"normal\":\"https://img.example/n/2\"}");
+                }
+            } else {
+                text.append(",\"cover\":{\"url\":\"https://img.example/").append(i).append("\"}")
+                        .append(",\"pic\":{\"large\":\"https://img.example/l/").append(i)
+                        .append("\",\"normal\":\"https://img.example/n/").append(i).append("\"}");
+            }
+            text.append(",\"card_subtitle\":\"sub ").append(i).append("\"}");
         }
         return text.append("]}").toString();
     }
 
-    private static String describeGroups(Object result) throws Exception {
+    private static String komectPayload(String kind) {
+        if (kind.equals("komect-bad-recode")) {
+            return "{\"recode\":0,\"data\":{\"items\":[{\"contentInfoList\":[]}]}}";
+        }
+        if (kind.equals("komect-no-items")) {
+            return "{\"recode\":1,\"data\":{}}";
+        }
+        int count = kind.equals("komect-empty-title") ? 3 : 3;
+        StringBuilder list = new StringBuilder("[");
+        for (int i = 0; i < count; i++) {
+            if (i > 0) {
+                list.append(',');
+            }
+            String title = kind.equals("komect-empty-title") && i == 1 ? "" : "KItem " + i;
+            list.append("{\"dpContentName\":\"").append(title)
+                    .append("\",\"dpContentPicUrl\":\"https://img.example/k").append(i)
+                    .append("\",\"dpPlayCount\":").append(1200 * (i + 1))
+                    .append(",\"dpContentShortDesc\":\"kdesc ").append(i).append("\"}");
+        }
+        list.append("]");
+        return "{\"recode\":1,\"data\":{\"items\":[{\"contentInfoList\":" + list + "}]}}";
+    }
+
+    private static String quarkPayload(String kind) {
+        if (kind.equals("quark-no-item")) {
+            return "{}";
+        }
+        int count = 3;
+        StringBuilder list = new StringBuilder("[");
+        for (int i = 0; i < count; i++) {
+            if (i > 0) {
+                list.append(',');
+            }
+            String title = kind.equals("quark-empty-title") && i == 2 ? "" : "QItem " + i;
+            list.append("{\"title\":\"").append(title)
+                    .append("\",\"src\":\"https://img.example/q").append(i)
+                    .append("\",\"hot_score\":").append(2300 + i * 10)
+                    .append(",\"episode_count\":\"ep ").append(i).append("\"}");
+        }
+        list.append("]");
+        return "{\"item\":" + list + "}";
+    }
+
+    private static String describeResult(Object result) throws Exception {
         if (result == null) {
             return "null";
         }
-        List<String> groups = new ArrayList<String>();
-        for (Object group : (List) result) {
+        List<String> rows = new ArrayList<String>();
+        for (Object element : (List) result) {
+            rows.add(describeElement(element));
+        }
+        return String.valueOf(rows);
+    }
+
+    /** A TrendingGroup is described by its key, label and item rows; a TrendingItem by its fields. */
+    private static String describeElement(Object element) throws Exception {
+        if (hasField(element.getClass(), "key")) {
             StringBuilder text = new StringBuilder();
-            text.append(field(group, "key")).append('/').append(field(group, "label"))
+            text.append(field(element, "key")).append('/').append(field(element, "label"))
                     .append('/');
-            List items = (List) field(group, "items");
+            List items = (List) field(element, "items");
             text.append(items.size());
             if (!items.isEmpty()) {
-                Object item = items.get(0);
-                text.append('/').append(field(item, "title"))
-                        .append('|').append(field(item, "pv"))
-                        .append('|').append(field(item, "upinfo"))
-                        .append('|').append(field(item, "cover"))
-                        .append('|').append(field(item, "comment"));
+                text.append('/').append(describeItem(items.get(0)));
             }
-            groups.add(text.toString());
+            return text.toString();
         }
-        return String.valueOf(groups);
+        return describeItem(element);
+    }
+
+    private static String describeItem(Object item) throws Exception {
+        return String.valueOf(field(item, "title")) + '|' + field(item, "cover") + '|'
+                + field(item, "pv") + '|' + field(item, "comment") + '|' + field(item, "upinfo");
+    }
+
+    private static boolean hasField(Class<?> type, String name) {
+        try {
+            type.getDeclaredField(name);
+            return true;
+        } catch (NoSuchFieldException error) {
+            return false;
+        }
     }
 
     private static Object field(Object target, String name) throws Exception {

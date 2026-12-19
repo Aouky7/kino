@@ -11,6 +11,7 @@ import com.orhanobut.hawk.Hawk;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -24,6 +25,7 @@ import kotlin.collections.CollectionsKt___CollectionsKt;
 import kotlin.collections.CollectionsKt__CollectionsJVMKt;
 import kotlin.collections.CollectionsKt__CollectionsKt;
 import kotlin.collections.CollectionsKt__MutableCollectionsKt;
+import kotlin.collections.MapsKt__MapsJVMKt;
 import kotlin.collections.MapsKt__MapsKt;
 import kotlin.collections.SetsKt__SetsKt;
 import kotlin.jvm.internal.Intrinsics;
@@ -32,6 +34,9 @@ import kotlinx.coroutines.BuildersKt;
 import kotlinx.coroutines.ExecutorCoroutineDispatcher;
 import kotlinx.coroutines.Job;
 import kotlinx.coroutines.flow.MutableStateFlow;
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
 
 /**
  * Editable source for the UI search scheduler seam (S1-5) and the search history seam (S1-6b).
@@ -636,19 +641,244 @@ public final class SearchViewModel extends ViewModel {
         }
     }
 
-    // Compile-only declarations for the per-board fetchers the dispatch calls; their released
-    // bodies stay in the DEX.
-
-    public final List fetchKomectTrending(int category) {
-        throw new AssertionError("compile-only");
-    }
+    // ---- B7f: the three trending board fetchers ------------------------------------
+    // Each fetcher picks its board's category literal (note Komect and Quark say 电视剧 where
+    // trendingCategoryLabel says 剧集), asks the shipped HTTP helper, returns an empty list when
+    // the response or a required node is missing, skips entries without a title, and builds a
+    // TrendingItem whose origin line is the category label followed by 热榜.  org.json's checked
+    // JSONException is rethrown unchanged through JsonErrors so the released propagation shape
+    // stays (Kotlin does not declare it).
 
     public final List fetchDoubanTrending(int category) {
-        throw new AssertionError("compile-only");
+        String collection;
+        if (category == 1) {
+            collection = "movie_showing";
+        } else if (category == 2) {
+            collection = "tv_hot";
+        } else if (category == 3) {
+            collection = "tv_variety_show";
+        } else {
+            return CollectionsKt__CollectionsKt.emptyList();
+        }
+        String url = "https://m.douban.com/rexxar/api/v2/subject_collection/" + collection
+                + "/items?start=0&count=20";
+        JSONObject response = SearchViewModelKt.httpGetJson(url,
+                MapsKt__MapsJVMKt.mapOf(TuplesKt.to("Referer", "https://movie.douban.com")),
+                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36");
+        if (response == null) {
+            return CollectionsKt__CollectionsKt.emptyList();
+        }
+        JSONArray items = response.optJSONArray("subject_collection_items");
+        if (items == null) {
+            return CollectionsKt__CollectionsKt.emptyList();
+        }
+        String label = trendingCategoryLabel(category);
+        ArrayList out = new ArrayList();
+        for (int index = 0; index < items.length(); index++) {
+            JSONObject item = items.optJSONObject(index);
+            if (item == null) {
+                continue;
+            }
+            String title = item.optString("title");
+            title.getClass();
+            if (title.length() == 0) {
+                continue;
+            }
+            JSONObject rating = item.optJSONObject("rating");
+            double value = rating != null ? rating.optDouble("value", 0.0) : 0.0;
+            double count = rating != null ? rating.optDouble("count", 0.0) : 0.0;
+            String trimmed = trimZeros(value);
+            JSONObject coverObject = item.optJSONObject("cover");
+            String cover = coverObject != null ? coverObject.optString("url") : null;
+            if (cover == null) {
+                cover = "";
+            }
+            if (cover.length() == 0) {
+                JSONObject pic = item.optJSONObject("pic");
+                cover = pic != null ? pic.optString("large") : null;
+                if (cover == null) {
+                    cover = "";
+                }
+            }
+            if (cover.length() == 0) {
+                JSONObject pic = item.optJSONObject("pic");
+                cover = pic != null ? pic.optString("normal") : null;
+                if (cover == null) {
+                    cover = "";
+                }
+            }
+            String pv;
+            if (Double.compare(value, 0.0) > 0) {
+                pv = "\u8c46\u74e3 " + trimmed;
+            } else {
+                pv = formatStat("\u70ed\u5ea6", count);
+            }
+            String comment = item.optString("card_subtitle");
+            comment.getClass();
+            out.add(new TrendingItem(title, cover, pv, comment, label + "\u70ed\u699c"));
+        }
+        return out;
+    }
+
+    public final List fetchKomectTrending(int category) {
+        String contentType;
+        if (category == 1) {
+            contentType = "\u7535\u5f71";
+        } else if (category == 2) {
+            contentType = "\u7535\u89c6\u5267";
+        } else if (category == 3) {
+            contentType = "\u7efc\u827a";
+        } else if (category == 4) {
+            contentType = "\u5c11\u513f";
+        } else {
+            return CollectionsKt__CollectionsKt.emptyList();
+        }
+        JSONObject body = new JSONObject();
+        try {
+            body.put("openId", "111");
+            body.put("provCode", "42");
+            body.put("licensedParty", "\u672a\u6765\u7535\u89c6");
+            body.put("deviceType", "502090");
+            JSONArray indexs = new JSONArray();
+            JSONObject entry = new JSONObject();
+            entry.put("contentType", contentType);
+            entry.put("pageNum", 1);
+            entry.put("pageSize", 20);
+            indexs.put(entry);
+            body.put("contentTypeIndexs", indexs);
+        } catch (JSONException error) {
+            throw JsonErrors.<RuntimeException>rethrow(error);
+        }
+        String payload = body.toString();
+        payload.getClass();
+        Map headers = MapsKt__MapsKt.mapOf(new Pair[]{
+                TuplesKt.to("auth", "3637df52d98ce8815fe47bbe49fe6459"),
+                TuplesKt.to("Origin", "https://msi.nsoap.komect.com"),
+                TuplesKt.to("Referer", "https://msi.nsoap.komect.com/minitvH5/index.html"),
+                TuplesKt.to("channelId", "H5")});
+        JSONObject response = SearchViewModelKt.httpPostJson(
+                "https://msi.nsoap.komect.com/msi/cbiz/dp/contentInfo/homePage/list",
+                payload, headers, "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36");
+        if (response == null) {
+            return CollectionsKt__CollectionsKt.emptyList();
+        }
+        if (response.optInt("recode", 0) != 1) {
+            return CollectionsKt__CollectionsKt.emptyList();
+        }
+        JSONObject data = response.optJSONObject("data");
+        if (data == null) {
+            return CollectionsKt__CollectionsKt.emptyList();
+        }
+        JSONArray items = data.optJSONArray("items");
+        if (items == null) {
+            return CollectionsKt__CollectionsKt.emptyList();
+        }
+        JSONObject first = items.optJSONObject(0);
+        if (first == null) {
+            return CollectionsKt__CollectionsKt.emptyList();
+        }
+        JSONArray list = first.optJSONArray("contentInfoList");
+        if (list == null) {
+            return CollectionsKt__CollectionsKt.emptyList();
+        }
+        String label = trendingCategoryLabel(category);
+        ArrayList out = new ArrayList();
+        for (int index = 0; index < list.length(); index++) {
+            JSONObject item = list.optJSONObject(index);
+            if (item == null) {
+                continue;
+            }
+            String title = item.optString("dpContentName");
+            title.getClass();
+            if (title.length() == 0) {
+                continue;
+            }
+            String cover = item.optString("dpContentPicUrl");
+            cover.getClass();
+            String pv = formatStat("\u64ad\u653e", item.optDouble("dpPlayCount", 0.0));
+            String comment = item.optString("dpContentShortDesc");
+            comment.getClass();
+            out.add(new TrendingItem(title, cover, pv, comment, label + "\u70ed\u699c"));
+        }
+        return out;
     }
 
     public final List fetchQuarkTrending(int category) {
-        throw new AssertionError("compile-only");
+        String channel;
+        if (category == 1) {
+            channel = "\u7535\u5f71";
+        } else if (category == 2) {
+            channel = "\u7535\u89c6\u5267";
+        } else if (category == 3) {
+            channel = "\u7efc\u827a";
+        } else {
+            return CollectionsKt__CollectionsKt.emptyList();
+        }
+        LinkedHashMap params = MapsKt__MapsKt.linkedMapOf(new Pair[]{
+                TuplesKt.to("method", "yingshi_list.getData"),
+                TuplesKt.to("q", "default"),
+                TuplesKt.to("hit", "20"),
+                TuplesKt.to("fi_channel", channel),
+                TuplesKt.to("vendor", "100002"),
+                TuplesKt.to("belong", "other"),
+                TuplesKt.to("start", "1"),
+                TuplesKt.to("fi_rank_type", "\u6700\u65b0"),
+                TuplesKt.to("fi_cate", "\u5168\u90e8"),
+                TuplesKt.to("fi_area", "\u5168\u90e8"),
+                TuplesKt.to("fi_year", "\u5168\u90e8"),
+                TuplesKt.to("second_tag", "true"),
+                TuplesKt.to("_", String.valueOf(System.currentTimeMillis()))});
+        StringBuilder query = new StringBuilder();
+        for (Object element : params.entrySet()) {
+            Map.Entry entry = (Map.Entry) element;
+            if (query.length() > 0) {
+                query.append('&');
+            }
+            query.append(entry.getKey()).append('=')
+                    .append(SearchViewModelKt.urlEncode((String) entry.getValue()));
+        }
+        JSONObject response = SearchViewModelKt.httpGetJson(
+                "https://quark.sm.cn/api/rest?" + query, MapsKt__MapsKt.emptyMap(),
+                "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36");
+        if (response == null) {
+            return CollectionsKt__CollectionsKt.emptyList();
+        }
+        JSONArray items = response.optJSONArray("item");
+        if (items == null) {
+            return CollectionsKt__CollectionsKt.emptyList();
+        }
+        String label = trendingCategoryLabel(category);
+        ArrayList out = new ArrayList();
+        for (int index = 0; index < items.length(); index++) {
+            JSONObject item = items.optJSONObject(index);
+            if (item == null) {
+                continue;
+            }
+            String title = item.optString("title");
+            title.getClass();
+            if (title.length() == 0) {
+                continue;
+            }
+            String cover = item.optString("src");
+            cover.getClass();
+            String pv = formatStat("\u70ed\u5ea6", item.optDouble("hot_score", 0.0));
+            String comment = item.optString("episode_count");
+            comment.getClass();
+            out.add(new TrendingItem(title, cover, pv, comment, label + "\u70ed\u699c"));
+        }
+        return out;
+    }
+
+    /** Rethrows a checked org.json exception unchanged, as the shipped Kotlin body lets it go. */
+    static final class JsonErrors {
+
+        private JsonErrors() {
+        }
+
+        @SuppressWarnings("unchecked")
+        static <T extends Throwable> RuntimeException rethrow(Throwable error) throws T {
+            throw (T) error;
+        }
     }
 
     /** Lazy fetch of the "alpha" board (Komect). */

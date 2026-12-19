@@ -29,7 +29,7 @@ methods = core.methods
 UI_BATCH_ORDER = ('S1-3', 'S1-4a', 'S1-5', 'S1-6b', 'S1-7b', 'S1-8', 'S1-9')
 # Phase B UI batches run after the build.13 order on the same owner; this is the order a build
 # validates against.
-PHASE_B_UI_BATCHES = ('B7a', 'B7b', 'B7c', 'B7d', 'B7e')
+PHASE_B_UI_BATCHES = ('B7a', 'B7b', 'B7c', 'B7d', 'B7e', 'B7f')
 UI_BATCH_SEQUENCE = UI_BATCH_ORDER + PHASE_B_UI_BATCHES
 SEARCH_SCHEDULER_METHODS = (
     'submitTask(Lcom/github/tvbox/osc/mobile/data/SearchViewModel$SearchTask;)Z',
@@ -117,6 +117,16 @@ SEARCH_BATCH_METHODS['B7d'] = SEARCH_RUNTIME_METHODS
 SEARCH_TRENDING_METHODS = ('fetchTrending(I)Ljava/util/List;',)
 SEARCH_BATCH_METHODS['B7e'] = SEARCH_TRENDING_METHODS
 
+# B7f takes the three trending board fetchers over.  The Quark fetcher's query transform was an
+# R8 synthetic Function1; the editable body joins the parameters directly, so that class retires
+# without a replacement.
+SEARCH_BOARD_METHODS = (
+    'fetchDoubanTrending(I)Ljava/util/List;',
+    'fetchKomectTrending(I)Ljava/util/List;',
+    'fetchQuarkTrending(I)Ljava/util/List;',
+)
+SEARCH_BATCH_METHODS['B7f'] = SEARCH_BOARD_METHODS
+
 # Stubs the phase B UI batches need on top of the build.13 search-view stub set.  They stay
 # here so the build.13 pipeline (`patch_ui13`) keeps its frozen stub list.
 UI_EXTRA_STUBS = (
@@ -125,6 +135,9 @@ UI_EXTRA_STUBS = (
     'ui-src/compile-stubs/com/lzy/okgo/OkGo.java',
     'ui-src/compile-stubs/com/github/catvod/crawler/JsLoader.java',
     'ui-src/compile-stubs/com/github/tvbox/osc/mobile/data/TrendingGroup.java',
+    'ui-src/compile-stubs/com/github/tvbox/osc/mobile/data/SearchViewModelKt.java',
+    'ui-src/compile-stubs/kotlin/collections/MapsKt__MapsJVMKt.java',
+    'ui-src/compile-stubs/com/github/tvbox/osc/mobile/data/TrendingItem.java',
 )
 UI_EXTRA_STUB_OWNERS = (
     'kotlinx/coroutines/flow/StateFlow.class',
@@ -132,6 +145,9 @@ UI_EXTRA_STUB_OWNERS = (
     'com/lzy/okgo/OkGo.class',
     'com/github/catvod/crawler/JsLoader.class',
     'com/github/tvbox/osc/mobile/data/TrendingGroup.class',
+    'com/github/tvbox/osc/mobile/data/SearchViewModelKt.class',
+    'kotlin/collections/MapsKt__MapsJVMKt.class',
+    'com/github/tvbox/osc/mobile/data/TrendingItem.class',
 )
 
 # A phase B UI batch may need helper types that R8 had emitted as synthetic classes: a Java
@@ -150,6 +166,7 @@ UI_ADDED = {
         'com/github/tvbox/osc/mobile/data/SearchViewModel$DoubanBoard',
         'com/github/tvbox/osc/mobile/data/SearchViewModel$QuarkBoard',
     ),
+    'B7f': ('com/github/tvbox/osc/mobile/data/SearchViewModel$JsonErrors',),
 }
 UI_RETIRED = {
     'B7c': (
@@ -161,6 +178,9 @@ UI_RETIRED = {
         'com/github/tvbox/osc/mobile/data/$$ExternalSynthetic$kp$a4e9450cf01adf8b90e05bcd98705f4a',
         'com/github/tvbox/osc/mobile/data/$$ExternalSynthetic$kp$1046e7442fd7f950b5ce73883be35f61',
         'com/github/tvbox/osc/mobile/data/$$ExternalSynthetic$kp$e0778ea8400a1ce5a010e946c909582a',
+    ),
+    'B7f': (
+        'com/github/tvbox/osc/mobile/data/$$ExternalSynthetic$kp$dba9f0db8c1329f7d351a3970779177d',
     ),
 }
 

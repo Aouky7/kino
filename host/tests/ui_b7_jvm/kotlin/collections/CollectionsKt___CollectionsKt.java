@@ -15,6 +15,49 @@ public class CollectionsKt___CollectionsKt {
     private CollectionsKt___CollectionsKt() {
     }
 
+    public static final <T> String joinToString$default(Iterable<? extends T> source,
+            CharSequence separator, CharSequence prefix, CharSequence postfix, int limit,
+            CharSequence truncated, kotlin.jvm.functions.Function1 transform, int mask,
+            Object marker) {
+        // Kotlin masks every defaulted parameter after the receiver: separator 0x1, prefix 0x2,
+        // postfix 0x4, limit 0x8, truncated 0x10, transform 0x20.
+        if ((mask & 1) != 0) {
+            separator = ", ";
+        }
+        if ((mask & 2) != 0) {
+            prefix = "";
+        }
+        if ((mask & 4) != 0) {
+            postfix = "";
+        }
+        if ((mask & 8) != 0) {
+            limit = -1;
+        }
+        if ((mask & 16) != 0) {
+            truncated = "...";
+        }
+        if ((mask & 32) != 0) {
+            transform = null;
+        }
+        StringBuilder text = new StringBuilder();
+        text.append(prefix);
+        int count = 0;
+        for (T item : source) {
+            if (limit >= 0 && count >= limit) {
+                text.append(truncated);
+                break;
+            }
+            if (count > 0) {
+                text.append(separator);
+            }
+            text.append(transform == null ? String.valueOf(item)
+                    : String.valueOf(transform.invoke(item)));
+            count++;
+        }
+        text.append(postfix);
+        return text.toString();
+    }
+
     public static final <T> List<T> take(Iterable<? extends T> source, int count) {
         List<T> list = new ArrayList<T>();
         if (count <= 0) {
