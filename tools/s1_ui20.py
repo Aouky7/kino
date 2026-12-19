@@ -29,7 +29,7 @@ methods = core.methods
 UI_BATCH_ORDER = ('S1-3', 'S1-4a', 'S1-5', 'S1-6b', 'S1-7b', 'S1-8', 'S1-9')
 # Phase B UI batches run after the build.13 order on the same owner; this is the order a build
 # validates against.
-PHASE_B_UI_BATCHES = ('B7a', 'B7b')
+PHASE_B_UI_BATCHES = ('B7a', 'B7b', 'B7c')
 UI_BATCH_SEQUENCE = UI_BATCH_ORDER + PHASE_B_UI_BATCHES
 SEARCH_SCHEDULER_METHODS = (
     'submitTask(Lcom/github/tvbox/osc/mobile/data/SearchViewModel$SearchTask;)Z',
@@ -89,6 +89,16 @@ SEARCH_STATE_WRITE_METHODS = (
 )
 SEARCH_BATCH_METHODS['B7b'] = SEARCH_STATE_WRITE_METHODS
 
+# B7c takes the scheduler dispatch over and swaps the R8 synthetic Runnable classes for the named
+# nested classes the Java source can declare.
+SEARCH_SCHEDULER_DISPATCH_METHODS = (
+    'scheduleAdvance(Lcom/github/tvbox/osc/mobile/data/SearchViewModel$SearchTask;)V',
+    'scheduleTimeout(Lcom/github/tvbox/osc/mobile/data/SearchViewModel$SearchTask;)V',
+    'scheduleTimeout$lambda$0$0(Lcom/github/tvbox/osc/mobile/data/SearchViewModel;'
+    'Lcom/github/tvbox/osc/mobile/data/SearchViewModel$SearchTask;)V',
+)
+SEARCH_BATCH_METHODS['B7c'] = SEARCH_SCHEDULER_DISPATCH_METHODS
+
 # Stubs the phase B UI batches need on top of the build.13 search-view stub set.  They stay
 # here so the build.13 pipeline (`patch_ui13`) keeps its frozen stub list.
 UI_EXTRA_STUBS = ('ui-src/compile-stubs/kotlinx/coroutines/flow/StateFlow.java',)
@@ -99,8 +109,20 @@ UI_EXTRA_STUB_OWNERS = ('kotlinx/coroutines/flow/StateFlow.class',)
 # instead, retires the synthetic one and records the alias.  `UI_ADDED` holds fully
 # qualified owner names (class-file form, no extension) and `UI_RETIRED` the same for the
 # classes the batch removes from the reference tree.
-UI_ADDED = {}
-UI_RETIRED = {}
+UI_ADDED = {
+    'B7c': (
+        'com/github/tvbox/osc/mobile/data/SearchViewModel$AdvanceRunnable',
+        'com/github/tvbox/osc/mobile/data/SearchViewModel$TimeoutRunnable',
+        'com/github/tvbox/osc/mobile/data/SearchViewModel$TimeoutDispatch',
+    ),
+}
+UI_RETIRED = {
+    'B7c': (
+        'com/github/tvbox/osc/mobile/data/$$ExternalSynthetic$kp$8d52c23d3fe8407334e8d3738e536788',
+        'com/github/tvbox/osc/mobile/data/$$ExternalSynthetic$kp$fc82335ca2f766847841fb6db3fc2284',
+        'com/github/tvbox/osc/mobile/data/$$ExternalSynthetic$kp$a960c1e2432bbfad9b7b9ca5fcfc48de',
+    ),
+}
 
 
 def added_owners(batches):
@@ -115,6 +137,19 @@ def retired_owners(batches):
     names = set()
     for batch in batches:
         names |= set(UI_RETIRED.get(batch, ()))
+    return names
+
+
+def declared_added_owners():
+    """Every nested owner some phase B batch declares, in class-file form.
+
+    javac always emits the nested classes the editable source declares, even for a build whose
+    batch list does not use them, so the compile step tolerates exactly these extras and stages
+    only the ones the requested batch declares.
+    """
+    names = set()
+    for values in UI_ADDED.values():
+        names |= set(values)
     return names
 
 
@@ -141,7 +176,12 @@ def compile_search_view_with_added(ctx, work, added):
     emitted = sorted(path.relative_to(sources).as_posix() for path in sources.rglob('*.class'))
     wanted = {prior.SEARCH_VIEW + '.class'} | {name + '.class' for name in added}
     expected = sorted(set(prior.SEARCH_VIEW_STUB_OWNERS) | set(UI_EXTRA_STUB_OWNERS) | wanted)
-    require(emitted == expected, 'SearchViewModel javac owner set differs: ' + repr(emitted))
+    extra = set(emitted) - set(expected)
+    require(not (extra - {name + '.class' for name in declared_added_owners()}),
+            'SearchViewModel javac emitted an undeclared owner: ' + repr(sorted(extra)))
+    require(set(expected) <= set(emitted),
+            'SearchViewModel javac owner set is incomplete: '
+            + repr(sorted(set(expected) - set(emitted))))
     staged = {}
     for name in sorted(wanted):
         target = seam / name
@@ -172,8 +212,7 @@ def compile_search_view_with_added(ctx, work, added):
     ctx.run([ctx.tools['baksmali'], 'disassemble', '-a', '26', '-j', '2', '-o', tree,
              dex_dir / 'classes.dex'], 'ui20-disassemble-search-view')
     compiled = prior.read_tree(tree)
-    require(set(compiled) == {prior.SEARCH_VIEW_OWNER} | {name + '.smali' for name in wanted
-                                                         if name != prior.SEARCH_VIEW + '.class'},
+    require(set(compiled) == {prior.SEARCH_VIEW_OWNER} | {name + '.smali' for name in added},
             'SearchViewModel compiled owner set differs: ' + repr(sorted(compiled)))
     return compiled, {'owner': prior.SEARCH_VIEW_OWNER,
                       'javaSource': prior.SEARCH_VIEW_JAVA,
@@ -236,7 +275,8 @@ def stage_search_view_subset(merged, compiled, targets, added=(), retired=()):
         staged[name + '.smali'] = compiled[name + '.smali']
     for name in sorted(retired):
         staged.pop(name + '.smali')
-    untouched = set(merged) - retired - {prior.SEARCH_VIEW_OWNER}
+    untouched = (set(merged) - {name + '.smali' for name in retired}
+                 - {prior.SEARCH_VIEW_OWNER})
     require(all(text == staged[name] for name, text in merged.items() if name in untouched),
             'SearchViewModel staging changed a non-target owner')
     require(set(staged) == (set(merged) - {name + '.smali' for name in retired})

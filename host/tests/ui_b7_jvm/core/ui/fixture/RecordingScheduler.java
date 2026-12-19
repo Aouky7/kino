@@ -11,6 +11,9 @@ import java.util.concurrent.TimeUnit;
 public final class RecordingScheduler extends ScheduledThreadPoolExecutor {
     public final List<String> calls = new ArrayList<String>();
 
+    /** The last scheduled command, so a replay can decide whether to run it. */
+    public Runnable last;
+
     public RecordingScheduler() {
         super(1);
     }
@@ -41,6 +44,7 @@ public final class RecordingScheduler extends ScheduledThreadPoolExecutor {
 
     @Override
     public ScheduledFuture<?> schedule(Runnable command, long delay, TimeUnit unit) {
+        last = command;
         calls.add("schedule:" + delay + ":" + label(command));
         SchedulerBridge.event("scheduler.schedule." + delay);
         return new Pending(delay);

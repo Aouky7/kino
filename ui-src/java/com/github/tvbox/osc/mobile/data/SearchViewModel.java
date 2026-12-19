@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import kotlin.Pair;
 import kotlin.TuplesKt;
@@ -233,14 +234,6 @@ public final class SearchViewModel extends ViewModel {
                 return;
             }
         }
-    }
-
-    public final void scheduleAdvance(SearchViewModel$SearchTask task) {
-        throw new AssertionError("compile-only");
-    }
-
-    public final void scheduleTimeout(SearchViewModel$SearchTask task) {
-        throw new AssertionError("compile-only");
     }
 
     public final void stopScheduler() {
@@ -556,5 +549,101 @@ public final class SearchViewModel extends ViewModel {
 
     public final void loadTrending(boolean force) {
         throw new AssertionError("compile-only");
+    }
+
+    // ---- B7c: scheduler dispatch -------------------------------------------------
+    // The released bodies hand the timer callback to R8 synthetic Runnable classes
+    // (`$$ExternalSynthetic$kp$…`), which Java cannot name.  Each one is replaced by a named
+    // nested class below and the synthetic class is retired by this batch.  Both schedule calls
+    // sit inside Kotlin `runCatching { }`, so the failure is swallowed rather than propagated.
+
+    public final void scheduleAdvance(SearchViewModel$SearchTask task) {
+        ScheduledExecutorService scheduler = searchScheduler;
+        if (scheduler == null) {
+            return;
+        }
+        try {
+            scheduler.schedule(new AdvanceRunnable(this, task), 3000L, TimeUnit.MILLISECONDS);
+        } catch (Throwable ignored) {
+            return;
+        }
+    }
+
+    public final void scheduleTimeout(SearchViewModel$SearchTask task) {
+        ScheduledExecutorService scheduler = searchScheduler;
+        if (scheduler == null) {
+            return;
+        }
+        try {
+            scheduler.schedule(new TimeoutRunnable(this, task), 15000L, TimeUnit.MILLISECONDS);
+        } catch (Throwable ignored) {
+            return;
+        }
+    }
+
+    /** Timeout callback body: the released code re-posts the check to the main handler. */
+    public static final void scheduleTimeout$lambda$0$0(SearchViewModel model,
+            SearchViewModel$SearchTask task) {
+        model.getMainHandler().post(new TimeoutDispatch(model, task));
+    }
+
+    // Compile-only declarations: the released bodies of these two lambda bridges stay in the DEX.
+
+    public static final void scheduleAdvance$lambda$0$0(SearchViewModel model,
+            SearchViewModel$SearchTask task) {
+        throw new AssertionError("compile-only");
+    }
+
+    public static final void scheduleTimeout$lambda$0$0$0(SearchViewModel model,
+            SearchViewModel$SearchTask task) {
+        throw new AssertionError("compile-only");
+    }
+
+    /** Replaces the retired advance runnable. */
+    private static final class AdvanceRunnable implements Runnable {
+        private final SearchViewModel model;
+        private final SearchViewModel$SearchTask task;
+
+        AdvanceRunnable(SearchViewModel model, SearchViewModel$SearchTask task) {
+            this.model = model;
+            this.task = task;
+        }
+
+        @Override
+        public void run() {
+            scheduleAdvance$lambda$0$0(model, task);
+        }
+    }
+
+    /** Replaces the retired timeout runnable. */
+    private static final class TimeoutRunnable implements Runnable {
+        private final SearchViewModel model;
+        private final SearchViewModel$SearchTask task;
+
+        TimeoutRunnable(SearchViewModel model, SearchViewModel$SearchTask task) {
+            this.model = model;
+            this.task = task;
+        }
+
+        @Override
+        public void run() {
+            scheduleTimeout$lambda$0$0(model, task);
+        }
+    }
+
+    /** Replaces the retired main-handler runnable the timeout body posts. */
+    private static final class TimeoutDispatch implements Runnable {
+        private final SearchViewModel model;
+        private final SearchViewModel$SearchTask task;
+
+        TimeoutDispatch(SearchViewModel model, SearchViewModel$SearchTask task) {
+            this.model = model;
+            this.task = task;
+        }
+
+        @Override
+        public void run() {
+            scheduleTimeout$lambda$0$0$0(model, task);
+        }
     }
 }

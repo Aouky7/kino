@@ -613,7 +613,9 @@ def build_dex(ctx, preparation, *, s1_batches=()):
             import s1_ui20
             merged, report['s1'] = s1_ui20.apply(ctx, work, merged, s1_batches)
             migrations = list(migrations) + report['s1']['methodMigrations']
-        report['preservation'] = prior.check_preservation(trees['upstream'], merged, migrations)
+        retired = s1_ui20.retired_owners(s1_batches) if s1_batches else ()
+        report['preservation'] = prior.check_preservation(trees['upstream'], merged, migrations,
+                                                         retired)
         carried = set()
         for row in migrations:
             if row['resolution'] in {'own-method', 'own-added-method', 'own-method-plus-upstream-label'}:

@@ -251,10 +251,19 @@ def verify_readback(expected, actual):
     require(not changed, 'UI readback method/field body changed: ' + ', '.join(changed[:8]))
 
 
-def check_preservation(upstream, merged, migrations):
+def check_preservation(upstream, merged, migrations, retired=()):
+    """Check that no upstream declaration was lost or changed outside the migration set.
+
+    `retired` lists classes a phase B batch removes on purpose (an R8 synthetic replaced by a
+    named class); their bodies are accounted separately instead of failing the check.
+    """
     allowed = {(row['class'], row['method']) for row in migrations}
-    preserved, changed = 0, 0
+    retired = {name + '.smali' if not name.endswith('.smali') else name for name in retired}
+    preserved, changed, retired_methods = 0, 0, 0
     for name, text in upstream.items():
+        if name in retired:
+            retired_methods += len(methods(text))
+            continue
         current = merged[name]
         if current == text:
             preserved += len(methods(text))
@@ -270,7 +279,8 @@ def check_preservation(upstream, merged, migrations):
             else:
                 changed += 1
     return {'upstreamMethodsOutsideMigrationPreserved': preserved, 'upstreamTargetMethods': changed,
-            'upstreamClassAndFieldMetadataPreserved': True}
+            'upstreamClassAndFieldMetadataPreserved': True,
+            'retiredClassMethods': retired_methods}
 
 
 WINDOW_LAYOUT = 'com/github/tvbox/osc/mobile/ui/adaptive/WindowLayoutKt.smali'

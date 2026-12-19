@@ -215,9 +215,11 @@ class PhaseBUiBatchTests(unittest.TestCase):
     def test_phase_b_batches_append_after_the_build13_order(self):
         self.assertEqual(batches.UI_BATCH_ORDER,
                          ('S1-3', 'S1-4a', 'S1-5', 'S1-6b', 'S1-7b', 'S1-8', 'S1-9'))
-        self.assertEqual(batches.PHASE_B_UI_BATCHES, ('B7a', 'B7b'))
+        self.assertEqual(batches.PHASE_B_UI_BATCHES, ('B7a', 'B7b', 'B7c'))
         self.assertEqual(batches.SEARCH_BATCH_METHODS['B7b'],
                          batches.SEARCH_STATE_WRITE_METHODS)
+        self.assertEqual(batches.SEARCH_BATCH_METHODS['B7c'],
+                         batches.SEARCH_SCHEDULER_DISPATCH_METHODS)
         self.assertEqual(batches.UI_BATCH_SEQUENCE,
                          batches.UI_BATCH_ORDER + batches.PHASE_B_UI_BATCHES)
         # The phase-2 reproducer pins the build.13 order, so no phase B batch may enter it.
@@ -235,6 +237,9 @@ class PhaseBUiBatchTests(unittest.TestCase):
                          'the state batches must not add owners')
         self.assertFalse(set(batches.UI_RETIRED) & {'B7a', 'B7b'},
                          'the state batches must not retire owners')
+        self.assertEqual(len(batches.added_owners(['B7c'])), 3)
+        self.assertEqual(len(batches.retired_owners(['B7c'])), 3)
+        self.assertFalse(batches.added_owners(['B7c']) & batches.retired_owners(['B7c']))
 
     def test_added_and_retired_owners_aggregate_per_batch(self):
         added, retired = dict(batches.UI_ADDED), dict(batches.UI_RETIRED)
@@ -267,6 +272,54 @@ class PhaseBUiBatchTests(unittest.TestCase):
             self.assertTrue(Path(batches.__file__).resolve().parents[1].joinpath(source).is_file(),
                             'missing compile stub: ' + source)
             self.assertEqual(owner, source.split('compile-stubs/', 1)[1].replace('.java', '.class'))
+
+
+class StagingTests(unittest.TestCase):
+    """The add/retire seam B7c uses: named classes replace retired R8 synthetics."""
+
+    owner = 'com/github/tvbox/osc/mobile/data/SearchViewModel'
+    synthetic = 'com/github/tvbox/osc/mobile/data/$$ExternalSynthetic$kp$8d52'
+    added = 'com/github/tvbox/osc/mobile/data/SearchViewModel$AdvanceRunnable'
+    keep = 'com/github/tvbox/osc/mobile/data/SearchUiState'
+
+    def owner_text(self, target_body='    return-void', keep_body='    return-void'):
+        return (f'.class public final L{self.owner};\n\n'
+                '.method public final target()V\n' + target_body + '\n.end method\n\n'
+                '.method public final keep()V\n' + keep_body + '\n.end method\n')
+
+    def trees(self):
+        merged = {self.owner + '.smali': self.owner_text(),
+                  self.synthetic + '.smali': '.class public final synthetic L%s;\n' % self.synthetic,
+                  self.keep + '.smali': '.class public final L%s;\n' % self.keep}
+        compiled = {self.owner + '.smali': self.owner_text('    const/4 v0, 0x0\n    return-void'),
+                    self.added + '.smali': '.class public final L%s;\n' % self.added}
+        return merged, compiled
+
+    def test_named_class_replaces_the_retired_synthetic(self):
+        merged, compiled = self.trees()
+        staged, result = batches.stage_search_view_subset(
+            merged, compiled, ('target()V',), added=(self.added,), retired=(self.synthetic,))
+        self.assertNotIn(self.synthetic + '.smali', staged)
+        self.assertIn(self.added + '.smali', staged)
+        self.assertEqual(staged[self.keep + '.smali'], merged[self.keep + '.smali'])
+        self.assertIn('const/4 v0, 0x0', staged[self.owner + '.smali'])
+        self.assertEqual(result['addedClasses'], [self.added])
+        self.assertEqual(result['retiredClasses'], [self.synthetic])
+
+    def test_undeclared_class_changes_fail_closed(self):
+        merged, compiled = self.trees()
+        with self.assertRaisesRegex(ValueError, 'owner set differs'):
+            batches.stage_search_view_subset(merged, compiled, ('target()V',))
+        with self.assertRaisesRegex(ValueError, 'retired class absent'):
+            batches.stage_search_view_subset(merged, compiled, ('target()V',),
+                                             added=(self.added,), retired=('com/x/Missing',))
+        with self.assertRaisesRegex(ValueError, 'both adds and retires'):
+            batches.stage_search_view_subset(merged, compiled, ('target()V',),
+                                             added=(self.added,), retired=(self.added,))
+        shadowing = dict(merged, **{self.added + '.smali': '.class public final L%s;\n' % self.added})
+        with self.assertRaisesRegex(ValueError, 'shadows a shipped class'):
+            batches.stage_search_view_subset(shadowing, compiled, ('target()V',),
+                                             added=(self.added,))
 
 
 if __name__ == '__main__':
