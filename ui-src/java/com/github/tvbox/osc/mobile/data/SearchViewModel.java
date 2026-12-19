@@ -595,6 +595,110 @@ public final class SearchViewModel extends ViewModel {
         throw new AssertionError("compile-only");
     }
 
+    // ---- B7e: trending board dispatch ---------------------------------------------
+    // The released body builds three (name, lazy fetch) pairs and maps each name to its Chinese
+    // board label.  R8 had turned the three lazy fetches into synthetic Function0 classes; the
+    // named classes at the end of this file replace them (the batch retires the synthetics).
+    // A board that throws or comes back empty is skipped, and only the first 60 items are kept.
+
+    public final List fetchTrending(int category) {
+        try {
+            List boards = CollectionsKt__CollectionsKt.listOf(new Object[]{
+                    TuplesKt.to("alpha", new KomectBoard(this, category)),
+                    TuplesKt.to("beta", new DoubanBoard(this, category)),
+                    TuplesKt.to("gamma", new QuarkBoard(this, category))});
+            Map labels = MapsKt__MapsKt.mapOf(new Pair[]{
+                    TuplesKt.to("alpha", "\u699c\u5355A"),
+                    TuplesKt.to("beta", "\u699c\u5355B"),
+                    TuplesKt.to("gamma", "\u699c\u5355C")});
+            ArrayList groups = new ArrayList();
+            for (Object element : (Iterable) boards) {
+                Pair board = (Pair) element;
+                String name = (String) board.getFirst();
+                kotlin.jvm.functions.Function0 fetch =
+                        (kotlin.jvm.functions.Function0) board.getSecond();
+                List items;
+                try {
+                    items = (List) fetch.invoke();
+                } catch (Throwable error) {
+                    items = CollectionsKt__CollectionsKt.emptyList();
+                }
+                if (items.isEmpty()) {
+                    continue;
+                }
+                Object label = labels.get(name);
+                groups.add(new TrendingGroup(name, label == null ? name : (String) label,
+                        CollectionsKt___CollectionsKt.take(items, 60)));
+            }
+            return groups;
+        } catch (Throwable error) {
+            return CollectionsKt__CollectionsKt.emptyList();
+        }
+    }
+
+    // Compile-only declarations for the per-board fetchers the dispatch calls; their released
+    // bodies stay in the DEX.
+
+    public final List fetchKomectTrending(int category) {
+        throw new AssertionError("compile-only");
+    }
+
+    public final List fetchDoubanTrending(int category) {
+        throw new AssertionError("compile-only");
+    }
+
+    public final List fetchQuarkTrending(int category) {
+        throw new AssertionError("compile-only");
+    }
+
+    /** Lazy fetch of the "alpha" board (Komect). */
+    private static final class KomectBoard implements kotlin.jvm.functions.Function0 {
+        private final SearchViewModel model;
+        private final int category;
+
+        KomectBoard(SearchViewModel model, int category) {
+            this.model = model;
+            this.category = category;
+        }
+
+        @Override
+        public Object invoke() {
+            return model.fetchKomectTrending(category);
+        }
+    }
+
+    /** Lazy fetch of the "beta" board (Douban). */
+    private static final class DoubanBoard implements kotlin.jvm.functions.Function0 {
+        private final SearchViewModel model;
+        private final int category;
+
+        DoubanBoard(SearchViewModel model, int category) {
+            this.model = model;
+            this.category = category;
+        }
+
+        @Override
+        public Object invoke() {
+            return model.fetchDoubanTrending(category);
+        }
+    }
+
+    /** Lazy fetch of the "gamma" board (Quark). */
+    private static final class QuarkBoard implements kotlin.jvm.functions.Function0 {
+        private final SearchViewModel model;
+        private final int category;
+
+        QuarkBoard(SearchViewModel model, int category) {
+            this.model = model;
+            this.category = category;
+        }
+
+        @Override
+        public Object invoke() {
+            return model.fetchQuarkTrending(category);
+        }
+    }
+
     // ---- B7d: runtime teardown and the search entry point -------------------------
     // These seven methods construct no continuation class and no synthetic helper: they only
     // touch the runtime fields, the running jobs and the view state.

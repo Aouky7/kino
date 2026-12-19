@@ -29,7 +29,7 @@ methods = core.methods
 UI_BATCH_ORDER = ('S1-3', 'S1-4a', 'S1-5', 'S1-6b', 'S1-7b', 'S1-8', 'S1-9')
 # Phase B UI batches run after the build.13 order on the same owner; this is the order a build
 # validates against.
-PHASE_B_UI_BATCHES = ('B7a', 'B7b', 'B7c', 'B7d')
+PHASE_B_UI_BATCHES = ('B7a', 'B7b', 'B7c', 'B7d', 'B7e')
 UI_BATCH_SEQUENCE = UI_BATCH_ORDER + PHASE_B_UI_BATCHES
 SEARCH_SCHEDULER_METHODS = (
     'submitTask(Lcom/github/tvbox/osc/mobile/data/SearchViewModel$SearchTask;)Z',
@@ -112,6 +112,11 @@ SEARCH_RUNTIME_METHODS = (
 )
 SEARCH_BATCH_METHODS['B7d'] = SEARCH_RUNTIME_METHODS
 
+# B7e takes the trending board dispatch over; its three lazy board fetches were R8 synthetic
+# Function0 classes, replaced by named ones and retired by the batch.
+SEARCH_TRENDING_METHODS = ('fetchTrending(I)Ljava/util/List;',)
+SEARCH_BATCH_METHODS['B7e'] = SEARCH_TRENDING_METHODS
+
 # Stubs the phase B UI batches need on top of the build.13 search-view stub set.  They stay
 # here so the build.13 pipeline (`patch_ui13`) keeps its frozen stub list.
 UI_EXTRA_STUBS = (
@@ -119,12 +124,14 @@ UI_EXTRA_STUBS = (
     'ui-src/compile-stubs/kotlinx/coroutines/ExecutorCoroutineDispatcher.java',
     'ui-src/compile-stubs/com/lzy/okgo/OkGo.java',
     'ui-src/compile-stubs/com/github/catvod/crawler/JsLoader.java',
+    'ui-src/compile-stubs/com/github/tvbox/osc/mobile/data/TrendingGroup.java',
 )
 UI_EXTRA_STUB_OWNERS = (
     'kotlinx/coroutines/flow/StateFlow.class',
     'kotlinx/coroutines/ExecutorCoroutineDispatcher.class',
     'com/lzy/okgo/OkGo.class',
     'com/github/catvod/crawler/JsLoader.class',
+    'com/github/tvbox/osc/mobile/data/TrendingGroup.class',
 )
 
 # A phase B UI batch may need helper types that R8 had emitted as synthetic classes: a Java
@@ -138,12 +145,22 @@ UI_ADDED = {
         'com/github/tvbox/osc/mobile/data/SearchViewModel$TimeoutRunnable',
         'com/github/tvbox/osc/mobile/data/SearchViewModel$TimeoutDispatch',
     ),
+    'B7e': (
+        'com/github/tvbox/osc/mobile/data/SearchViewModel$KomectBoard',
+        'com/github/tvbox/osc/mobile/data/SearchViewModel$DoubanBoard',
+        'com/github/tvbox/osc/mobile/data/SearchViewModel$QuarkBoard',
+    ),
 }
 UI_RETIRED = {
     'B7c': (
         'com/github/tvbox/osc/mobile/data/$$ExternalSynthetic$kp$8d52c23d3fe8407334e8d3738e536788',
         'com/github/tvbox/osc/mobile/data/$$ExternalSynthetic$kp$fc82335ca2f766847841fb6db3fc2284',
         'com/github/tvbox/osc/mobile/data/$$ExternalSynthetic$kp$a960c1e2432bbfad9b7b9ca5fcfc48de',
+    ),
+    'B7e': (
+        'com/github/tvbox/osc/mobile/data/$$ExternalSynthetic$kp$a4e9450cf01adf8b90e05bcd98705f4a',
+        'com/github/tvbox/osc/mobile/data/$$ExternalSynthetic$kp$1046e7442fd7f950b5ce73883be35f61',
+        'com/github/tvbox/osc/mobile/data/$$ExternalSynthetic$kp$e0778ea8400a1ce5a010e946c909582a',
     ),
 }
 

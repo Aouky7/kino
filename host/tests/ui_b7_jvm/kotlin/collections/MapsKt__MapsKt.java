@@ -8,6 +8,14 @@ public class MapsKt__MapsKt {
     private MapsKt__MapsKt() {
     }
 
+    public static final <K, V> Map<K, V> mapOf(kotlin.Pair<K, V>[] pairs) {
+        Map<K, V> map = new java.util.LinkedHashMap<K, V>();
+        for (kotlin.Pair<K, V> pair : pairs) {
+            map.put(pair.getFirst(), pair.getSecond());
+        }
+        return java.util.Collections.unmodifiableMap(map);
+    }
+
     public static final <K, V> Map<K, V> emptyMap() {
         return Collections.emptyMap();
     }

@@ -1,5 +1,7 @@
 package kotlin.collections;
 
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
@@ -15,6 +17,11 @@ import java.util.List;
  */
 public class CollectionsKt__CollectionsKt {
     private CollectionsKt__CollectionsKt() {
+    }
+
+    public static final <T> List<T> listOf(T[] values) {
+        List<T> list = new ArrayList<T>(Arrays.asList(values));
+        return java.util.Collections.unmodifiableList(list);
     }
 
     public static final <T> List<T> emptyList() {
