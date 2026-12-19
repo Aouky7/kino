@@ -92,9 +92,9 @@ class PhaseBBatchTests(unittest.TestCase):
                 self.assertTrue(set(spec['sources']) <= set(spec['owners']))
 
     def test_batches_take_the_planned_api_config_methods(self):
-        self.assertEqual(phase_b.BATCH_ORDER, ('B4', 'B5a', 'B5b', 'B5c1', 'B5c2', 'B5d', 'B5e', 'B5f', 'B6a'))
+        self.assertEqual(phase_b.BATCH_ORDER, ('B4', 'B5a', 'B5b', 'B5c1', 'B5c2', 'B5d', 'B5e', 'B5f', 'B6a', 'B6b'))
         owner = 'com/github/tvbox/osc/api/ApiConfig.smali'
-        for batch, count in (('B4', 16), ('B5a', 13), ('B5b', 2), ('B5c1', 5), ('B5c2', 12), ('B5d', 31), ('B5e', 8), ('B5f', 3), ('B6a', 6)):
+        for batch, count in (('B4', 16), ('B5a', 13), ('B5b', 2), ('B5c1', 5), ('B5c2', 12), ('B5d', 31), ('B5e', 8), ('B5f', 3), ('B6a', 6), ('B6b', 2)):
             with self.subTest(batch=batch):
                 self.assertEqual(set(phase_b.BATCHES[batch]['owners']), {owner})
                 self.assertEqual(len(phase_b.BATCHES[batch]['owners'][owner]), count)

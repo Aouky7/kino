@@ -7,6 +7,7 @@
 package com.github.tvbox.osc.api;
 
 import android.app.Activity;
+import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.TextUtils;
@@ -47,6 +48,7 @@ import okhttp3.Request;
 import okhttp3.Response;
 import com.github.catvod.crawler.JsLoader;
 import com.github.catvod.crawler.python.IPyLoader;
+import com.github.tvbox.osc.bean.LiveChannelGroup;
 import com.github.tvbox.osc.bean.LiveChannelItem;
 import com.github.tvbox.osc.bean.ProxyRule;
 import com.github.tvbox.osc.util.live.TxtSubscribe;
@@ -773,9 +775,132 @@ public class ApiConfig {
         jarLoadExecutor.execute(new JarDownloadRunnable(cache, url, img, callback));
     }
 
-    public final void loadLiveApi(JsonObject config) {
-        throw new AssertionError("compile-only");
+    public void loadLiveApi(JsonObject config) {
+        try {
+            LOG.i("echo-loadLiveApi");
+            liveChannelGroupList.clear();
+            currentLiveSpider = "";
+            currentLivePyKey = "";
+            String json = config.toString();
+            int proxyIndex = json.indexOf("proxy://");
+            String groupName;
+            if (proxyIndex != -1) {
+                String proxy = DefaultConfig.checkReplaceProxy(
+                        json.substring(proxyIndex, json.lastIndexOf("\"")));
+                String ext = Uri.parse(proxy).getQueryParameter("ext");
+                if (ext != null && !ext.isEmpty()) {
+                    String raw;
+                    if (!ext.startsWith("http") && !ext.startsWith("clan://")) {
+                        raw = new String(Base64.decode(ext, 10), "UTF-8");
+                    } else {
+                        raw = ext;
+                    }
+                    proxy = proxy.replace(ext,
+                            Base64.encodeToString(raw.getBytes("UTF-8"), 10));
+                }
+                groupName = proxy;
+            } else {
+                String api = config.has("api") ? config.get("api").getAsString().trim() : "";
+                String type = config.has("type") ? config.get("type").getAsString()
+                        : isLiveSpiderApi(api) ? "3" : "0";
+                if (!type.equals("0") && !type.equals("3")) {
+                    liveChannelGroupList.clear();
+                    return;
+                }
+                String url = config.has("url") ? config.get("url").getAsString() : "";
+                if (url.isEmpty()) {
+                    url = api;
+                }
+                LOG.i("echo-liveurl" + url);
+                String proxy;
+                if (url.startsWith("http://127.0.0.1")) {
+                    proxy = url;
+                } else {
+                    if (url.startsWith("http")) {
+                        url = Base64.encodeToString(url.getBytes("UTF-8"), 10);
+                    }
+                    proxy = "http://127.0.0.1:9978/proxy?do=live&type=txt&ext=" + url;
+                }
+                if (type.equals("3")) {
+                    String jar = config.has("jar") ? config.get("jar").getAsString().trim() : "";
+                    LOG.i("echo-liveApi1" + api);
+                    if (api.contains(".py")) {
+                        LOG.i("echo-pyLoader().getSpider");
+                        String ext = config.has("ext")
+                                && (config.get("ext").isJsonObject()
+                                        || config.get("ext").isJsonArray())
+                                ? config.get("ext").toString()
+                                : DefaultConfig.safeJsonString(config, "ext", "");
+                        currentLivePyKey = MD5.string2MD5(api);
+                        currentLiveSpider = api;
+                        pyLoader().getSpider(currentLivePyKey, api, ext);
+                    } else if (api.contains(".js")) {
+                        LOG.i("echo-jsLoader().getSpider");
+                        String ext = config.has("ext")
+                                && (config.get("ext").isJsonObject()
+                                        || config.get("ext").isJsonArray())
+                                ? config.get("ext").toString()
+                                : DefaultConfig.safeJsonString(config, "ext", "");
+                        currentLiveSpider = api;
+                        jsLoader().getSpider(MD5.string2MD5(api), api, ext, jar);
+                    }
+                    if (!jar.isEmpty() && !isLiveSpiderApi(api)) {
+                        jarLoader().loadLiveJar(jar);
+                        if (TextUtils.isEmpty(currentLiveSpider)) {
+                            currentLiveSpider = jar;
+                        }
+                    } else if (!liveSpider.isEmpty() && !isLiveSpiderApi(api)) {
+                        jarLoader().loadLiveJar(liveSpider);
+                        if (TextUtils.isEmpty(currentLiveSpider)) {
+                            currentLiveSpider = liveSpider;
+                        }
+                    }
+                }
+                groupName = proxy;
+            }
+            if (config.has("epg")) {
+                Hawk.put("epg_url", config.get("epg").getAsString());
+            } else {
+                Hawk.put("epg_url", "");
+            }
+            if (config.has("playerType")) {
+                Hawk.put("live_play_type", config.get("playerType").getAsString());
+            } else {
+                Hawk.put("live_play_type", (Integer) Hawk.get("play_type", 2));
+            }
+            if (config.has("timeout")) {
+                int timeout = config.get("timeout").getAsInt();
+                Hawk.put("live_connect_timeout",
+                        Integer.valueOf(((Math.max(5, Math.min(30, timeout)) + 4) / 5) - 1));
+            }
+            if (config.has("header")) {
+                JsonObject headerJson = config.getAsJsonObject("header");
+                HashMap header = new HashMap();
+                Iterator entries = headerJson.entrySet().iterator();
+                while (entries.hasNext()) {
+                    Object nextEntry = entries.next();
+                    Map.Entry entry = (Map.Entry) nextEntry;
+                    header.put((String) entry.getKey(),
+                            ((JsonElement) entry.getValue()).getAsString());
+                }
+                Hawk.put("live_web_header", header);
+            } else if (config.has("ua")) {
+                String ua = config.get("ua").getAsString();
+                HashMap header = new HashMap();
+                header.put("User-Agent", ua);
+                Hawk.put("live_web_header", header);
+            } else {
+                Hawk.put("live_web_header", null);
+            }
+            LiveChannelGroup group = new LiveChannelGroup();
+            group.setGroupName(groupName);
+            liveChannelGroupList.clear();
+            liveChannelGroupList.add(group);
+        } catch (Throwable error) {
+            error.printStackTrace();
+        }
     }
+
 
     // ---- B5c2: live-config materialisation ------------------------------------
 
@@ -1970,7 +2095,107 @@ public class ApiConfig {
     }
 
     public void loadLives(JsonArray lives) {
-        throw new AssertionError("compile-only");
+        liveChannelGroupList.clear();
+        Iterator groups = lives.iterator();
+        int groupIndex = 0;
+        int channelNum = 0;
+        while (groups.hasNext()) {
+            Object nextGroup = groups.next();
+            JsonElement groupElement = (JsonElement) nextGroup;
+            LiveChannelGroup group = new LiveChannelGroup();
+            group.setLiveChannels(new ArrayList());
+            int nextGroupIndex = groupIndex + 1;
+            group.setGroupIndex(groupIndex);
+            JsonObject groupJson = (JsonObject) groupElement;
+            String[] parts = groupJson.get("group").getAsString().trim().split("_", 2);
+            group.setGroupName(parts[0]);
+            if (parts.length > 1) {
+                group.setGroupPassword(parts[1]);
+            } else {
+                group.setGroupPassword("");
+            }
+            Iterator channels = groupJson.get("channels").getAsJsonArray().iterator();
+            int channelIndex = 0;
+            while (channels.hasNext()) {
+                Object nextChannel = channels.next();
+                JsonObject channelJson = (JsonObject) (JsonElement) nextChannel;
+                LiveChannelItem item = new LiveChannelItem();
+                item.setChannelName(channelJson.get("name").getAsString().trim());
+                item.setChannelLogo(DefaultConfig.safeJsonString(channelJson, "logo", ""));
+                item.setChannelEpg(DefaultConfig.safeJsonString(channelJson, "epg", ""));
+                item.setChannelUa(DefaultConfig.safeJsonString(channelJson, "ua", ""));
+                item.setChannelClick(DefaultConfig.safeJsonString(channelJson, "click", ""));
+                item.setChannelFormat(DefaultConfig.safeJsonString(channelJson, "format", ""));
+                item.setChannelOrigin(DefaultConfig.safeJsonString(channelJson, "origin", ""));
+                item.setChannelReferer(DefaultConfig.safeJsonString(channelJson, "referer", ""));
+                item.setChannelTvgId(DefaultConfig.safeJsonString(channelJson, "tvg-id", ""));
+                item.setChannelTvgName(DefaultConfig.safeJsonString(channelJson, "tvg-name", ""));
+                if (channelJson.has("parse")) {
+                    try {
+                        item.setChannelParse(Integer.valueOf(channelJson.get("parse").getAsInt()));
+                    } catch (Throwable ignored) {
+                    }
+                }
+                if (channelJson.has("catchup")) {
+                    JsonObject catchup = new JsonObject();
+                    if (channelJson.get("catchup").isJsonObject()) {
+                        catchup = channelJson.getAsJsonObject("catchup");
+                    } else {
+                        catchup.addProperty("type", channelJson.get("catchup").getAsString());
+                        if (channelJson.has("catchup-source")) {
+                            catchup.addProperty("source",
+                                    channelJson.get("catchup-source").getAsString());
+                        }
+                        if (channelJson.has("catchup-replace")) {
+                            catchup.addProperty("replace",
+                                    channelJson.get("catchup-replace").getAsString());
+                        }
+                    }
+                    item.setChannelCatchup(catchup);
+                }
+                if (channelJson.has("header") && channelJson.get("header").isJsonObject()) {
+                    JsonObject headerJson = channelJson.getAsJsonObject("header");
+                    HashMap header = new HashMap();
+                    Iterator entries = headerJson.entrySet().iterator();
+                    while (entries.hasNext()) {
+                        Object nextEntry = entries.next();
+                        Map.Entry entry = (Map.Entry) nextEntry;
+                        header.put((String) entry.getKey(),
+                                ((JsonElement) entry.getValue()).getAsString());
+                    }
+                    item.setChannelHeader(header);
+                }
+                ArrayList urls = DefaultConfig.safeJsonStringList(channelJson, "urls");
+                ArrayList names = new ArrayList();
+                ArrayList urlList = new ArrayList();
+                int size = urls.size();
+                int nameIndex = 1;
+                int i = 0;
+                while (i < size) {
+                    Object nextUrl = urls.get(i);
+                    i++;
+                    String url = (String) nextUrl;
+                    String[] split = url.split("\\$", 2);
+                    urlList.add(split[0]);
+                    if (split.length > 1) {
+                        names.add(split[1]);
+                    } else {
+                        names.add("\u6e90" + Integer.toString(nameIndex));
+                    }
+                    nameIndex++;
+                }
+                item.setChannelSourceNames(names);
+                item.setChannelUrls(urlList);
+                if (mergeLiveChannel(group.getLiveChannels(), item)) {
+                    item.setChannelIndex(channelIndex);
+                    channelNum++;
+                    item.setChannelNum(channelNum);
+                    channelIndex++;
+                }
+            }
+            liveChannelGroupList.add(group);
+            groupIndex = nextGroupIndex;
+        }
     }
 
     public final void loadDefaultConfig() {

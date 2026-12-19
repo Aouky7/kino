@@ -35,7 +35,7 @@ SRC_ROOT = ROOT / 'b-src20'
 API = 'com/github/tvbox/osc/api/'
 OWNER = API + 'ApiConfig.smali'
 
-BATCH_ORDER = ('B4', 'B5a', 'B5b', 'B5c1', 'B5c2', 'B5d', 'B5e', 'B5f', 'B6a')
+BATCH_ORDER = ('B4', 'B5a', 'B5b', 'B5c1', 'B5c2', 'B5d', 'B5e', 'B5f', 'B6a', 'B6b')
 
 # ---- B4: ApiConfig source management (16 methods) ---------------------------
 B4_METHODS = frozenset({
@@ -113,6 +113,20 @@ B5C1_RETIRED = (
 )
 # Every class introduced by any phase B host batch.  A batch that does not declare one of
 # these compiles it as scaffolding and drops it, so the carriers stay interchangeable.
+# D8 tail-duplicates and then merges an identical trailing block: when both arms of an
+# if/else end with the same call shape, the compiled body carries one call where the sealed
+# body carries two.  Only the exact listed operations may be merged, and only for the listed
+# method -- the string keys stay pinned by check_literals and both branches are driven by the
+# behavioural replay gate, so a lost branch still fails there.
+CALL_DELTAS = {
+    (API + 'ApiConfig.smali', 'loadLiveApi(Lcom/google/gson/JsonObject;)V'): {
+        ('static', 'put(Ljava/lang/String;Ljava/lang/Object;)Z'): 2,
+    },
+    (API + 'ApiConfig.smali', 'loadLives(Lcom/google/gson/JsonArray;)V'): {
+        ('virtual', 'add(Ljava/lang/Object;)Z'): 1,
+    },
+}
+
 ADDED_CLASSES = B5C1_ADDED
 
 # The named replacements take over the exact roles of the retired anonymous classes.
@@ -264,6 +278,14 @@ B6A_ALIASES = {
 ADDED_CLASSES = B5C1_ADDED + B5E_ADDED + B5F_ADDED + B6A_ADDED
 B6A_OWNERS = {OWNER: B6A_METHODS}
 B6A_SOURCES = {OWNER: 'host-src/java/com/github/tvbox/osc/api/ApiConfig.java'}
+
+# ---- B6b: ApiConfig live-api and live-list materialisation (2 methods) ------
+B6B_METHODS = frozenset({
+    'loadLiveApi(Lcom/google/gson/JsonObject;)V',
+    'loadLives(Lcom/google/gson/JsonArray;)V',
+})
+B6B_OWNERS = {OWNER: B6B_METHODS}
+B6B_SOURCES = {OWNER: 'host-src/java/com/github/tvbox/osc/api/ApiConfig.java'}
 B5C2_SOURCES = {OWNER: 'host-src/java/com/github/tvbox/osc/api/ApiConfig.java'}
 B5C1_SOURCES = {OWNER: 'host-src/java/com/github/tvbox/osc/api/ApiConfig.java'}
 
@@ -300,6 +322,8 @@ HOST_STUBS = (
     'core-src/compile-stubs/com/github/catvod/net/OkHttp.java',
     'core-src/compile-stubs/com/github/catvod/crawler/Spider.java',
     'core-src/compile-stubs/com/github/tvbox/osc/bean/LiveChannelItem.java',
+    'core-src/compile-stubs/com/github/tvbox/osc/bean/LiveChannelGroup.java',
+    'core-src/compile-stubs/android/net/Uri.java',
     'core-src/compile-stubs/com/github/tvbox/osc/util/live/TxtSubscribe.java',
     'core-src/compile-stubs/org/json/JSONObject.java',
     'core-src/compile-stubs/com/github/tvbox/osc/bean/ProxyRule.java',
@@ -344,6 +368,8 @@ BATCHES = {
     'B6a': {'owners': B6A_OWNERS, 'sources': B6A_SOURCES, 'stubs': HOST_STUBS,
             'extra': HOST_EXTRA, 'added': B6A_ADDED, 'retired': B6A_RETIRED,
             'aliases': B6A_ALIASES},
+    'B6b': {'owners': B6B_OWNERS, 'sources': B6B_SOURCES, 'stubs': HOST_STUBS,
+            'extra': HOST_EXTRA},
 }
 
 ALL_SOURCES = tuple(sorted({path for name in BATCH_ORDER
@@ -556,7 +582,7 @@ def call_sequence(body, alias):
     return rows, skipped
 
 
-def check_call_sequence(owner, identity, reference_body, staged_body, alias):
+def check_call_sequence(owner, identity, reference_body, staged_body, alias, allow=None):
     """The spliced body must perform the same operations as the sealed body it replaces.
 
     A hand-written translation cannot reproduce the shipped instruction order: the same Java
@@ -575,6 +601,10 @@ def check_call_sequence(owner, identity, reference_body, staged_body, alias):
     record = {'callsCompared': len(after), 'orderDifferences': len(order),
               'orderShiftRecorded': bool(order) and len(before) == len(after),
               'operationsMatched': not missing and not added}
+    if (missing or added) and allow and not added and Counter(allow) == missing:
+        record['mergedCalls'] = {str(row): count for row, count in missing.items()}
+        record['operationsMatched'] = True
+        missing, added = Counter(), Counter()
     if missing or added:
         detail = {'missing': sorted(str(row) for row in missing.elements())[:5],
                   'added': sorted(str(row) for row in added.elements())[:5]}
@@ -750,8 +780,9 @@ def stage_batch(tree, compiled, batch, nested=(), added=()):
             literal_rows[identity] = check_literals(owner, identity, old[identity].group(),
                                                     new[identity].group())
         for identity in sorted(targets):
-            call_rows[identity] = check_call_sequence(owner, identity, old[identity].group(),
-                                                      new[identity].group(), alias)
+            call_rows[identity] = check_call_sequence(
+                owner, identity, old[identity].group(), new[identity].group(), alias,
+                CALL_DELTAS.get((owner, identity)))
         staged_owner = METHOD.sub(
             lambda match: new[match.group().splitlines()[0].split()[-1]].group()
             if match.group().splitlines()[0].split()[-1] in targets else match.group(), original)

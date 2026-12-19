@@ -10,4 +10,8 @@ public class JsonObject extends JsonElement {
     public JsonArray getAsJsonArray(String name) { throw new AssertionError("compile-only"); }
     public Set keySet() { throw new AssertionError("compile-only"); }
     public void add(String name, JsonElement value) { throw new AssertionError("compile-only"); }
+
+    public void addProperty(String name, String value) { throw new AssertionError("compile-only"); }
+
+    public Set entrySet() { throw new AssertionError("compile-only"); }
 }
