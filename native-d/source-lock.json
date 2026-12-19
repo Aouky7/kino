@@ -1,0 +1,100 @@
+{
+ "schemaVersion": 1,
+ "phase": "D (S3 native / JNI)",
+ "target": {
+  "library": "lib/arm64-v8a/libmpvjni.so",
+  "upstreamName": "libplayer.so",
+  "class": "is.xyz.mpv.MPVLib JNI bridge",
+  "abi": "arm64-v8a"
+ },
+ "baseline": {
+  "plugin": "mpv 1.0.9",
+  "pluginPath": "out/upstream-build20-20261217/phaseB-release/mpv-arm64-v8a-own-1.0.9.koreplugin",
+  "pluginSha256": "853eb5075f8d4cb4db211e2e4ef73110ad092eaf96d04f785f9fbbfd51f78401",
+  "apkPath": "out/upstream-build20-20261217/phaseB-release/Kore-Own-build20-arm64.apk",
+  "apkSha256": "ffd80159ba81c68ac49b5057031a61fcf1e412b7087d164fa68c2efcf6a412ab",
+  "libmpvjniSha256": "b02f1fffa15eb93e63a58673942404c270017dfd05fce798fcb3bf7c50dc5955",
+  "libmpvSha256": "40471da8b188b92a29eabff36c34cc05e0372c866da71584f33c5ba562d002db",
+  "libmpvffmSha256": "21ac76043f65cd6ac74d2b594a17ea6c7f2bb889bd66524be6e28e460f88e811",
+  "libmpvCxxRtSha256": "5aa8934d9dfb63ee7090029114ab8a5ac8be762e2d778800ca13b46b1ce981f9"
+ },
+ "sources": {
+  "mpv-android": {
+   "repo": "https://github.com/FongMi/mpv-android",
+   "branch": "fongmi",
+   "commit": "1d942065f53e50998cea5196637541c7eb9c88ae",
+   "license": "MIT",
+   "path": "app/src/main/jni",
+   "files": {
+    "Android.mk": "4db9dcab1221f07b9ae804b2f4a02bc851158e166bc766666c363f9e259caf4a",
+    "Application.mk": "32f7151a08f806dcf9ef96497ddec824105cd1baa7ef068e9a2899fae8d683de",
+    "audio_pcm.cpp": "4539acdafab4cb15acf3af07f10d4ab783972fc0e99b14221b5a9d4b1be0b1bd",
+    "audio_pcm_queue.h": "e217eb7c51d98550a6183e8ca6da0a00fdb2bd05df02d96854c2ea884146e3c3",
+    "event.cpp": "6ab44981522e8cebfb4842faf49eb52a03140ee307deb84f9a2e4a8377cac950",
+    "event.h": "906952620c7093a37136e3f3ccb06b9eb7f2e49f435bba76e8da8c038cc521f8",
+    "globals.h": "c0cf5210af5b780ba9dc0675204808dc507ff5387f3242797558073768fc69e5",
+    "jni_utils.cpp": "483a1b6066624a02eae092b66abfc30414419c67d4026dbb48a425b9cd4f0dc0",
+    "jni_utils.h": "ba96629331980ffc5556cbc587096129e100c313e09b1b3124f96cc539f46ce6",
+    "log.cpp": "6333bf69131927ecddf7a27ef756263d3b9e61de5ae1209aa5bc6b4bff5294e3",
+    "log.h": "5988912fd22bdc06c78ecccca1495ce6e7e5bc940c91ac1bbf3048d6c865504a",
+    "main.cpp": "7c43fb9fc2ba0ef17cce925e14c6c0d55517ea947fa0acc1aac6f2dd65286cc6",
+    "property.cpp": "1fb4375723b21aba1587afebcc1594b23b97256ad3452f2f66ca1ecde302bc85",
+    "render.cpp": "fb5e1daffa0f956b2cfb8e1ea4c6154701a130a1f24df7b3a02208b4793f0524",
+    "request.cpp": "16798c480360717fe3351524136e674e82e8117e810ba9d6596804154d196a58",
+    "request.h": "8440e06e1785fbabd00f363306c5eb7bd3181375ae3befaf8d4bcddd012613f6",
+    "stream.cpp": "7a6d10201debf32ea5eef16074c03711c68862ddd17457e278b27c578d5cf979",
+    "stream.h": "de97bf87dbd9c9dff0547e45349051daadf3a60826aa5ba713f80eeac34eeb3e",
+    "thumbnail.cpp": "8f2e540e11580c94bc64e15e9b5a85460626655c5df68b38e2bc395b773cdcfc"
+   }
+  },
+  "mpv": {
+   "repo": "https://github.com/FongMi/mpv",
+   "branch": "fongmi",
+   "commit": "5d296a702b349809f2a74f94ea0d7ca0864bbdb2",
+   "headers": {
+    "include/mpv/client.h": "2243ca03b0be89c68ea355326995c02af4e8f724065a43bb9ba956ed97310d72",
+    "include/mpv/stream_cb.h": "188e58b6d14383e15a5dffdc4ecebbdfbf2e412b9c099ff21b571f747a8ce32d"
+   }
+  },
+  "ffmpeg": {
+   "repo": "https://github.com/FongMi/FFmpeg",
+   "branch": "release-9.1-fongmi",
+   "commit": "e28f0167e66c64affb80c2a80758b69ea3d4283c",
+   "headers": {
+    "libavcodec/jni.h": "f98405ffb7ba26665cde92daef33bc4371c91aa6c85b522b36864ed289600ebc",
+    "libswscale/swscale.h": "3c3c7c2aec2494f4881e8fed8baf01ef0db8c08e7c01a3300946ea3bb102a162"
+   }
+  }
+ },
+ "generatedHeaders": {
+  "libavutil/avconfig.h": "FFmpeg configure target constants for aarch64-linux-android: AV_HAVE_BIGENDIAN 0, AV_HAVE_FAST_UNALIGNED 1"
+ },
+ "toolchain": {
+  "ndk": "28.2.13676358",
+  "ndkRoot": "/root/android-sdk/ndk/28.2.13676358",
+  "sysroot": "toolchains/llvm/prebuilt/linux-x86_64/sysroot",
+  "resourceDir": "toolchains/llvm/prebuilt/linux-x86_64/lib/clang/19",
+  "hostClang": "18.1.3",
+  "hostLld": "18.1.3",
+  "target": "aarch64-linux-android24",
+  "flags": [
+   "-fPIC",
+   "-shared",
+   "-O2",
+   "-std=c++11",
+   "-Werror",
+   "--rtlib=compiler-rt",
+   "-unwindlib=none",
+   "-fno-exceptions",
+   "-fno-rtti",
+   "-fstack-protector-strong",
+   "-D_FORTIFY_SOURCE=2",
+   "-nostdlib++",
+   "-stdlib=libc++",
+   "-Wl,--as-needed",
+   "-Wl,-z,max-page-size=16384",
+   "-Wl,-soname,libmpvjni.so"
+  ],
+  "note": "upstream builds this bridge with ndk-build (NDK r29+/clang 21 in the shipped binary). This host has no x86_64 emulation, so the build uses the host aarch64 clang 18 with the NDK r28 sysroot and libc++ 19 headers; -fno-exceptions/-fno-rtti match the shipped binary's ABI surface (no __cxa_* throw/unwind references)."
+ }
+}

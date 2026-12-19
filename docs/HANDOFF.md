@@ -61,7 +61,7 @@
 | **E3 环境恢复** | 同机恢复的隔离 ARM64 用户空间已完成预检、回归、全量构建和产物绑定；未在独立机器/VM 执行 | [本次记录](<../reports/source-e3-20261215/README.md>)；后续若需跨设备证明，在第二环境按[恢复清单](<source-e3-recovery.md>)重跑并记录共享层 |
 | 其余业务源码 | 按需选择 | 先列目标类、调用点和固定依赖，再用[源码化完成标准](<source-master-plan.md#2-完成标准与门禁>)验证最终产物与行为；阶段顺序见[源码化总计划](<source-master-plan.md>) |
 | S2 高层界面 | Kotlin / Compose 工程未恢复 | 先确认 [UI 插件优先与宿主后备入口](<screen-source.md#保留的依赖和入口>)，按页恢复高层源码和构建配置。渲染与交互单独验收 |
-| S3 native / JNI | [MPV Java 适配器](<../mpv-channel/README.md#可维护实现>)可编译，原生库仍是固定输入 | 逐库核对来源、许可、ABI、JNI 与依赖，再验证源码构建及封包。设备装载与播放另记 |
+| S3 native / JNI | 首个库已做：`libmpvjni.so`（mpv-android `1d94206`，MIT）由锁定源码构建，JNI 合同 7 项 + 4 负控通过，封入 `mpv 1.0.10` 插件回读一致；`libmpv.so`、`libmpvffm.so`、`libmpv_cxx_rt.so` 仍为固定输入；设备装载/播放未执行 | 见[阶段 D 报告](<../reports/upstream-build20-20261215/phaseD-libmpvjni.md>)与[盘点](<../reports/upstream-build20-20261215/phaseD-inventory.md>)；后续库逐库核对来源、许可、ABI、JNI 与依赖，设备装载与播放另记 |
 | [P2-E 品牌与界面](<p2-plan.md#p2-e品牌与界面统一>) | 未启动，暂用 Kore Own | 确定名称和图标，再统一关于页、版本与关键页面，维持包名、签名、数据位置和插件编号 |
 
 ### E1 路径配置贯通
