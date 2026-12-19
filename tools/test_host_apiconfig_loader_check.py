@@ -50,11 +50,14 @@ class SeamTests(unittest.TestCase):
         self.assertFalse(shadowed & library)
 
     def test_structural_binding_accepts_the_declared_class_delta(self):
-        reference = {OWNER: HEADER + method('a()V')}
+        changed = ('return-void', 'const/4 v0, 0\n    return-void')
+        resynced = sorted(runner.RESYNCED.get(OWNER, ()))
+        reference = {OWNER: HEADER + method('a()V')
+                     + ''.join(method(name) for name in resynced)}
         for name in runner.RETIRED:
             reference[name] = HEADER
-        candidate = {OWNER: HEADER + method('a()V').replace(
-            'return-void', 'const/4 v0, 0\n    return-void')}
+        candidate = {OWNER: HEADER + method('a()V').replace(*changed)
+                     + ''.join(method(name).replace(*changed) for name in resynced)}
         for name in runner.ADDED:
             candidate[name] = HEADER
         rows = runner.structural_binding(reference, candidate, {OWNER: {'a()V'}})

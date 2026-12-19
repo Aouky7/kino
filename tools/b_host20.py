@@ -35,7 +35,7 @@ SRC_ROOT = ROOT / 'b-src20'
 API = 'com/github/tvbox/osc/api/'
 OWNER = API + 'ApiConfig.smali'
 
-BATCH_ORDER = ('B4', 'B5a', 'B5b', 'B5c1', 'B5c2')
+BATCH_ORDER = ('B4', 'B5a', 'B5b', 'B5c1', 'B5c2', 'B5d')
 
 # ---- B4: ApiConfig source management (16 methods) ---------------------------
 B4_METHODS = frozenset({
@@ -140,6 +140,46 @@ B5C2_METHODS = frozenset({
     'setLiveGroupIndex(I)V',
 })
 B5C2_OWNERS = {OWNER: B5C2_METHODS}
+
+# ---- B5d: loader/spider accessors, live text and small helpers (31 methods) --
+B5D_METHODS = frozenset({
+    'pyLoader()Lcom/github/catvod/crawler/python/IPyLoader;',
+    'jsLoader()Lcom/github/catvod/crawler/JsLoader;',
+    'clearLoader()V',
+    'clearSpiderCache()V',
+    'addSuperParse()V',
+    'setDefaultParse(Lcom/github/tvbox/osc/bean/ParseBean;)V',
+    'loadProxyRules(Lcom/google/gson/JsonObject;)V',
+    'getDanmaku()Ljava/lang/String;',
+    'jsonExt(Ljava/lang/String;Ljava/util/LinkedHashMap;Ljava/lang/String;)Lorg/json/JSONObject;',
+    'jsonExtMix(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/LinkedHashMap;'
+    'Ljava/lang/String;)Lorg/json/JSONObject;',
+    'getIJKCodec(Ljava/lang/String;)Lcom/github/tvbox/osc/bean/IJKCode;',
+    'getCurrentIJKCode()Lcom/github/tvbox/osc/bean/IJKCode;',
+    'getImgJar(Ljava/lang/String;)[B',
+    'getChannelGroupList()Ljava/util/List;',
+    'getConfigLives()Lcom/google/gson/JsonArray;',
+    'getDefaultParse()Lcom/github/tvbox/osc/bean/ParseBean;',
+    'getIjkCodes()Ljava/util/List;',
+    'getMyHost()Ljava/util/Map;',
+    'getSpider()Ljava/lang/String;',
+    'getVipParseFlags()Ljava/util/List;',
+    'parseLiveText(Ljava/lang/String;Ljava/lang/String;)V',
+    'setLiveJar(Ljava/lang/String;)V',
+    'getCurrentPyKey()Ljava/lang/String;',
+    'findLiveChannel(Ljava/util/ArrayList;Ljava/lang/String;)'
+    'Lcom/github/tvbox/osc/bean/LiveChannelItem;',
+    'groupSites(Lcom/google/gson/JsonObject;Ljava/lang/String;)Lcom/google/gson/JsonElement;',
+    'mergeLiveChannel(Ljava/util/ArrayList;Lcom/github/tvbox/osc/bean/LiveChannelItem;)Z',
+    'mergeLiveChannelUrls(Lcom/github/tvbox/osc/bean/LiveChannelItem;'
+    'Lcom/github/tvbox/osc/bean/LiveChannelItem;)V',
+    'extractLiveTextEpg(Ljava/lang/String;)Ljava/lang/String;',
+    'getPySiteKeys()Ljava/util/List;',
+    'parseLiveConfigContent(Ljava/lang/String;Ljava/io/File;)V',
+    'parseLiveConfigContent(Ljava/lang/String;Ljava/lang/String;)V',
+})
+B5D_OWNERS = {OWNER: B5D_METHODS}
+B5D_SOURCES = {OWNER: 'host-src/java/com/github/tvbox/osc/api/ApiConfig.java'}
 B5C2_SOURCES = {OWNER: 'host-src/java/com/github/tvbox/osc/api/ApiConfig.java'}
 B5C1_SOURCES = {OWNER: 'host-src/java/com/github/tvbox/osc/api/ApiConfig.java'}
 
@@ -165,6 +205,14 @@ HOST_STUBS = (
     'core-src/compile-stubs/com/github/tvbox/osc/util/AdBlocker.java',
     'core-src/compile-stubs/com/github/tvbox/osc/util/FileUtils.java',
     'core-src/compile-stubs/com/github/tvbox/osc/util/LocalConfigSources.java',
+    'core-src/compile-stubs/com/github/catvod/crawler/python/IPyLoader.java',
+    'core-src/compile-stubs/com/github/catvod/crawler/pyLoader.java',
+    'core-src/compile-stubs/com/github/catvod/crawler/JsLoader.java',
+    'core-src/compile-stubs/com/github/catvod/crawler/Spider.java',
+    'core-src/compile-stubs/com/github/tvbox/osc/bean/LiveChannelItem.java',
+    'core-src/compile-stubs/com/github/tvbox/osc/util/live/TxtSubscribe.java',
+    'core-src/compile-stubs/org/json/JSONObject.java',
+    'core-src/compile-stubs/com/github/tvbox/osc/bean/ProxyRule.java',
     'core-src/compile-stubs/com/github/tvbox/osc/base/App.java',
     'host-src/compile-stubs/com/github/catvod/crawler/JarLoader.java',
     'host-src/compile-stubs/com/github/tvbox/osc/security/ExecutionGuard.java',
@@ -191,6 +239,8 @@ BATCHES = {
              'aliases': B5C1_ALIASES},
     'B5c2': {'owners': B5C2_OWNERS, 'sources': B5C2_SOURCES, 'stubs': HOST_STUBS,
              'extra': HOST_EXTRA},
+    'B5d': {'owners': B5D_OWNERS, 'sources': B5D_SOURCES, 'stubs': HOST_STUBS,
+            'extra': HOST_EXTRA},
 }
 
 ALL_SOURCES = tuple(sorted({path for name in BATCH_ORDER

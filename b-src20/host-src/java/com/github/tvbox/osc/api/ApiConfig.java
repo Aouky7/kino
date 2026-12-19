@@ -37,6 +37,12 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.orhanobut.hawk.Hawk;
 import com.github.catvod.crawler.JarLoader;
+import com.github.catvod.crawler.JsLoader;
+import com.github.catvod.crawler.python.IPyLoader;
+import com.github.tvbox.osc.bean.LiveChannelItem;
+import com.github.tvbox.osc.bean.ProxyRule;
+import com.github.tvbox.osc.util.live.TxtSubscribe;
+import org.json.JSONObject;
 import com.github.tvbox.osc.security.ExecutionGuard;
 import com.github.tvbox.osc.util.FileUtils;
 import java.io.BufferedReader;
@@ -51,6 +57,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -68,6 +75,7 @@ public class ApiConfig {
     public JsonArray configLives;
     public final ExecutorService configLoadExecutor;
     public String currentLivePyKey;
+    public String currentLiveSpider;
     public String currentPlaySourceKey;
     public String currentPyKey;
     public String danmaku;
@@ -79,6 +87,7 @@ public class ApiConfig {
     public final ExecutorService jarLoadExecutor;
 
     public JarLoader jarLoader;
+    public JsLoader jsLoader;
     public final List liveChannelGroupList;
     public final List liveSettingGroupList;
     public final LinkedHashMap liveSiteMap;
@@ -92,6 +101,7 @@ public class ApiConfig {
 
     public Map myHosts;
     public final List parseBeanList;
+    public IPyLoader pyLoader;
     public List searchSourceBeanList;
     public final LinkedHashMap sourceBeanList;
     public String spider;
@@ -741,27 +751,7 @@ public class ApiConfig {
         throw new AssertionError("compile-only");
     }
 
-    public void clearSpiderCache() {
-        throw new AssertionError("compile-only");
-    }
-
-    public void addSuperParse() {
-        throw new AssertionError("compile-only");
-    }
-
-    public final void setDefaultParse(ParseBean parse) {
-        throw new AssertionError("compile-only");
-    }
-
     public final void loadLiveApi(JsonObject config) {
-        throw new AssertionError("compile-only");
-    }
-
-    public void loadProxyRules(JsonObject config) {
-        throw new AssertionError("compile-only");
-    }
-
-    public void clearLoader() {
         throw new AssertionError("compile-only");
     }
 
@@ -934,6 +924,337 @@ public class ApiConfig {
 
     public static void setLiveGroupIndex(int index) {
         Hawk.put(getLiveGroupIndexKey(), Integer.valueOf(index));
+    }
+
+    // ---- B5d: live text, loader/spider accessors and small helpers -----------
+
+    public final synchronized IPyLoader pyLoader() {
+        ExecutionGuard.require("python");
+        IPyLoader loader = pyLoader;
+        if (loader == null) {
+            loader = new com.github.catvod.crawler.pyLoader();
+            pyLoader = loader;
+        }
+        return loader;
+    }
+
+    public final synchronized JsLoader jsLoader() {
+        ExecutionGuard.require("quickjs");
+        JsLoader loader = jsLoader;
+        if (loader == null) {
+            loader = new JsLoader();
+            jsLoader = loader;
+        }
+        return loader;
+    }
+
+    public void clearLoader() {
+        JarLoader jar = jarLoader;
+        if (jar != null) {
+            jar.clear();
+        }
+        IPyLoader py = pyLoader;
+        if (py != null) {
+            py.clear();
+        }
+        JsLoader js = jsLoader;
+        if (js != null) {
+            js.clear();
+        }
+        synchronized (warmedSearchSpiderKeys) {
+            warmedSearchSpiderKeys.clear();
+        }
+    }
+
+    public void clearSpiderCache() {
+        currentPyKey = "";
+        currentLivePyKey = "";
+        currentLiveSpider = "";
+        clearLoader();
+    }
+
+    public final void addSuperParse() {
+        ParseBean bean = new ParseBean();
+        bean.setName("\u8d85\u7ea7\u89e3\u6790");
+        bean.setUrl("SuperParse");
+        bean.setExt("");
+        bean.setType(4);
+        parseBeanList.add(0, bean);
+    }
+
+    public void setDefaultParse(ParseBean parse) {
+        ParseBean previous = mDefaultParse;
+        if (previous != null) {
+            previous.setDefault(false);
+        }
+        mDefaultParse = parse;
+        Hawk.put("parse_default", parse.getName());
+        parse.setDefault(true);
+    }
+
+    public final void loadProxyRules(JsonObject config) {
+        if (!config.has("proxy")) {
+            OkGoHelper.setProxyList((List) null);
+            return;
+        }
+        try {
+            OkGoHelper.setProxyList(ProxyRule.arrayFrom(config.get("proxy")));
+        } catch (Throwable error) {
+            error.printStackTrace();
+            OkGoHelper.setProxyList((List) null);
+        }
+    }
+
+    public String getDanmaku() {
+        String value = danmaku;
+        return value == null ? "" : value;
+    }
+
+    public JSONObject jsonExt(String url, LinkedHashMap headers, String flag) {
+        return jarLoader().jsonExt(url, headers, flag);
+    }
+
+    public JSONObject jsonExtMix(String url, String a, String b, LinkedHashMap headers,
+                                 String flag) {
+        return jarLoader().jsonExtMix(url, a, b, headers, flag);
+    }
+
+    public IJKCode getIJKCodec(String name) {
+        for (Object item : ijkCodes) {
+            IJKCode codec = (IJKCode) item;
+            if (codec.getName().equals(name)) {
+                return codec;
+            }
+        }
+        return (IJKCode) ijkCodes.get(0);
+    }
+
+    public IJKCode getCurrentIJKCode() {
+        String name = (String) Hawk.get("ijk_codec", "\u786c\u89e3\u7801");
+        return getIJKCodec(name);
+    }
+
+    public static byte[] getImgJar(String text) {
+        Matcher matcher = RegexUtils.getPattern("[A-Za-z0-9]{8}\\*\\*").matcher(text);
+        if (matcher.find()) {
+            return Base64.decode(text.substring(text.indexOf(matcher.group()) + 10), 0);
+        }
+        return "".getBytes();
+    }
+
+    public List getChannelGroupList() {
+        return liveChannelGroupList;
+    }
+
+    public JsonArray getConfigLives() {
+        return configLives;
+    }
+
+    public ParseBean getDefaultParse() {
+        return mDefaultParse;
+    }
+
+    public List getIjkCodes() {
+        return ijkCodes;
+    }
+
+    public Map getMyHost() {
+        return myHosts;
+    }
+
+    public String getSpider() {
+        return spider;
+    }
+
+    public List getVipParseFlags() {
+        return vipParseFlags;
+    }
+
+    public final void parseLiveText(String url, String text) {
+        liveChannelGroupList.clear();
+        liveSiteMap.clear();
+        liveSpider = "";
+        currentLiveSpider = "";
+        currentLivePyKey = "";
+        initLiveSettings();
+        Hawk.put("live_group_list", new JsonArray());
+        Hawk.put("epg_url", extractLiveTextEpg(text));
+        Hawk.put("live_play_type", (Integer) Hawk.get("play_type", 2));
+        Hawk.put("live_web_header", null);
+        loadLives(TxtSubscribe.parseToJsonArray(text));
+        LOG.i("echo-live-text-config-----------load:" + url);
+    }
+
+    public void setLiveJar(String url) {
+        if (url.contains(".py")) {
+            currentLivePyKey = MD5.string2MD5(url);
+            pyLoader().getSpider(currentLivePyKey, url, "");
+            pyLoader().setRecentPyKey(currentLivePyKey);
+        } else if (url.contains(".js")) {
+            jsLoader().getSpider(MD5.string2MD5(url), url, "", "");
+        } else {
+            jarLoader().setRecentJarKey(MD5.string2MD5(!url.isEmpty() ? url : liveSpider));
+        }
+        currentLiveSpider = url;
+    }
+
+    public final String getCurrentPyKey() {
+        SourceBean source = getCurrentProxySource(new HashMap());
+        if (source.getApi().contains(".py")) {
+            if (!source.getKey().equals(currentPyKey)) {
+                currentPyKey = source.getKey();
+                pyLoader().getSpider(currentPyKey, source.getApi(), source.getExt());
+                pyLoader().setRecentPyKey(currentPyKey);
+            }
+            return currentPyKey;
+        }
+        return currentPyKey;
+    }
+
+    public final LiveChannelItem findLiveChannel(ArrayList list, String name) {
+        int size = list.size();
+        int index = 0;
+        while (index < size) {
+            Object item = list.get(index);
+            index++;
+            LiveChannelItem channel = (LiveChannelItem) item;
+            if (name != null && name.equals(channel.getChannelName())) {
+                return channel;
+            }
+        }
+        return null;
+    }
+
+    public static JsonElement groupSites(JsonObject config, String key) {
+        if (config.has(key) && config.get(key).isJsonObject()) {
+            return config.getAsJsonObject(key).get("sites");
+        }
+        return null;
+    }
+
+    public final boolean mergeLiveChannel(ArrayList list, LiveChannelItem channel) {
+        LiveChannelItem existing = findLiveChannel(list, channel.getChannelName());
+        if (existing == null) {
+            list.add(channel);
+            return true;
+        }
+        mergeLiveChannelUrls(existing, channel);
+        return false;
+    }
+
+    public final void mergeLiveChannelUrls(LiveChannelItem target, LiveChannelItem source) {
+        ArrayList urls = target.getChannelUrls();
+        ArrayList names = target.getChannelSourceNames();
+        if (urls == null) {
+            urls = new ArrayList();
+            target.setChannelUrls(urls);
+        }
+        if (names == null) {
+            names = new ArrayList();
+            target.setChannelSourceNames(names);
+        }
+        while (names.size() < urls.size()) {
+            names.add("\u6e90" + Integer.toString(names.size() + 1));
+        }
+        ArrayList sourceUrls = source.getChannelUrls();
+        ArrayList sourceNames = source.getChannelSourceNames();
+        if (sourceUrls == null) {
+            return;
+        }
+        for (int i = 0; i < sourceUrls.size(); i++) {
+            String url = (String) sourceUrls.get(i);
+            if (!urls.contains(url)) {
+                urls.add(url);
+                boolean named = sourceNames != null && i < sourceNames.size();
+                if (named) {
+                    names.add((String) sourceNames.get(i));
+                }
+                if (!named) {
+                    names.add("\u6e90" + Integer.toString(names.size() + 1));
+                }
+            }
+        }
+        target.setChannelUrls(urls);
+        target.setChannelSourceNames(names);
+    }
+
+    public final String extractLiveTextEpg(String text) {
+        if (text == null) {
+            return "";
+        }
+        String[] lines = text.replace("\r\n", "\n").replace('\r', '\n').split("\n");
+        for (int i = 0; i < lines.length; i++) {
+            String line = lines[i].trim();
+            if (line.startsWith("\ufeff")) {
+                line = line.substring(1).trim();
+            }
+            if (line.startsWith("#EXTM3U")) {
+                String epg = extractQuotedAttr(line, "x-tvg-url");
+                if (epg.isEmpty()) {
+                    epg = extractQuotedAttr(line, "tvg-url");
+                }
+                return epg.isEmpty() ? extractQuotedAttr(line, "url-tvg") : epg;
+            }
+        }
+        return "";
+    }
+
+    public List getPySiteKeys() {
+        LinkedHashSet keys = new LinkedHashSet();
+        for (Object item : getSourceBeanList()) {
+            SourceBean bean = (SourceBean) item;
+            String api = bean.getApi();
+            if (api != null && api.contains(".py")) {
+                keys.add(bean.getKey());
+            }
+        }
+        for (Object entry : liveSiteMap.entrySet()) {
+            Map.Entry row = (Map.Entry) entry;
+            if (DefaultConfig.safeJsonString((JsonObject) row.getValue(), "api", "")
+                    .contains(".py")) {
+                keys.add((String) row.getKey());
+            }
+        }
+        return new ArrayList(keys);
+    }
+
+    public final void parseLiveConfigContent(String url, File file) throws java.io.IOException {
+        BufferedReader reader = new BufferedReader(
+                new InputStreamReader(new FileInputStream(file), "UTF-8"));
+        StringBuilder text = new StringBuilder();
+        while (true) {
+            String line = reader.readLine();
+            if (line != null) {
+                text.append(line.concat("\n"));
+            } else {
+                reader.close();
+                parseLiveConfigContent(url, text.toString());
+                return;
+            }
+        }
+    }
+
+    public final void parseLiveConfigContent(String url, String content) {
+        String trimmed = trimJsonObject(content);
+        if (!TextUtils.isEmpty(trimmed)) {
+            try {
+                JsonObject root = (JsonObject) gson.fromJson(trimmed, JsonObject.class);
+                if (root != null && root.has("lives")) {
+                    parseLiveJson(url, trimmed);
+                    return;
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+        if (isLiveJsonContent(content)) {
+            parseLiveJson(url, trimmed);
+        } else {
+            parseLiveText(url, content);
+        }
+    }
+
+    public void loadLives(JsonArray lives) {
+        throw new AssertionError("compile-only");
     }
 
     public final void loadDefaultConfig() {
