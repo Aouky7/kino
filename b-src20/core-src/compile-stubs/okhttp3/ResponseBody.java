@@ -3,6 +3,10 @@
 // (which never carried a catch block) can be expressed as Java sources.
 package okhttp3;
 
-public class ResponseBody {
+public class ResponseBody implements java.io.Closeable {
     public String string() { throw new AssertionError("compile-only"); }
+
+    public java.io.InputStream byteStream() { throw new AssertionError("compile-only"); }
+
+    public void close() { throw new AssertionError("compile-only"); }
 }

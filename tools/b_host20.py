@@ -35,7 +35,7 @@ SRC_ROOT = ROOT / 'b-src20'
 API = 'com/github/tvbox/osc/api/'
 OWNER = API + 'ApiConfig.smali'
 
-BATCH_ORDER = ('B4', 'B5a', 'B5b', 'B5c1', 'B5c2', 'B5d', 'B5e')
+BATCH_ORDER = ('B4', 'B5a', 'B5b', 'B5c1', 'B5c2', 'B5d', 'B5e', 'B5f')
 
 # ---- B4: ApiConfig source management (16 methods) ---------------------------
 B4_METHODS = frozenset({
@@ -208,6 +208,42 @@ B5E_ALIASES = {
 ADDED_CLASSES = B5C1_ADDED + B5E_ADDED
 B5E_OWNERS = {OWNER: B5E_METHODS}
 B5E_SOURCES = {OWNER: 'host-src/java/com/github/tvbox/osc/api/ApiConfig.java'}
+
+# ---- B5f: ApiConfig async fetch and jar download runnables (3 methods) ------
+B5F_METHODS = frozenset({
+    'fetchConfigAsync(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;'
+    'Lcom/github/tvbox/osc/api/ApiConfig$ConfigFetchCallback;)V',
+    'loadJarAsync(Ljava/io/File;Lcom/github/tvbox/osc/api/ApiConfig$JarLoadCallback;)V',
+    'downloadJarAsync(Ljava/lang/String;ZLjava/io/File;'
+    'Lcom/github/tvbox/osc/api/ApiConfig$JarDownloadCallback;)V',
+})
+B5F_ADDED = (
+    'ApiConfig$ConfigFetchRunnable',
+    'ApiConfig$ConfigFetchResult',
+    'ApiConfig$JarLoadRunnable',
+    'ApiConfig$JarLoadResult',
+    'ApiConfig$JarDownloadRunnable',
+    'ApiConfig$JarDownloadResult',
+)
+B5F_RETIRED = (
+    'ApiConfig$3',
+    'ApiConfig$3$1',
+    'ApiConfig$4',
+    'ApiConfig$4$1',
+    'ApiConfig$5',
+    'ApiConfig$5$1',
+)
+B5F_ALIASES = {
+    'ApiConfig$3': 'ApiConfig$ConfigFetchRunnable',
+    'ApiConfig$3$1': 'ApiConfig$ConfigFetchResult',
+    'ApiConfig$4': 'ApiConfig$JarLoadRunnable',
+    'ApiConfig$4$1': 'ApiConfig$JarLoadResult',
+    'ApiConfig$5': 'ApiConfig$JarDownloadRunnable',
+    'ApiConfig$5$1': 'ApiConfig$JarDownloadResult',
+}
+ADDED_CLASSES = B5C1_ADDED + B5E_ADDED + B5F_ADDED
+B5F_OWNERS = {OWNER: B5F_METHODS}
+B5F_SOURCES = {OWNER: 'host-src/java/com/github/tvbox/osc/api/ApiConfig.java'}
 B5C2_SOURCES = {OWNER: 'host-src/java/com/github/tvbox/osc/api/ApiConfig.java'}
 B5C1_SOURCES = {OWNER: 'host-src/java/com/github/tvbox/osc/api/ApiConfig.java'}
 
@@ -236,6 +272,12 @@ HOST_STUBS = (
     'core-src/compile-stubs/com/github/catvod/crawler/python/IPyLoader.java',
     'core-src/compile-stubs/com/github/catvod/crawler/pyLoader.java',
     'core-src/compile-stubs/com/github/catvod/crawler/JsLoader.java',
+    'core-src/compile-stubs/okhttp3/Request.java',
+    'core-src/compile-stubs/okhttp3/OkHttpClient.java',
+    'core-src/compile-stubs/okhttp3/Call.java',
+    'core-src/compile-stubs/okhttp3/Response.java',
+    'core-src/compile-stubs/okhttp3/ResponseBody.java',
+    'core-src/compile-stubs/com/github/catvod/net/OkHttp.java',
     'core-src/compile-stubs/com/github/catvod/crawler/Spider.java',
     'core-src/compile-stubs/com/github/tvbox/osc/bean/LiveChannelItem.java',
     'core-src/compile-stubs/com/github/tvbox/osc/util/live/TxtSubscribe.java',
@@ -272,6 +314,9 @@ BATCHES = {
     'B5e': {'owners': B5E_OWNERS, 'sources': B5E_SOURCES, 'stubs': HOST_STUBS,
             'extra': HOST_EXTRA, 'added': B5E_ADDED, 'retired': B5E_RETIRED,
             'aliases': B5E_ALIASES},
+    'B5f': {'owners': B5F_OWNERS, 'sources': B5F_SOURCES, 'stubs': HOST_STUBS,
+            'extra': HOST_EXTRA, 'added': B5F_ADDED, 'retired': B5F_RETIRED,
+            'aliases': B5F_ALIASES},
 }
 
 ALL_SOURCES = tuple(sorted({path for name in BATCH_ORDER

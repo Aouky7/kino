@@ -39,6 +39,10 @@ import com.google.gson.JsonObject;
 import com.orhanobut.hawk.Hawk;
 import com.github.catvod.crawler.JarLoader;
 import com.github.catvod.crawler.Spider;
+import com.github.catvod.net.OkHttp;
+import okhttp3.OkHttpClient;
+import okhttp3.Request;
+import okhttp3.Response;
 import com.github.catvod.crawler.JsLoader;
 import com.github.catvod.crawler.python.IPyLoader;
 import com.github.tvbox.osc.bean.LiveChannelItem;
@@ -48,6 +52,8 @@ import org.json.JSONObject;
 import com.github.tvbox.osc.security.ExecutionGuard;
 import com.github.tvbox.osc.util.FileUtils;
 import java.io.BufferedReader;
+import java.io.FileOutputStream;
+import java.io.InputStream;
 import java.io.Closeable;
 import java.io.File;
 import java.io.FileInputStream;
@@ -756,12 +762,12 @@ public class ApiConfig {
     }
 
     public final void loadJarAsync(File file, JarLoadCallback callback) {
-        throw new AssertionError("compile-only");
+        jarLoadExecutor.execute(new JarLoadRunnable(file, callback));
     }
 
     public final void downloadJarAsync(String url, boolean img, File cache,
                                        JarDownloadCallback callback) {
-        throw new AssertionError("compile-only");
+        jarLoadExecutor.execute(new JarDownloadRunnable(cache, url, img, callback));
     }
 
     public final void loadLiveApi(JsonObject config) {
@@ -939,6 +945,226 @@ public class ApiConfig {
         Hawk.put(getLiveGroupIndexKey(), Integer.valueOf(index));
     }
 
+    // ---- B5f: async fetch and jar download runnables ---------------------------
+
+    private final class ConfigFetchRunnable implements Runnable {
+        String requestUrl;
+        String apiUrl;
+        String configKey;
+        ConfigFetchCallback callback;
+
+        ConfigFetchRunnable(String requestUrl, String apiUrl, String configKey,
+                            ConfigFetchCallback callback) {
+            this.requestUrl = requestUrl;
+            this.apiUrl = apiUrl;
+            this.configKey = configKey;
+            this.callback = callback;
+        }
+
+        public void run() {
+            String finalError = "";
+            String finalResult = "";
+            Response response = null;
+            try {
+                Request request = new Request.Builder().url(requestUrl).build();
+                OkHttpClient client = OkGoHelper.getDefaultClient();
+                if (client == null) {
+                    client = OkHttp.client();
+                }
+                response = client.newCall(request).execute();
+                if (!response.isSuccessful()) {
+                    String status = "HTTP " + response.code();
+                    if (LocalConfigSources.isManaged(App.getInstance(), apiUrl)) {
+                        finalError = "\u672c\u5730\u914d\u7f6e\u8bfb\u53d6\u5931\u8d25"
+                                + "\uff0c\u8bf7\u68c0\u67e5\u539f\u6587\u4ef6\u548c"
+                                + "\u8bfb\u53d6\u6388\u6743\uff08" + status + "\uff09";
+                    } else {
+                        finalError = status;
+                    }
+                } else if (response.body() == null) {
+                    finalError = "empty body";
+                } else {
+                    String text = FindResult(response.body().string(), configKey);
+                    try {
+                        if (apiUrl.startsWith("clan")) {
+                            text = clanContentFix(clanToAddress(apiUrl), text);
+                        }
+                        finalResult = fixContentPath(apiUrl, text);
+                    } catch (Throwable failure) {
+                        String message = failure.getMessage();
+                        finalError = TextUtils.isEmpty(message) ? failure.toString() : message;
+                    }
+                }
+            } catch (Throwable failure) {
+                String message = failure.getMessage();
+                finalError = TextUtils.isEmpty(message) ? failure.toString() : message;
+            }
+            if (response != null) {
+                closeQuietly(response.body());
+            }
+            mainHandler.post(new ConfigFetchResult(this, finalError, finalResult));
+        }
+    }
+
+    private final class ConfigFetchResult implements Runnable {
+        ConfigFetchRunnable owner;
+        String finalError;
+        String finalResult;
+
+        ConfigFetchResult(ConfigFetchRunnable owner, String finalError, String finalResult) {
+            this.owner = owner;
+            this.finalError = finalError;
+            this.finalResult = finalResult;
+        }
+
+        public void run() {
+            if (TextUtils.isEmpty(finalError)) {
+                owner.callback.success(finalResult);
+                return;
+            }
+            owner.callback.error(finalError);
+        }
+    }
+
+    private final class JarLoadRunnable implements Runnable {
+        File file;
+        JarLoadCallback callback;
+
+        JarLoadRunnable(File file, JarLoadCallback callback) {
+            this.file = file;
+            this.callback = callback;
+        }
+
+        public void run() {
+            boolean result = false;
+            try {
+                if (file != null && file.exists()) {
+                    result = jarLoader().load(file.getAbsolutePath());
+                }
+            } catch (Throwable failure) {
+                LOG.e("echo---jar Loader threw exception: " + failure.getMessage());
+            }
+            mainHandler.post(new JarLoadResult(this, result));
+        }
+    }
+
+    private final class JarLoadResult implements Runnable {
+        JarLoadRunnable owner;
+        boolean result;
+
+        JarLoadResult(JarLoadRunnable owner, boolean result) {
+            this.owner = owner;
+            this.result = result;
+        }
+
+        public void run() {
+            owner.callback.complete(result);
+        }
+    }
+
+    private final class JarDownloadRunnable implements Runnable {
+        File cache;
+        String url;
+        boolean isJarInImg;
+        JarDownloadCallback callback;
+
+        JarDownloadRunnable(File cache, String url, boolean isJarInImg,
+                            JarDownloadCallback callback) {
+            this.cache = cache;
+            this.url = url;
+            this.isJarInImg = isJarInImg;
+            this.callback = callback;
+        }
+
+        public void run() {
+            File tmp = new File(cache.getAbsolutePath() + ".tmp");
+            File result = null;
+            String error = "";
+            Response response = null;
+            try {
+                File parent = cache.getParentFile();
+                if (parent != null && !parent.exists()) {
+                    parent.mkdirs();
+                }
+                if (tmp.exists()) {
+                    tmp.delete();
+                }
+                Request request = new Request.Builder().url(url)
+                        .header("User-Agent", "okhttp/3.15").build();
+                OkHttpClient client = OkGoHelper.getDefaultClient();
+                if (client == null) {
+                    client = OkHttp.client();
+                }
+                response = client.newCall(request).execute();
+                if (!response.isSuccessful()) {
+                    error = "HTTP " + response.code();
+                } else if (response.body() == null) {
+                    error = "empty body";
+                } else if (isJarInImg) {
+                    String text = response.body().string();
+                    LOG.i("echo---jar Response: " + text);
+                    byte[] data = getImgJar(text);
+                    if (data == null || data.length == 0) {
+                        error = "empty img jar";
+                    } else {
+                        FileOutputStream out = new FileOutputStream(tmp);
+                        try {
+                            out.write(data);
+                            out.flush();
+                        } finally {
+                            closeQuietly(out);
+                        }
+                        result = replaceCache(tmp, cache);
+                    }
+                } else {
+                    InputStream in = response.body().byteStream();
+                    try {
+                        FileOutputStream out = new FileOutputStream(tmp);
+                        try {
+                            byte[] buffer = new byte[16384];
+                            int read;
+                            while ((read = in.read(buffer)) != -1) {
+                                out.write(buffer, 0, read);
+                            }
+                            out.flush();
+                        } finally {
+                            closeQuietly(out);
+                        }
+                        result = replaceCache(tmp, cache);
+                    } finally {
+                        closeQuietly(in);
+                    }
+                }
+            } catch (Throwable failure) {
+                error = failure.getMessage();
+            } finally {
+                if (response != null) {
+                    closeQuietly(response.body());
+                }
+                if (result == null && tmp.exists()) {
+                    tmp.delete();
+                }
+            }
+            mainHandler.post(new JarDownloadResult(this, result, error));
+        }
+    }
+
+    private final class JarDownloadResult implements Runnable {
+        JarDownloadRunnable owner;
+        File finalResult;
+        String finalError;
+
+        JarDownloadResult(JarDownloadRunnable owner, File finalResult, String finalError) {
+            this.owner = owner;
+            this.finalResult = finalResult;
+            this.finalError = finalError;
+        }
+
+        public void run() {
+            owner.callback.complete(finalResult, finalError);
+        }
+    }
+
     // ---- B5e: config loading flow and spider selection ------------------------
 
     public void loadConfig(boolean allowCached, LoadConfigCallback callback, Activity activity) {
@@ -1047,9 +1273,10 @@ public class ApiConfig {
         return parseBeanList;
     }
 
-    public void fetchConfigAsync(String apiUrl, String requestUrl, String configKey,
-                                 ConfigFetchCallback callback) {
-        throw new AssertionError("compile-only");
+    public final void fetchConfigAsync(String apiUrl, String requestUrl, String configKey,
+                                       ConfigFetchCallback callback) {
+        configLoadExecutor.execute(new ConfigFetchRunnable(requestUrl, apiUrl, configKey,
+                callback));
     }
 
     private final class ConfigLoadCallbackImpl implements ConfigFetchCallback {
