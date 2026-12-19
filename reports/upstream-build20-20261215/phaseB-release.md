@@ -31,18 +31,46 @@
 
 七批合计：`ApiConfigViewModel` 的 21 个具名方法 + 类初始化全部由源码重建，零类变化；每批都做了"非目标方法逐字节不变 + 目标声明行一致 + 独立装配复现管线 DEX"三件事。
 
-## 3. 交付边界（重要）
+## 3. 交付件（2026-12-20 完成）
 
-本记录覆盖的是**本次工作流的 UI 链**。阶段 B 的其它部分由各自批次单独交付：
+三份累积 DEX 已在本次重建并封包，交付件在 `out/upstream-build20-20261217/phaseB-release/`：
 
-- Core（`SourceViewModel` 详情/播放/推送、`AbsJson$AbsJsonVod`）与宿主 `ApiConfig`（B1a–B10）在更早的批次完成并各自出报告（[b3](<phaseB-b3.md>)…[b10](<phaseB-b10.md>)）；它们的累积 DEX 由 `patch_core20.build_dex(b_batches=…)` 与宿主接缝产出，产物当时落在批次临时目录，**当前 workspace 只有报告、没有对应 DEX 归档**。
-- 因此"一条命令产出完整 APK"的封包步骤（`tools/package_build20.py`，需要三份 DEX 同时在位）与九套宿主回归**尚未在本次执行**。
+| 部件 | SHA-256 | 字节 | 批次 |
+| --- | --- | ---: | --- |
+| primary | `63a71d590ff68bfe…` | 9,283,472 | 宿主阶段 B 十批（B4–B6b） |
+| secondary | `9283afb241c0c8c5…` | 7,389,224 | 同上 |
+| core | `26661ac8309b0f56…` | 837,844 | Core 阶段 B 五批（B1a/B1b/B2/B3/B10） |
+| ui | `2004e5bd3700caa9…` | 9,752,716 | UI 阶段 B 十六批（B7a–B9b3d） |
 
-补齐方式（下一轮最小步骤）：
+| 产物 | SHA-256 |
+| --- | --- |
+| `Kore-Own-build20-arm64.apk` | `7c187b58d83d069c…` |
+| `ui-…1.0.28.koreplugin` | `47f3d5e2a90bf083…` |
+| `media3-…1.0.9.koreplugin` | `6fa77bcc74114c54…` |
+| `zhuiju-…1.0.12.koreplugin` | `b5e8a2fe301ea470…` |
+| `mpv-…1.0.9.koreplugin` | `853eb5075f8d4cb4…` |
+| `ijk-…1.0.3.koreplugin` | `12c73b8a07db4d67…` |
+| `java-…1.0.2.koreplugin` | `3f4c11a2b2122388…` |
+| `node-…1.0.2.koreplugin` | `3e8e9a59ccda4d77…` |
+| `nodeprojects-…1.0.2.koreplugin` | `917820285081735a…` |
+| `python-…1.0.3.koreplugin` | `a777ae737d3903b2…` |
+| `quickjs-…1.0.2.koreplugin` | `02a6bc8fbdb54589…` |
 
-1. `patch_core20.build_dex(ctx, prep, s1_batches=BATCH_ORDER, b_batches=('B1a','B1b','B2','B3','B10'))` 重建 Core 累积 DEX。
-2. 用宿主阶段 B 接缝（`b_host20.py` 注册的批次）重建宿主主/次 DEX。
-3. 三份 DEX 与本次 UI 累积件一起交给 `tools/package_build20.py` 封包，再跑九套回归与签名覆盖安装记录。
+`package-record.json`、`SHA256SUMS`、`delivery-record.json` 与 `regression-summary.json` 一并归档。Core 构建报告在 `phaseB-delivery/core`、宿主在 `phaseB-delivery/host/host20-build.json`。
+
+## 3b. 九套宿主回归（2026-12-20 补跑）
+
+`regress_host20 --candidate-dir out/…/phaseB-delivery/host`：**9/9 PASS**，871 用例、14,801 断言，`observationsBoundToExactDex=true`（报告 SHA-256 `59e730cf…`）。
+
+| 套件 | 结果 | 套件 | 结果 |
+| --- | --- | --- | --- |
+| compatibility | PASS | manager | PASS |
+| plugin_system | PASS | downloader | PASS |
+| installer | PASS | models | PASS |
+| runtime | PASS | screen | PASS |
+| bootstrap | PASS | | |
+
+宿主累积构建这一轮有个小插曲：`build_host20.build_dex` 返回单个 report 字典（不是二元组），调用脚本按二元组解包报错，曾被误读为 OOM；构建本身一直是成功的。
 
 ## 4. 已确认的质量属性
 
@@ -59,4 +87,4 @@
 | `patch_ui13.py` 桩清单新增 1 条 | 编译期桩，不进产物 | 若重跑 build.13，报告会多一条 `compileOnlyStub`；已记录 |
 | `remove` 用 `firstOrNull(Iterable)` 而非 `List` 重载 | 语义相同 | 替身同时提供两个重载；已记录 |
 | `runCatching` 失败分支不可回放 | 参考侧缺 `ResultKt.createFailure` | 只用例结构覆盖；已记录 |
-| 打包与九套回归未跑 | 缺 Core/宿主累积 DEX | 见第 3 节补齐步骤 |
+| 打包与九套回归 | 已跑并 PASS | 见第 3 节与 3b |
