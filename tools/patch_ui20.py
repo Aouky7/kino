@@ -553,6 +553,18 @@ def checked_inputs(preparation, work):
                      'originalAuthentication': auth}
 
 
+def split_retired(missing, retired_owners):
+    """Split lost declarations into the retired owners a batch reports and the rest.
+
+    A phase B UI batch may swap an R8 synthetic class for a named one: the synthetic rows leave
+    the DEX by construction and are reported, while every other lost declaration still has to
+    fail closed in the caller.
+    """
+    retired = {row for row in missing
+               if row.split('|', 2)[1].split('->', 1)[0] in retired_owners}
+    return missing - retired, retired
+
+
 def build_dex(ctx, preparation, *, s1_batches=()):
     """Return (DEX bytes, report).
 
@@ -628,11 +640,22 @@ def build_dex(ctx, preparation, *, s1_batches=()):
         blob = output.read_bytes()
         before = prior.dex_facts(sources['upstream'].read_bytes(), 'upstream-ui20')
         after = prior.dex_facts(blob, 'candidate-ui20')
+        added_owners, retired_owners = set(), set()
+        if s1_batches:
+            import s1_ui20
+            added_owners = {'L' + name + ';' for name in s1_ui20.added_owners(s1_batches)}
+            retired_owners = {'L' + name + ';' for name in s1_ui20.retired_owners(s1_batches)}
         missing = before['symbols'] - after['symbols']
+        # A phase B UI batch may retire the R8 synthetic class a body used to call: those rows
+        # leave the DEX by construction, so they are accounted for instead of failing the
+        # preservation check.  Every other lost declaration still fails closed.
+        missing, retired_rows = split_retired(missing, retired_owners)
         report['missingDeclarations'] = sorted(missing)
+        report['retiredDeclarations'] = sorted(retired_rows)
         require(not missing, 'UI20 lost upstream declarations: ' + ', '.join(sorted(missing)[:8]))
         added = after['symbols'] - before['symbols']
         allowed = {'L' + name[:-6] + ';' for name in prior.OWN_HELPERS | set(prior.ADDED_FIELDS) | {prior.WINDOW_LAYOUT}}
+        allowed |= added_owners
         if 'S1-3' in s1_batches:
             allowed |= {'L' + name[:-6] + ';' for name in prior.LINE_STORE_OWNERS}
         require(all(row.split('|', 2)[1].split('->', 1)[0] in allowed for row in added),

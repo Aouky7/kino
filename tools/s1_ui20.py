@@ -24,7 +24,13 @@ digest = core.digest
 text_sha = core.text_sha
 methods = core.methods
 
+# The build.13 replay order.  `build_release20.S1_UI_BATCHES` and the phase-2 reproducer pin it,
+# so phase B batches never enter it.
 UI_BATCH_ORDER = ('S1-3', 'S1-4a', 'S1-5', 'S1-6b', 'S1-7b', 'S1-8', 'S1-9')
+# Phase B UI batches run after the build.13 order on the same owner; this is the order a build
+# validates against.
+PHASE_B_UI_BATCHES = ('B7a',)
+UI_BATCH_SEQUENCE = UI_BATCH_ORDER + PHASE_B_UI_BATCHES
 SEARCH_SCHEDULER_METHODS = (
     'submitTask(Lcom/github/tvbox/osc/mobile/data/SearchViewModel$SearchTask;)Z',
     'takeNextTask(Ljava/lang/String;)Lcom/github/tvbox/osc/mobile/data/SearchViewModel$SearchTask;',
@@ -56,19 +62,142 @@ SEARCH_BATCH_METHODS = {
 }
 
 
+# ---- phase B UI batches -----------------------------------------------------
+# The build.13 order above stays untouched; every phase B UI batch is appended after it and
+# reuses the same SearchViewModel owner, so the batch order and the per-batch method lists
+# remain the only contract.
+SEARCH_STATE_METHODS = (
+    'trimZeros(D)Ljava/lang/String;',
+    'nextToken()Ljava/lang/String;',
+    'getState()Lkotlinx/coroutines/flow/StateFlow;',
+    'getMainHandler()Landroid/os/Handler;',
+    'trendingCategoryLabel(I)Ljava/lang/String;',
+    'formatStat(Ljava/lang/String;D)Ljava/lang/String;',
+)
+SEARCH_BATCH_METHODS['B7a'] = SEARCH_STATE_METHODS
+
+# Stubs the phase B UI batches need on top of the build.13 search-view stub set.  They stay
+# here so the build.13 pipeline (`patch_ui13`) keeps its frozen stub list.
+UI_EXTRA_STUBS = ('ui-src/compile-stubs/kotlinx/coroutines/flow/StateFlow.java',)
+UI_EXTRA_STUB_OWNERS = ('kotlinx/coroutines/flow/StateFlow.class',)
+
+# A phase B UI batch may need helper types that R8 had emitted as synthetic classes: a Java
+# source cannot name `$$ExternalSynthetic$kp$...`, so the batch declares a named inner class
+# instead, retires the synthetic one and records the alias.  `UI_ADDED` holds fully
+# qualified owner names (class-file form, no extension) and `UI_RETIRED` the same for the
+# classes the batch removes from the reference tree.
+UI_ADDED = {}
+UI_RETIRED = {}
+
+
+def added_owners(batches):
+    """Every owner a set of phase B UI batches introduces, in class-file form."""
+    names = set()
+    for batch in batches:
+        names |= set(UI_ADDED.get(batch, ()))
+    return names
+
+
+def retired_owners(batches):
+    names = set()
+    for batch in batches:
+        names |= set(UI_RETIRED.get(batch, ()))
+    return names
+
+
+def compile_search_view_with_added(ctx, work, added):
+    """Compile SearchViewModel together with the batch's declared inner classes.
+
+    `patch_ui13.compile_search_view` dexes the owner alone, which drops any nested class the
+    source declares.  A phase B batch needs those nested classes in the DEX so the staged
+    method bodies can instantiate them, so this variant keeps them in the seam JAR and
+    requires the emitted owner set to match exactly.
+    """
+    import shutil
+    import zipfile
+    java = work / 'java-search-view'
+    sources, stubs, seam = java / 'classes', java / 'stub-classes', java / 'seam'
+    for path in (sources, stubs, seam):
+        path.mkdir(parents=True, exist_ok=False)
+    common = [ctx.tools['javac'], '-source', '8', '-target', '8', '-g:none', '-encoding', 'UTF-8']
+    android, kotlin = ctx.tools['android'], str(ctx.libraries['kotlin'])
+    ctx.run([*common, '-bootclasspath', android, '-classpath', kotlin, '-d', sources,
+             ROOT / prior.SEARCH_VIEW_JAVA,
+             *[ROOT / name for name in (*prior.SEARCH_VIEW_STUBS, *UI_EXTRA_STUBS)]],
+            'ui20-javac-search-view')
+    emitted = sorted(path.relative_to(sources).as_posix() for path in sources.rglob('*.class'))
+    wanted = {prior.SEARCH_VIEW + '.class'} | {name + '.class' for name in added}
+    expected = sorted(set(prior.SEARCH_VIEW_STUB_OWNERS) | set(UI_EXTRA_STUB_OWNERS) | wanted)
+    require(emitted == expected, 'SearchViewModel javac owner set differs: ' + repr(emitted))
+    staged = {}
+    for name in sorted(wanted):
+        target = seam / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(sources / name, target)
+        staged[name] = target
+    stub_jar, seam_jar = java / 'search-view-stubs.jar', java / 'search-view-seam.jar'
+
+    def pack(folder, items, path):
+        with zipfile.ZipFile(path, 'w', compression=zipfile.ZIP_DEFLATED) as archive:
+            for item in sorted(items):
+                rel = item.relative_to(folder).as_posix()
+                info = zipfile.ZipInfo(rel, (1980, 1, 1, 0, 0, 0))
+                info.compress_type = zipfile.ZIP_DEFLATED
+                archive.writestr(info, item.read_bytes())
+        return path
+
+    pack(sources, [path for path in sources.rglob('*.class')
+                   if path.relative_to(sources).as_posix() not in wanted], stub_jar)
+    pack(seam, list(staged.values()), seam_jar)
+    dex_dir = java / 'search-view-dex'
+    dex_dir.mkdir()
+    ctx.run([ctx.tools['d8'], '--min-api', '26', '--lib', android, '--classpath', str(stub_jar),
+             '--classpath', kotlin, '--output', dex_dir, seam_jar], 'ui20-d8-search-view')
+    require({p.name for p in dex_dir.iterdir()} == {'classes.dex'},
+            'SearchViewModel D8 emitted unexpected files')
+    tree = java / 'search-view-smali'
+    ctx.run([ctx.tools['baksmali'], 'disassemble', '-a', '26', '-j', '2', '-o', tree,
+             dex_dir / 'classes.dex'], 'ui20-disassemble-search-view')
+    compiled = prior.read_tree(tree)
+    require(set(compiled) == {prior.SEARCH_VIEW_OWNER} | {name + '.smali' for name in wanted
+                                                         if name != prior.SEARCH_VIEW + '.class'},
+            'SearchViewModel compiled owner set differs: ' + repr(sorted(compiled)))
+    return compiled, {'owner': prior.SEARCH_VIEW_OWNER,
+                      'javaSource': prior.SEARCH_VIEW_JAVA,
+                      'addedOwners': sorted(added),
+                      'compileOnlyStubs': list(prior.SEARCH_VIEW_STUBS) + list(UI_EXTRA_STUBS)}
+
+
 def source_snapshot():
     files = [ROOT / 'tools/patch_ui13.py', ROOT / 'tools/s1_ui20.py']
     for name in (*prior.LINE_STORE_JAVA, prior.HAWK_STUB, prior.SOURCE_VISIBILITY_JAVA,
                  prior.SOURCE_VISIBILITY_STUB, prior.SEARCH_VIEW_JAVA, *prior.SEARCH_VIEW_STUBS,
-                 prior.UI_STATE_JAVA, *prior.UI_STATE_STUBS):
+                 prior.UI_STATE_JAVA, *prior.UI_STATE_STUBS, *UI_EXTRA_STUBS):
         files.append(ROOT / name)
     return {p.relative_to(ROOT).as_posix(): digest(p.read_bytes()) for p in files}
 
 
-def stage_search_view_subset(merged, compiled, targets):
-    """Splice only the requested SearchViewModel methods from compiled Java."""
+def stage_search_view_subset(merged, compiled, targets, added=(), retired=()):
+    """Splice only the requested SearchViewModel methods from compiled Java.
+
+    A phase B batch may also declare named inner classes (replacing R8 synthetic lambdas) and
+    retire the synthetic classes it supersedes: `added` and `retired` carry fully qualified
+    owner names and both are checked against the compiled/reference sets before anything is
+    staged, so an undeclared class change still fails closed.
+    """
+    added = set(added)
+    retired = set(retired)
     require(prior.SEARCH_VIEW_OWNER in merged, 'SearchViewModel owner missing before staging')
-    require(set(compiled) == {prior.SEARCH_VIEW_OWNER}, 'Compiled SearchViewModel owner set differs')
+    require(not (added & retired), 'UI batch both adds and retires a class')
+    require(set(compiled) == {prior.SEARCH_VIEW_OWNER} | {name + '.smali' for name in added},
+            'Compiled SearchViewModel owner set differs: '
+            + repr(sorted(set(compiled) ^ ({prior.SEARCH_VIEW_OWNER}
+                                           | {name + '.smali' for name in added}))))
+    present = {name[:-6] for name in merged if name.endswith('.smali')}
+    require(not (added & present), 'UI batch added class shadows a shipped class')
+    missing_retired = sorted(retired - present)
+    require(not missing_retired, 'UI batch retired class absent from the tree: '
+            + repr(missing_retired))
     original, source = merged[prior.SEARCH_VIEW_OWNER], compiled[prior.SEARCH_VIEW_OWNER]
     old, new = methods(original), methods(source)
     rows = []
@@ -90,12 +219,20 @@ def stage_search_view_subset(merged, compiled, targets):
     require(all(methods(staged_owner)[name].group() == body.group() for name, body in old.items()
                 if name not in targets), 'SearchViewModel splice changed a non-target method')
     staged = dict(merged, **{prior.SEARCH_VIEW_OWNER: staged_owner})
-    require(all(text == staged[name] for name, text in merged.items()
-                if name != prior.SEARCH_VIEW_OWNER),
+    for name in sorted(added):
+        staged[name + '.smali'] = compiled[name + '.smali']
+    for name in sorted(retired):
+        staged.pop(name + '.smali')
+    untouched = set(merged) - retired - {prior.SEARCH_VIEW_OWNER}
+    require(all(text == staged[name] for name, text in merged.items() if name in untouched),
             'SearchViewModel staging changed a non-target owner')
+    require(set(staged) == (set(merged) - {name + '.smali' for name in retired})
+            | {name + '.smali' for name in added},
+            'SearchViewModel staging added or dropped an unlisted class')
     return staged, {'partialSourceOwner': True, 'migratedMethods': sorted(targets),
                     'methodMigrations': rows,
                     'preservedMethodCount': len(old) - len(targets),
+                    'addedClasses': sorted(added), 'retiredClasses': sorted(retired),
                     'classShellAndMetadataPreserved': True, 'nonTargetOwnerPreserved': True}
 
 
@@ -120,10 +257,10 @@ def apply(ctx, work, tree, batches):
     """Stage the requested UI batches (in build.13 order) and return (tree, report)."""
     work = Path(work)
     require(tuple(batches), 'At least one S1 UI batch is required')
-    unknown = set(batches) - set(UI_BATCH_ORDER)
+    unknown = set(batches) - set(UI_BATCH_SEQUENCE)
     require(not unknown, 'Unknown S1 UI batch: ' + repr(sorted(unknown)))
-    require(list(batches) == [name for name in UI_BATCH_ORDER if name in batches],
-            'S1 UI batches must follow the build.13 order: ' + ', '.join(UI_BATCH_ORDER))
+    require(list(batches) == [name for name in UI_BATCH_SEQUENCE if name in batches],
+            'S1 UI batches must follow the build.13 order: ' + ', '.join(UI_BATCH_SEQUENCE))
     snapshot = source_snapshot()
     state, report = dict(tree), {'batches': list(batches), 'stages': {},
                                  'sourceSha256': snapshot, 's1SourcesUsed': True}
@@ -132,7 +269,8 @@ def apply(ctx, work, tree, batches):
     def compiled_search():
         nonlocal search_compiled
         if search_compiled is None:
-            search_compiled, info = prior.compile_search_view(ctx, work / 's1-search-view')
+            search_compiled, info = compile_search_view_with_added(
+                ctx, work / 's1-search-view', ())
             report['searchViewCompile'] = info
         return search_compiled
 
@@ -155,6 +293,15 @@ def apply(ctx, work, tree, batches):
             staged, result = prior.stage_search_ui_state(state, compiled)
             state = staged
             detail = {'compile': dict(info, dexFacts=facts), **result}
+        elif batch in PHASE_B_UI_BATCHES or batch in UI_ADDED or batch in UI_RETIRED:
+            added = UI_ADDED.get(batch, ())
+            retired = UI_RETIRED.get(batch, ())
+            compiled, info = compile_search_view_with_added(ctx, bwork, added)
+            staged, result = stage_search_view_subset(state, compiled,
+                                                      SEARCH_BATCH_METHODS[batch],
+                                                      added, retired)
+            state = staged
+            detail = dict(result, compile=info)
         else:
             compiled = compiled_search()
             staged, result = stage_search_view_subset(state, compiled, SEARCH_BATCH_METHODS[batch])

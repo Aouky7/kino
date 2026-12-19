@@ -43,7 +43,8 @@ def main(argv=None):
     parser.add_argument('--work', required=True, type=Path)
     parser.add_argument('--out', required=True, type=Path)
     parser.add_argument('--s1-batches', default='',
-                        help='comma separated S1 UI batches, in build.13 order')
+                        help='comma separated UI batches, in build.13 order followed by the '
+                             'phase B batches (see tools/s1_ui20.py)')
     parser.add_argument('--manifest', type=Path,
                         default=ROOT / 'tools/build-inputs20.json')
     args = parser.parse_args(argv)

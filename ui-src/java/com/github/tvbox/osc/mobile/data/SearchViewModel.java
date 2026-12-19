@@ -368,4 +368,68 @@ public final class SearchViewModel extends ViewModel {
             }
         }
     }
+    // ---- B7a: trending labels, statistics formatting and view-state accessors -----
+
+    private final kotlinx.coroutines.flow.StateFlow<SearchUiState> state = _state;
+    private final java.util.concurrent.atomic.AtomicInteger searchTokenSeq =
+            new java.util.concurrent.atomic.AtomicInteger(0);
+    private final kotlin.Lazy mainHandler$delegate = null;
+
+    /** Rounds to one decimal and drops a trailing {@code .0}. */
+    public final String trimZeros(double value) {
+        double rounded = Math.rint(value * 10.0) / 10.0;
+        long whole = (long) rounded;
+        if ((double) whole == rounded) {
+            return String.valueOf(whole);
+        }
+        return String.valueOf(rounded);
+    }
+
+    /** Books the next search token and makes it current. */
+    public final String nextToken() {
+        String token = String.valueOf(searchTokenSeq.incrementAndGet());
+        currentToken = token;
+        return token;
+    }
+
+    public final kotlinx.coroutines.flow.StateFlow<SearchUiState> getState() {
+        return state;
+    }
+
+    public final android.os.Handler getMainHandler() {
+        return (android.os.Handler) mainHandler$delegate.getValue();
+    }
+
+    /** Label of one trending category tab; {@code 0} and unknown values fall back to empty. */
+    public final String trendingCategoryLabel(int category) {
+        if (category == 1) {
+            return "\u7535\u5f71";
+        }
+        if (category == 2) {
+            return "\u5267\u96c6";
+        }
+        if (category == 3) {
+            return "\u7efc\u827a";
+        }
+        if (category == 4) {
+            return "\u5c11\u513f";
+        }
+        return "";
+    }
+
+    /** Formats {@code "label 1.2万"} style statistics, empty for non-positive values. */
+    public final String formatStat(String label, double value) {
+        if (value <= 0.0) {
+            return "";
+        }
+        String stat;
+        if (value >= 1.0E8) {
+            stat = trimZeros(value / 1.0E8) + "\u4ebf";
+        } else if (value >= 10000.0) {
+            stat = trimZeros(value / 10000.0) + "\u4e07";
+        } else {
+            stat = trimZeros(value);
+        }
+        return label + " " + stat;
+    }
 }

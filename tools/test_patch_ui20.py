@@ -6,6 +6,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import patch_ui20 as ui
+import s1_ui20 as batches
 
 
 class SessionPatchTests(unittest.TestCase):
@@ -208,6 +209,60 @@ class FullMergeTests(unittest.TestCase):
                     source.replace('->Scrubber-xI7PXdU()', '->Scrubber-old()')):
             with self.assertRaises(ValueError):
                 ui.cinema_progress(bad)
+
+
+class PhaseBUiBatchTests(unittest.TestCase):
+    def test_phase_b_batches_append_after_the_build13_order(self):
+        self.assertEqual(batches.UI_BATCH_ORDER,
+                         ('S1-3', 'S1-4a', 'S1-5', 'S1-6b', 'S1-7b', 'S1-8', 'S1-9'))
+        self.assertEqual(batches.PHASE_B_UI_BATCHES, ('B7a',))
+        self.assertEqual(batches.UI_BATCH_SEQUENCE,
+                         batches.UI_BATCH_ORDER + batches.PHASE_B_UI_BATCHES)
+        # The phase-2 reproducer pins the build.13 order, so no phase B batch may enter it.
+        self.assertFalse(set(batches.PHASE_B_UI_BATCHES) & set(batches.UI_BATCH_ORDER))
+        self.assertLessEqual(set(batches.SEARCH_BATCH_METHODS), set(batches.UI_BATCH_SEQUENCE))
+        self.assertEqual(set(batches.UI_BATCH_SEQUENCE) - set(batches.SEARCH_BATCH_METHODS),
+                         {'S1-3', 'S1-4a', 'S1-9'})
+
+    def test_b7a_takes_only_the_state_accessors(self):
+        self.assertEqual(batches.SEARCH_BATCH_METHODS['B7a'], batches.SEARCH_STATE_METHODS)
+        self.assertNotIn('scheduleAdvance('
+                         'Lcom/github/tvbox/osc/mobile/data/SearchViewModel$SearchTask;)V',
+                         batches.SEARCH_BATCH_METHODS['B7a'])
+        self.assertFalse(set(batches.UI_ADDED) & {'B7a'}, 'B7a must not add owners')
+        self.assertFalse(set(batches.UI_RETIRED) & {'B7a'}, 'B7a must not retire owners')
+
+    def test_added_and_retired_owners_aggregate_per_batch(self):
+        added, retired = dict(batches.UI_ADDED), dict(batches.UI_RETIRED)
+        try:
+            batches.UI_ADDED['B7x'] = ('com/example/Own',)
+            batches.UI_RETIRED['B7x'] = ('com/example/$$ExternalSynthetic$kp$1',)
+            self.assertEqual(batches.added_owners(['B7a']), set())
+            self.assertEqual(batches.added_owners(['B7a', 'B7x']), {'com/example/Own'})
+            self.assertEqual(batches.retired_owners(['B7x']),
+                             {'com/example/$$ExternalSynthetic$kp$1'})
+        finally:
+            batches.UI_ADDED.clear()
+            batches.UI_ADDED.update(added)
+            batches.UI_RETIRED.clear()
+            batches.UI_RETIRED.update(retired)
+
+    def test_split_retired_accounts_only_the_retired_owner_rows(self):
+        synthetic = 'Lcom/example/$$ExternalSynthetic$kp$1;'
+        lost_owner = f'C|{synthetic}|1|Ljava/lang/Object;|'
+        lost_body = f'M|{synthetic}->run()V|1'
+        kept = 'M|Lcom/example/Own;->run()V|1'
+        rest, rows = ui.split_retired({lost_owner, lost_body, kept}, {synthetic})
+        self.assertEqual(rows, {lost_owner, lost_body})
+        self.assertEqual(rest, {kept})
+        self.assertEqual(ui.split_retired(set(), {synthetic}), (set(), set()))
+
+    def test_extra_stubs_ship_the_files_their_owners_name(self):
+        self.assertEqual(len(batches.UI_EXTRA_STUBS), len(batches.UI_EXTRA_STUB_OWNERS))
+        for source, owner in zip(batches.UI_EXTRA_STUBS, batches.UI_EXTRA_STUB_OWNERS):
+            self.assertTrue(Path(batches.__file__).resolve().parents[1].joinpath(source).is_file(),
+                            'missing compile stub: ' + source)
+            self.assertEqual(owner, source.split('compile-stubs/', 1)[1].replace('.java', '.class'))
 
 
 if __name__ == '__main__':
