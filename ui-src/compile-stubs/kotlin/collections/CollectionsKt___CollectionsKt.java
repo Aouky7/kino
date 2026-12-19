@@ -12,6 +12,10 @@ public class CollectionsKt___CollectionsKt {
         throw new AssertionError("compile stub");
     }
 
+    public static List toList(Iterable source) {
+        throw new AssertionError("compile stub");
+    }
+
     public static List sortedWith(Iterable source, Comparator comparator) {
         throw new AssertionError("compile stub");
     }

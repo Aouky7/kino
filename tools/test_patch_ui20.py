@@ -215,11 +215,14 @@ class PhaseBUiBatchTests(unittest.TestCase):
     def test_phase_b_batches_append_after_the_build13_order(self):
         self.assertEqual(batches.UI_BATCH_ORDER,
                          ('S1-3', 'S1-4a', 'S1-5', 'S1-6b', 'S1-7b', 'S1-8', 'S1-9'))
-        self.assertEqual(batches.PHASE_B_UI_BATCHES, ('B7a', 'B7b', 'B7c'))
+        self.assertEqual(batches.PHASE_B_UI_BATCHES, ('B7a', 'B7b', 'B7c', 'B7d'))
         self.assertEqual(batches.SEARCH_BATCH_METHODS['B7b'],
                          batches.SEARCH_STATE_WRITE_METHODS)
         self.assertEqual(batches.SEARCH_BATCH_METHODS['B7c'],
                          batches.SEARCH_SCHEDULER_DISPATCH_METHODS)
+        self.assertEqual(batches.SEARCH_BATCH_METHODS['B7d'],
+                         batches.SEARCH_RUNTIME_METHODS)
+        self.assertEqual(len(batches.UI_EXTRA_STUBS), len(batches.UI_EXTRA_STUB_OWNERS))
         self.assertEqual(batches.UI_BATCH_SEQUENCE,
                          batches.UI_BATCH_ORDER + batches.PHASE_B_UI_BATCHES)
         # The phase-2 reproducer pins the build.13 order, so no phase B batch may enter it.

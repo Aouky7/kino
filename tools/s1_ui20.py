@@ -29,7 +29,7 @@ methods = core.methods
 UI_BATCH_ORDER = ('S1-3', 'S1-4a', 'S1-5', 'S1-6b', 'S1-7b', 'S1-8', 'S1-9')
 # Phase B UI batches run after the build.13 order on the same owner; this is the order a build
 # validates against.
-PHASE_B_UI_BATCHES = ('B7a', 'B7b', 'B7c')
+PHASE_B_UI_BATCHES = ('B7a', 'B7b', 'B7c', 'B7d')
 UI_BATCH_SEQUENCE = UI_BATCH_ORDER + PHASE_B_UI_BATCHES
 SEARCH_SCHEDULER_METHODS = (
     'submitTask(Lcom/github/tvbox/osc/mobile/data/SearchViewModel$SearchTask;)Z',
@@ -99,10 +99,33 @@ SEARCH_SCHEDULER_DISPATCH_METHODS = (
 )
 SEARCH_BATCH_METHODS['B7c'] = SEARCH_SCHEDULER_DISPATCH_METHODS
 
+# B7d takes the scheduler/network teardown and the search entry point: no continuation class and
+# no synthetic helper is constructed, so it needs nothing beyond three compile stubs.
+SEARCH_RUNTIME_METHODS = (
+    'stopScheduler()V',
+    'stopSearchRuntime()V',
+    'cancelNetwork()V',
+    'onCleared()V',
+    'startBatch(Ljava/lang/String;)V',
+    'pauseSearch()V',
+    'search(Ljava/lang/String;Ljava/lang/String;)V',
+)
+SEARCH_BATCH_METHODS['B7d'] = SEARCH_RUNTIME_METHODS
+
 # Stubs the phase B UI batches need on top of the build.13 search-view stub set.  They stay
 # here so the build.13 pipeline (`patch_ui13`) keeps its frozen stub list.
-UI_EXTRA_STUBS = ('ui-src/compile-stubs/kotlinx/coroutines/flow/StateFlow.java',)
-UI_EXTRA_STUB_OWNERS = ('kotlinx/coroutines/flow/StateFlow.class',)
+UI_EXTRA_STUBS = (
+    'ui-src/compile-stubs/kotlinx/coroutines/flow/StateFlow.java',
+    'ui-src/compile-stubs/kotlinx/coroutines/ExecutorCoroutineDispatcher.java',
+    'ui-src/compile-stubs/com/lzy/okgo/OkGo.java',
+    'ui-src/compile-stubs/com/github/catvod/crawler/JsLoader.java',
+)
+UI_EXTRA_STUB_OWNERS = (
+    'kotlinx/coroutines/flow/StateFlow.class',
+    'kotlinx/coroutines/ExecutorCoroutineDispatcher.class',
+    'com/lzy/okgo/OkGo.class',
+    'com/github/catvod/crawler/JsLoader.class',
+)
 
 # A phase B UI batch may need helper types that R8 had emitted as synthetic classes: a Java
 # source cannot name `$$ExternalSynthetic$kp$...`, so the batch declares a named inner class

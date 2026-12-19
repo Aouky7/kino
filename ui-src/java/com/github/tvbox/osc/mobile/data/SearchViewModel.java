@@ -2,9 +2,11 @@ package com.github.tvbox.osc.mobile.data;
 
 import androidx.lifecycle.ViewModel;
 import androidx.lifecycle.ViewModelKt;
+import com.github.catvod.crawler.JsLoader;
 import com.github.tvbox.osc.api.ApiConfig;
 import com.github.tvbox.osc.bean.SourceBean;
 import com.github.tvbox.osc.util.HistoryHelper;
+import com.lzy.okgo.OkGo;
 import com.orhanobut.hawk.Hawk;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -13,6 +15,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import kotlin.Pair;
@@ -26,6 +29,7 @@ import kotlin.collections.SetsKt__SetsKt;
 import kotlin.jvm.internal.Intrinsics;
 import kotlin.text.StringsKt__StringsKt;
 import kotlinx.coroutines.BuildersKt;
+import kotlinx.coroutines.ExecutorCoroutineDispatcher;
 import kotlinx.coroutines.Job;
 import kotlinx.coroutines.flow.MutableStateFlow;
 
@@ -39,6 +43,10 @@ import kotlinx.coroutines.flow.MutableStateFlow;
 public final class SearchViewModel extends ViewModel {
 
     private static int SEARCH_MAX_THREADS = Integer.parseInt("0");
+
+    private ThreadPoolExecutor searchExecutor;
+    private ExecutorCoroutineDispatcher searchDispatcher;
+    private volatile boolean searchPaused;
 
     private volatile String currentToken = "";
     private final Set<String> pendingKeys = new java.util.HashSet<String>();
@@ -234,14 +242,6 @@ public final class SearchViewModel extends ViewModel {
                 return;
             }
         }
-    }
-
-    public final void stopScheduler() {
-        throw new AssertionError("compile-only");
-    }
-
-    public final void cancelNetwork() {
-        throw new AssertionError("compile-only");
     }
 
     /**
@@ -543,10 +543,6 @@ public final class SearchViewModel extends ViewModel {
 
     // Compile-only declarations for members a B7b body calls; their released bodies are kept.
 
-    public final void search(String keyword, String groupKey) {
-        throw new AssertionError("compile-only");
-    }
-
     public final void loadTrending(boolean force) {
         throw new AssertionError("compile-only");
     }
@@ -596,6 +592,142 @@ public final class SearchViewModel extends ViewModel {
 
     public static final void scheduleTimeout$lambda$0$0$0(SearchViewModel model,
             SearchViewModel$SearchTask task) {
+        throw new AssertionError("compile-only");
+    }
+
+    // ---- B7d: runtime teardown and the search entry point -------------------------
+    // These seven methods construct no continuation class and no synthetic helper: they only
+    // touch the runtime fields, the running jobs and the view state.
+
+    public final void stopScheduler() {
+        ScheduledExecutorService scheduler = searchScheduler;
+        if (scheduler != null) {
+            scheduler.shutdownNow();
+        }
+        searchScheduler = null;
+    }
+
+    public final void stopSearchRuntime() {
+        stopScheduler();
+        List jobs;
+        synchronized (runningJobs) {
+            jobs = CollectionsKt___CollectionsKt.toList(runningJobs.values());
+        }
+        for (Object element : jobs) {
+            Job job = (Job) element;
+            try {
+                job.getClass();
+                kotlinx.coroutines.Job$DefaultImpls.cancel$default(job, null, 1, null);
+            } catch (Throwable ignored) {
+                // The released body wraps each cancel in runCatching.
+            }
+        }
+        runningJobs.clear();
+        ThreadPoolExecutor executor = searchExecutor;
+        if (executor != null) {
+            executor.shutdownNow();
+        }
+        searchExecutor = null;
+        ExecutorCoroutineDispatcher dispatcher = searchDispatcher;
+        if (dispatcher != null) {
+            dispatcher.close();
+        }
+        searchDispatcher = null;
+    }
+
+    public final void cancelNetwork() {
+        try {
+            OkGo.getInstance().cancelTag("detail_fallback_search");
+        } catch (Throwable ignored) {
+            // runCatching around the HTTP cancel
+        }
+        try {
+            JsLoader.stopSearch();
+        } catch (Throwable ignored) {
+            // runCatching around the spider stop
+        }
+    }
+
+    public void onCleared() {
+        stopSearchRuntime();
+        cancelNetwork();
+        super.onCleared();
+    }
+
+    /** Runs up to six queued tasks of one batch token, stopping at the first refusal. */
+    public final void startBatch(String token) {
+        for (int started = 0; started < 6; started++) {
+            if (!startNextTask(token)) {
+                return;
+            }
+        }
+    }
+
+    public final void pauseSearch() {
+        if (searchPaused) {
+            return;
+        }
+        boolean empty = pendingKeys.isEmpty();
+        stopSearchRuntime();
+        cancelNetwork();
+        if (empty) {
+            return;
+        }
+        searchPaused = true;
+        currentToken = "";
+        MutableStateFlow<SearchUiState> flow = _state;
+        while (true) {
+            SearchUiState current = flow.getValue();
+            SearchUiState next = SearchUiState.copy$default(current, null, null, false, null, 0,
+                    null, null, null, 0, 0, 0, null, false, null, null, false, false, null, false,
+                    0x7fffb, null);
+            if (flow.compareAndSet(current, next)) {
+                return;
+            }
+        }
+    }
+
+    /**
+     * Runs a search for {@code keyword} (falling back to the state input), tagged with
+     * {@code groupKey}.
+     *
+     * <p>A blank keyword is ignored.  The released body then clears the result ordering, cancels
+     * the pending suggestion request, records the history entry and republishes the state with
+     * both {@code input} and {@code keyword} set to the trimmed word and the single "all sources"
+     * tab, before handing over to {@code beginSearch(word, groupKey)}.
+     */
+    public final void search(String keyword, String groupKey) {
+        String source = keyword != null ? keyword : _state.getValue().getInput();
+        String word = StringsKt__StringsKt.trim(source).toString();
+        if (word.length() == 0) {
+            return;
+        }
+        Job job = suggestJob;
+        if (job != null) {
+            kotlinx.coroutines.Job$DefaultImpls.cancel$default(job, null, 1, null);
+        }
+        HistoryHelper.setSearchHistory(word);
+        resultOrder.clear();
+        orderCounter.set(0);
+        MutableStateFlow<SearchUiState> flow = _state;
+        while (true) {
+            SearchUiState current = flow.getValue();
+            Pair all = TuplesKt.to("__all__", "\u5168\u90e8");
+            List tabs = CollectionsKt__CollectionsJVMKt.listOf(all);
+            SearchUiState next = SearchUiState.copy$default(current, word, word, true, tabs, 0,
+                    MapsKt__MapsKt.emptyMap(), CollectionsKt__CollectionsKt.emptyList(),
+                    searchHistory(), 0, 0, 0, null, false, null,
+                    CollectionsKt__CollectionsKt.emptyList(), false, false, null, false,
+                    0x6bf00, null);
+            if (flow.compareAndSet(current, next)) {
+                beginSearch(word, groupKey);
+                return;
+            }
+        }
+    }
+
+    // Compile-only declaration for the method the search entry point hands over to.
+    public final void beginSearch(String keyword, String groupKey) {
         throw new AssertionError("compile-only");
     }
 
