@@ -29,7 +29,7 @@ methods = core.methods
 UI_BATCH_ORDER = ('S1-3', 'S1-4a', 'S1-5', 'S1-6b', 'S1-7b', 'S1-8', 'S1-9')
 # Phase B UI batches run after the build.13 order on the same owner; this is the order a build
 # validates against.
-PHASE_B_UI_BATCHES = ('B7a',)
+PHASE_B_UI_BATCHES = ('B7a', 'B7b')
 UI_BATCH_SEQUENCE = UI_BATCH_ORDER + PHASE_B_UI_BATCHES
 SEARCH_SCHEDULER_METHODS = (
     'submitTask(Lcom/github/tvbox/osc/mobile/data/SearchViewModel$SearchTask;)Z',
@@ -75,6 +75,19 @@ SEARCH_STATE_METHODS = (
     'formatStat(Ljava/lang/String;D)Ljava/lang/String;',
 )
 SEARCH_BATCH_METHODS['B7a'] = SEARCH_STATE_METHODS
+
+# B7b takes over the `update { }` write-back methods: each one is a compare-and-set retry loop
+# around SearchUiState.copy$default, so the mask constant has to match the released body.
+SEARCH_STATE_WRITE_METHODS = (
+    'hideSuggestions()V',
+    'clearInput()V',
+    'onSuggestionSelected(Ljava/lang/String;)V',
+    'selectTab(I)V',
+    'selectTrendingGroup(Ljava/lang/String;)V',
+    'selectTrendingCat(I)V',
+    'cycleTrendingViewMode()V',
+)
+SEARCH_BATCH_METHODS['B7b'] = SEARCH_STATE_WRITE_METHODS
 
 # Stubs the phase B UI batches need on top of the build.13 search-view stub set.  They stay
 # here so the build.13 pipeline (`patch_ui13`) keeps its frozen stub list.

@@ -432,4 +432,129 @@ public final class SearchViewModel extends ViewModel {
         }
         return label + " " + stat;
     }
+
+    // ---- B7b: view-state write-back ------------------------------------------------
+    // Every method below is one Kotlin `update { }` body. Kotlin compiles it into a
+    // `_state.getValue()` / `copy$default` / `compareAndSet` retry loop, so the editable source
+    // keeps that exact shape: the mask argument is the released one and the arguments it masks
+    // out stay null/0.  Only the fields the mask clears are read from the arguments.
+
+    public final void hideSuggestions() {
+        MutableStateFlow<SearchUiState> flow = _state;
+        while (true) {
+            SearchUiState current = flow.getValue();
+            SearchUiState next = SearchUiState.copy$default(current, null, null, false, null, 0,
+                    null, null, null, 0, 0, 0, null, false, null, null, false, false, null, false,
+                    0x6ffff, null);
+            if (flow.compareAndSet(current, next)) {
+                return;
+            }
+        }
+    }
+
+    /** Cancels the pending suggestion request, then resets the input side of the state. */
+    public final void clearInput() {
+        Job job = suggestJob;
+        if (job != null) {
+            kotlinx.coroutines.Job$DefaultImpls.cancel$default(job, null, 1, null);
+        }
+        MutableStateFlow<SearchUiState> flow = _state;
+        while (true) {
+            SearchUiState current = flow.getValue();
+            SearchUiState next = SearchUiState.copy$default(current, "", "", false,
+                    CollectionsKt__CollectionsKt.emptyList(), 0,
+                    MapsKt__MapsKt.emptyMap(), CollectionsKt__CollectionsKt.emptyList(), null,
+                    0, 0, 0, null, false, null,
+                    CollectionsKt__CollectionsKt.emptyList(), false, false, null, false,
+                    0x6bf80, null);
+            if (flow.compareAndSet(current, next)) {
+                return;
+            }
+        }
+    }
+
+    /** Publishes the picked suggestion as the input, then runs the search with it. */
+    public final void onSuggestionSelected(String keyword) {
+        keyword.getClass();
+        MutableStateFlow<SearchUiState> flow = _state;
+        while (true) {
+            SearchUiState current = flow.getValue();
+            SearchUiState next = SearchUiState.copy$default(current, keyword, null, false, null, 0,
+                    null, null, null, 0, 0, 0, null, false, null,
+                    CollectionsKt__CollectionsKt.emptyList(), false, false, null, false,
+                    0x6bffe, null);
+            if (flow.compareAndSet(current, next)) {
+                search(keyword, null);
+                return;
+            }
+        }
+    }
+
+    /** Selects a result tab; an out-of-range index is ignored. */
+    public final void selectTab(int tab) {
+        if (tab < 0 || tab >= _state.getValue().getTabs().size()) {
+            return;
+        }
+        MutableStateFlow<SearchUiState> flow = _state;
+        while (true) {
+            SearchUiState current = flow.getValue();
+            SearchUiState next = SearchUiState.copy$default(current, null, null, false, null, tab,
+                    null, null, null, 0, 0, 0, null, false, null, null, false, false, null, false,
+                    0x7ffef, null);
+            if (flow.compareAndSet(current, next)) {
+                return;
+            }
+        }
+    }
+
+    /** Switches the trending group; selecting the current group is a no-op. */
+    public final void selectTrendingGroup(String key) {
+        key.getClass();
+        if (Intrinsics.areEqual(_state.getValue().getTrendingGroupKey(), key)) {
+            return;
+        }
+        MutableStateFlow<SearchUiState> flow = _state;
+        while (true) {
+            SearchUiState current = flow.getValue();
+            SearchUiState next = SearchUiState.copy$default(current, null, null, false, null, 0,
+                    null, null, null, 0, 0, 0, key, false, null, null, false, false, null, false,
+                    0x7f7ff, null);
+            if (flow.compareAndSet(current, next)) {
+                return;
+            }
+        }
+    }
+
+    /** Switches the trending category, clears the group key and reloads the trending list. */
+    public final void selectTrendingCat(int cat) {
+        if (_state.getValue().getTrendingCat() == cat) {
+            return;
+        }
+        MutableStateFlow<SearchUiState> flow = _state;
+        while (true) {
+            SearchUiState current = flow.getValue();
+            SearchUiState next = SearchUiState.copy$default(current, null, null, false, null, 0,
+                    null, null, null, 0, 0, cat, "", false, null, null, false, false, null, false,
+                    0x7f3ff, null);
+            if (flow.compareAndSet(current, next)) {
+                loadTrending(false);
+                return;
+            }
+        }
+    }
+
+    /** Rotates the trending layout through its four modes. */
+    public final void cycleTrendingViewMode() {
+        setTrendingViewMode((_state.getValue().getTrendingViewMode() + 1) % 4);
+    }
+
+    // Compile-only declarations for members a B7b body calls; their released bodies are kept.
+
+    public final void search(String keyword, String groupKey) {
+        throw new AssertionError("compile-only");
+    }
+
+    public final void loadTrending(boolean force) {
+        throw new AssertionError("compile-only");
+    }
 }

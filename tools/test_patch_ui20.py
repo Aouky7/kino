@@ -215,7 +215,9 @@ class PhaseBUiBatchTests(unittest.TestCase):
     def test_phase_b_batches_append_after_the_build13_order(self):
         self.assertEqual(batches.UI_BATCH_ORDER,
                          ('S1-3', 'S1-4a', 'S1-5', 'S1-6b', 'S1-7b', 'S1-8', 'S1-9'))
-        self.assertEqual(batches.PHASE_B_UI_BATCHES, ('B7a',))
+        self.assertEqual(batches.PHASE_B_UI_BATCHES, ('B7a', 'B7b'))
+        self.assertEqual(batches.SEARCH_BATCH_METHODS['B7b'],
+                         batches.SEARCH_STATE_WRITE_METHODS)
         self.assertEqual(batches.UI_BATCH_SEQUENCE,
                          batches.UI_BATCH_ORDER + batches.PHASE_B_UI_BATCHES)
         # The phase-2 reproducer pins the build.13 order, so no phase B batch may enter it.
@@ -229,8 +231,10 @@ class PhaseBUiBatchTests(unittest.TestCase):
         self.assertNotIn('scheduleAdvance('
                          'Lcom/github/tvbox/osc/mobile/data/SearchViewModel$SearchTask;)V',
                          batches.SEARCH_BATCH_METHODS['B7a'])
-        self.assertFalse(set(batches.UI_ADDED) & {'B7a'}, 'B7a must not add owners')
-        self.assertFalse(set(batches.UI_RETIRED) & {'B7a'}, 'B7a must not retire owners')
+        self.assertFalse(set(batches.UI_ADDED) & {'B7a', 'B7b'},
+                         'the state batches must not add owners')
+        self.assertFalse(set(batches.UI_RETIRED) & {'B7a', 'B7b'},
+                         'the state batches must not retire owners')
 
     def test_added_and_retired_owners_aggregate_per_batch(self):
         added, retired = dict(batches.UI_ADDED), dict(batches.UI_RETIRED)

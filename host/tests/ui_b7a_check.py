@@ -28,7 +28,7 @@ sys.path.insert(0, str(HERE))
 import core_sourcebean_check as sourcebean  # noqa: E402
 
 require, sha = sourcebean.require, sourcebean.sha
-HARNESS = HERE / 'ui_b7a_jvm'
+HARNESS = HERE / 'ui_b7_jvm'
 OWNER = 'com/github/tvbox/osc/mobile/data/SearchViewModel'
 DATA = 'com/github/tvbox/osc/mobile/data/'
 # The owner's <clinit> builds its Kotlin companion and Unsafe.allocateInstance initialises the
