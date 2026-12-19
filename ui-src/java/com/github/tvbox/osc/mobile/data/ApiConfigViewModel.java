@@ -22,12 +22,17 @@ import kotlin.TuplesKt;
 import kotlin.Unit;
 import kotlin.coroutines.Continuation;
 import kotlin.coroutines.intrinsics.IntrinsicsKt__IntrinsicsKt;
+import kotlin.coroutines.jvm.internal.DebugProbesKt;
+import kotlin.coroutines.intrinsics.IntrinsicsKt__IntrinsicsJvmKt;
+import kotlin.jvm.internal.Ref;
 import kotlin.jvm.functions.Function0;
 import kotlin.jvm.functions.Function1;
 import kotlin.jvm.internal.Intrinsics;
 import kotlinx.coroutines.BuildersKt;
 import kotlinx.coroutines.CoroutineScope;
+import kotlinx.coroutines.CancellableContinuationImpl;
 import kotlinx.coroutines.Dispatchers;
+import com.github.tvbox.osc.mobile.data.live.LiveConfigStore;
 import kotlinx.coroutines.flow.FlowKt;
 import kotlinx.coroutines.flow.MutableStateFlow;
 import kotlinx.coroutines.flow.StateFlow;
@@ -409,6 +414,111 @@ public final class ApiConfigViewModel extends ViewModel {
             return result;
         }
         return Unit.INSTANCE;
+    }
+
+    // ---- B9b3c: traditional activation -----------------------------------------------
+    // The machine clears the node sites, waits for the node teardown, then runs the host config
+    // load and, when the loaded config names a spider, the jar load; each await is a cancellable
+    // continuation the shipped callbacks resume.  Failures surface as (false, reason) pairs.
+
+    public final Object activateTraditional(Activity activity, Continuation completion) {
+        ApiConfigViewModel$activateTraditional$1 cont;
+        if (completion instanceof ApiConfigViewModel$activateTraditional$1
+                && ((((ApiConfigViewModel$activateTraditional$1) completion).label
+                     & 0x80000000) != 0)) {
+            cont = (ApiConfigViewModel$activateTraditional$1) completion;
+            cont.label -= 0x80000000;
+        } else {
+            cont = new ApiConfigViewModel$activateTraditional$1(this, completion);
+        }
+        Object resumed = cont.result;
+        Object suspended = IntrinsicsKt__IntrinsicsKt.getCOROUTINE_SUSPENDED();
+        int label = cont.label;
+        Activity current = activity;
+        String spider = null;
+        Ref.ObjectRef holder = null;
+        if (label != 0) {
+            if (label == 1) {
+                current = (Activity) cont.L$0;
+                ResultKt.throwOnFailure(resumed);
+            } else if (label == 2) {
+                current = (Activity) cont.L$0;
+                ResultKt.throwOnFailure(resumed);
+            } else if (label == 3) {
+                holder = (Ref.ObjectRef) cont.L$2;
+                spider = (String) cont.L$1;
+                current = (Activity) cont.L$0;
+                ResultKt.throwOnFailure(resumed);
+                if (!((Boolean) resumed).booleanValue()) {
+                    return TuplesKt.to(Boolean.FALSE,
+                            "\u7ad9\u6e90 Jar \u52a0\u8f7d\u5931\u8d25");
+                }
+                LiveConfigStore.INSTANCE.syncFromApiConfig();
+                return TuplesKt.to(Boolean.TRUE, holder.element);
+            } else {
+                okio.$$ExternalSynthetic$kp$b9fadf21bdf53103713d4f881ce784bf.m(
+                        "call to 'resume' before 'invoke' with coroutine");
+                return null;
+            }
+        } else {
+            ResultKt.throwOnFailure(resumed);
+            ApiConfig.get().clearNodeSites();
+            NodeJsApiStore.INSTANCE.clearActive();
+            cont.L$0 = activity;
+            cont.label = 1;
+            Object deactivated = deactivateNode(cont);
+            if (deactivated == suspended) {
+                return suspended;
+            }
+            current = activity;
+        }
+        if (label <= 1) {
+            cont.L$0 = current;
+            cont.label = 2;
+            CancellableContinuationImpl config = new CancellableContinuationImpl(
+                    IntrinsicsKt__IntrinsicsJvmKt.intercepted(cont), 1);
+            config.initCancellability();
+            ApiConfig.get().loadConfig(true,
+                    new ApiConfigViewModel$activateTraditional$ok$1$1(config), current);
+            Object loaded = config.getResult();
+            if (loaded == IntrinsicsKt__IntrinsicsKt.getCOROUTINE_SUSPENDED()) {
+                DebugProbesKt.probeCoroutineSuspended(cont);
+                return suspended;
+            }
+            resumed = loaded;
+        }
+        if (!((Boolean) resumed).booleanValue()) {
+            return TuplesKt.to(Boolean.FALSE,
+                    "\u52a0\u8f7d\u5931\u8d25\uff0c\u68c0\u67e5\u5730\u5740\u6216"
+                    + "\u7f51\u7edc");
+        }
+        spider = ApiConfig.get().getSpider();
+        if (spider == null) {
+            spider = "";
+        }
+        holder = new Ref.ObjectRef();
+        holder.element = "";
+        if (spider.length() > 0) {
+            cont.L$0 = current;
+            cont.L$1 = spider;
+            cont.L$2 = holder;
+            cont.label = 3;
+            CancellableContinuationImpl jar = new CancellableContinuationImpl(
+                    IntrinsicsKt__IntrinsicsJvmKt.intercepted(cont), 1);
+            jar.initCancellability();
+            ApiConfig.get().loadJar(true, spider,
+                    new ApiConfigViewModel$activateTraditional$jarReady$1$1(jar, holder));
+            Object ready = jar.getResult();
+            if (ready == IntrinsicsKt__IntrinsicsKt.getCOROUTINE_SUSPENDED()) {
+                DebugProbesKt.probeCoroutineSuspended(cont);
+                return suspended;
+            }
+            if (!((Boolean) ready).booleanValue()) {
+                return TuplesKt.to(Boolean.FALSE, "\u7ad9\u6e90 Jar \u52a0\u8f7d\u5931\u8d25");
+            }
+        }
+        LiveConfigStore.INSTANCE.syncFromApiConfig();
+        return TuplesKt.to(Boolean.TRUE, holder.element);
     }
 
     // Compile-only declarations for members the migrated bodies call; their released bodies are

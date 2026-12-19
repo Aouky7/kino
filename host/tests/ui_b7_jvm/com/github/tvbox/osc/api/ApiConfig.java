@@ -30,6 +30,37 @@ public final class ApiConfig {
         core.ui.fixture.SchedulerBridge.event("apiconfig.clearNodeSites");
     }
 
+    /** Scripted host config load: success or an error string. */
+    public static boolean configOk = true;
+
+    public static boolean jarOk = true;
+
+    public static String spider = "";
+
+    public void loadConfig(boolean sync, ApiConfig$LoadConfigCallback callback,
+            android.app.Activity activity) {
+        core.ui.fixture.SchedulerBridge.event("apiconfig.loadConfig:" + sync);
+        if (configOk) {
+            callback.success();
+        } else {
+            callback.error("config failed");
+        }
+    }
+
+    public void loadJar(boolean sync, String spiderName, ApiConfig$LoadConfigCallback callback) {
+        core.ui.fixture.SchedulerBridge.event("apiconfig.loadJar:" + sync + ":" + spiderName);
+        if (jarOk) {
+            callback.success();
+        } else {
+            callback.error("jar failed");
+        }
+    }
+
+    public String getSpider() {
+        core.ui.fixture.SchedulerBridge.event("apiconfig.getSpider:" + spider);
+        return spider;
+    }
+
     public void setSourceBean(SourceBean source) {
         core.ui.fixture.SchedulerBridge.event("apiconfig.setSourceBean:"
                 + (source == null ? "null" : source.getKey()));

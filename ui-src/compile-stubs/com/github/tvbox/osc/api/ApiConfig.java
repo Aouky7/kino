@@ -28,4 +28,17 @@ public final class ApiConfig {
     public void setSourceBean(SourceBean source) {
         throw new AssertionError("compile stub");
     }
+
+    public void loadConfig(boolean sync, ApiConfig$LoadConfigCallback callback,
+            android.app.Activity activity) {
+        throw new AssertionError("compile stub");
+    }
+
+    public void loadJar(boolean sync, String spider, ApiConfig$LoadConfigCallback callback) {
+        throw new AssertionError("compile stub");
+    }
+
+    public String getSpider() {
+        throw new AssertionError("compile stub");
+    }
 }

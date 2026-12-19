@@ -31,7 +31,7 @@ UI_BATCH_ORDER = ('S1-3', 'S1-4a', 'S1-5', 'S1-6b', 'S1-7b', 'S1-8', 'S1-9')
 # Phase B UI batches run after the build.13 order on the same owner; this is the order a build
 # validates against.
 PHASE_B_UI_BATCHES = ('B7a', 'B7b', 'B7c', 'B7d', 'B7e', 'B7f', 'B7g', 'B7h', 'B8', 'B9a',
-                      'B9b1', 'B9b2', 'B9b3a', 'B9b3b')
+                      'B9b1', 'B9b2', 'B9b3a', 'B9b3b', 'B9b3c')
 UI_BATCH_SEQUENCE = UI_BATCH_ORDER + PHASE_B_UI_BATCHES
 SEARCH_SCHEDULER_METHODS = (
     'submitTask(Lcom/github/tvbox/osc/mobile/data/SearchViewModel$SearchTask;)Z',
@@ -233,6 +233,14 @@ API_CONFIG_VIEW_STUBS = (
     'ui-src/compile-stubs/kotlin/coroutines/intrinsics/IntrinsicsKt__IntrinsicsKt.java',
     'ui-src/compile-stubs/kotlinx/coroutines/Dispatchers.java',
     'ui-src/compile-stubs/kotlinx/coroutines/CoroutineDispatcher.java',
+    'ui-src/compile-stubs/kotlinx/coroutines/CancellableContinuation.java',
+    'ui-src/compile-stubs/kotlinx/coroutines/CancellableContinuationImpl.java',
+    'ui-src/compile-stubs/kotlin/coroutines/intrinsics/IntrinsicsKt__IntrinsicsJvmKt.java',
+    'ui-src/compile-stubs/com/github/tvbox/osc/api/ApiConfig$LoadConfigCallback.java',
+    'ui-src/compile-stubs/com/github/tvbox/osc/mobile/data/live/LiveConfigStore.java',
+    'ui-src/compile-stubs/com/github/tvbox/osc/mobile/data/ApiConfigViewModel$activateTraditional$1.java',
+    'ui-src/compile-stubs/com/github/tvbox/osc/mobile/data/ApiConfigViewModel$activateTraditional$ok$1$1.java',
+    'ui-src/compile-stubs/com/github/tvbox/osc/mobile/data/ApiConfigViewModel$activateTraditional$jarReady$1$1.java',
 )
 API_CONFIG_VIEW_STUB_OWNERS = (
     'androidx/lifecycle/ViewModel.class',
@@ -285,8 +293,16 @@ API_CONFIG_VIEW_STUB_OWNERS = (
     'kotlin/coroutines/intrinsics/IntrinsicsKt__IntrinsicsKt.class',
     'kotlinx/coroutines/Dispatchers.class',
     'kotlinx/coroutines/CoroutineDispatcher.class',
+    'kotlinx/coroutines/CancellableContinuation.class',
+    'kotlinx/coroutines/CancellableContinuationImpl.class',
+    'kotlin/coroutines/intrinsics/IntrinsicsKt__IntrinsicsJvmKt.class',
+    'com/github/tvbox/osc/api/ApiConfig$LoadConfigCallback.class',
+    'com/github/tvbox/osc/mobile/data/live/LiveConfigStore.class',
+    'com/github/tvbox/osc/mobile/data/ApiConfigViewModel$activateTraditional$1.class',
+    'com/github/tvbox/osc/mobile/data/ApiConfigViewModel$activateTraditional$ok$1$1.class',
+    'com/github/tvbox/osc/mobile/data/ApiConfigViewModel$activateTraditional$jarReady$1$1.class',
 )
-API_CONFIG_VIEW_BATCHES = ('B9a', 'B9b1', 'B9b2', 'B9b3a', 'B9b3b')
+API_CONFIG_VIEW_BATCHES = ('B9a', 'B9b1', 'B9b2', 'B9b3a', 'B9b3b', 'B9b3c')
 SEARCH_BATCH_METHODS['B9a'] = (
     '<init>()V',
     '<clinit>()V',
@@ -310,6 +326,12 @@ SEARCH_BATCH_METHODS['B9b1'] = (
 # `save` decide whether to activate, and `remove` rewrites the rows before it resets or activates.
 # B9b3b takes the node half of the activation chain: the suspended activation machine that
 # returns an (ok, message) pair and the IO-scoped teardown hop.
+# B9b3c takes the traditional activation machine: node teardown, host config load and the
+# jar load, each awaited through a cancellable continuation the shipped callbacks resume.
+SEARCH_BATCH_METHODS['B9b3c'] = (
+    'activateTraditional(Landroid/app/Activity;Lkotlin/coroutines/Continuation;)'
+    'Ljava/lang/Object;',
+)
 SEARCH_BATCH_METHODS['B9b3b'] = (
     'activateNodeJs(Landroid/app/Activity;Ljava/lang/String;'
     'Lkotlin/coroutines/Continuation;)Ljava/lang/Object;',
