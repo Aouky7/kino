@@ -11,4 +11,10 @@ public final class NodeJsSpiderService {
     public StateFlow getState() {
         throw new AssertionError("compile stub");
     }
+
+    public static Object fetchAndMergeSites$default(NodeJsSpiderService service,
+            android.content.Context context, boolean force,
+            kotlin.coroutines.Continuation completion, int mask, Object marker) {
+        throw new AssertionError("compile stub");
+    }
 }

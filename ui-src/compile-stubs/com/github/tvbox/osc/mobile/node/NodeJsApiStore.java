@@ -28,4 +28,12 @@ public final class NodeJsApiStore {
     public void clearActive() {
         throw new AssertionError("compile stub");
     }
+
+    public void setActive(String apiUrl) {
+        throw new AssertionError("compile stub");
+    }
+
+    public com.github.tvbox.osc.bean.SourceBean preferredSource() {
+        throw new AssertionError("compile stub");
+    }
 }

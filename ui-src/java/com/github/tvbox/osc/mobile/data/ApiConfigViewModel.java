@@ -1,9 +1,11 @@
 package com.github.tvbox.osc.mobile.data;
 
 import android.app.Activity;
+import android.util.Log;
 import androidx.lifecycle.ViewModelKt;
 import androidx.lifecycle.ViewModel;
 import com.github.tvbox.osc.api.ApiConfig;
+import com.github.tvbox.osc.bean.SourceBean;
 import com.github.tvbox.osc.mobile.node.NodeJsSpiderService;
 import com.github.tvbox.osc.mobile.node.NodeJsApiStore;
 import com.github.tvbox.osc.mobile.node.NodePhase;
@@ -11,14 +13,21 @@ import com.github.tvbox.osc.mobile.node.NodeServiceState;
 import com.github.tvbox.osc.util.HistoryHelper;
 import com.orhanobut.hawk.Hawk;
 import java.util.ArrayList;
+import java.util.concurrent.CancellationException;
 import kotlin.collections.CollectionsKt__CollectionsKt;
 import kotlin.collections.CollectionsKt___CollectionsKt;
 import java.util.List;
+import kotlin.ResultKt;
+import kotlin.TuplesKt;
+import kotlin.Unit;
+import kotlin.coroutines.Continuation;
+import kotlin.coroutines.intrinsics.IntrinsicsKt__IntrinsicsKt;
 import kotlin.jvm.functions.Function0;
 import kotlin.jvm.functions.Function1;
 import kotlin.jvm.internal.Intrinsics;
 import kotlinx.coroutines.BuildersKt;
 import kotlinx.coroutines.CoroutineScope;
+import kotlinx.coroutines.Dispatchers;
 import kotlinx.coroutines.flow.FlowKt;
 import kotlinx.coroutines.flow.MutableStateFlow;
 import kotlinx.coroutines.flow.StateFlow;
@@ -328,6 +337,78 @@ public final class ApiConfigViewModel extends ViewModel {
             BuildersKt.launch$default(scope, null, null,
                     new ApiConfigViewModel$remove$3(activity, line, null), 3, null);
         }
+    }
+
+    // ---- B9b3b: node activation and teardown -----------------------------------------
+    // `activateNodeJs` is the state machine the launched activation body resumes through: it marks
+    // the api active, fetches and merges the node sites, adopts the preferred source and reports
+    // the outcome as an (ok, message) pair; `deactivateNode` only hops to the IO dispatcher.
+
+    public final Object activateNodeJs(Activity activity, String apiUrl, Continuation completion) {
+        ApiConfigViewModel$activateNodeJs$1 cont;
+        if (completion instanceof ApiConfigViewModel$activateNodeJs$1
+                && ((((ApiConfigViewModel$activateNodeJs$1) completion).label & 0x80000000) != 0)) {
+            cont = (ApiConfigViewModel$activateNodeJs$1) completion;
+            cont.label -= 0x80000000;
+        } else {
+            cont = new ApiConfigViewModel$activateNodeJs$1(this, completion);
+        }
+        Object resumed = cont.result;
+        Object suspended = IntrinsicsKt__IntrinsicsKt.getCOROUTINE_SUSPENDED();
+        int label = cont.label;
+        Activity current = activity;
+        String currentApi = apiUrl;
+        if (label != 0) {
+            if (label != 1) {
+                okio.$$ExternalSynthetic$kp$b9fadf21bdf53103713d4f881ce784bf.m(
+                        "call to 'resume' before 'invoke' with coroutine");
+                return null;
+            }
+            current = (Activity) cont.L$0;
+            currentApi = (String) cont.L$1;
+        } else {
+            ResultKt.throwOnFailure(resumed);
+        }
+        try {
+            if (label != 0) {
+                ResultKt.throwOnFailure(resumed);
+            } else {
+                NodeJsApiStore.INSTANCE.setActive(currentApi);
+                cont.L$0 = current;
+                cont.L$1 = currentApi;
+                cont.label = 1;
+                Object merged = NodeJsSpiderService.fetchAndMergeSites$default(
+                        NodeJsSpiderService.INSTANCE, current, false, cont, 2, null);
+                if (merged == suspended) {
+                    return suspended;
+                }
+                resumed = merged;
+            }
+            ((Number) resumed).intValue();
+            SourceBean preferred = NodeJsApiStore.INSTANCE.preferredSource();
+            if (preferred != null) {
+                ApiConfig.get().setSourceBean(preferred);
+            }
+            return TuplesKt.to(Boolean.TRUE, "");
+        } catch (CancellationException error) {
+            throw error;
+        } catch (Exception error) {
+            Log.w("ApiConfigVM", "node activate failed", error);
+            String message = error.getMessage();
+            if (message == null) {
+                message = "Node \u670d\u52a1\u542f\u52a8\u5931\u8d25";
+            }
+            return TuplesKt.to(Boolean.FALSE, message);
+        }
+    }
+
+    public final Object deactivateNode(Continuation completion) {
+        Object result = BuildersKt.withContext(Dispatchers.getIO(),
+                new ApiConfigViewModel$deactivateNode$2(null), completion);
+        if (result == IntrinsicsKt__IntrinsicsKt.getCOROUTINE_SUSPENDED()) {
+            return result;
+        }
+        return Unit.INSTANCE;
     }
 
     // Compile-only declarations for members the migrated bodies call; their released bodies are

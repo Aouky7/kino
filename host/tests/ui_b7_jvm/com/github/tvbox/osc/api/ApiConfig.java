@@ -30,6 +30,11 @@ public final class ApiConfig {
         core.ui.fixture.SchedulerBridge.event("apiconfig.clearNodeSites");
     }
 
+    public void setSourceBean(SourceBean source) {
+        core.ui.fixture.SchedulerBridge.event("apiconfig.setSourceBean:"
+                + (source == null ? "null" : source.getKey()));
+    }
+
     public static void script(List<SourceBean> list, SourceBean homeBean) {
         sources = list;
         home = homeBean;

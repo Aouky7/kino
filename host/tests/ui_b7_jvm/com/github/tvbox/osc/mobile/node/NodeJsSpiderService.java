@@ -23,6 +23,26 @@ public final class NodeJsSpiderService {
         return FLOW;
     }
 
+    /** Scripted merge result; when set, the fetch throws it instead of returning a count. */
+    public static Object mergedCount = Integer.valueOf(2);
+
+    public static Exception fetchError;
+
+    public static Object fetchAndMergeSites$default(NodeJsSpiderService service,
+            android.content.Context context, boolean force,
+            kotlin.coroutines.Continuation completion, int mask, Object marker)
+            throws Exception {
+        SchedulerBridge.event("node.fetchAndMergeSites:"
+                + (context == null ? "null" : context.getClass().getName()) + ":" + force
+                + ":" + mask);
+        if (fetchError != null) {
+            Exception error = fetchError;
+            fetchError = null;
+            throw error;
+        }
+        return mergedCount;
+    }
+
     public static void setPhase(NodePhase phase) {
         FLOW.value = new NodeServiceState(phase);
     }

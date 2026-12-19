@@ -24,4 +24,8 @@ public final class ApiConfig {
     public void clearNodeSites() {
         throw new AssertionError("compile stub");
     }
+
+    public void setSourceBean(SourceBean source) {
+        throw new AssertionError("compile stub");
+    }
 }

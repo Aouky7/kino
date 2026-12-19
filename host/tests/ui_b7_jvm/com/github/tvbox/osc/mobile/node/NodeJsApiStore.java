@@ -91,6 +91,19 @@ public final class NodeJsApiStore {
         SchedulerBridge.event("node.clearActive");
     }
 
+    public void setActive(String apiUrl) {
+        SchedulerBridge.event("node.setActive:" + apiUrl);
+    }
+
+    /** Scripted preferred source the activation adopts; null means the shipped no-op path. */
+    public static com.github.tvbox.osc.bean.SourceBean preferred;
+
+    public com.github.tvbox.osc.bean.SourceBean preferredSource() {
+        SchedulerBridge.event("node.preferredSource:"
+                + (preferred == null ? "null" : preferred.getKey()));
+        return preferred;
+    }
+
     private String cachePolicyKey(String url) {
         if (url == null) {
             throw new NullPointerException("url");
