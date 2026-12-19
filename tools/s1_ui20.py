@@ -31,7 +31,7 @@ UI_BATCH_ORDER = ('S1-3', 'S1-4a', 'S1-5', 'S1-6b', 'S1-7b', 'S1-8', 'S1-9')
 # Phase B UI batches run after the build.13 order on the same owner; this is the order a build
 # validates against.
 PHASE_B_UI_BATCHES = ('B7a', 'B7b', 'B7c', 'B7d', 'B7e', 'B7f', 'B7g', 'B7h', 'B8', 'B9a',
-                      'B9b1', 'B9b2')
+                      'B9b1', 'B9b2', 'B9b3a')
 UI_BATCH_SEQUENCE = UI_BATCH_ORDER + PHASE_B_UI_BATCHES
 SEARCH_SCHEDULER_METHODS = (
     'submitTask(Lcom/github/tvbox/osc/mobile/data/SearchViewModel$SearchTask;)Z',
@@ -213,6 +213,20 @@ API_CONFIG_VIEW_STUBS = (
     'ui-src/compile-stubs/com/github/tvbox/osc/mobile/data/ApiConfigViewModel$removeCustomSources$2.java',
     'ui-src/compile-stubs/com/github/tvbox/osc/mobile/data/ApiConfigViewModel$reorderCustomSources$2.java',
     'ui-src/compile-stubs/com/github/tvbox/osc/mobile/data/ApiConfigViewModel$clearNodeCache$1.java',
+    'ui-src/compile-stubs/com/github/tvbox/osc/mobile/node/NodePhase.java',
+    'ui-src/compile-stubs/com/github/tvbox/osc/mobile/node/NodeServiceState.java',
+    'ui-src/compile-stubs/com/github/tvbox/osc/mobile/node/NodeJsSpiderService.java',
+    'ui-src/compile-stubs/com/github/tvbox/osc/api/ApiConfig.java',
+    'ui-src/compile-stubs/com/github/tvbox/osc/bean/SourceBean.java',
+    'ui-src/compile-stubs/kotlin/collections/CollectionsKt___CollectionsKt.java',
+    'ui-src/compile-stubs/com/github/tvbox/osc/mobile/data/ApiConfigViewModel$activate$1.java',
+    'ui-src/compile-stubs/com/github/tvbox/osc/mobile/data/ApiConfigViewModel$apply$1.java',
+    'ui-src/compile-stubs/com/github/tvbox/osc/mobile/data/ApiConfigViewModel$remove$2.java',
+    'ui-src/compile-stubs/com/github/tvbox/osc/mobile/data/ApiConfigViewModel$remove$3.java',
+    'ui-src/compile-stubs/com/github/tvbox/osc/mobile/data/'
+    '$$ExternalSynthetic$kp$22cacab9c1ee412003a1cb04dcf24912.java',
+    'ui-src/compile-stubs/com/github/tvbox/osc/mobile/data/'
+    '$$ExternalSynthetic$kp$7618d85c7481e1edf834733ab1246484.java',
 )
 API_CONFIG_VIEW_STUB_OWNERS = (
     'androidx/lifecycle/ViewModel.class',
@@ -247,8 +261,20 @@ API_CONFIG_VIEW_STUB_OWNERS = (
     'com/github/tvbox/osc/mobile/data/ApiConfigViewModel$removeCustomSources$2.class',
     'com/github/tvbox/osc/mobile/data/ApiConfigViewModel$reorderCustomSources$2.class',
     'com/github/tvbox/osc/mobile/data/ApiConfigViewModel$clearNodeCache$1.class',
+    'com/github/tvbox/osc/mobile/node/NodePhase.class',
+    'com/github/tvbox/osc/mobile/node/NodeServiceState.class',
+    'com/github/tvbox/osc/mobile/node/NodeJsSpiderService.class',
+    'com/github/tvbox/osc/api/ApiConfig.class',
+    'com/github/tvbox/osc/bean/SourceBean.class',
+    'kotlin/collections/CollectionsKt___CollectionsKt.class',
+    'com/github/tvbox/osc/mobile/data/ApiConfigViewModel$activate$1.class',
+    'com/github/tvbox/osc/mobile/data/ApiConfigViewModel$apply$1.class',
+    'com/github/tvbox/osc/mobile/data/ApiConfigViewModel$remove$2.class',
+    'com/github/tvbox/osc/mobile/data/ApiConfigViewModel$remove$3.class',
+    'com/github/tvbox/osc/mobile/data/$$ExternalSynthetic$kp$22cacab9c1ee412003a1cb04dcf24912.class',
+    'com/github/tvbox/osc/mobile/data/$$ExternalSynthetic$kp$7618d85c7481e1edf834733ab1246484.class',
 )
-API_CONFIG_VIEW_BATCHES = ('B9a', 'B9b1', 'B9b2')
+API_CONFIG_VIEW_BATCHES = ('B9a', 'B9b1', 'B9b2', 'B9b3a')
 SEARCH_BATCH_METHODS['B9a'] = (
     '<init>()V',
     '<clinit>()V',
@@ -268,6 +294,17 @@ SEARCH_BATCH_METHODS['B9b1'] = (
 )
 # B9b2 keeps the seam and only wires the shipped CRUD continuations: each rebuilt member
 # resolves the view-model scope and launches the released body with the same captures.
+# B9b3a keeps the seam for the activation entry points: `activate` only launches, `apply` and
+# `save` decide whether to activate, and `remove` rewrites the rows before it resets or activates.
+SEARCH_BATCH_METHODS['B9b3a'] = (
+    'activate(Landroid/app/Activity;Ljava/lang/String;Lkotlin/jvm/functions/Function0;)V',
+    'apply(Lcom/github/tvbox/osc/mobile/data/ApiLine;Landroid/app/Activity;Z'
+    'Lkotlin/jvm/functions/Function0;)V',
+    'save(Lcom/github/tvbox/osc/mobile/data/ApiLine;Ljava/lang/String;Ljava/lang/String;'
+    'Landroid/app/Activity;Lkotlin/jvm/functions/Function0;)V',
+    'remove(Lcom/github/tvbox/osc/mobile/data/ApiLine;Landroid/app/Activity;'
+    'Lkotlin/jvm/functions/Function0;)V',
+)
 SEARCH_BATCH_METHODS['B9b2'] = (
     'addCustomHttpSource(Landroid/app/Activity;Ljava/lang/String;Ljava/lang/String;'
     'Ljava/lang/String;ILjava/lang/String;Ljava/lang/String;'

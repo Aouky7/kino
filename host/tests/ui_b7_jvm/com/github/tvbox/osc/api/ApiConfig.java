@@ -26,6 +26,10 @@ public final class ApiConfig {
         return home;
     }
 
+    public void clearNodeSites() {
+        core.ui.fixture.SchedulerBridge.event("apiconfig.clearNodeSites");
+    }
+
     public static void script(List<SourceBean> list, SourceBean homeBean) {
         sources = list;
         home = homeBean;

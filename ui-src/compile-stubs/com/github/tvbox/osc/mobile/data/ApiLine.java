@@ -14,4 +14,8 @@ public final class ApiLine {
     public final boolean isNode() {
         throw new AssertionError("compile stub");
     }
+
+    public final String getUrl() {
+        throw new AssertionError("compile stub");
+    }
 }

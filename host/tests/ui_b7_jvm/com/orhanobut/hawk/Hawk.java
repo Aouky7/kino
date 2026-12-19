@@ -21,6 +21,10 @@ public final class Hawk {
         return true;
     }
 
+    public static <T> boolean delete(String key) {
+        return STORE.remove(key) != null;
+    }
+
     public static void reset() {
         STORE.clear();
     }

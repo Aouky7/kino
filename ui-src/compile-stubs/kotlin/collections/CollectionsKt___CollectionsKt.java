@@ -31,4 +31,8 @@ public class CollectionsKt___CollectionsKt {
     public static Set toMutableSet(Iterable source) {
         throw new AssertionError("compile stub");
     }
+
+    public static Object firstOrNull(Iterable source) {
+        throw new AssertionError("compile stub");
+    }
 }

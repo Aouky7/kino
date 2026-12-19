@@ -217,7 +217,7 @@ class PhaseBUiBatchTests(unittest.TestCase):
                          ('S1-3', 'S1-4a', 'S1-5', 'S1-6b', 'S1-7b', 'S1-8', 'S1-9'))
         self.assertEqual(batches.PHASE_B_UI_BATCHES,
                          ('B7a', 'B7b', 'B7c', 'B7d', 'B7e', 'B7f', 'B7g', 'B7h', 'B8', 'B9a',
-                          'B9b1', 'B9b2'))
+                          'B9b1', 'B9b2', 'B9b3a'))
         self.assertEqual(batches.SEARCH_BATCH_METHODS['B7b'],
                          batches.SEARCH_STATE_WRITE_METHODS)
         self.assertEqual(batches.SEARCH_BATCH_METHODS['B7c'],
@@ -277,7 +277,18 @@ class PhaseBUiBatchTests(unittest.TestCase):
                           'clearNodeCache(Lcom/github/tvbox/osc/mobile/data/ApiLine;'
                           'Landroid/app/Activity;Lkotlin/jvm/functions/Function1;'
                           'Lkotlin/jvm/functions/Function0;)V'})
-        self.assertEqual(batches.API_CONFIG_VIEW_BATCHES, ('B9a', 'B9b1', 'B9b2'))
+        self.assertEqual(set(batches.SEARCH_BATCH_METHODS['B9b3a']),
+                         {'activate(Landroid/app/Activity;Ljava/lang/String;'
+                          'Lkotlin/jvm/functions/Function0;)V',
+                          'apply(Lcom/github/tvbox/osc/mobile/data/ApiLine;'
+                          'Landroid/app/Activity;ZLkotlin/jvm/functions/Function0;)V',
+                          'save(Lcom/github/tvbox/osc/mobile/data/ApiLine;Ljava/lang/String;'
+                          'Ljava/lang/String;Landroid/app/Activity;'
+                          'Lkotlin/jvm/functions/Function0;)V',
+                          'remove(Lcom/github/tvbox/osc/mobile/data/ApiLine;'
+                          'Landroid/app/Activity;Lkotlin/jvm/functions/Function0;)V'})
+        self.assertEqual(batches.API_CONFIG_VIEW_BATCHES,
+                         ('B9a', 'B9b1', 'B9b2', 'B9b3a'))
         covered = set()
         for name in batches.API_CONFIG_VIEW_BATCHES:
             methods = set(batches.SEARCH_BATCH_METHODS[name])

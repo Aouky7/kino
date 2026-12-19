@@ -16,4 +16,8 @@ public final class LocalScriptSourceStore {
     public String configName() {
         throw new AssertionError("compile stub");
     }
+
+    public boolean isAggregate(String url) {
+        throw new AssertionError("compile stub");
+    }
 }

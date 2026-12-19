@@ -105,4 +105,14 @@ public class CollectionsKt___CollectionsKt {
         }
         return list;
     }
+
+    public static final <T> T firstOrNull(Iterable<? extends T> source) {
+        java.util.Iterator<? extends T> iterator = source.iterator();
+        return iterator.hasNext() ? iterator.next() : null;
+    }
+
+    /** The shipped remove path selects this overload because its receiver is a List. */
+    public static final <T> T firstOrNull(List<? extends T> source) {
+        return source.isEmpty() ? null : source.get(0);
+    }
 }

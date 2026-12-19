@@ -20,4 +20,8 @@ public final class ApiConfig {
     public SourceBean getHomeSourceBean() {
         throw new AssertionError("compile stub");
     }
+
+    public void clearNodeSites() {
+        throw new AssertionError("compile stub");
+    }
 }

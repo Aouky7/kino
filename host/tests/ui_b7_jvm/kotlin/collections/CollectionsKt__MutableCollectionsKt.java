@@ -29,4 +29,14 @@ public final class CollectionsKt__MutableCollectionsKt {
         }
         return removed;
     }
+
+    public static final <T> boolean addAll(java.util.Collection<? super T> target,
+            Iterable<? extends T> source) {
+        boolean added = false;
+        for (T item : source) {
+            target.add(item);
+            added = true;
+        }
+        return added;
+    }
 }

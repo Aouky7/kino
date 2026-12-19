@@ -1,19 +1,25 @@
 package com.github.tvbox.osc.mobile.node;
 
-import java.security.MessageDigest;
 import java.nio.charset.Charset;
+import java.security.MessageDigest;
+
+import com.orhanobut.hawk.Hawk;
+import core.ui.fixture.SchedulerBridge;
 
 /**
- * Desk port of the shipped node api store, limited to the digest the home memory keys on.
+ * Desk port of the shipped node api store for the source-configuration replay.
  *
- * <p>The shipped {@code md5} delegates the hex formatting to a Kotlin array facade that is not
- * public in the stdlib jar, so the slice cannot call it across loaders.  This twin formats the
- * same MD5 digest itself and returns it in the same lower-case hex the shipped body produces;
- * both sides of the replay resolve this class.
+ * <p>Four shipped members matter here: the digest the home keys use, the node-url predicate, the
+ * cache-duration pair the save path copies and the active-url reset the remove path performs.  The
+ * shipped bodies reach {@code android.net.Uri} and two package-private Kotlin facades, so this twin
+ * reimplements them; both sides of a replay resolve this class.  Every call that changes state is
+ * recorded in the shared event log.
  */
 public final class NodeJsApiStore {
 
     public static final NodeJsApiStore INSTANCE = new NodeJsApiStore();
+
+    private static final String CACHE_PREFIX = "node_cache_minutes:";
 
     private NodeJsApiStore() {
     }
@@ -36,13 +42,10 @@ public final class NodeJsApiStore {
         }
     }
 
-    /**
-     * Desk port of the shipped predicate: a trimmed url is a node entry when its last path
-     * segment is {@code index.js.md5}.  The shipped body reaches that segment through
-     * {@code android.net.Uri}; the twin splits the string instead.
-     */
+    /** A trimmed url is a node entry when its last path segment is {@code index.js.md5}. */
     public boolean isNodeUrl(String url) {
         String value = url == null ? "" : url.trim();
+        SchedulerBridge.event("node.isNodeUrl:" + value);
         if (value.isEmpty()) {
             return false;
         }
@@ -66,5 +69,32 @@ public final class NodeJsApiStore {
             }
         }
         return "index.js.md5".equalsIgnoreCase(name);
+    }
+
+    public int cacheDurationMinutes(String url) {
+        int stored = Hawk.get(cachePolicyKey(url), Integer.valueOf(0)).intValue();
+        int value = Math.max(stored, 0);
+        SchedulerBridge.event("node.cacheDuration:" + url + ":" + value);
+        return value;
+    }
+
+    public void setCacheDurationMinutes(String url, int minutes) {
+        SchedulerBridge.event("node.setCacheDuration:" + url + ":" + minutes);
+        if (minutes <= 0) {
+            Hawk.delete(cachePolicyKey(url));
+        } else {
+            Hawk.put(cachePolicyKey(url), Integer.valueOf(minutes));
+        }
+    }
+
+    public void clearActive() {
+        SchedulerBridge.event("node.clearActive");
+    }
+
+    private String cachePolicyKey(String url) {
+        if (url == null) {
+            throw new NullPointerException("url");
+        }
+        return CACHE_PREFIX + md5(url.trim());
     }
 }

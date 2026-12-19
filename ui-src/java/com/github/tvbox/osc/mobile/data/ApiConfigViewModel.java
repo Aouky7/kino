@@ -3,14 +3,20 @@ package com.github.tvbox.osc.mobile.data;
 import android.app.Activity;
 import androidx.lifecycle.ViewModelKt;
 import androidx.lifecycle.ViewModel;
+import com.github.tvbox.osc.api.ApiConfig;
+import com.github.tvbox.osc.mobile.node.NodeJsSpiderService;
 import com.github.tvbox.osc.mobile.node.NodeJsApiStore;
+import com.github.tvbox.osc.mobile.node.NodePhase;
+import com.github.tvbox.osc.mobile.node.NodeServiceState;
 import com.github.tvbox.osc.util.HistoryHelper;
 import com.orhanobut.hawk.Hawk;
 import java.util.ArrayList;
 import kotlin.collections.CollectionsKt__CollectionsKt;
+import kotlin.collections.CollectionsKt___CollectionsKt;
 import java.util.List;
 import kotlin.jvm.functions.Function0;
 import kotlin.jvm.functions.Function1;
+import kotlin.jvm.internal.Intrinsics;
 import kotlinx.coroutines.BuildersKt;
 import kotlinx.coroutines.CoroutineScope;
 import kotlinx.coroutines.flow.FlowKt;
@@ -234,6 +240,94 @@ public final class ApiConfigViewModel extends ViewModel {
         BuildersKt.launch$default(scope, null, null,
                 new ApiConfigViewModel$clearNodeCache$1(activity, line, done, callback, null), 3,
                 null);
+    }
+
+    // ---- B9b3a: activation entry points -----------------------------------------------
+    // `activate` only launches the shipped activation body; `apply` and `save` decide whether to
+    // activate at all; `remove` rewrites the persisted rows first and then either resets the
+    // active source, activates its successor or tells the node runtime that a line went away.
+
+    public final void activate(Activity activity, String apiUrl, Function0 callback) {
+        CoroutineScope scope = ViewModelKt.getViewModelScope(this);
+        BuildersKt.launch$default(scope, null, null,
+                new ApiConfigViewModel$activate$1(this, apiUrl, activity, callback, null), 3,
+                null);
+    }
+
+    public final void apply(ApiLine line, Activity activity, boolean force, Function0 callback) {
+        line.getClass();
+        activity.getClass();
+        callback.getClass();
+        if (LocalScriptSourceStore.INSTANCE.isAggregate(line.getUrl())) {
+            CoroutineScope scope = ViewModelKt.getViewModelScope(this);
+            BuildersKt.launch$default(scope, null, null,
+                    new ApiConfigViewModel$apply$1(this, line, callback, activity, null), 3,
+                    null);
+            return;
+        }
+        if (Intrinsics.areEqual(line.getUrl(), this._activeUrl.getValue()) && !force) {
+            // The service state is only read for a node line, exactly as the shipped guard does.
+            if (line.isNode() && ((NodeServiceState) NodeJsSpiderService.INSTANCE.getState()
+                    .getValue()).getPhase() != NodePhase.Ready) {
+                activate(activity, line.getUrl(), callback);
+                return;
+            }
+            callback.invoke();
+            return;
+        }
+        activate(activity, line.getUrl(), callback);
+    }
+
+    public final void save(ApiLine line, String name, String apiUrl, Activity activity,
+            Function0 callback) {
+        name.getClass();
+        apiUrl.getClass();
+        activity.getClass();
+        callback.getClass();
+        boolean active = line != null
+                && Intrinsics.areEqual(line.getUrl(), this._activeUrl.getValue());
+        if (line != null && !Intrinsics.areEqual(line.getUrl(), apiUrl) && line.isNode()) {
+            NodeJsApiStore store = NodeJsApiStore.INSTANCE;
+            if (store.isNodeUrl(apiUrl)) {
+                store.setCacheDurationMinutes(apiUrl, store.cacheDurationMinutes(line.getUrl()));
+            }
+        }
+        writeLines(new $$ExternalSynthetic$kp$22cacab9c1ee412003a1cb04dcf24912(name, apiUrl,
+                line));
+        if (line == null || active) {
+            activate(activity, apiUrl, callback);
+            return;
+        }
+        callback.invoke();
+    }
+
+    public final void remove(ApiLine line, Activity activity, Function0 callback) {
+        line.getClass();
+        activity.getClass();
+        callback.getClass();
+        List remaining = new ArrayList();
+        writeLines(new $$ExternalSynthetic$kp$7618d85c7481e1edf834733ab1246484(line, remaining));
+        if (Intrinsics.areEqual(line.getUrl(), this._activeUrl.getValue())) {
+            String next = (String) CollectionsKt___CollectionsKt.firstOrNull(remaining);
+            if (next == null) {
+                Hawk.put("api_url", "");
+                NodeJsApiStore.INSTANCE.clearActive();
+                ApiConfig.get().clearNodeSites();
+                CoroutineScope scope = ViewModelKt.getViewModelScope(this);
+                BuildersKt.launch$default(scope, null, null,
+                        new ApiConfigViewModel$remove$2(this, callback, null), 3, null);
+                return;
+            }
+            String apiUrl = HistoryHelper.getApiLineUrl(next);
+            apiUrl.getClass();
+            activate(activity, apiUrl, callback);
+            return;
+        }
+        if (line.isNode()) {
+            CoroutineScope scope = ViewModelKt.getViewModelScope(this);
+            BuildersKt.launch$default(scope, null, null,
+                    new ApiConfigViewModel$remove$3(activity, line, null), 3, null);
+        }
     }
 
     // Compile-only declarations for members the migrated bodies call; their released bodies are
