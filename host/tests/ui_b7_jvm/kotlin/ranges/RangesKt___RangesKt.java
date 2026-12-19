@@ -8,4 +8,8 @@ public class RangesKt___RangesKt {
     public static final IntRange until(int start, int endInclusive) {
         return new IntRange(start, endInclusive - 1);
     }
+
+    public static final int coerceAtLeast(int value, int minimum) {
+        return Math.max(value, minimum);
+    }
 }

@@ -12,7 +12,9 @@ import com.orhanobut.hawk.Hawk;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -29,6 +31,7 @@ import kotlin.TuplesKt;
 import kotlin.collections.CollectionsKt___CollectionsKt;
 import kotlin.collections.CollectionsKt__CollectionsJVMKt;
 import kotlin.collections.CollectionsKt__CollectionsKt;
+import kotlin.collections.CollectionsKt__IterablesKt;
 import kotlin.collections.CollectionsKt__MutableCollectionsKt;
 import kotlin.collections.MapsKt__MapsJVMKt;
 import kotlin.collections.MapsKt__MapsKt;
@@ -72,6 +75,7 @@ public final class SearchViewModel extends ViewModel {
     private ScheduledExecutorService searchScheduler;
     private final MutableStateFlow<SearchUiState> _state = null;
     private Job suggestJob;
+    private Job trendingJob;
     private final HashMap resultOrder = null;
     private final AtomicInteger orderCounter = null;
 
@@ -554,12 +558,6 @@ public final class SearchViewModel extends ViewModel {
     /** Rotates the trending layout through its four modes. */
     public final void cycleTrendingViewMode() {
         setTrendingViewMode((_state.getValue().getTrendingViewMode() + 1) % 4);
-    }
-
-    // Compile-only declarations for members a B7b body calls; their released bodies are kept.
-
-    public final void loadTrending(boolean force) {
-        throw new AssertionError("compile-only");
     }
 
     // ---- B7c: scheduler dispatch -------------------------------------------------
@@ -1146,9 +1144,612 @@ public final class SearchViewModel extends ViewModel {
         }
     }
 
-    // Compile-only declaration for the method the search entry point hands over to.
+    // ---- B7h: the search main chain ------------------------------------------------
+    // beginSearch fans one keyword out to every searchable source, runSource drives a single task
+    // through fetchSourceItems and publishResult, and resumeSearch rebuilds the queue after a
+    // pause.  The block launchers (loadTrending, onInput) and the three suspend entry points
+    // (fetchSuggestions, fetchSourceItems, quickSearch) reuse the shipped continuation classes:
+    // each one keeps the released spill slots, clears the high label bit when resumed and returns
+    // the coroutine marker unchanged, exactly like the Kotlin state machine it replaces.
+
+    /** Refreshes the trending boards through the shipped trending block. */
+    public final void loadTrending(boolean force) {
+        int cat = _state.getValue().getTrendingCat();
+        Job job = trendingJob;
+        if (job != null) {
+            kotlinx.coroutines.Job$DefaultImpls.cancel$default(job, null, 1, null);
+        }
+        List groups = _state.getValue().getTrending().getGroups();
+        boolean hasData = false;
+        if (!groups.isEmpty()) {
+            for (Object element : groups) {
+                if (!((TrendingGroup) element).getItems().isEmpty()) {
+                    hasData = true;
+                    break;
+                }
+            }
+        }
+        trendingJob = BuildersKt.launch$default(ViewModelKt.getViewModelScope(this), null, null,
+                new SearchViewModel$loadTrending$1(this, hasData, cat, force, null), 3, null);
+    }
+
+    /** Records the typed text, then either clears the suggestion list or asks for new ones. */
+    public final void onInput(String text) {
+        text.getClass();
+        MutableStateFlow<SearchUiState> flow = _state;
+        while (true) {
+            SearchUiState current = flow.getValue();
+            SearchUiState next = SearchUiState.copy$default(current, text, null, false, null, 0,
+                    null, null, null, 0, 0, 0, null, false, null, null, false, false, null, false,
+                    0x7fffe, null);
+            if (flow.compareAndSet(current, next)) {
+                break;
+            }
+        }
+        if (StringsKt__StringsKt.isBlank(text)) {
+            Job pending = suggestJob;
+            if (pending != null) {
+                kotlinx.coroutines.Job$DefaultImpls.cancel$default(pending, null, 1, null);
+            }
+            MutableStateFlow<SearchUiState> blank = _state;
+            while (true) {
+                SearchUiState current = blank.getValue();
+                SearchUiState next = SearchUiState.copy$default(current, null, null, false, null, 0,
+                        null, null, null, 0, 0, 0, null, false, null,
+                        CollectionsKt__CollectionsKt.emptyList(), false, false, null, false,
+                        0x63fff, null);
+                if (blank.compareAndSet(current, next)) {
+                    return;
+                }
+            }
+        }
+        Job previous = suggestJob;
+        if (previous != null) {
+            kotlinx.coroutines.Job$DefaultImpls.cancel$default(previous, null, 1, null);
+        }
+        suggestJob = BuildersKt.launch$default(ViewModelKt.getViewModelScope(this), null, null,
+                new SearchViewModel$onInput$3(this, text, null), 3, null);
+    }
+
+    /**
+     * Collects the iQiyi and Tencent suggestions for {@code keyword}.
+     *
+     * <p>The released body flips the two suggestion flags, runs the two source requests inside one
+     * coroutine scope that merges them into a set, and republishes the first fifteen entries with
+     * the loading flag cleared.
+     */
+    public final Object fetchSuggestions(String keyword, Continuation completion) {
+        SearchViewModel$fetchSuggestions$1 cont;
+        if (completion instanceof SearchViewModel$fetchSuggestions$1
+                && ((((SearchViewModel$fetchSuggestions$1) completion).label & 0x80000000) != 0)) {
+            cont = (SearchViewModel$fetchSuggestions$1) completion;
+            cont.label -= 0x80000000;
+        } else {
+            cont = new SearchViewModel$fetchSuggestions$1(this, completion);
+        }
+        Object resumed = cont.result;
+        Object suspended = kotlin.coroutines.intrinsics.IntrinsicsKt__IntrinsicsKt
+                .getCOROUTINE_SUSPENDED();
+        LinkedHashSet merged;
+        if (cont.label != 0) {
+            if (cont.label != 1) {
+                okio.$$ExternalSynthetic$kp$b9fadf21bdf53103713d4f881ce784bf
+                        .m("call to 'resume' before 'invoke' with coroutine");
+                return null;
+            }
+            merged = (LinkedHashSet) cont.L$1;
+            kotlin.ResultKt.throwOnFailure(resumed);
+        } else {
+            kotlin.ResultKt.throwOnFailure(resumed);
+            MutableStateFlow<SearchUiState> loading = _state;
+            while (true) {
+                SearchUiState current = loading.getValue();
+                SearchUiState next = SearchUiState.copy$default(current, null, null, false, null, 0,
+                        null, null, null, 0, 0, 0, null, false, null, null, true, true, null, false,
+                        0x67fff, null);
+                if (loading.compareAndSet(current, next)) {
+                    break;
+                }
+            }
+            merged = new LinkedHashSet();
+            SearchViewModel$fetchSuggestions$3 block =
+                    new SearchViewModel$fetchSuggestions$3(merged, this, keyword, null);
+            cont.L$0 = null;
+            cont.L$1 = merged;
+            cont.label = 1;
+            Object scoped = kotlinx.coroutines.CoroutineScopeKt.coroutineScope(block, cont);
+            if (scoped == suspended) {
+                return suspended;
+            }
+        }
+        MutableStateFlow<SearchUiState> result = _state;
+        while (true) {
+            SearchUiState current = result.getValue();
+            SearchUiState next = SearchUiState.copy$default(current, null, null, false, null, 0,
+                    null, null, null, 0, 0, 0, null, false, null,
+                    CollectionsKt___CollectionsKt.take(merged, 15), false, false, null, false,
+                    0x73fff, null);
+            if (result.compareAndSet(current, next)) {
+                return kotlin.Unit.INSTANCE;
+            }
+        }
+    }
+
+    /**
+     * Runs one source search and maps its videos onto the shipped result items.
+     *
+     * <p>Requests run on the search dispatcher when the runtime is up and on the IO dispatcher
+     * otherwise. Blank or missing video identifiers are dropped, duplicates collapse on the
+     * identifier, and a cancellation escapes while any other failure yields no items.
+     */
+    public final Object fetchSourceItems(String sourceKey, String word, String token,
+            Continuation completion) {
+        SearchViewModel$fetchSourceItems$1 cont;
+        if (completion instanceof SearchViewModel$fetchSourceItems$1
+                && ((((SearchViewModel$fetchSourceItems$1) completion).label & 0x80000000) != 0)) {
+            cont = (SearchViewModel$fetchSourceItems$1) completion;
+            cont.label -= 0x80000000;
+        } else {
+            cont = new SearchViewModel$fetchSourceItems$1(this, completion);
+        }
+        Object resumed = cont.result;
+        Object suspended = kotlin.coroutines.intrinsics.IntrinsicsKt__IntrinsicsKt
+                .getCOROUTINE_SUSPENDED();
+        String key;
+        Object fetched;
+        if (cont.label != 0) {
+            if (cont.label != 1) {
+                okio.$$ExternalSynthetic$kp$b9fadf21bdf53103713d4f881ce784bf
+                        .m("call to 'resume' before 'invoke' with coroutine");
+                return null;
+            }
+            key = (String) cont.L$0;
+            fetched = resumed;
+        } else {
+            key = sourceKey;
+            fetched = null;
+        }
+        try {
+            if (cont.label == 0) {
+                kotlin.ResultKt.throwOnFailure(resumed);
+                com.github.tvbox.osc.viewmodel.SourceViewModel source =
+                        new com.github.tvbox.osc.viewmodel.SourceViewModel();
+                kotlinx.coroutines.CoroutineDispatcher crawler = searchDispatcher != null
+                        ? searchDispatcher
+                        : Dispatchers.getIO();
+                androidx.lifecycle.MutableLiveData live = source.detailFallbackSearchResult;
+                live.getClass();
+                SearchViewModel$fetchSourceItems$xml$1 block =
+                        new SearchViewModel$fetchSourceItems$xml$1(crawler, source, key, word, token,
+                                null);
+                cont.L$0 = key;
+                cont.L$1 = null;
+                cont.L$2 = null;
+                cont.L$3 = null;
+                cont.L$4 = null;
+                cont.label = 1;
+                Object observed = request(live, block, cont);
+                if (observed == suspended) {
+                    return suspended;
+                }
+                fetched = observed;
+            } else {
+                kotlin.ResultKt.throwOnFailure(resumed);
+            }
+            com.github.tvbox.osc.bean.AbsXml xml = (com.github.tvbox.osc.bean.AbsXml) fetched;
+            List videos;
+            if (xml != null && xml.movie != null) {
+                videos = xml.movie.videoList;
+            } else {
+                videos = null;
+            }
+            if (videos == null) {
+                videos = CollectionsKt__CollectionsKt.emptyList();
+            }
+            ArrayList candidates = new ArrayList();
+            for (Object element : videos) {
+                com.github.tvbox.osc.bean.Movie$Video video =
+                        (com.github.tvbox.osc.bean.Movie$Video) element;
+                String id = video.id;
+                if (id == null) {
+                    continue;
+                }
+                if (StringsKt__StringsKt.isBlank(id)) {
+                    continue;
+                }
+                candidates.add(video);
+            }
+            HashSet seen = new HashSet();
+            ArrayList distinct = new ArrayList();
+            for (int index = 0; index < candidates.size(); index++) {
+                com.github.tvbox.osc.bean.Movie$Video video =
+                        (com.github.tvbox.osc.bean.Movie$Video) candidates.get(index);
+                if (seen.add(video.id)) {
+                    distinct.add(video);
+                }
+            }
+            ArrayList items = new ArrayList(
+                    CollectionsKt__IterablesKt.collectionSizeOrDefault(distinct, 10));
+            for (Object element : distinct) {
+                com.github.tvbox.osc.bean.Movie$Video video =
+                        (com.github.tvbox.osc.bean.Movie$Video) element;
+                items.add(new VodItem(video.id == null ? "" : video.id,
+                        video.name == null ? "" : video.name,
+                        video.pic == null ? "" : video.pic,
+                        video.note == null ? "" : video.note,
+                        video.year,
+                        video.type == null ? "" : video.type,
+                        video.area == null ? "" : video.area,
+                        key,
+                        video.tag == null ? "" : video.tag,
+                        "",
+                        video.action,
+                        null));
+            }
+            return items;
+        } catch (java.util.concurrent.CancellationException cancelled) {
+            throw cancelled;
+        } catch (Exception failure) {
+            return CollectionsKt__CollectionsKt.emptyList();
+        }
+    }
+
+    /**
+     * Runs one keyword through the fallback crawler and maps its videos onto result items.
+
+     *
+     * <p>Blank keywords or group keys yield nothing. The released body searches the detail
+     * fallback cell without the search dispatcher, drops blank identifiers, collapses duplicates
+     * and keeps a cancellation while swallowing any other failure.
+     */
+    public final Object quickSearch(String word, String groupKey, Continuation completion) {
+        SearchViewModel$quickSearch$1 cont;
+        if (completion instanceof SearchViewModel$quickSearch$1
+                && ((((SearchViewModel$quickSearch$1) completion).label & 0x80000000) != 0)) {
+            cont = (SearchViewModel$quickSearch$1) completion;
+            cont.label -= 0x80000000;
+        } else {
+            cont = new SearchViewModel$quickSearch$1(this, completion);
+        }
+        Object resumed = cont.result;
+        Object suspended = kotlin.coroutines.intrinsics.IntrinsicsKt__IntrinsicsKt
+                .getCOROUTINE_SUSPENDED();
+        try {
+            String key;
+            Object fetched;
+            if (cont.label != 0) {
+                if (cont.label != 1) {
+                    okio.$$ExternalSynthetic$kp$b9fadf21bdf53103713d4f881ce784bf
+                            .m("call to 'resume' before 'invoke' with coroutine");
+                    return null;
+                }
+                key = (String) cont.L$1;
+                kotlin.ResultKt.throwOnFailure(resumed);
+                fetched = resumed;
+            } else {
+                kotlin.ResultKt.throwOnFailure(resumed);
+                if (StringsKt__StringsKt.isBlank(word)) {
+                    return CollectionsKt__CollectionsKt.emptyList();
+                }
+                if (StringsKt__StringsKt.isBlank(groupKey)) {
+                    return CollectionsKt__CollectionsKt.emptyList();
+                }
+                key = groupKey;
+                com.github.tvbox.osc.viewmodel.SourceViewModel source =
+                        new com.github.tvbox.osc.viewmodel.SourceViewModel();
+                androidx.lifecycle.MutableLiveData live = source.detailFallbackSearchResult;
+                live.getClass();
+                SearchViewModel$quickSearch$xml$1 block =
+                        new SearchViewModel$quickSearch$xml$1(source, key, word, null);
+                cont.L$0 = null;
+                cont.L$1 = key;
+                cont.L$2 = null;
+                cont.label = 1;
+                Object observed = request(live, block, cont);
+                if (observed == suspended) {
+                    return suspended;
+                }
+                fetched = observed;
+            }
+            com.github.tvbox.osc.bean.AbsXml xml = (com.github.tvbox.osc.bean.AbsXml) fetched;
+            List videos;
+            if (xml != null && xml.movie != null) {
+                videos = xml.movie.videoList;
+            } else {
+                videos = null;
+            }
+            if (videos == null) {
+                videos = CollectionsKt__CollectionsKt.emptyList();
+            }
+            ArrayList candidates = new ArrayList();
+            for (Object element : videos) {
+                com.github.tvbox.osc.bean.Movie$Video video =
+                        (com.github.tvbox.osc.bean.Movie$Video) element;
+                String id = video.id;
+                if (id == null) {
+                    continue;
+                }
+                if (StringsKt__StringsKt.isBlank(id)) {
+                    continue;
+                }
+                candidates.add(video);
+            }
+            HashSet seen = new HashSet();
+            ArrayList distinct = new ArrayList();
+            for (int index = 0; index < candidates.size(); index++) {
+                com.github.tvbox.osc.bean.Movie$Video video =
+                        (com.github.tvbox.osc.bean.Movie$Video) candidates.get(index);
+                if (seen.add(video.id)) {
+                    distinct.add(video);
+                }
+            }
+            ArrayList items = new ArrayList(
+                    CollectionsKt__IterablesKt.collectionSizeOrDefault(distinct, 10));
+            for (Object element : distinct) {
+                com.github.tvbox.osc.bean.Movie$Video video =
+                        (com.github.tvbox.osc.bean.Movie$Video) element;
+                items.add(new VodItem(video.id == null ? "" : video.id,
+                        video.name == null ? "" : video.name,
+                        video.pic == null ? "" : video.pic,
+                        video.note == null ? "" : video.note,
+                        video.year,
+                        video.type == null ? "" : video.type,
+                        video.area == null ? "" : video.area,
+                        key,
+                        video.tag == null ? "" : video.tag,
+                        "",
+                        video.action,
+                        null));
+            }
+            return items;
+        } catch (java.util.concurrent.CancellationException cancelled) {
+            throw cancelled;
+        } catch (Exception failure) {
+            return CollectionsKt__CollectionsKt.emptyList();
+        }
+    }
+
+    /**
+     * Books one finished source search: the item list is published, the task leaves the running
+     * sets and the queue advances, unless the token moved on or the task was already marked.
+     */
+    public final Object runSource(SearchViewModel$SearchTask task, Continuation completion) {
+        SearchViewModel$runSource$1 cont;
+        if (completion instanceof SearchViewModel$runSource$1
+                && ((((SearchViewModel$runSource$1) completion).label & 0x80000000) != 0)) {
+            cont = (SearchViewModel$runSource$1) completion;
+            cont.label -= 0x80000000;
+        } else {
+            cont = new SearchViewModel$runSource$1(this, completion);
+        }
+        Object resumed = cont.result;
+        Object suspended = kotlin.coroutines.intrinsics.IntrinsicsKt__IntrinsicsKt
+                .getCOROUTINE_SUSPENDED();
+        List items;
+        if (cont.label != 0) {
+            if (cont.label != 1) {
+                okio.$$ExternalSynthetic$kp$b9fadf21bdf53103713d4f881ce784bf
+                        .m("call to 'resume' before 'invoke' with coroutine");
+                return null;
+            }
+            task = (SearchViewModel$SearchTask) cont.L$0;
+            kotlin.ResultKt.throwOnFailure(resumed);
+            items = (List) resumed;
+        } else {
+            kotlin.ResultKt.throwOnFailure(resumed);
+            if (!Intrinsics.areEqual(task.getToken(), currentToken)) {
+                return kotlin.Unit.INSTANCE;
+            }
+            if (!pendingKeys.contains(task.getSourceKey())) {
+                return kotlin.Unit.INSTANCE;
+            }
+            cont.L$0 = task;
+            cont.label = 1;
+            Object fetched = fetchSourceItems(task.getSourceKey(), task.getWord(), task.getToken(),
+                    cont);
+            if (fetched == suspended) {
+                return suspended;
+            }
+            items = (List) fetched;
+        }
+        if (!Intrinsics.areEqual(task.getToken(), currentToken)) {
+            return kotlin.Unit.INSTANCE;
+        }
+        if (!markFinished(task.getSourceKey(), task.getToken())) {
+            return kotlin.Unit.INSTANCE;
+        }
+        runningJobs.remove(task.getSourceKey());
+        startedTasks.remove(task);
+        publishResult(task, items);
+        startNextTask(task.getToken());
+        finishIfDone(task.getToken());
+        return kotlin.Unit.INSTANCE;
+    }
+
+    /**
+     * Restarts the queue after a pause: the pending keys are rebuilt into tasks for the current
+     * keyword under a fresh token, or the searching flag is cleared when nothing is pending.
+     */
+    public final void resumeSearch() {
+        if (!searchPaused) {
+            return;
+        }
+        searchPaused = false;
+        List keys;
+        synchronized (pendingKeys) {
+            keys = CollectionsKt___CollectionsKt.toList(pendingKeys);
+        }
+        if (keys.isEmpty()) {
+            MutableStateFlow<SearchUiState> idle = _state;
+            while (true) {
+                SearchUiState current = idle.getValue();
+                SearchUiState next = SearchUiState.copy$default(current, null, null, false, null, 0,
+                        null, null, null, 0, 0, 0, null, false, null, null, false, false, null, false,
+                        0x7fffb, null);
+                if (idle.compareAndSet(current, next)) {
+                    return;
+                }
+            }
+        }
+        String token = nextToken();
+        startedKeys.clear();
+        releasedKeys.clear();
+        startedTasks.clear();
+        String keyword = _state.getValue().getKeyword();
+        synchronized (waitingTasks) {
+            waitingTasks.clear();
+            for (Object element : keys) {
+                String key = (String) element;
+                key.getClass();
+                SourceSearchEntry entry = _state.getValue().entryOf(key);
+                String name = entry != null ? entry.getName() : null;
+                if (name == null) {
+                    name = "";
+                }
+                waitingTasks.add(new SearchViewModel$SearchTask(key, name, keyword, token));
+            }
+        }
+        MutableStateFlow<SearchUiState> busy = _state;
+        while (true) {
+            SearchUiState current = busy.getValue();
+            SearchUiState next = SearchUiState.copy$default(current, null, null, true, null, 0,
+                    null, null, null, 0, 0, 0, null, false, null, null, false, false, null, false,
+                    0x7fffb, null);
+            if (busy.compareAndSet(current, next)) {
+                break;
+            }
+        }
+        ensureSearchRuntime();
+        startBatch(token);
+    }
+
+    /**
+     * Fans one keyword out to the searchable sources and starts the batch.
+     *
+     * <p>The source list comes from the visibility seam, falls back to an empty list when it
+     * throws, and is then narrowed by the requested group key, the only-default flag or the block
+     * list (with the home source first). No source means the searching flag is cleared; otherwise
+     * the result map is replaced, the pending keys are booked and the first six tasks start.
+     */
     public final void beginSearch(String keyword, String groupKey) {
-        throw new AssertionError("compile-only");
+        stopSearchRuntime();
+        cancelNetwork();
+        synchronized (waitingTasks) {
+            waitingTasks.clear();
+        }
+        pendingKeys.clear();
+        startedKeys.clear();
+        releasedKeys.clear();
+        runningJobs.clear();
+        startedTasks.clear();
+        searchPaused = false;
+        List visible;
+        try {
+            visible = SourceVisibilityKt.visibleSources(ApiConfig.get().getSourceBeanList());
+        } catch (Throwable failure) {
+            visible = CollectionsKt__CollectionsKt.emptyList();
+        }
+        ArrayList searchable = new ArrayList();
+        for (Object element : visible) {
+            SourceBean bean = (SourceBean) element;
+            if (bean.isSearchable()) {
+                searchable.add(bean);
+            }
+        }
+        SearchUiState snapshot = _state.getValue();
+        List chosen;
+        if (groupKey != null) {
+            ArrayList matched = new ArrayList();
+            for (int index = 0; index < searchable.size(); index++) {
+                SourceBean bean = (SourceBean) searchable.get(index);
+                if (Intrinsics.areEqual(bean.getKey(), groupKey)) {
+                    matched.add(bean);
+                }
+            }
+            chosen = matched;
+        } else if (snapshot.getOnlyDefaultSource()) {
+            SourceBean home = ApiConfig.get().getHomeSourceBean();
+            ArrayList matched = new ArrayList();
+            for (int index = 0; index < searchable.size(); index++) {
+                SourceBean bean = (SourceBean) searchable.get(index);
+                if (home == null) {
+                    continue;
+                }
+                if (Intrinsics.areEqual(bean.getKey(), home.getKey())) {
+                    matched.add(bean);
+                }
+            }
+            chosen = matched;
+        } else {
+            SourceBean home = ApiConfig.get().getHomeSourceBean();
+            String homeKey = home != null ? home.getKey() : null;
+            ArrayList allowed = new ArrayList();
+            for (int index = 0; index < searchable.size(); index++) {
+                SourceBean bean = (SourceBean) searchable.get(index);
+                if (!snapshot.getBlockedSources().contains(bean.getKey())) {
+                    allowed.add(bean);
+                }
+            }
+            chosen = CollectionsKt___CollectionsKt.sortedWith(allowed,
+                    new SearchViewModel$beginSearch$$inlined$sortedByDescending$1(homeKey));
+        }
+        if (chosen.isEmpty()) {
+            MutableStateFlow<SearchUiState> idle = _state;
+            while (true) {
+                SearchUiState current = idle.getValue();
+                SearchUiState next = SearchUiState.copy$default(current, null, null, false, null, 0,
+                        null, null, null, 0, 0, 0, null, false, null, null, false, false, null, false,
+                        0x7fffb, null);
+                if (idle.compareAndSet(current, next)) {
+                    return;
+                }
+            }
+        }
+        String token;
+        ArrayList tasks;
+        while (true) {
+            LinkedHashMap entries = new LinkedHashMap(
+                    kotlin.ranges.RangesKt___RangesKt.coerceAtLeast(
+                            MapsKt__MapsJVMKt.mapCapacity(
+                                    CollectionsKt__IterablesKt.collectionSizeOrDefault(chosen, 10)),
+                            16));
+            for (Object element : chosen) {
+                SourceBean bean = (SourceBean) element;
+                bean.getKey().getClass();
+                bean.getName().getClass();
+                entries.put(bean.getKey(), new SourceSearchEntry(bean.getKey(), bean.getName(),
+                        true, CollectionsKt__CollectionsKt.emptyList()));
+            }
+            MutableStateFlow<SearchUiState> flow = _state;
+            SearchUiState current = flow.getValue();
+            SearchUiState next = SearchUiState.copy$default(current, null, null, false, null, 0,
+                    entries, null, null, 0, 0, 0, null, false, null, null, false, false, null, false,
+                    0x7ffdf, null);
+            if (flow.compareAndSet(current, next)) {
+                token = nextToken();
+                tasks = new ArrayList(
+                        CollectionsKt__IterablesKt.collectionSizeOrDefault(chosen, 10));
+                for (Object element : chosen) {
+                    SourceBean bean = (SourceBean) element;
+                    bean.getKey().getClass();
+                    bean.getName().getClass();
+                    tasks.add(new SearchViewModel$SearchTask(bean.getKey(), bean.getName(),
+                            keyword, token));
+                }
+                break;
+            }
+        }
+        ArrayList keys = new ArrayList(
+                CollectionsKt__IterablesKt.collectionSizeOrDefault(tasks, 10));
+        for (Object element : tasks) {
+            keys.add(((SearchViewModel$SearchTask) element).getSourceKey());
+        }
+        ((Set) pendingKeys).addAll(keys);
+        synchronized (waitingTasks) {
+            waitingTasks.addAll(tasks);
+        }
+        ensureSearchRuntime();
+        startBatch(token);
     }
 
     /** Replaces the retired advance runnable. */

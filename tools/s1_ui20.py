@@ -29,7 +29,7 @@ methods = core.methods
 UI_BATCH_ORDER = ('S1-3', 'S1-4a', 'S1-5', 'S1-6b', 'S1-7b', 'S1-8', 'S1-9')
 # Phase B UI batches run after the build.13 order on the same owner; this is the order a build
 # validates against.
-PHASE_B_UI_BATCHES = ('B7a', 'B7b', 'B7c', 'B7d', 'B7e', 'B7f', 'B7g')
+PHASE_B_UI_BATCHES = ('B7a', 'B7b', 'B7c', 'B7d', 'B7e', 'B7f', 'B7g', 'B7h')
 UI_BATCH_SEQUENCE = UI_BATCH_ORDER + PHASE_B_UI_BATCHES
 SEARCH_SCHEDULER_METHODS = (
     'submitTask(Lcom/github/tvbox/osc/mobile/data/SearchViewModel$SearchTask;)Z',
@@ -142,6 +142,25 @@ SEARCH_RUNTIME_CALLBACK_METHODS = (
 )
 SEARCH_BATCH_METHODS['B7g'] = SEARCH_RUNTIME_CALLBACK_METHODS
 
+# B7h takes the search main chain over: the fan-out, the per-source runner, the pause resume, the
+# trending refresh and the input handler, plus the three remaining suspend entry points.  Every
+# suspend body keeps the shipped resume state class, so the batch introduces no continuation
+# classes of its own and retires none.
+SEARCH_MAIN_CHAIN_METHODS = (
+    'beginSearch(Ljava/lang/String;Ljava/lang/String;)V',
+    'resumeSearch()V',
+    'onInput(Ljava/lang/String;)V',
+    'loadTrending(Z)V',
+    'fetchSuggestions(Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;',
+    'fetchSourceItems(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;'
+    'Lkotlin/coroutines/Continuation;)Ljava/lang/Object;',
+    'quickSearch(Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)'
+    'Ljava/lang/Object;',
+    'runSource(Lcom/github/tvbox/osc/mobile/data/SearchViewModel$SearchTask;'
+    'Lkotlin/coroutines/Continuation;)Ljava/lang/Object;',
+)
+SEARCH_BATCH_METHODS['B7h'] = SEARCH_MAIN_CHAIN_METHODS
+
 # Stubs the phase B UI batches need on top of the build.13 search-view stub set.  They stay
 # here so the build.13 pipeline (`patch_ui13`) keeps its frozen stub list.
 UI_EXTRA_STUBS = (
@@ -161,6 +180,32 @@ UI_EXTRA_STUBS = (
     'ui-src/compile-stubs/com/github/tvbox/osc/mobile/data/SearchViewModel$request$2.java',
     'ui-src/compile-stubs/com/github/tvbox/osc/mobile/data/SearchViewModel$fetchIqiyiSuggestions$2.java',
     'ui-src/compile-stubs/com/github/tvbox/osc/mobile/data/SearchViewModel$fetchTencentSuggestions$2.java',
+    'ui-src/compile-stubs/androidx/lifecycle/MutableLiveData.java',
+    'ui-src/compile-stubs/com/github/tvbox/osc/bean/AbsXml.java',
+    'ui-src/compile-stubs/com/github/tvbox/osc/bean/Movie.java',
+    'ui-src/compile-stubs/com/github/tvbox/osc/bean/Movie$Video.java',
+    'ui-src/compile-stubs/b7h/com/github/tvbox/osc/mobile/data/VodItem.java',
+    'ui-src/compile-stubs/com/github/tvbox/osc/mobile/data/VodStyle.java',
+    'ui-src/compile-stubs/com/github/tvbox/osc/viewmodel/SourceViewModel.java',
+    'ui-src/compile-stubs/kotlin/Unit.java',
+    'ui-src/compile-stubs/kotlin/ResultKt.java',
+    'ui-src/compile-stubs/kotlin/coroutines/intrinsics/IntrinsicsKt__IntrinsicsKt.java',
+    'ui-src/compile-stubs/kotlin/collections/CollectionsKt__IterablesKt.java',
+    'ui-src/compile-stubs/kotlin/ranges/RangesKt___RangesKt.java',
+    'ui-src/compile-stubs/kotlinx/coroutines/CoroutineScopeKt.java',
+    'ui-src/compile-stubs/okio/$$ExternalSynthetic$kp$b9fadf21bdf53103713d4f881ce784bf.java',
+    'ui-src/compile-stubs/com/github/tvbox/osc/mobile/data/SearchViewModel$loadTrending$1.java',
+    'ui-src/compile-stubs/com/github/tvbox/osc/mobile/data/SearchViewModel$onInput$3.java',
+    'ui-src/compile-stubs/com/github/tvbox/osc/mobile/data/SearchViewModel$fetchSuggestions$1.java',
+    'ui-src/compile-stubs/com/github/tvbox/osc/mobile/data/SearchViewModel$fetchSuggestions$3.java',
+    'ui-src/compile-stubs/com/github/tvbox/osc/mobile/data/SearchViewModel$fetchSourceItems$1.java',
+    'ui-src/compile-stubs/com/github/tvbox/osc/mobile/data/SearchViewModel$fetchSourceItems$xml$1.java',
+    'ui-src/compile-stubs/com/github/tvbox/osc/mobile/data/SearchViewModel$quickSearch$1.java',
+    'ui-src/compile-stubs/com/github/tvbox/osc/mobile/data/SearchViewModel$quickSearch$xml$1.java',
+    'ui-src/compile-stubs/com/github/tvbox/osc/mobile/data/'
+    'SearchViewModel$runSource$1.java',
+    'ui-src/compile-stubs/com/github/tvbox/osc/mobile/data/'
+    'SearchViewModel$beginSearch$$inlined$sortedByDescending$1.java',
 )
 UI_EXTRA_STUB_OWNERS = (
     'kotlinx/coroutines/flow/StateFlow.class',
@@ -179,6 +224,31 @@ UI_EXTRA_STUB_OWNERS = (
     'com/github/tvbox/osc/mobile/data/SearchViewModel$request$2.class',
     'com/github/tvbox/osc/mobile/data/SearchViewModel$fetchIqiyiSuggestions$2.class',
     'com/github/tvbox/osc/mobile/data/SearchViewModel$fetchTencentSuggestions$2.class',
+    'androidx/lifecycle/MutableLiveData.class',
+    'com/github/tvbox/osc/bean/AbsXml.class',
+    'com/github/tvbox/osc/bean/Movie.class',
+    'com/github/tvbox/osc/bean/Movie$Video.class',
+    'com/github/tvbox/osc/mobile/data/VodItem.class',
+    'com/github/tvbox/osc/mobile/data/VodStyle.class',
+    'com/github/tvbox/osc/viewmodel/SourceViewModel.class',
+    'kotlin/Unit.class',
+    'kotlin/ResultKt.class',
+    'kotlin/coroutines/intrinsics/IntrinsicsKt__IntrinsicsKt.class',
+    'kotlin/collections/CollectionsKt__IterablesKt.class',
+    'kotlin/ranges/RangesKt___RangesKt.class',
+    'kotlinx/coroutines/CoroutineScopeKt.class',
+    'okio/$$ExternalSynthetic$kp$b9fadf21bdf53103713d4f881ce784bf.class',
+    'com/github/tvbox/osc/mobile/data/SearchViewModel$loadTrending$1.class',
+    'com/github/tvbox/osc/mobile/data/SearchViewModel$onInput$3.class',
+    'com/github/tvbox/osc/mobile/data/SearchViewModel$fetchSuggestions$1.class',
+    'com/github/tvbox/osc/mobile/data/SearchViewModel$fetchSuggestions$3.class',
+    'com/github/tvbox/osc/mobile/data/SearchViewModel$fetchSourceItems$1.class',
+    'com/github/tvbox/osc/mobile/data/SearchViewModel$fetchSourceItems$xml$1.class',
+    'com/github/tvbox/osc/mobile/data/SearchViewModel$quickSearch$1.class',
+    'com/github/tvbox/osc/mobile/data/SearchViewModel$quickSearch$xml$1.class',
+    'com/github/tvbox/osc/mobile/data/SearchViewModel$runSource$1.class',
+    'com/github/tvbox/osc/mobile/data/'
+    'SearchViewModel$beginSearch$$inlined$sortedByDescending$1.class',
 )
 
 # A phase B UI batch may need helper types that R8 had emitted as synthetic classes: a Java

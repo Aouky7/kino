@@ -64,6 +64,10 @@ public class SearchUiState {
         throw new AssertionError("compile stub");
     }
 
+    public SourceSearchEntry entryOf(String key) {
+        throw new AssertionError("compile stub");
+    }
+
     public List getSuggestions() {
         throw new AssertionError("compile stub");
     }

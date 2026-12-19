@@ -14,6 +14,7 @@ public final class BuildersKt {
     public static final Job launch$default(CoroutineScope scope, CoroutineContext context,
             CoroutineStart start, Function2<?, ?, ?> block, int flags, Object marker) {
         SchedulerBridge.lastBlockClass = block == null ? "null" : block.getClass().getName();
+        SchedulerBridge.lastBlock = block;
         SchedulerBridge.event("launch:" + SchedulerBridge.lastBlockClass + ":" + flags);
         Job job = new JobDouble();
         SchedulerBridge.lastJob = job;

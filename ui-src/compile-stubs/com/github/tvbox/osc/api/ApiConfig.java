@@ -16,4 +16,8 @@ public final class ApiConfig {
     public List<SourceBean> getSourceBeanList() {
         throw new AssertionError("compile stub");
     }
+
+    public SourceBean getHomeSourceBean() {
+        throw new AssertionError("compile stub");
+    }
 }

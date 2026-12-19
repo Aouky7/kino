@@ -12,6 +12,11 @@ public final class TimeoutKt {
         SchedulerBridge.event("timeout:" + timeMillis + ":"
                 + (block == null ? "null" : block.getClass().getName()) + ":"
                 + (continuation == null ? "null" : continuation.getClass().getName()));
-        return "TIMEOUT-RESULT";
+        SchedulerBridge.lastTimeoutBlock = block;
+        SchedulerBridge.lastContinuation = continuation;
+        if (SchedulerBridge.timeoutAction != null) {
+            SchedulerBridge.timeoutAction.run();
+        }
+        return SchedulerBridge.timeoutResult;
     }
 }

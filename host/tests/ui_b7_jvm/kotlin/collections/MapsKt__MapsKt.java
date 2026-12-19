@@ -27,4 +27,9 @@ public class MapsKt__MapsKt {
     public static final <K, V> Map<K, V> emptyMap() {
         return Collections.emptyMap();
     }
+
+    /** Kotlin's mutable copy: a linked map seeded from the source, keeping its order. */
+    public static final <K, V> Map<K, V> toMutableMap(Map<? extends K, ? extends V> source) {
+        return new java.util.LinkedHashMap<K, V>(source);
+    }
 }

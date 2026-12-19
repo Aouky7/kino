@@ -8,4 +8,8 @@ public final class TrendingGroup {
     public TrendingGroup(String name, String label, List items) {
         throw new AssertionError("compile stub");
     }
+
+    public List getItems() {
+        throw new AssertionError("compile stub");
+    }
 }

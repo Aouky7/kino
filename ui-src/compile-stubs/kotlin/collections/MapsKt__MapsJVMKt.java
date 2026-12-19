@@ -9,4 +9,8 @@ public class MapsKt__MapsJVMKt {
     public static Map mapOf(kotlin.Pair pair) {
         throw new AssertionError("compile stub");
     }
+
+    public static int mapCapacity(int size) {
+        throw new AssertionError("compile stub");
+    }
 }

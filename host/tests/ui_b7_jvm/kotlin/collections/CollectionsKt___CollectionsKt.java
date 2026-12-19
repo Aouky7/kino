@@ -87,4 +87,22 @@ public class CollectionsKt___CollectionsKt {
         }
         return set;
     }
+
+    public static final <T> List<T> sortedWith(Iterable<? extends T> source,
+            java.util.Comparator<? super T> comparator) {
+        List<T> list = new ArrayList<T>();
+        for (T item : source) {
+            list.add(item);
+        }
+        list.sort(comparator);
+        return list;
+    }
+
+    public static final <T> List<T> toMutableList(Iterable<? extends T> source) {
+        List<T> list = new ArrayList<T>();
+        for (T item : source) {
+            list.add(item);
+        }
+        return list;
+    }
 }

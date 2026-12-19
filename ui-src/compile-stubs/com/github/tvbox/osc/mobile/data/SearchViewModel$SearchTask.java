@@ -4,6 +4,11 @@ public final class SearchViewModel$SearchTask {
     private SearchViewModel$SearchTask() {
     }
 
+    public SearchViewModel$SearchTask(String sourceKey, String sourceName, String word,
+            String token) {
+        throw new AssertionError("compile stub");
+    }
+
     public final String getSourceKey() {
         return null;
     }
@@ -13,6 +18,10 @@ public final class SearchViewModel$SearchTask {
     }
 
     public final String getSourceName() {
+        return null;
+    }
+
+    public final String getWord() {
         return null;
     }
 }
