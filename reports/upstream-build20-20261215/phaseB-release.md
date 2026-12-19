@@ -44,7 +44,7 @@
 
 | 产物 | SHA-256 |
 | --- | --- |
-| `Kore-Own-build20-arm64.apk` | `7c187b58d83d069c…` |
+| `Kore-Own-build20-arm64.apk` | `ffd80159ba81c68a…` |
 | `ui-…1.0.28.koreplugin` | `47f3d5e2a90bf083…` |
 | `media3-…1.0.9.koreplugin` | `6fa77bcc74114c54…` |
 | `zhuiju-…1.0.12.koreplugin` | `b5e8a2fe301ea470…` |
@@ -69,6 +69,8 @@
 | installer | PASS | models | PASS |
 | runtime | PASS | screen | PASS |
 | bootstrap | PASS | | |
+
+封包元数据：首次封包漏传 `s1_batches`，宿主 `ownBuild.feature` 被标成 `build20-phase1`、`phase1Only=true`、`s1SourcesUsed=false`；已重建 Core DEX（哈希不变）并以 phase-2 批次映射重新封包，现为 `build20-phase2-s1` / `phase1Only=false` / `s1SourcesUsed=true`，`s1Batches` 与上一版 `phase2-final1` 一致。APK 哈希由 `7c187b58…` 变为 `ffd80159…`（DEX 哈希未变）。
 
 宿主累积构建这一轮有个小插曲：`build_host20.build_dex` 返回单个 report 字典（不是二元组），调用脚本按二元组解包报错，曾被误读为 OOM；构建本身一直是成功的。
 
