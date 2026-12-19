@@ -28,6 +28,7 @@ import com.github.tvbox.osc.util.LocalConfigSources;
 import com.github.tvbox.osc.util.M3u8;
 import com.github.tvbox.osc.util.MD5;
 import com.github.tvbox.osc.util.OkGoHelper;
+import com.github.tvbox.osc.util.Proxy;
 import com.github.tvbox.osc.util.RegexUtils;
 import com.github.tvbox.osc.util.VideoParseRuler;
 import com.github.tvbox.osc.util.WebSniffRules;
@@ -36,6 +37,7 @@ import com.google.gson.Gson;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import com.orhanobut.hawk.Hawk;
 import com.github.catvod.crawler.JarLoader;
 import com.github.catvod.crawler.Spider;
@@ -58,6 +60,7 @@ import java.io.Closeable;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.InputStreamReader;
+import java.net.URLDecoder;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.ConcurrentModificationException;
@@ -943,6 +946,258 @@ public class ApiConfig {
 
     public static void setLiveGroupIndex(int index) {
         Hawk.put(getLiveGroupIndexKey(), Integer.valueOf(index));
+    }
+
+    // ---- B6a: node config, proxy dispatch and node-site cleanup ----------------
+
+    static final class NodeJsSourcePredicate implements java.util.function.Predicate {
+        public boolean test(Object value) {
+            return isNodeJsSource((SourceBean) value);
+        }
+    }
+
+    public void clearNodeSites() {
+        synchronized (this) {
+            SourceViewModel.clearRuntimeCache();
+            sourceBeanList.values().removeIf(new NodeJsSourcePredicate());
+            if (isNodeJsSource(mHomeSource)) {
+                mHomeSource = null;
+            }
+        }
+    }
+
+    public static void appendNodeSites(LinkedHashMap map, JsonElement sites) {
+        if (sites == null || !sites.isJsonArray()) {
+            return;
+        }
+        Iterator items = sites.getAsJsonArray().iterator();
+        while (items.hasNext()) {
+            Object next = items.next();
+            JsonElement element = (JsonElement) next;
+            if (!element.isJsonObject()) {
+                continue;
+            }
+            JsonObject site = element.getAsJsonObject();
+            String key = "";
+            if (site.has("key") && site.get("key").isJsonPrimitive()) {
+                key = site.get("key").getAsString().trim();
+            }
+            if (key.isEmpty()) {
+                continue;
+            }
+            if (!site.has("type")) {
+                continue;
+            }
+            if (!site.has("api")) {
+                continue;
+            }
+            if (!site.get("type").isJsonPrimitive()) {
+                continue;
+            }
+            if (!site.get("api").isJsonPrimitive()) {
+                continue;
+            }
+            if (site.has("hide") && site.get("hide").isJsonPrimitive()
+                    && site.get("hide").getAsInt() == 1) {
+                SourceBean bean = new SourceBean();
+                bean.setKey(key);
+                bean.setApi(site.get("api").getAsString().trim());
+                bean.setPush(DefaultConfig.safeJsonInt(site, "push", 0));
+                if (!bean.isPush()) {
+                    continue;
+                }
+            }
+            map.put(key, site);
+        }
+    }
+
+    public int applyNodeConfig(String text) {
+        if (text == null || text.trim().isEmpty()) {
+            coil3.$$ExternalSynthetic$kp$41e302a04a68f408d323fcdbd9699637.m(
+                    "node \u914d\u7f6e\u4e3a\u7a7a");
+            return 0;
+        }
+        JsonObject root = JsonParser.parseString(text).getAsJsonObject();
+        JsonObject video = (root.has("video") && root.get("video").isJsonObject())
+                ? root.getAsJsonObject("video") : root;
+        LinkedHashMap sites = new LinkedHashMap();
+        appendNodeSites(sites, video.get("sites"));
+        appendNodeSites(sites, groupSites(root, "read"));
+        appendNodeSites(sites, groupSites(root, "comic"));
+        appendNodeSites(sites, groupSites(root, "music"));
+        appendNodeSites(sites, groupSites(root, "pan"));
+        if (sites.isEmpty()) {
+            okio.$$ExternalSynthetic$kp$b9fadf21bdf53103713d4f881ce784bf.m(
+                    "\u63a5\u53e3\u8fd4\u56de 0 \u4e2a\u7ad9\u70b9");
+            return 0;
+        }
+        JsonArray array = new JsonArray();
+        Iterator values = sites.values().iterator();
+        while (values.hasNext()) {
+            array.add((JsonElement) values.next());
+        }
+        JsonObject config = new JsonObject();
+        config.add("sites", array);
+        String[] names = {"parses", "flags", "logo", "spider", "wallpaper", "danmaku",
+                "rules", "ads"};
+        for (int i = 0; i < 8; i++) {
+            String name = names[i];
+            if (root.has(name)) {
+                config.add(name, root.get(name));
+            }
+        }
+        synchronized (this) {
+            SourceViewModel.clearRuntimeCache();
+            String homeApi = (String) Hawk.get("home_api", "");
+            resetConfigData();
+            parseJson("node://local", config.toString());
+            if (homeApi.startsWith("nodejs_")) {
+                homeApi = homeApi.substring(7);
+            }
+            Iterator beans = sourceBeanList.values().iterator();
+            while (beans.hasNext()) {
+                SourceBean bean = (SourceBean) beans.next();
+                String key = bean.getKey();
+                if (homeApi.isEmpty()) {
+                    continue;
+                }
+                if (key.startsWith("nodejs_")) {
+                    key = key.substring(7);
+                }
+                if (homeApi.equals(key)) {
+                    setSourceBean(bean);
+                    break;
+                }
+            }
+            if (sourceBeanList.isEmpty()) {
+                throw new IllegalStateException("\u63a5\u53e3\u7ad9\u70b9\u914d\u7f6e\u4e0d\u5b8c\u6574");
+            }
+            return sourceBeanList.size();
+        }
+    }
+
+    public final Object[] proxyDirect(Map map) {
+        try {
+            String url = (String) map.get("url");
+            if (TextUtils.isEmpty(url)) {
+                return null;
+            }
+            String decoded = URLDecoder.decode(url, "UTF-8");
+            if (!decoded.startsWith("http://") && !decoded.startsWith("https://")) {
+                return null;
+            }
+            if (!DefaultConfig.isVideoFormat(decoded)) {
+                return null;
+            }
+            if (!decoded.contains(".m3u8")) {
+                return null;
+            }
+            map.put("url", decoded);
+            map.put("go", "live");
+            map.put("type", "m3u8");
+            return Proxy.itv(map);
+        } catch (Throwable error) {
+            LOG.e("echo-proxy direct fallback error: " + error.getMessage());
+            return null;
+        }
+    }
+
+    public final Object[] proxyBySiteKey(SourceBean bean, String siteKey, Map map) {
+        if (TextUtils.isEmpty(siteKey)) {
+            return null;
+        }
+        String api = (bean == null || !siteKey.equals(bean.getKey()) || bean.getApi() == null)
+                ? "" : bean.getApi();
+        String ext = bean == null ? "" : bean.getExt();
+        String jar = bean == null ? "" : bean.getJar();
+        if (!isLiveSpiderApi(api)) {
+            JsonObject site = liveSite(siteKey);
+            if (site == null) {
+                return null;
+            }
+            api = DefaultConfig.safeJsonString(site, "api", "");
+            ext = DefaultConfig.safeJsonString(site, "ext", "");
+            jar = DefaultConfig.safeJsonString(site, "jar", "");
+        }
+        if (!isLiveSpiderApi(api)) {
+            return null;
+        }
+        try {
+            if (api.contains(".py")) {
+                pyLoader().setRecentPyKey(siteKey);
+                currentLivePyKey = siteKey;
+                currentLiveSpider = api;
+                pyLoader().getSpider(siteKey, api, ext);
+                return pyLoader().proxyInvoke(map, siteKey);
+            }
+            currentLiveSpider = api;
+            jsLoader().getSpider(siteKey, api, ext, jar);
+            return jsLoader().proxyInvoke(map);
+        } catch (Throwable error) {
+            LOG.e("echo-proxy siteKey spider: " + error.getMessage());
+            return null;
+        }
+    }
+
+    public Object[] proxyLocal(Map map) {
+        SourceBean source = getCurrentProxySource(map);
+        String api = source.getApi();
+        String siteKey = (String) map.get("siteKey");
+        String action = (String) map.get("do");
+        Object[] byKey = proxyBySiteKey(source, siteKey, map);
+        if (byKey != null) {
+            return byKey;
+        }
+        boolean isJs = "js".equals(action);
+        boolean isPy = "py".equals(action);
+        boolean playerIsLive = ((Boolean) Hawk.get("player_is_live", Boolean.FALSE))
+                .booleanValue();
+        boolean containsJs = api.contains(".js");
+        boolean containsPy = api.contains(".py");
+        if (!TextUtils.isEmpty(siteKey) && source.getType() == 3 && !isJs && !isPy
+                && !playerIsLive && !containsJs && !containsPy) {
+            try {
+                Object[] proxy = getCSP(source).proxy(map);
+                if (proxy != null) {
+                    return proxy;
+                }
+                Object[] invoke = jarLoader().proxyInvoke(map);
+                if (invoke != null) {
+                    return invoke;
+                }
+                Object[] direct = proxyDirect(map);
+                if (direct != null) {
+                    return direct;
+                }
+                return null;
+            } catch (Throwable error) {
+                LOG.e("echo-proxy siteKey error: " + error.getMessage());
+                return null;
+            }
+        }
+        if (isJs) {
+            return jsLoader().proxyInvoke(map);
+        }
+        if (!playerIsLive) {
+            if (isPy) {
+                return pyLoader().proxyInvoke(map, getCurrentPyKey());
+            }
+            if (containsPy) {
+                return pyLoader().proxyInvoke(map, getCurrentPyKey());
+            }
+            return jarLoader().proxyInvoke(map);
+        }
+        String liveSpider = currentLiveSpider;
+        if (liveSpider == null) {
+            liveSpider = "";
+        }
+        if (liveSpider.contains(".py")) {
+            return pyLoader().proxyInvoke(map, currentLivePyKey);
+        }
+        if (liveSpider.contains(".js")) {
+            return jsLoader().proxyInvoke(map);
+        }
+        return jarLoader().proxyInvoke(map);
     }
 
     // ---- B5f: async fetch and jar download runnables ---------------------------

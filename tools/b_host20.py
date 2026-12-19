@@ -35,7 +35,7 @@ SRC_ROOT = ROOT / 'b-src20'
 API = 'com/github/tvbox/osc/api/'
 OWNER = API + 'ApiConfig.smali'
 
-BATCH_ORDER = ('B4', 'B5a', 'B5b', 'B5c1', 'B5c2', 'B5d', 'B5e', 'B5f')
+BATCH_ORDER = ('B4', 'B5a', 'B5b', 'B5c1', 'B5c2', 'B5d', 'B5e', 'B5f', 'B6a')
 
 # ---- B4: ApiConfig source management (16 methods) ---------------------------
 B4_METHODS = frozenset({
@@ -244,6 +244,26 @@ B5F_ALIASES = {
 ADDED_CLASSES = B5C1_ADDED + B5E_ADDED + B5F_ADDED
 B5F_OWNERS = {OWNER: B5F_METHODS}
 B5F_SOURCES = {OWNER: 'host-src/java/com/github/tvbox/osc/api/ApiConfig.java'}
+
+# ---- B6a: node config, proxy dispatch and node-site cleanup (6 methods) ------
+B6A_METHODS = frozenset({
+    'clearNodeSites()V',
+    'appendNodeSites(Ljava/util/LinkedHashMap;Lcom/google/gson/JsonElement;)V',
+    'applyNodeConfig(Ljava/lang/String;)I',
+    'proxyDirect(Ljava/util/Map;)[Ljava/lang/Object;',
+    'proxyBySiteKey(Lcom/github/tvbox/osc/bean/SourceBean;Ljava/lang/String;Ljava/util/Map;)'
+    '[Ljava/lang/Object;',
+    'proxyLocal(Ljava/util/Map;)[Ljava/lang/Object;',
+})
+B6A_ADDED = ('ApiConfig$NodeJsSourcePredicate',)
+B6A_RETIRED = ('$$ExternalSynthetic$kp$604af0840defbc225761b6628736fb93',)
+B6A_ALIASES = {
+    '$$ExternalSynthetic$kp$604af0840defbc225761b6628736fb93':
+        'ApiConfig$NodeJsSourcePredicate',
+}
+ADDED_CLASSES = B5C1_ADDED + B5E_ADDED + B5F_ADDED + B6A_ADDED
+B6A_OWNERS = {OWNER: B6A_METHODS}
+B6A_SOURCES = {OWNER: 'host-src/java/com/github/tvbox/osc/api/ApiConfig.java'}
 B5C2_SOURCES = {OWNER: 'host-src/java/com/github/tvbox/osc/api/ApiConfig.java'}
 B5C1_SOURCES = {OWNER: 'host-src/java/com/github/tvbox/osc/api/ApiConfig.java'}
 
@@ -283,6 +303,10 @@ HOST_STUBS = (
     'core-src/compile-stubs/com/github/tvbox/osc/util/live/TxtSubscribe.java',
     'core-src/compile-stubs/org/json/JSONObject.java',
     'core-src/compile-stubs/com/github/tvbox/osc/bean/ProxyRule.java',
+    'core-src/compile-stubs/com/github/tvbox/osc/util/Proxy.java',
+    'core-src/compile-stubs/com/google/gson/JsonParser.java',
+    'core-src/compile-stubs/coil3/$$ExternalSynthetic$kp$41e302a04a68f408d323fcdbd9699637.java',
+    'core-src/compile-stubs/okio/$$ExternalSynthetic$kp$b9fadf21bdf53103713d4f881ce784bf.java',
     'core-src/compile-stubs/com/github/tvbox/osc/base/App.java',
     'host-src/compile-stubs/com/github/catvod/crawler/JarLoader.java',
     'host-src/compile-stubs/com/github/tvbox/osc/security/ExecutionGuard.java',
@@ -317,6 +341,9 @@ BATCHES = {
     'B5f': {'owners': B5F_OWNERS, 'sources': B5F_SOURCES, 'stubs': HOST_STUBS,
             'extra': HOST_EXTRA, 'added': B5F_ADDED, 'retired': B5F_RETIRED,
             'aliases': B5F_ALIASES},
+    'B6a': {'owners': B6A_OWNERS, 'sources': B6A_SOURCES, 'stubs': HOST_STUBS,
+            'extra': HOST_EXTRA, 'added': B6A_ADDED, 'retired': B6A_RETIRED,
+            'aliases': B6A_ALIASES},
 }
 
 ALL_SOURCES = tuple(sorted({path for name in BATCH_ORDER

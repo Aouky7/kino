@@ -12,4 +12,5 @@ public class Spider {
     public String detailContent(java.util.List<String> ids) { throw new AssertionError("compile-only"); }
     public String playerContent(String flag, String id, java.util.List<String> vipFlags)
             { throw new AssertionError("compile-only"); }
+    public Object[] proxy(java.util.Map map) { throw new AssertionError("compile-only"); }
 }

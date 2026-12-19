@@ -9,4 +9,5 @@ public class JarLoader {
     public Spider getSpider(String key, String api, String ext, String jar) { throw new AssertionError("compile-only"); }
     public org.json.JSONObject jsonExt(String url, java.util.LinkedHashMap headers, String flag) { throw new AssertionError("compile-only"); }
     public org.json.JSONObject jsonExtMix(String url, String a, String b, java.util.LinkedHashMap headers, String flag) { throw new AssertionError("compile-only"); }
+    public Object[] proxyInvoke(java.util.Map map) { throw new AssertionError("compile-only"); }
 }

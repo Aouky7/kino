@@ -8,5 +8,7 @@ public interface IPyLoader {
 
     void setRecentPyKey(String key);
 
+    Object[] proxyInvoke(java.util.Map map, String key);
+
     void clear();
 }

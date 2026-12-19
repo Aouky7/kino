@@ -8,5 +8,7 @@ public class pyLoader implements IPyLoader {
 
     public void setRecentPyKey(String key) { throw new AssertionError("compile-only"); }
 
+    public Object[] proxyInvoke(java.util.Map map, String key) { throw new AssertionError("compile-only"); }
+
     public void clear() { throw new AssertionError("compile-only"); }
 }
