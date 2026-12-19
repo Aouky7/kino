@@ -31,7 +31,7 @@ UI_BATCH_ORDER = ('S1-3', 'S1-4a', 'S1-5', 'S1-6b', 'S1-7b', 'S1-8', 'S1-9')
 # Phase B UI batches run after the build.13 order on the same owner; this is the order a build
 # validates against.
 PHASE_B_UI_BATCHES = ('B7a', 'B7b', 'B7c', 'B7d', 'B7e', 'B7f', 'B7g', 'B7h', 'B8', 'B9a',
-                      'B9b1')
+                      'B9b1', 'B9b2')
 UI_BATCH_SEQUENCE = UI_BATCH_ORDER + PHASE_B_UI_BATCHES
 SEARCH_SCHEDULER_METHODS = (
     'submitTask(Lcom/github/tvbox/osc/mobile/data/SearchViewModel$SearchTask;)Z',
@@ -198,6 +198,21 @@ API_CONFIG_VIEW_STUBS = (
     '$$ExternalSynthetic$kp$00bbdb21173f2d6772437880b329e102.java',
     'ui-src/compile-stubs/com/github/tvbox/osc/mobile/data/'
     '$$ExternalSynthetic$kp$fd8bc7ed9f416655406075cbb97b43be.java',
+    'ui-src/compile-stubs/androidx/lifecycle/ViewModelKt.java',
+    'ui-src/compile-stubs/kotlinx/coroutines/BuildersKt.java',
+    'ui-src/compile-stubs/kotlinx/coroutines/CoroutineScope.java',
+    'ui-src/compile-stubs/kotlinx/coroutines/CoroutineStart.java',
+    'ui-src/compile-stubs/kotlinx/coroutines/Job.java',
+    'ui-src/compile-stubs/kotlin/coroutines/CoroutineContext.java',
+    'ui-src/compile-stubs/com/github/tvbox/osc/mobile/data/LocalScriptSourceStore$Record.java',
+    'ui-src/compile-stubs/com/github/tvbox/osc/mobile/data/ApiConfigViewModel$addCustomHttpSource$2.java',
+    'ui-src/compile-stubs/com/github/tvbox/osc/mobile/data/ApiConfigViewModel$updateCustomSource$2.java',
+    'ui-src/compile-stubs/com/github/tvbox/osc/mobile/data/ApiConfigViewModel$deleteCustomSource$2.java',
+    'ui-src/compile-stubs/com/github/tvbox/osc/mobile/data/ApiConfigViewModel$importLocalScripts$2.java',
+    'ui-src/compile-stubs/com/github/tvbox/osc/mobile/data/ApiConfigViewModel$syncLocalScriptSources$2.java',
+    'ui-src/compile-stubs/com/github/tvbox/osc/mobile/data/ApiConfigViewModel$removeCustomSources$2.java',
+    'ui-src/compile-stubs/com/github/tvbox/osc/mobile/data/ApiConfigViewModel$reorderCustomSources$2.java',
+    'ui-src/compile-stubs/com/github/tvbox/osc/mobile/data/ApiConfigViewModel$clearNodeCache$1.java',
 )
 API_CONFIG_VIEW_STUB_OWNERS = (
     'androidx/lifecycle/ViewModel.class',
@@ -217,8 +232,23 @@ API_CONFIG_VIEW_STUB_OWNERS = (
     'com/orhanobut/hawk/Hawk.class',
     'com/github/tvbox/osc/mobile/data/$$ExternalSynthetic$kp$00bbdb21173f2d6772437880b329e102.class',
     'com/github/tvbox/osc/mobile/data/$$ExternalSynthetic$kp$fd8bc7ed9f416655406075cbb97b43be.class',
+    'androidx/lifecycle/ViewModelKt.class',
+    'kotlinx/coroutines/BuildersKt.class',
+    'kotlinx/coroutines/CoroutineScope.class',
+    'kotlinx/coroutines/CoroutineStart.class',
+    'kotlinx/coroutines/Job.class',
+    'kotlin/coroutines/CoroutineContext.class',
+    'com/github/tvbox/osc/mobile/data/LocalScriptSourceStore$Record.class',
+    'com/github/tvbox/osc/mobile/data/ApiConfigViewModel$addCustomHttpSource$2.class',
+    'com/github/tvbox/osc/mobile/data/ApiConfigViewModel$updateCustomSource$2.class',
+    'com/github/tvbox/osc/mobile/data/ApiConfigViewModel$deleteCustomSource$2.class',
+    'com/github/tvbox/osc/mobile/data/ApiConfigViewModel$importLocalScripts$2.class',
+    'com/github/tvbox/osc/mobile/data/ApiConfigViewModel$syncLocalScriptSources$2.class',
+    'com/github/tvbox/osc/mobile/data/ApiConfigViewModel$removeCustomSources$2.class',
+    'com/github/tvbox/osc/mobile/data/ApiConfigViewModel$reorderCustomSources$2.class',
+    'com/github/tvbox/osc/mobile/data/ApiConfigViewModel$clearNodeCache$1.class',
 )
-API_CONFIG_VIEW_BATCHES = ('B9a', 'B9b1')
+API_CONFIG_VIEW_BATCHES = ('B9a', 'B9b1', 'B9b2')
 SEARCH_BATCH_METHODS['B9a'] = (
     '<init>()V',
     '<clinit>()V',
@@ -235,6 +265,25 @@ SEARCH_BATCH_METHODS['B9b1'] = (
     'ensureCustomSourceLine(Z)V',
     'rememberHome(Ljava/lang/String;)V',
     'restoreHome(Ljava/lang/String;)V',
+)
+# B9b2 keeps the seam and only wires the shipped CRUD continuations: each rebuilt member
+# resolves the view-model scope and launches the released body with the same captures.
+SEARCH_BATCH_METHODS['B9b2'] = (
+    'addCustomHttpSource(Landroid/app/Activity;Ljava/lang/String;Ljava/lang/String;'
+    'Ljava/lang/String;ILjava/lang/String;Ljava/lang/String;'
+    'Lkotlin/jvm/functions/Function1;)V',
+    'updateCustomSource(Landroid/app/Activity;'
+    'Lcom/github/tvbox/osc/mobile/data/LocalScriptSourceStore$Record;'
+    'Lkotlin/jvm/functions/Function1;)V',
+    'deleteCustomSource(Landroid/app/Activity;Ljava/lang/String;'
+    'Lkotlin/jvm/functions/Function1;)V',
+    'importLocalScripts(Landroid/app/Activity;Ljava/util/List;'
+    'Lkotlin/jvm/functions/Function1;)V',
+    'syncLocalScriptSources(Landroid/app/Activity;ZZLkotlin/jvm/functions/Function1;)V',
+    'removeCustomSources(Landroid/app/Activity;Lkotlin/jvm/functions/Function0;)V',
+    'reorderCustomSources(Ljava/util/List;Lkotlin/jvm/functions/Function1;)V',
+    'clearNodeCache(Lcom/github/tvbox/osc/mobile/data/ApiLine;Landroid/app/Activity;'
+    'Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;)V',
 )
 
 # Stubs the phase B UI batches need on top of the build.13 search-view stub set.  They stay

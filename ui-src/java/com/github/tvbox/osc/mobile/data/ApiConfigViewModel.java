@@ -1,5 +1,7 @@
 package com.github.tvbox.osc.mobile.data;
 
+import android.app.Activity;
+import androidx.lifecycle.ViewModelKt;
 import androidx.lifecycle.ViewModel;
 import com.github.tvbox.osc.mobile.node.NodeJsApiStore;
 import com.github.tvbox.osc.util.HistoryHelper;
@@ -7,7 +9,10 @@ import com.orhanobut.hawk.Hawk;
 import java.util.ArrayList;
 import kotlin.collections.CollectionsKt__CollectionsKt;
 import java.util.List;
+import kotlin.jvm.functions.Function0;
 import kotlin.jvm.functions.Function1;
+import kotlinx.coroutines.BuildersKt;
+import kotlinx.coroutines.CoroutineScope;
 import kotlinx.coroutines.flow.FlowKt;
 import kotlinx.coroutines.flow.MutableStateFlow;
 import kotlinx.coroutines.flow.StateFlow;
@@ -138,6 +143,97 @@ public final class ApiConfigViewModel extends ViewModel {
     public final void restoreHome(String apiUrl) {
         String key = "api_home_" + NodeJsApiStore.INSTANCE.md5(apiUrl);
         Hawk.put("home_api", Hawk.get(key, ""));
+    }
+
+    // ---- B9b2: custom source CRUD and the node cache ---------------------------------
+    // Every member here only wires the view-model scope and a shipped continuation; the work
+    // itself (store writes, dialogs, callbacks) stays in the released `invokeSuspend` bodies.
+
+    public final void addCustomHttpSource(Activity activity, String name, String url, String type,
+            int siteType, String ext, String apiUrl, Function1 callback) {
+        activity.getClass();
+        name.getClass();
+        url.getClass();
+        type.getClass();
+        callback.getClass();
+        CoroutineScope scope = ViewModelKt.getViewModelScope(this);
+        BuildersKt.launch$default(scope, null, null,
+                new ApiConfigViewModel$addCustomHttpSource$2(callback, this, activity, name, url,
+                        type, siteType, ext, apiUrl, null), 3, null);
+    }
+
+    public final void updateCustomSource(Activity activity, LocalScriptSourceStore$Record record,
+            Function1 callback) {
+        activity.getClass();
+        record.getClass();
+        callback.getClass();
+        CoroutineScope scope = ViewModelKt.getViewModelScope(this);
+        BuildersKt.launch$default(scope, null, null,
+                new ApiConfigViewModel$updateCustomSource$2(callback, this, activity, record,
+                        null), 3, null);
+    }
+
+    public final void deleteCustomSource(Activity activity, String key, Function1 callback) {
+        activity.getClass();
+        key.getClass();
+        callback.getClass();
+        CoroutineScope scope = ViewModelKt.getViewModelScope(this);
+        BuildersKt.launch$default(scope, null, null,
+                new ApiConfigViewModel$deleteCustomSource$2(callback, this, activity, key, null),
+                3, null);
+    }
+
+    public final void importLocalScripts(Activity activity, List uris, Function1 callback) {
+        activity.getClass();
+        uris.getClass();
+        callback.getClass();
+        CoroutineScope scope = ViewModelKt.getViewModelScope(this);
+        BuildersKt.launch$default(scope, null, null,
+                new ApiConfigViewModel$importLocalScripts$2(callback, this, activity, uris, null),
+                3, null);
+    }
+
+    public final void syncLocalScriptSources(Activity activity, boolean prune,
+            boolean dropMissing, Function1 callback) {
+        activity.getClass();
+        callback.getClass();
+        CoroutineScope scope = ViewModelKt.getViewModelScope(this);
+        BuildersKt.launch$default(scope, null, null,
+                new ApiConfigViewModel$syncLocalScriptSources$2(callback, this, dropMissing, prune,
+                        activity, null), 3, null);
+    }
+
+    public final void removeCustomSources(Activity activity, Function0 callback) {
+        activity.getClass();
+        callback.getClass();
+        CoroutineScope scope = ViewModelKt.getViewModelScope(this);
+        BuildersKt.launch$default(scope, null, null,
+                new ApiConfigViewModel$removeCustomSources$2(this, callback, activity, null), 3,
+                null);
+    }
+
+    public final void reorderCustomSources(List keys, Function1 callback) {
+        keys.getClass();
+        callback.getClass();
+        CoroutineScope scope = ViewModelKt.getViewModelScope(this);
+        BuildersKt.launch$default(scope, null, null,
+                new ApiConfigViewModel$reorderCustomSources$2(this, keys, callback, null), 3,
+                null);
+    }
+
+    public final void clearNodeCache(ApiLine line, Activity activity, Function1 callback,
+            Function0 done) {
+        line.getClass();
+        activity.getClass();
+        callback.getClass();
+        done.getClass();
+        if (!line.isNode()) {
+            return;
+        }
+        CoroutineScope scope = ViewModelKt.getViewModelScope(this);
+        BuildersKt.launch$default(scope, null, null,
+                new ApiConfigViewModel$clearNodeCache$1(activity, line, done, callback, null), 3,
+                null);
     }
 
     // Compile-only declarations for members the migrated bodies call; their released bodies are

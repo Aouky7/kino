@@ -217,7 +217,7 @@ class PhaseBUiBatchTests(unittest.TestCase):
                          ('S1-3', 'S1-4a', 'S1-5', 'S1-6b', 'S1-7b', 'S1-8', 'S1-9'))
         self.assertEqual(batches.PHASE_B_UI_BATCHES,
                          ('B7a', 'B7b', 'B7c', 'B7d', 'B7e', 'B7f', 'B7g', 'B7h', 'B8', 'B9a',
-                          'B9b1'))
+                          'B9b1', 'B9b2'))
         self.assertEqual(batches.SEARCH_BATCH_METHODS['B7b'],
                          batches.SEARCH_STATE_WRITE_METHODS)
         self.assertEqual(batches.SEARCH_BATCH_METHODS['B7c'],
@@ -257,10 +257,32 @@ class PhaseBUiBatchTests(unittest.TestCase):
                          {'refresh()V', 'move(II)V', 'ensureCustomSourceLine(Z)V',
                           'rememberHome(Ljava/lang/String;)V',
                           'restoreHome(Ljava/lang/String;)V'})
-        self.assertEqual(batches.API_CONFIG_VIEW_BATCHES, ('B9a', 'B9b1'))
-        self.assertFalse(set(batches.SEARCH_BATCH_METHODS['B9a'])
-                         & set(batches.SEARCH_BATCH_METHODS['B9b1']),
-                         'the api-config batches must not overlap')
+        self.assertEqual(set(batches.SEARCH_BATCH_METHODS['B9b2']),
+                         {'addCustomHttpSource(Landroid/app/Activity;Ljava/lang/String;'
+                          'Ljava/lang/String;Ljava/lang/String;ILjava/lang/String;'
+                          'Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V',
+                          'updateCustomSource(Landroid/app/Activity;'
+                          'Lcom/github/tvbox/osc/mobile/data/LocalScriptSourceStore$Record;'
+                          'Lkotlin/jvm/functions/Function1;)V',
+                          'deleteCustomSource(Landroid/app/Activity;Ljava/lang/String;'
+                          'Lkotlin/jvm/functions/Function1;)V',
+                          'importLocalScripts(Landroid/app/Activity;Ljava/util/List;'
+                          'Lkotlin/jvm/functions/Function1;)V',
+                          'syncLocalScriptSources(Landroid/app/Activity;ZZ'
+                          'Lkotlin/jvm/functions/Function1;)V',
+                          'removeCustomSources(Landroid/app/Activity;'
+                          'Lkotlin/jvm/functions/Function0;)V',
+                          'reorderCustomSources(Ljava/util/List;'
+                          'Lkotlin/jvm/functions/Function1;)V',
+                          'clearNodeCache(Lcom/github/tvbox/osc/mobile/data/ApiLine;'
+                          'Landroid/app/Activity;Lkotlin/jvm/functions/Function1;'
+                          'Lkotlin/jvm/functions/Function0;)V'})
+        self.assertEqual(batches.API_CONFIG_VIEW_BATCHES, ('B9a', 'B9b1', 'B9b2'))
+        covered = set()
+        for name in batches.API_CONFIG_VIEW_BATCHES:
+            methods = set(batches.SEARCH_BATCH_METHODS[name])
+            self.assertFalse(covered & methods, 'the api-config batches must not overlap')
+            covered |= methods
         self.assertEqual(len(batches.API_CONFIG_VIEW_STUBS),
                          len(batches.API_CONFIG_VIEW_STUB_OWNERS))
         for source, owner in zip(batches.API_CONFIG_VIEW_STUBS,

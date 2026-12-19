@@ -162,7 +162,7 @@ SourceViewModel.getSort/getList/getHomeRecList
 | **B6** | 宿主 `ApiConfig` 直播、spider/代理、node 与其余 | 直播 25 + spider/代理/loader 20 + node/其他 12 + 杂项 5；`NodeSpiderFactory` | 直播合并、spider 选择、代理规则、node 配置；负控：合并顺序、超时、代理分支 |
 | **B7** | UI `SearchViewModel` 调度与视图状态 | 30 个流程/状态方法（含 `<init>`/`<clinit>`、`beginSearch`、`search`、`onInput`、`selectTab`、`pauseSearch`、`resumeSearch`、`scheduleAdvance`、`scheduleTimeout` 等）+ 22 个合成成员 | 输入/提交/暂停/恢复/切 tab/热榜切换、调度令牌与超时；负控：令牌、队列、状态字段 |
 | **B8** | UI `SearchViewModel` 请求、建议、热榜与 24 个内部类 | 16 个请求/热榜方法 + 24 个内部类（99 方法） | 各来源请求、建议/热榜聚合、协程恢复、异常；负控：来源顺序、缓存键、结果发布。**实际执行时**请求体与续体类已由 B7e–B7h 覆盖，本批收敛为构造与类初始化 2 个方法（见[报告](<phaseB-b8.md>)） |
-| **B9** | UI `ApiConfigViewModel` 源配置剩余方法（候选） | 49 个剩余方法 | 源配置读写、激活/删除/排序、本地脚本源；负控：列表/状态。**实际执行时**拆为 B9a（接缝 + 类初始化/构造/三个状态访问器 + 状态复位，见[报告](<phaseB-b9a.md>)）、B9b1（持久化刷新/行排序/本地脚本行同步/首页记忆 5 个方法，见[报告](<phaseB-b9b1.md>)）以及 B9b2/B9b3（自定义源 CRUD 与节点缓存 8 个方法；激活与回退链 8 个方法） |
+| **B9** | UI `ApiConfigViewModel` 源配置剩余方法（候选） | 49 个剩余方法 | 源配置读写、激活/删除/排序、本地脚本源；负控：列表/状态。**实际执行时**拆为 B9a（接缝 + 类初始化/构造/三个状态访问器 + 状态复位，见[报告](<phaseB-b9a.md>)）、B9b1（持久化刷新/行排序/本地脚本行同步/首页记忆 5 个方法，见[报告](<phaseB-b9b1.md>)）、B9b2（自定义源 CRUD 与节点缓存 8 个方法，全部只是启动已发布续体，见[报告](<phaseB-b9b2.md>)）以及 B9b3（激活与回退链 8 个方法） |
 | **B10** | Core `AbsJson$AbsJsonVod` 详情 JSON 解析（候选） | 12 个方法 | 字段别名、剧集标志、播放目标、数字/年份文本；负控：字段优先级 |
 
 不纳入阶段 B：`SearchUiState` 3 个合成成员（冻结）；`RoomDataManger` 2 个 R8 lambda 桥（冻结）；`VodInfo`、`AppDataManager` 构造/初始化成员（冻结）；`DetailViewModel`、`TmdbDetailViewModel`、`HomeViewModel`、`PlaybackHistoryKt` 等 Kotlin 高层 ViewModel（S2/页面级）；`SearchViewModel$28`（由已接管的 `postSearchResult` 实例化）仍为固定字节码，可在 B7/B8 一并处理或保持冻结。

@@ -35,4 +35,36 @@ public final class NodeJsApiStore {
             throw new IllegalStateException(error);
         }
     }
+
+    /**
+     * Desk port of the shipped predicate: a trimmed url is a node entry when its last path
+     * segment is {@code index.js.md5}.  The shipped body reaches that segment through
+     * {@code android.net.Uri}; the twin splits the string instead.
+     */
+    public boolean isNodeUrl(String url) {
+        String value = url == null ? "" : url.trim();
+        if (value.isEmpty()) {
+            return false;
+        }
+        String name;
+        if (value.startsWith("/")) {
+            name = value.substring(value.lastIndexOf('/') + 1);
+        } else {
+            int scheme = value.indexOf("://");
+            if (scheme >= 0 && value.substring(0, scheme).equalsIgnoreCase("assets")) {
+                name = null;
+            } else {
+                String path = value;
+                int cut = path.indexOf('?');
+                if (cut < 0) {
+                    cut = path.indexOf('#');
+                }
+                if (cut >= 0) {
+                    path = path.substring(0, cut);
+                }
+                name = path.substring(path.lastIndexOf('/') + 1);
+            }
+        }
+        return "index.js.md5".equalsIgnoreCase(name);
+    }
 }

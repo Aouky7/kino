@@ -10,4 +10,8 @@ public final class ApiLine {
     public ApiLine(String name, String url, String api) {
         throw new AssertionError("compile stub");
     }
+
+    public final boolean isNode() {
+        throw new AssertionError("compile stub");
+    }
 }
