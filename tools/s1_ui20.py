@@ -30,7 +30,8 @@ methods = core.methods
 UI_BATCH_ORDER = ('S1-3', 'S1-4a', 'S1-5', 'S1-6b', 'S1-7b', 'S1-8', 'S1-9')
 # Phase B UI batches run after the build.13 order on the same owner; this is the order a build
 # validates against.
-PHASE_B_UI_BATCHES = ('B7a', 'B7b', 'B7c', 'B7d', 'B7e', 'B7f', 'B7g', 'B7h', 'B8', 'B9a')
+PHASE_B_UI_BATCHES = ('B7a', 'B7b', 'B7c', 'B7d', 'B7e', 'B7f', 'B7g', 'B7h', 'B8', 'B9a',
+                      'B9b1')
 UI_BATCH_SEQUENCE = UI_BATCH_ORDER + PHASE_B_UI_BATCHES
 SEARCH_SCHEDULER_METHODS = (
     'submitTask(Lcom/github/tvbox/osc/mobile/data/SearchViewModel$SearchTask;)Z',
@@ -188,6 +189,15 @@ API_CONFIG_VIEW_STUBS = (
     'ui-src/compile-stubs/kotlinx/coroutines/sync/MutexKt.java',
     'ui-src/compile-stubs/com/github/tvbox/osc/mobile/data/ApiStatus$Idle.java',
     'ui-src/compile-stubs/com/github/tvbox/osc/mobile/data/ApiConfigViewModel$Companion.java',
+    'ui-src/compile-stubs/com/github/tvbox/osc/mobile/data/ApiLine.java',
+    'ui-src/compile-stubs/com/github/tvbox/osc/mobile/data/LocalScriptSourceStore.java',
+    'ui-src/compile-stubs/com/github/tvbox/osc/mobile/node/NodeJsApiStore.java',
+    'ui-src/compile-stubs/com/github/tvbox/osc/util/HistoryHelper.java',
+    'ui-src/compile-stubs/com/orhanobut/hawk/Hawk.java',
+    'ui-src/compile-stubs/com/github/tvbox/osc/mobile/data/'
+    '$$ExternalSynthetic$kp$00bbdb21173f2d6772437880b329e102.java',
+    'ui-src/compile-stubs/com/github/tvbox/osc/mobile/data/'
+    '$$ExternalSynthetic$kp$fd8bc7ed9f416655406075cbb97b43be.java',
 )
 API_CONFIG_VIEW_STUB_OWNERS = (
     'androidx/lifecycle/ViewModel.class',
@@ -200,7 +210,15 @@ API_CONFIG_VIEW_STUB_OWNERS = (
     'kotlinx/coroutines/sync/MutexKt.class',
     'com/github/tvbox/osc/mobile/data/ApiStatus$Idle.class',
     'com/github/tvbox/osc/mobile/data/ApiConfigViewModel$Companion.class',
+    'com/github/tvbox/osc/mobile/data/ApiLine.class',
+    'com/github/tvbox/osc/mobile/data/LocalScriptSourceStore.class',
+    'com/github/tvbox/osc/mobile/node/NodeJsApiStore.class',
+    'com/github/tvbox/osc/util/HistoryHelper.class',
+    'com/orhanobut/hawk/Hawk.class',
+    'com/github/tvbox/osc/mobile/data/$$ExternalSynthetic$kp$00bbdb21173f2d6772437880b329e102.class',
+    'com/github/tvbox/osc/mobile/data/$$ExternalSynthetic$kp$fd8bc7ed9f416655406075cbb97b43be.class',
 )
+API_CONFIG_VIEW_BATCHES = ('B9a', 'B9b1')
 SEARCH_BATCH_METHODS['B9a'] = (
     '<init>()V',
     '<clinit>()V',
@@ -208,6 +226,15 @@ SEARCH_BATCH_METHODS['B9a'] = (
     'getLines()Lkotlinx/coroutines/flow/StateFlow;',
     'getStatus()Lkotlinx/coroutines/flow/StateFlow;',
     'clearStatus()V',
+)
+# B9b1 keeps the same owner and seam: the persisted refresh, the row reorder and the local
+# script line sync, plus the per-api home memory.
+SEARCH_BATCH_METHODS['B9b1'] = (
+    'refresh()V',
+    'move(II)V',
+    'ensureCustomSourceLine(Z)V',
+    'rememberHome(Ljava/lang/String;)V',
+    'restoreHome(Ljava/lang/String;)V',
 )
 
 # Stubs the phase B UI batches need on top of the build.13 search-view stub set.  They stay
@@ -669,7 +696,7 @@ def apply(ctx, work, tree, batches):
             staged, result = prior.stage_search_ui_state(state, compiled)
             state = staged
             detail = {'compile': dict(info, dexFacts=facts), **result}
-        elif batch == 'B9a':
+        elif batch in API_CONFIG_VIEW_BATCHES:
             compiled, info = compile_api_config_view(ctx, bwork)
             staged, result = stage_api_config_view(state, compiled, SEARCH_BATCH_METHODS[batch])
             state = staged

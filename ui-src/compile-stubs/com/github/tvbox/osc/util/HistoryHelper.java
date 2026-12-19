@@ -13,4 +13,16 @@ public final class HistoryHelper {
     public static void clearSearchHistory() {
         throw new AssertionError("compile stub");
     }
+
+    public static String getApiLineName(String line) {
+        throw new AssertionError("compile stub");
+    }
+
+    public static String getApiLineUrl(String line) {
+        throw new AssertionError("compile stub");
+    }
+
+    public static String buildApiLine(String name, String url) {
+        throw new AssertionError("compile stub");
+    }
 }

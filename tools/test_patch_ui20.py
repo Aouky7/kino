@@ -216,7 +216,8 @@ class PhaseBUiBatchTests(unittest.TestCase):
         self.assertEqual(batches.UI_BATCH_ORDER,
                          ('S1-3', 'S1-4a', 'S1-5', 'S1-6b', 'S1-7b', 'S1-8', 'S1-9'))
         self.assertEqual(batches.PHASE_B_UI_BATCHES,
-                         ('B7a', 'B7b', 'B7c', 'B7d', 'B7e', 'B7f', 'B7g', 'B7h', 'B8', 'B9a'))
+                         ('B7a', 'B7b', 'B7c', 'B7d', 'B7e', 'B7f', 'B7g', 'B7h', 'B8', 'B9a',
+                          'B9b1'))
         self.assertEqual(batches.SEARCH_BATCH_METHODS['B7b'],
                          batches.SEARCH_STATE_WRITE_METHODS)
         self.assertEqual(batches.SEARCH_BATCH_METHODS['B7c'],
@@ -252,6 +253,14 @@ class PhaseBUiBatchTests(unittest.TestCase):
                           'getLines()Lkotlinx/coroutines/flow/StateFlow;',
                           'getStatus()Lkotlinx/coroutines/flow/StateFlow;',
                           'clearStatus()V'})
+        self.assertEqual(set(batches.SEARCH_BATCH_METHODS['B9b1']),
+                         {'refresh()V', 'move(II)V', 'ensureCustomSourceLine(Z)V',
+                          'rememberHome(Ljava/lang/String;)V',
+                          'restoreHome(Ljava/lang/String;)V'})
+        self.assertEqual(batches.API_CONFIG_VIEW_BATCHES, ('B9a', 'B9b1'))
+        self.assertFalse(set(batches.SEARCH_BATCH_METHODS['B9a'])
+                         & set(batches.SEARCH_BATCH_METHODS['B9b1']),
+                         'the api-config batches must not overlap')
         self.assertEqual(len(batches.API_CONFIG_VIEW_STUBS),
                          len(batches.API_CONFIG_VIEW_STUB_OWNERS))
         for source, owner in zip(batches.API_CONFIG_VIEW_STUBS,

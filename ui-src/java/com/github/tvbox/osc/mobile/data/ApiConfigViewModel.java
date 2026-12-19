@@ -1,6 +1,10 @@
 package com.github.tvbox.osc.mobile.data;
 
 import androidx.lifecycle.ViewModel;
+import com.github.tvbox.osc.mobile.node.NodeJsApiStore;
+import com.github.tvbox.osc.util.HistoryHelper;
+import com.orhanobut.hawk.Hawk;
+import java.util.ArrayList;
 import kotlin.collections.CollectionsKt__CollectionsKt;
 import java.util.List;
 import kotlin.jvm.functions.Function1;
@@ -81,12 +85,63 @@ public final class ApiConfigViewModel extends ViewModel {
         _status.setValue(ApiStatus$Idle.INSTANCE);
     }
 
-    // Compile-only declarations for members the migrated bodies call; their released bodies are
-    // kept (refresh is migrated in a later batch, the two line-store delegates come from S1-3).
+    // ---- B9b1: refresh, reordering and the home memory --------------------------------
+    // `refresh` republishes the persisted active url and rebuilds the source rows from the
+    // persisted line strings; `move` and `ensureCustomSourceLine` only hand a synthetic updater
+    // to the shipped line store, which performs the write and refreshes again.
 
     public final void refresh() {
-        throw new AssertionError("compile-only");
+        MutableStateFlow active = this._activeUrl;
+        Object url = Hawk.get("api_url", "");
+        url.getClass();
+        active.setValue(url);
+        MutableStateFlow linesFlow = this._lines;
+        List stored = readLines();
+        List rebuilt = new ArrayList();
+        for (Object element : stored) {
+            String raw = (String) element;
+            String name = HistoryHelper.getApiLineName(raw);
+            name.getClass();
+            String address = HistoryHelper.getApiLineUrl(raw);
+            address.getClass();
+            rebuilt.add(new ApiLine(name, address, raw));
+        }
+        linesFlow.setValue(rebuilt);
     }
+
+    public final void move(int from, int to) {
+        List current = (List) this._lines.getValue();
+        if (from >= 0 && from < current.size() && to >= 0 && to < current.size()) {
+            if (from == to) {
+                return;
+            }
+            writeLines(new $$ExternalSynthetic$kp$fd8bc7ed9f416655406075cbb97b43be(from, to));
+        }
+    }
+
+    public final void ensureCustomSourceLine(boolean replace) {
+        LocalScriptSourceStore store = LocalScriptSourceStore.INSTANCE;
+        String aggregate = store.aggregateApi();
+        String name = store.configName();
+        String line = HistoryHelper.buildApiLine(name, aggregate);
+        writeLines(new $$ExternalSynthetic$kp$00bbdb21173f2d6772437880b329e102(replace, line,
+                aggregate));
+    }
+
+    public final void rememberHome(String apiUrl) {
+        if (apiUrl.length() > 0) {
+            String key = "api_home_" + NodeJsApiStore.INSTANCE.md5(apiUrl);
+            Hawk.put(key, Hawk.get("home_api", ""));
+        }
+    }
+
+    public final void restoreHome(String apiUrl) {
+        String key = "api_home_" + NodeJsApiStore.INSTANCE.md5(apiUrl);
+        Hawk.put("home_api", Hawk.get(key, ""));
+    }
+
+    // Compile-only declarations for members the migrated bodies call; their released bodies are
+    // kept (the two line-store delegates were migrated earlier by S1-3).
 
     public final List readLines() {
         throw new AssertionError("compile-only");
