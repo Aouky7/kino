@@ -29,7 +29,7 @@ methods = core.methods
 UI_BATCH_ORDER = ('S1-3', 'S1-4a', 'S1-5', 'S1-6b', 'S1-7b', 'S1-8', 'S1-9')
 # Phase B UI batches run after the build.13 order on the same owner; this is the order a build
 # validates against.
-PHASE_B_UI_BATCHES = ('B7a', 'B7b', 'B7c', 'B7d', 'B7e', 'B7f', 'B7g', 'B7h')
+PHASE_B_UI_BATCHES = ('B7a', 'B7b', 'B7c', 'B7d', 'B7e', 'B7f', 'B7g', 'B7h', 'B8')
 UI_BATCH_SEQUENCE = UI_BATCH_ORDER + PHASE_B_UI_BATCHES
 SEARCH_SCHEDULER_METHODS = (
     'submitTask(Lcom/github/tvbox/osc/mobile/data/SearchViewModel$SearchTask;)Z',
@@ -161,6 +161,15 @@ SEARCH_MAIN_CHAIN_METHODS = (
 )
 SEARCH_BATCH_METHODS['B7h'] = SEARCH_MAIN_CHAIN_METHODS
 
+# B8 takes the last two named methods of the owner over: the constructor builds the initial state
+# and every collection field, and the class initializer builds the companion and picks the worker
+# limit from the platform level.  Everything the owner still ships is then R8 synthetic bytecode.
+SEARCH_BOOTSTRAP_METHODS = (
+    '<init>()V',
+    '<clinit>()V',
+)
+SEARCH_BATCH_METHODS['B8'] = SEARCH_BOOTSTRAP_METHODS
+
 # Stubs the phase B UI batches need on top of the build.13 search-view stub set.  They stay
 # here so the build.13 pipeline (`patch_ui13`) keeps its frozen stub list.
 UI_EXTRA_STUBS = (
@@ -206,6 +215,12 @@ UI_EXTRA_STUBS = (
     'SearchViewModel$runSource$1.java',
     'ui-src/compile-stubs/com/github/tvbox/osc/mobile/data/'
     'SearchViewModel$beginSearch$$inlined$sortedByDescending$1.java',
+    'ui-src/compile-stubs/kotlinx/coroutines/flow/StateFlowKt.java',
+    'ui-src/compile-stubs/kotlinx/coroutines/flow/FlowKt.java',
+    'ui-src/compile-stubs/kotlin/LazyKt__LazyJVMKt.java',
+    'ui-src/compile-stubs/com/github/tvbox/osc/mobile/data/SearchViewModel$Companion.java',
+    'ui-src/compile-stubs/com/github/tvbox/osc/mobile/data/'
+    '$$ExternalSynthetic$kp$79bba7b3a48b136c1696c9bfbdaa4018.java',
 )
 UI_EXTRA_STUB_OWNERS = (
     'kotlinx/coroutines/flow/StateFlow.class',
@@ -249,6 +264,12 @@ UI_EXTRA_STUB_OWNERS = (
     'com/github/tvbox/osc/mobile/data/SearchViewModel$runSource$1.class',
     'com/github/tvbox/osc/mobile/data/'
     'SearchViewModel$beginSearch$$inlined$sortedByDescending$1.class',
+    'kotlinx/coroutines/flow/StateFlowKt.class',
+    'kotlinx/coroutines/flow/FlowKt.class',
+    'kotlin/LazyKt__LazyJVMKt.class',
+    'com/github/tvbox/osc/mobile/data/SearchViewModel$Companion.class',
+    'com/github/tvbox/osc/mobile/data/'
+    '$$ExternalSynthetic$kp$79bba7b3a48b136c1696c9bfbdaa4018.class',
 )
 
 # A phase B UI batch may need helper types that R8 had emitted as synthetic classes: a Java

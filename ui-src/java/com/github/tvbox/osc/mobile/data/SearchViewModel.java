@@ -59,27 +59,95 @@ import org.json.JSONObject;
  */
 public final class SearchViewModel extends ViewModel {
 
-    private static int SEARCH_MAX_THREADS = Integer.parseInt("0");
+    private static int SEARCH_MAX_THREADS;
 
     private ThreadPoolExecutor searchExecutor;
     private ExecutorCoroutineDispatcher searchDispatcher;
     private volatile boolean searchPaused;
-    private final Set<String> releasedKeys = new java.util.HashSet<String>();
+    private final Set<String> releasedKeys;
 
-    private volatile String currentToken = "";
-    private final Set<String> pendingKeys = new java.util.HashSet<String>();
-    private final List<SearchViewModel$SearchTask> waitingTasks = new java.util.ArrayList<SearchViewModel$SearchTask>();
-    private final Set<String> startedKeys = new java.util.HashSet<String>();
-    private final Set<SearchViewModel$SearchTask> startedTasks = new java.util.HashSet<SearchViewModel$SearchTask>();
-    private final Map<String, Job> runningJobs = new java.util.HashMap<String, Job>();
+    private volatile String currentToken;
+    private final Set<String> pendingKeys;
+    private final List<SearchViewModel$SearchTask> waitingTasks;
+    private final Set<String> startedKeys;
+    private final Set<SearchViewModel$SearchTask> startedTasks;
+    private final Map<String, Job> runningJobs;
     private ScheduledExecutorService searchScheduler;
-    private final MutableStateFlow<SearchUiState> _state = null;
+    private final MutableStateFlow<SearchUiState> _state;
     private Job suggestJob;
     private Job trendingJob;
-    private final HashMap resultOrder = null;
-    private final AtomicInteger orderCounter = null;
+    private final HashMap resultOrder;
+    private final HashMap trendingCache;
 
-    private SearchViewModel() {
+    private final AtomicInteger orderCounter;
+
+    // ---- B8: construction and class initialisation ---------------------------------
+    // The released constructor builds the initial state ("" everywhere, one trending
+    // category, empty collections), wraps every queue in its synchronised view, resolves the
+    // main handler lazily and then publishes the persisted history, block list and
+    // only-default flag before starting the first trending refresh.  Every field is assigned
+    // here, so the compiled class declares no field initialiser.
+
+    public static final SearchViewModel$Companion Companion;
+
+    public static final int $stable;
+
+    static {
+        Companion = new SearchViewModel$Companion(null);
+        $stable = 8;
+        int sdk = android.os.Build.VERSION.SDK_INT;
+        if (sdk >= 35) {
+            SEARCH_MAX_THREADS = 24;
+        } else if (sdk >= 30) {
+            SEARCH_MAX_THREADS = 18;
+        } else {
+            SEARCH_MAX_THREADS = 12;
+        }
+    }
+
+    public SearchViewModel() {
+        super();
+        // The data class defaults the two view modes to their persisted values, so the initial
+        // state reads them here instead of hard-coding zero.
+        int resultViewMode = ((Number) Hawk.get("mobile_search_view_mode", Integer.valueOf(0)))
+                .intValue();
+        int trendingViewMode = ((Number) Hawk.get("mobile_trending_view_mode", Integer.valueOf(0)))
+                .intValue();
+        MutableStateFlow<SearchUiState> flow =
+                kotlinx.coroutines.flow.StateFlowKt.MutableStateFlow(new SearchUiState("", "", false,
+                        CollectionsKt__CollectionsKt.emptyList(), 0, MapsKt__MapsKt.emptyMap(),
+                        CollectionsKt__CollectionsKt.emptyList(),
+                        CollectionsKt__CollectionsKt.emptyList(), resultViewMode,
+                        trendingViewMode, 1, "", false,
+                        new TrendingState(true, false, CollectionsKt__CollectionsKt.emptyList()),
+                        CollectionsKt__CollectionsKt.emptyList(), false, false,
+                        SetsKt__SetsKt.emptySet(), false));
+        this._state = flow;
+        this.state = kotlinx.coroutines.flow.FlowKt.asStateFlow(flow);
+        this.resultOrder = new HashMap();
+        this.orderCounter = new AtomicInteger(0);
+        this.trendingCache = new HashMap();
+        this.pendingKeys = java.util.Collections.synchronizedSet(new HashSet());
+        this.waitingTasks = java.util.Collections.synchronizedList(new ArrayList());
+        this.startedKeys = java.util.Collections.synchronizedSet(new HashSet());
+        this.releasedKeys = java.util.Collections.synchronizedSet(new HashSet());
+        this.runningJobs = java.util.Collections.synchronizedMap(new HashMap());
+        this.startedTasks = java.util.Collections.synchronizedSet(new HashSet());
+        this.searchTokenSeq = new AtomicInteger(0);
+        this.mainHandler$delegate = kotlin.LazyKt__LazyJVMKt.lazy(
+                new $$ExternalSynthetic$kp$79bba7b3a48b136c1696c9bfbdaa4018());
+        this.currentToken = "";
+        while (true) {
+            SearchUiState current = flow.getValue();
+            SearchUiState next = SearchUiState.copy$default(current, null, null, false, null, 0,
+                    null, null, searchHistory(), 0, 0, 0, null, false, null, null, false, false,
+                    blockedSources(),
+                    Hawk.get("mobile_search_only_default", Boolean.FALSE), 0x1ff7f, null);
+            if (flow.compareAndSet(current, next)) {
+                break;
+            }
+        }
+        loadTrending(false);
     }
 
     public final boolean submitTask(SearchViewModel$SearchTask task) {
@@ -382,10 +450,9 @@ public final class SearchViewModel extends ViewModel {
     }
     // ---- B7a: trending labels, statistics formatting and view-state accessors -----
 
-    private final kotlinx.coroutines.flow.StateFlow<SearchUiState> state = _state;
-    private final java.util.concurrent.atomic.AtomicInteger searchTokenSeq =
-            new java.util.concurrent.atomic.AtomicInteger(0);
-    private final kotlin.Lazy mainHandler$delegate = null;
+    private final kotlinx.coroutines.flow.StateFlow<SearchUiState> state;
+    private final java.util.concurrent.atomic.AtomicInteger searchTokenSeq;
+    private final kotlin.Lazy mainHandler$delegate;
 
     /** Rounds to one decimal and drops a trailing {@code .0}. */
     public final String trimZeros(double value) {

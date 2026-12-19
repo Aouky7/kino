@@ -5,7 +5,12 @@ import java.util.Map;
 import java.util.Set;
 
 public class SearchUiState {
-    private SearchUiState() {
+    public SearchUiState(String input, String keyword, boolean searching, List tabs, int selectedTab,
+            Map results, List aggregated, List history, int resultViewMode, int trendingViewMode,
+            int trendingCat, String trendingGroupKey, boolean trendingSwitching,
+            TrendingState trending, List suggestions, boolean suggestionsLoading,
+            boolean showSuggestions, Set blockedSources, boolean onlyDefaultSource) {
+        throw new AssertionError("compile stub");
     }
 
     public String getInput() {

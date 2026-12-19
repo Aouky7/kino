@@ -216,7 +216,7 @@ class PhaseBUiBatchTests(unittest.TestCase):
         self.assertEqual(batches.UI_BATCH_ORDER,
                          ('S1-3', 'S1-4a', 'S1-5', 'S1-6b', 'S1-7b', 'S1-8', 'S1-9'))
         self.assertEqual(batches.PHASE_B_UI_BATCHES,
-                         ('B7a', 'B7b', 'B7c', 'B7d', 'B7e', 'B7f', 'B7g', 'B7h'))
+                         ('B7a', 'B7b', 'B7c', 'B7d', 'B7e', 'B7f', 'B7g', 'B7h', 'B8'))
         self.assertEqual(batches.SEARCH_BATCH_METHODS['B7b'],
                          batches.SEARCH_STATE_WRITE_METHODS)
         self.assertEqual(batches.SEARCH_BATCH_METHODS['B7c'],
@@ -241,6 +241,11 @@ class PhaseBUiBatchTests(unittest.TestCase):
                          'the main-chain batch reuses the shipped continuation classes')
         self.assertFalse(batches.retired_owners(['B7h']),
                          'the main-chain batch retires no shipped class')
+        self.assertEqual(batches.SEARCH_BATCH_METHODS['B8'],
+                         batches.SEARCH_BOOTSTRAP_METHODS)
+        self.assertEqual(set(batches.SEARCH_BATCH_METHODS['B8']), {'<init>()V', '<clinit>()V'})
+        self.assertFalse(batches.added_owners(['B8']),
+                         'the bootstrap batch builds only shipped classes')
         self.assertEqual(len(batches.UI_EXTRA_STUBS), len(batches.UI_EXTRA_STUB_OWNERS))
         self.assertEqual(batches.UI_BATCH_SEQUENCE,
                          batches.UI_BATCH_ORDER + batches.PHASE_B_UI_BATCHES)
