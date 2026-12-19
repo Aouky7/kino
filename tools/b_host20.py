@@ -35,7 +35,7 @@ SRC_ROOT = ROOT / 'b-src20'
 API = 'com/github/tvbox/osc/api/'
 OWNER = API + 'ApiConfig.smali'
 
-BATCH_ORDER = ('B4', 'B5a', 'B5b', 'B5c1', 'B5c2', 'B5d')
+BATCH_ORDER = ('B4', 'B5a', 'B5b', 'B5c1', 'B5c2', 'B5d', 'B5e')
 
 # ---- B4: ApiConfig source management (16 methods) ---------------------------
 B4_METHODS = frozenset({
@@ -180,6 +180,34 @@ B5D_METHODS = frozenset({
 })
 B5D_OWNERS = {OWNER: B5D_METHODS}
 B5D_SOURCES = {OWNER: 'host-src/java/com/github/tvbox/osc/api/ApiConfig.java'}
+
+# ---- B5e: ApiConfig config loading flow and spider selection (8 methods) ----
+B5E_METHODS = frozenset({
+    'loadConfig(ZLcom/github/tvbox/osc/api/ApiConfig$LoadConfigCallback;'
+    'Landroid/app/Activity;)V',
+    'loadLiveConfig(ZLcom/github/tvbox/osc/api/ApiConfig$LoadConfigCallback;)V',
+    'getCSP(Lcom/github/tvbox/osc/bean/SourceBean;)Lcom/github/catvod/crawler/Spider;',
+    'getPyCSP(Ljava/lang/String;)Lcom/github/catvod/crawler/Spider;',
+    'getJsCSP(Ljava/lang/String;)Lcom/github/catvod/crawler/Spider;',
+    'getLiveCSP(Ljava/lang/String;)Lcom/github/catvod/crawler/Spider;',
+    'setNodeSpiderFactory(Lcom/github/tvbox/osc/api/ApiConfig$NodeSpiderFactory;)V',
+    'getParseBeanList()Ljava/util/List;',
+})
+B5E_ADDED = (
+    'ApiConfig$ConfigLoadCallbackImpl',
+    'ApiConfig$LiveConfigLoadCallbackImpl',
+)
+B5E_RETIRED = (
+    'ApiConfig$1',
+    'ApiConfig$2',
+)
+B5E_ALIASES = {
+    'ApiConfig$1': 'ApiConfig$ConfigLoadCallbackImpl',
+    'ApiConfig$2': 'ApiConfig$LiveConfigLoadCallbackImpl',
+}
+ADDED_CLASSES = B5C1_ADDED + B5E_ADDED
+B5E_OWNERS = {OWNER: B5E_METHODS}
+B5E_SOURCES = {OWNER: 'host-src/java/com/github/tvbox/osc/api/ApiConfig.java'}
 B5C2_SOURCES = {OWNER: 'host-src/java/com/github/tvbox/osc/api/ApiConfig.java'}
 B5C1_SOURCES = {OWNER: 'host-src/java/com/github/tvbox/osc/api/ApiConfig.java'}
 
@@ -241,6 +269,9 @@ BATCHES = {
              'extra': HOST_EXTRA},
     'B5d': {'owners': B5D_OWNERS, 'sources': B5D_SOURCES, 'stubs': HOST_STUBS,
             'extra': HOST_EXTRA},
+    'B5e': {'owners': B5E_OWNERS, 'sources': B5E_SOURCES, 'stubs': HOST_STUBS,
+            'extra': HOST_EXTRA, 'added': B5E_ADDED, 'retired': B5E_RETIRED,
+            'aliases': B5E_ALIASES},
 }
 
 ALL_SOURCES = tuple(sorted({path for name in BATCH_ORDER

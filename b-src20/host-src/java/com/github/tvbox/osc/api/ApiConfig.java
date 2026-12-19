@@ -6,6 +6,7 @@
 // are compile-only stubs for methods the batch calls but does not take over.
 package com.github.tvbox.osc.api;
 
+import android.app.Activity;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.TextUtils;
@@ -37,6 +38,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.orhanobut.hawk.Hawk;
 import com.github.catvod.crawler.JarLoader;
+import com.github.catvod.crawler.Spider;
 import com.github.catvod.crawler.JsLoader;
 import com.github.catvod.crawler.python.IPyLoader;
 import com.github.tvbox.osc.bean.LiveChannelItem;
@@ -100,6 +102,7 @@ public class ApiConfig {
     public final Handler mainHandler;
 
     public Map myHosts;
+    public volatile NodeSpiderFactory nodeSpiderFactory;
     public final List parseBeanList;
     public IPyLoader pyLoader;
     public List searchSourceBeanList;
@@ -327,6 +330,16 @@ public class ApiConfig {
 
     public interface JarDownloadCallback {
         void complete(File cache, String message);
+    }
+
+    public interface ConfigFetchCallback {
+        void success(String body);
+
+        void error(String message);
+    }
+
+    public interface NodeSpiderFactory {
+        Spider create(SourceBean bean);
     }
 
     public final void closeQuietly(Closeable stream) {
@@ -924,6 +937,227 @@ public class ApiConfig {
 
     public static void setLiveGroupIndex(int index) {
         Hawk.put(getLiveGroupIndexKey(), Integer.valueOf(index));
+    }
+
+    // ---- B5e: config loading flow and spider selection ------------------------
+
+    public void loadConfig(boolean allowCached, LoadConfigCallback callback, Activity activity) {
+        String apiUrl = (String) Hawk.get("api_url", "");
+        if (apiUrl.isEmpty()) {
+            callback.error("-1");
+            return;
+        }
+        boolean allowCachedConfig = !("clan://localhost/KoreOwn_/peekpro_sources/sources.json"
+                .equals(apiUrl) || LocalConfigSources.isManaged(App.getInstance(), apiUrl));
+        File cache = new File(App.getInstance().getFilesDir().getAbsolutePath() + "/"
+                + MD5.encode(apiUrl));
+        if (allowCached && allowCachedConfig && cache.exists()) {
+            try {
+                String text = readConfigFile(cache);
+                if (switchApiCollectionIfNeeded(apiUrl, text)) {
+                    loadConfig(false, callback, activity);
+                    return;
+                }
+                clearApiLinesIfUnmatched(apiUrl);
+                parseJson(apiUrl, text);
+                callback.success();
+                return;
+            } catch (Throwable error) {
+                error.printStackTrace();
+            }
+        }
+        fetchConfigAsync(apiUrl, configUrl(apiUrl), TempKey,
+                new ConfigLoadCallbackImpl(apiUrl, callback, cache, activity, allowCachedConfig));
+    }
+
+    public void loadLiveConfig(boolean allowCached, LoadConfigCallback callback) {
+        String url = (String) Hawk.get("live_api_url", "");
+        if (url.isEmpty()) {
+            url = (String) Hawk.get("api_url", "");
+        }
+        String liveApiUrl = url;
+        if (liveApiUrl.isEmpty()) {
+            callback.error("-1");
+            return;
+        }
+        boolean managedLocal = LocalConfigSources.isManaged(App.getInstance(), liveApiUrl);
+        String requestUrl = configUrl(liveApiUrl);
+        String configKey = TempKey;
+        File liveCache = new File(App.getInstance().getFilesDir().getAbsolutePath() + "/"
+                + MD5.encode(liveApiUrl));
+        LOG.i("echo-load live config ".concat(liveApiUrl));
+        if (allowCached && !managedLocal && liveCache.exists()) {
+            try {
+                parseLiveConfigContent(liveApiUrl, liveCache);
+                if (hasLiveConfigResult()) {
+                    loadedLiveConfigUrl = liveApiUrl;
+                    callback.success();
+                    return;
+                }
+            } catch (Throwable error) {
+                error.printStackTrace();
+            }
+        }
+        fetchConfigAsync(liveApiUrl, requestUrl, configKey,
+                new LiveConfigLoadCallbackImpl(liveApiUrl, callback, liveCache, managedLocal));
+    }
+
+    public Spider getCSP(SourceBean bean) {
+        if (nodeSpiderFactory != null && isNodeJsSource(bean)) {
+            currentPyKey = "";
+            return nodeSpiderFactory.create(bean);
+        }
+        if (bean.getApi().endsWith(".js") || bean.getApi().contains(".js?")) {
+            currentPyKey = "";
+            return jsLoader().getSpider(bean.getKey(), bean.getApi(), bean.getExt(),
+                    bean.getJar());
+        }
+        if (bean.getApi().contains(".py")) {
+            currentPyKey = bean.getKey();
+            pyLoader().setRecentPyKey(currentPyKey);
+            return pyLoader().getSpider(bean.getKey(), bean.getApi(), bean.getExt());
+        }
+        currentPyKey = "";
+        return jarLoader().getSpider(bean.getKey(), bean.getApi(), bean.getExt(), bean.getJar());
+    }
+
+    public Spider getPyCSP(String api) {
+        currentLivePyKey = MD5.string2MD5(api);
+        currentLiveSpider = api;
+        return pyLoader().getSpider(currentLivePyKey, api, "");
+    }
+
+    public Spider getJsCSP(String api) {
+        currentLiveSpider = api;
+        return jsLoader().getSpider(MD5.string2MD5(api), api, "", "");
+    }
+
+    public Spider getLiveCSP(String api) {
+        if (api.contains(".js")) {
+            return getJsCSP(api);
+        }
+        return getPyCSP(api);
+    }
+
+    public void setNodeSpiderFactory(NodeSpiderFactory factory) {
+        nodeSpiderFactory = factory;
+    }
+
+    public List getParseBeanList() {
+        return parseBeanList;
+    }
+
+    public void fetchConfigAsync(String apiUrl, String requestUrl, String configKey,
+                                 ConfigFetchCallback callback) {
+        throw new AssertionError("compile-only");
+    }
+
+    private final class ConfigLoadCallbackImpl implements ConfigFetchCallback {
+        String apiUrl;
+        LoadConfigCallback callback;
+        File cache;
+        Activity activity;
+        boolean allowCachedConfig;
+
+        ConfigLoadCallbackImpl(String apiUrl, LoadConfigCallback callback, File cache,
+                               Activity activity, boolean allowCachedConfig) {
+            this.apiUrl = apiUrl;
+            this.callback = callback;
+            this.cache = cache;
+            this.activity = activity;
+            this.allowCachedConfig = allowCachedConfig;
+        }
+
+        public void success(String body) {
+            if (!apiUrl.equals(Hawk.get("api_url", ""))) {
+                callback.error("\u63a5\u53e3\u5df2\u5207\u6362");
+                return;
+            }
+            try {
+                if (switchApiCollectionIfNeeded(apiUrl, body)) {
+                    FileUtils.saveCache(cache, body);
+                    loadConfig(false, callback, activity);
+                } else {
+                    clearApiLinesIfUnmatched(apiUrl);
+                    parseJson(apiUrl, body);
+                    FileUtils.saveCache(cache, body);
+                    callback.success();
+                }
+            } catch (Throwable error) {
+                error.printStackTrace();
+                callback.error("\u914d\u7f6e\u89e3\u6790\u5931\u8d25");
+            }
+        }
+
+        public void error(String message) {
+            if (!apiUrl.equals(Hawk.get("api_url", ""))) {
+                callback.error("\u63a5\u53e3\u5df2\u5207\u6362");
+                return;
+            }
+            if (allowCachedConfig && cache.exists()) {
+                try {
+                    String text = readConfigFile(cache);
+                    if (switchApiCollectionIfNeeded(apiUrl, text)) {
+                        loadConfig(false, callback, activity);
+                        return;
+                    }
+                    clearApiLinesIfUnmatched(apiUrl);
+                    parseJson(apiUrl, text);
+                    callback.success();
+                    return;
+                } catch (Throwable error) {
+                    error.printStackTrace();
+                }
+            }
+            callback.error("\u62c9\u53d6\u914d\u7f6e\u5931\u8d25\n" + message);
+        }
+    }
+
+    private final class LiveConfigLoadCallbackImpl implements ConfigFetchCallback {
+        String liveApiUrl;
+        LoadConfigCallback callback;
+        File liveCache;
+        boolean managedLocal;
+
+        LiveConfigLoadCallbackImpl(String liveApiUrl, LoadConfigCallback callback, File liveCache,
+                                   boolean managedLocal) {
+            this.liveApiUrl = liveApiUrl;
+            this.callback = callback;
+            this.liveCache = liveCache;
+            this.managedLocal = managedLocal;
+        }
+
+        public void success(String body) {
+            try {
+                parseLiveConfigContent(liveApiUrl, body);
+                if (!hasLiveConfigResult()) {
+                    callback.error("\u76f4\u64ad\u914d\u7f6e\u89e3\u6790\u5931\u8d25");
+                    return;
+                }
+                loadedLiveConfigUrl = liveApiUrl;
+                FileUtils.saveCache(liveCache, body);
+                callback.success();
+            } catch (Throwable error) {
+                error.printStackTrace();
+                callback.error("\u76f4\u64ad\u914d\u7f6e\u89e3\u6790\u5931\u8d25");
+            }
+        }
+
+        public void error(String message) {
+            if (!managedLocal && liveCache.exists()) {
+                try {
+                    parseLiveConfigContent(liveApiUrl, liveCache);
+                    if (hasLiveConfigResult()) {
+                        loadedLiveConfigUrl = liveApiUrl;
+                        callback.success();
+                        return;
+                    }
+                } catch (Throwable error) {
+                    error.printStackTrace();
+                }
+            }
+            callback.error("\u76f4\u64ad\u914d\u7f6e\u62c9\u53d6\u5931\u8d25\n" + message);
+        }
     }
 
     // ---- B5d: live text, loader/spider accessors and small helpers -----------
