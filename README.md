@@ -18,7 +18,7 @@ Kino 是基于 Koreplay 的自有签名改造工程（包名保留 `com.koreplay
 
 ## 当前发布（2026-12-20）
 
-目录约定见[分发约定](<docs/distribution.md>)：本体 `kore/`，插件 `kore插件/`。
+目录约定见[分发约定](<docs/distribution.md>)：本体 `kore/`，插件 `kore插件/`。GitHub 同步发布：本体见 [kino Release v1.6.0-kino](https://github.com/Aouky7/kino/releases/tag/v1.6.0-kino)，插件见 [kore-own-plugins Release v1.6.0-kino-plugins](https://github.com/Aouky7/kore-own-plugins/releases/tag/v1.6.0-kino-plugins)。
 
 | 产物 | 版本 | 说明 |
 | --- | --- | --- |

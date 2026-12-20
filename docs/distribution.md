@@ -30,3 +30,5 @@
 - **build.20 源码化收尾交付（2026-12-20）：** 本体 `Kore-Own-build20-arm64.apk`（`ec2b3dc6…`，1.6.0/1006001）与十个插件放入固定目录：`mpv 1.1.8`（`b91fdfc4…`，源码构建 + 闪退修复，用户设备验证可播放）、`media3 1.0.10`（`5a2a6a43…`，七个 FFmpeg 库源码构建）、`ui 1.0.28`（`489c6e77…`）、`zhuiju 1.0.12`（`e8f8d575…`）、`ijk 1.0.3`、`java 1.0.2`、`node 1.0.2`、`nodeprojects 1.0.2`、`python 1.0.3`、`quickjs 1.0.2`。11 份产物逐字节校验通过，记录见 `out/upstream-build20-20261217/phaseD-delivery/publish-record.json`。该次发布为源码化收尾（阶段 C 取消），载入/播放结果以用户实机为准。
 
 - **Kino 正式版（2026-12-20）：** 本体 `Kore-Own-build20-arm64.apk` 的显示名改为 **Kino**（`app_name`/`mobile_title` 字符串池替换，包名与版本不变，签名证书 `dc00781f…` 与原一致，覆盖安装可用），SHA-256 `6ab491cd…`；十个插件同上一版不变。这是源码化收尾后的第一版正式发布。
+
+- **GitHub Release 同步（2026-12-20）：** 本体发布到 `Aouky7/kino` 的 [v1.6.0-kino](https://github.com/Aouky7/kino/releases/tag/v1.6.0-kino)（`Kore-Own-build20-arm64.apk`，17,370,275 B）；十个插件发布到 `Aouky7/kore-own-plugins` 的 [v1.6.0-kino-plugins](https://github.com/Aouky7/kore-own-plugins/releases/tag/v1.6.0-kino-plugins)，插件 catalog 同步更新为发布版摘要。本地固定目录副本保留。
