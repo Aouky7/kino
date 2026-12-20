@@ -913,6 +913,9 @@ public final class MpvPlayer extends AbstractPlayer {
                 option("vo", getRendererMode(request.player.context) == 1 ? "gpu-next" : "gpu");
                 option("gpu-context", "android"); option("gpu-api", "opengl");
                 option("ao", "audiotrack");
+                // Fixed passthrough: audiotrack forwards compressed frames when the route accepts them,
+                // tries IEC61937 next, and falls back to PCM decoding otherwise.
+                option("audio-spdif", "ac3,eac3,dts,dts-hd,truehd");
                 option("hwdec", request.decoderMode == 0 ? "auto" : request.decoderMode == 1 ? "mediacodec" : "no");
                 option("hwdec-software-fallback", request.decoderMode == 1 ? "no" : "yes");
                 option("pause", "yes");
