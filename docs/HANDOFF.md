@@ -8,6 +8,7 @@
 - **阶段 D 成果**：MPV 四库源码构建（`libmpvjni` 1.0.10、`libmpv`/`libmpvffm`/`libmpv_cxx_rt` 1.1.8，用户设备验证可播放）；media3 七库源码构建（1.0.10，导出/NEEDED/SONAME 与基线逐库一致）。固定输入与原因见[盘点第 6 节](<../reports/upstream-build20-20261215/phaseD-inventory.md>)。
 - **发布（2026-12-20）**：本体 `Kore-Own-build20-arm64.apk`（`ec2b3dc6…`）→ `/sdcard/Download/DSH-Go/kore/`；十个插件（含 `mpv 1.1.8`、`media3 1.0.10`）→ `kore插件/`，11 份产物逐字节校验通过，记录见 `out/upstream-build20-20261217/phaseD-delivery/publish-record.json`。
 - **Git**：`main` 与 `sync/daily-20261206` 已同步推送 `Aouky7/kino`。
+- **UI 1.0.33（2026-12-20 晚）**：补回收尾发布遗漏的三块设置页迭代（mpv.conf 块、MPV 渲染器、渲染方式改名），基线 phase2 `1.0.28`，产物 `e8e685d4…`；细节见[报告](<../reports/upstream-build20-20261215/ui1033.md>)。
 - **遗留**：1.1.4–1.1.8 与 media3 七库的重编脚本在 `/tmp` 工作区（未入库，清理后需按报告第 6/7 节重建）；`koreplay-tv` 是独立旁支（11-29 的 TV 定制版，60 个改动保持未提交）。
 
 ## 1. 接手入口

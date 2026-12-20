@@ -25,7 +25,7 @@ Kino 是基于 Koreplay 的自有签名改造工程（包名保留 `com.koreplay
 | `Kore-Own-build20-arm64.apk` | 1.6.0 / 1006001 | 显示名 Kino；自有签名 `dc00781f…`，覆盖安装保留数据；SHA-256 `6ab491cd…` |
 | `mpv` | 1.1.8 | 源码构建四库 + 起播闪退根因修复，用户设备验证可播放 |
 | `media3` | 1.0.10 | 七个 FFmpeg 库源码构建，合同与 1.0.9 逐库一致 |
-| `ui` / `zhuiju` | 1.0.28 / 1.0.12 | 与 phase2 交付一致 |
+| `ui` / `zhuiju` | 1.0.33 / 1.0.12 | 1.0.33 在 phase2 1.0.28 上补回 mpv.conf、MPV 渲染器与渲染方式改名 |
 | `ijk` / `java` / `node` / `nodeprojects` / `python` / `quickjs` | 1.0.3 / 1.0.2 / 1.0.2 / 1.0.2 / 1.0.3 / 1.0.2 | 固定输入 |
 
 逐字节发布校验见 `out/upstream-build20-20261217/phaseD-delivery/publish-record.json`。

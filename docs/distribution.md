@@ -34,3 +34,5 @@
 - **GitHub Release 同步（2026-12-20）：** 本体发布到 `Aouky7/kino` 的 [v1.6.0-kino](https://github.com/Aouky7/kino/releases/tag/v1.6.0-kino)（`Kore-Own-build20-arm64.apk`，17,370,275 B）；十个插件发布到 `Aouky7/kore-own-plugins` 的 [v1.6.0-kino-plugins](https://github.com/Aouky7/kore-own-plugins/releases/tag/v1.6.0-kino-plugins)，插件 catalog 同步更新为发布版摘要。本地固定目录副本保留。
 
 - **完整性校验修复（2026-12-20 晚）：** 重签名 APK 后本体完整性校验失败（`ReleaseIntegrity` 比对 zip 条目与 `assets/koreplay/protection.json` 的 806 条清单，`resources.arsc` 改动导致 size/sha 不符）。修复方式：更新清单中 `resources.arsc` 的 size/sha256，用签名密钥重签 `protection.sig`，再重打包签名；本地模拟校验 806 条全部匹配。新 APK SHA-256 `73bc7512…`（17,370,275 B），GitHub Release 附件已替换。
+
+- **UI 1.0.33 补发（2026-12-20 晚）：** 收尾发布把 UI 停在 phase2 的 `1.0.28`，遗漏了当天 1.0.29–1.0.32 的三块设置页迭代。以 `1.0.28`（`489c6e77…`）为基线重打 **UI 1.0.33**（`e8e685d4…`，6,409,160 B）：补回「MPV 渲染器 gpu/gpu-next」选项、「mpv.conf」块（编辑/导入/清空）与「Exo 渲染方式」→「渲染方式」改名；新增 10 个类、2 处调用，其余成员不变。`mpv 1.1.8` 适配器 DEX 核对含 `setRendererMode`/`renderer_mode`/`audio-spdif`/`applyConfig`，插件侧无需重发。交付到 `kore插件/`，插件仓库 catalog 与 Release 同步更新为 1.0.33。未实机验证，记录见[报告](<../reports/upstream-build20-20261215/ui1033.md>)。
