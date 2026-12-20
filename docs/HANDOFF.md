@@ -4,12 +4,11 @@
 
 ## 0. 当前进行中（2026-12-20）
 
-- **主线：阶段 D（S3 native / JNI）。** 四库已全部源码构建并封入插件：`libmpvjni.so`（MPV `1.0.10`），`libmpv.so`/`libmpvffm.so`/`libmpv_cxx_rt.so`（MPV `1.1.4`）。1.1.4 起播闪退的根因是构建误加 `-L$SYS/usr/lib` 导致整个 bionic libc 静态混入，已在 **1.1.8** 修复（动态 `libc.so`、零 libc 导出、`.init_array` 2 项），**用户设备验证播放正常**。记录见[三库报告](<../reports/upstream-build20-20261215/phaseD-mpvcore.md>)与[根因报告](<../reports/upstream-build20-20261215/phaseD-mpvcore-hotfix.md>)。
-- **Git 状态**：`main` 与 `sync/daily-20261206` 均到 `61d08ba`，已推送 `Aouky7/kore-own`。本机工作树 `.agents/worktrees/add-mpv-channel` 干净。
-- **遗留**：1.1.4–1.1.8 的重编脚本原在 `/tmp/rev-kore-d/mpvlib/`，已被系统清理；重建按根因报告第 6 节的约束重写（链接参数不得出现 `-L$SYS/usr/lib/aarch64-linux-android*`）。
-- **旁支（不属于源码化计划）**：`/root/workspace/koreplay-tv` 是 2026-11-29 留下的 FongMi/TV 定制版工作（去 MPV、换官方 Media3、独立 `applicationId`），60 个改动保持未提交状态；不要与本源化计划的阶段、门禁和交付混用。
-
-下文保留 build.13 历史完成证据。**E1、E2、同机恢复的隔离 ARM64 用户空间构建（共享本机内核/PRoot 挂载）和 build.13 S1-0 至 S1-14 的计划范围已完成。** 历史工程候选为 `release13-s1-14d`；独立机器/VM 或跨环境备份恢复仍未执行。
+- **源码化暂时收尾**：阶段 A（build.20 二阶段重放）、阶段 B（S1 剩余业务）、阶段 D（native/JNI）已完成；**阶段 C 已取消**（用户决定）；阶段 E 只有品牌记录（名称 **Kino** 已定，图标不改、名称暂不写入 APK）。
+- **阶段 D 成果**：MPV 四库源码构建（`libmpvjni` 1.0.10、`libmpv`/`libmpvffm`/`libmpv_cxx_rt` 1.1.8，用户设备验证可播放）；media3 七库源码构建（1.0.10，导出/NEEDED/SONAME 与基线逐库一致）。固定输入与原因见[盘点第 6 节](<../reports/upstream-build20-20261215/phaseD-inventory.md>)。
+- **发布（2026-12-20）**：本体 `Kore-Own-build20-arm64.apk`（`ec2b3dc6…`）→ `/sdcard/Download/DSH-Go/kore/`；十个插件（含 `mpv 1.1.8`、`media3 1.0.10`）→ `kore插件/`，11 份产物逐字节校验通过，记录见 `out/upstream-build20-20261217/phaseD-delivery/publish-record.json`。
+- **Git**：`main` 与 `sync/daily-20261206` 已同步推送 `Aouky7/kore-own`。
+- **遗留**：1.1.4–1.1.8 与 media3 七库的重编脚本在 `/tmp` 工作区（未入库，清理后需按报告第 6/7 节重建）；`koreplay-tv` 是独立旁支（11-29 的 TV 定制版，60 个改动保持未提交）。
 
 ## 1. 接手入口
 
