@@ -61,6 +61,7 @@ public final class MpvPlayer extends AbstractPlayer {
     private volatile AudioSnapshot audio = AudioSnapshot.EMPTY;
     private static final String DECODER_PREFS = "kore_mpv_decoder";
     private static final String VIDEO_MODE = "video_mode";
+    private static final String RENDERER_MODE = "renderer_mode";
 
     public static int getVideoDecodeMode(Context context) {
         try {
@@ -72,6 +73,19 @@ public final class MpvPlayer extends AbstractPlayer {
     public static void setVideoDecodeMode(Context context, int mode) {
         if (mode < 0 || mode > 2) throw new IllegalArgumentException("MPV decode mode must be 0..2");
         context.getSharedPreferences(DECODER_PREFS, Context.MODE_PRIVATE).edit().putInt(VIDEO_MODE, mode).apply();
+    }
+
+    /** 0 = vo=gpu (OpenGL), 1 = vo=gpu-next (libplacebo). Applied on the next playback. */
+    public static int getRendererMode(Context context) {
+        try {
+            int mode = context.getSharedPreferences(DECODER_PREFS, Context.MODE_PRIVATE).getInt(RENDERER_MODE, 0);
+            return mode >= 0 && mode <= 1 ? mode : 0;
+        } catch (ClassCastException invalidPreference) { return 0; }
+    }
+
+    public static void setRendererMode(Context context, int mode) {
+        if (mode < 0 || mode > 1) throw new IllegalArgumentException("MPV renderer mode must be 0..1");
+        context.getSharedPreferences(DECODER_PREFS, Context.MODE_PRIVATE).edit().putInt(RENDERER_MODE, mode).apply();
     }
 
     /** UI getters only read immutable snapshots; native queries stay on WORK. */
@@ -895,7 +909,8 @@ public final class MpvPlayer extends AbstractPlayer {
                 Log.i(TAG, "session_created id=" + id);
                 applyConfig();
                 option("config", "no"); option("terminal", "no"); option("msg-level", "all=warn");
-                option("idle", "yes"); option("keep-open", "no"); option("vo", "gpu");
+                option("idle", "yes"); option("keep-open", "no");
+                option("vo", getRendererMode(request.player.context) == 1 ? "gpu-next" : "gpu");
                 option("gpu-context", "android"); option("gpu-api", "opengl");
                 option("ao", "audiotrack");
                 option("hwdec", request.decoderMode == 0 ? "auto" : request.decoderMode == 1 ? "mediacodec" : "no");
