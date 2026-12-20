@@ -97,4 +97,6 @@
 | --- | --- | --- |
 | `libffmpegJNI.so`、`libkoreDovi.so`、`librtmp-jni.so` | media3 1.0.10 | 含 Kore 私有渲染扩展（`VideoSurfaceRenderer`、`DolbyVisionMappingPolicy`、libplacebo zero-upload、GLES direct），公开渠道无源码；官方 androidx/media 仅音频 JNI，PR #1591 命名与导出集合不符。保留固定输入，SHA-256 与 1.0.9 相同。 |
 | `libplayer.so`、`libijksdl.so`、`libijkffmpeg.so` | ijk 1.0.3 | `libijkffmpeg` 内嵌 FFmpeg 4.0（`58.18.100`），configure 字符串完整提取，依赖 openssl 1.0.2u + libxml2 2.9.2；但原版由 NDK r11（GCC 4.9 / clang 3.8，`libstdc++.so`）构建，本机 aarch64 无法执行该工具链，且 FFmpeg 4.0 的 aarch64 汇编（`fft_neon.S`、`vp9mc_neon.S`）在现代 lld 下 `whole-archive` 链接报 PIC 重定位错误（4.0 时代未完全 PIC 化）。静态库已编出，共享库无法按合同链接；`libijksdl`/`libplayer` 另依赖旧 ndk-build。保留固定输入。 |
+| `libnode.so`、`libnode_bridge.so`、`libnode_project_bridge.so`、`libnode_runner.so` | node 1.0.2 | Node.js `v24.22.1`（NDK r27 / clang 18.0.4 构建，70 MB）；nodejs-mobile 构建链含 V8 全量交叉编译，本机无法执行 NDK x86 工具链，按盘点「通用运行时，按锁定版本复用」保留固定输入。 |
+| python 插件闭包（`_*.cpython-310.so`、`lib*_python.so`、`chaquopy.so` 等 14 个）与宿主 `libpython3.10.so` | python 1.0.3 / 宿主 1.6.0 | Chaquopy Python 3.10 运行时（宿主 APK 内 `libpython3.10.so` 3.48 MB）；构建需 Chaquopy 工具链与 NDK，按盘点「通用运行时，按锁定版本复用」保留固定输入。 |
 | 宿主 `libmobile_guard.so`、`libconceal.so` | 宿主 1.6.0 | 签名保护原生链，已有独立恢复记录（`native-recovery`），不纳入本轮源码化。 |
