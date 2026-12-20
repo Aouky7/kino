@@ -7,12 +7,12 @@
 - **源码化暂时收尾**：阶段 A（build.20 二阶段重放）、阶段 B（S1 剩余业务）、阶段 D（native/JNI）已完成；**阶段 C 已取消**（用户决定）；阶段 E 只有品牌记录（名称 **Kino** 已定，图标不改、名称暂不写入 APK）。
 - **阶段 D 成果**：MPV 四库源码构建（`libmpvjni` 1.0.10、`libmpv`/`libmpvffm`/`libmpv_cxx_rt` 1.1.8，用户设备验证可播放）；media3 七库源码构建（1.0.10，导出/NEEDED/SONAME 与基线逐库一致）。固定输入与原因见[盘点第 6 节](<../reports/upstream-build20-20261215/phaseD-inventory.md>)。
 - **发布（2026-12-20）**：本体 `Kore-Own-build20-arm64.apk`（`ec2b3dc6…`）→ `/sdcard/Download/DSH-Go/kore/`；十个插件（含 `mpv 1.1.8`、`media3 1.0.10`）→ `kore插件/`，11 份产物逐字节校验通过，记录见 `out/upstream-build20-20261217/phaseD-delivery/publish-record.json`。
-- **Git**：`main` 与 `sync/daily-20261206` 已同步推送 `Aouky7/kore-own`。
+- **Git**：`main` 与 `sync/daily-20261206` 已同步推送 `Aouky7/kino`。
 - **遗留**：1.1.4–1.1.8 与 media3 七库的重编脚本在 `/tmp` 工作区（未入库，清理后需按报告第 6/7 节重建）；`koreplay-tv` 是独立旁支（11-29 的 TV 定制版，60 个改动保持未提交）。
 
 ## 1. 接手入口
 
-1. 在目标仓库执行 `pwd`、`git status --short --branch`、`git log -1`，确认提交与本地改动。本机工作树为 `/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel`，分支 `sync/daily-20261206` 跟踪 [origin/main](<https://github.com/Aouky7/kore-own/tree/main>)。S1-14 及此前代码与报告已入库（提交 `7105e13`）。后续提交以实际 Git 状态为准。
+1. 在目标仓库执行 `pwd`、`git status --short --branch`、`git log -1`，确认提交与本地改动。本机工作树为 `/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel`，分支 `sync/daily-20261206` 跟踪 [origin/main](<https://github.com/Aouky7/kino/tree/main>)。S1-14 及此前代码与报告已入库（提交 `7105e13`）。后续提交以实际 Git 状态为准。
 2. 核对 [LATEST.json](<../LATEST.json>) 的 `release20Phase2EngineeringBuild`（当前工程候选）及 [独立审计](<../out/upstream-build20-20261217/phase2-audit/phase2-independent-audit.json>)。顶层 `baseline` 记录用户验收过的 Hotfix2，历史工程候选另列；当前手机安装组合未核对。
 3. 继续 build.20 工作先读第二阶段交接，核对源码冻结与最新产物后再操作；阶段 A 已完成，阶段 B 的[类级盘点](<../reports/upstream-build20-20261215/phaseB-inventory.md>)已完成，按[源码化总计划](<source-master-plan.md#4-阶段与顺序>)从 B1a 起分批源码化。复现历史 build.13 时再读 [E3 恢复清单](<source-e3-recovery.md>)与[源码化路线图](<source-roadmap.md>)。
 
