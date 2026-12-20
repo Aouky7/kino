@@ -2,6 +2,8 @@
 
 先从[项目首页](<../README.md>)查看当前状态，精确版本和验收引用以 [LATEST.json](<../LATEST.json>) 为准。以下按维护任务分组；历史候选和未通过场景不等于当前已验收版本。
 
+**当前入口（2026-12-20）**：名称 **Kino**（1.6.0 / 1006001）；源码化阶段 A/B/D 完成、C 取消、E 部分完成，详见[源码化总计划](<source-master-plan.md>)与[会话交接](<HANDOFF.md>)。阶段 D 的 native 证据见[三库报告](<../reports/upstream-build20-20261215/phaseD-mpvcore.md>)、[1.1.8 根因报告](<../reports/upstream-build20-20261215/phaseD-mpvcore-hotfix.md>)、[media3 七库报告](<../reports/upstream-build20-20261215/phaseD-media3ffmpeg.md>)与[盘点](<../reports/upstream-build20-20261215/phaseD-inventory.md>)。
+
 ## 开发与构建
 
 | 文档 | 内容 |
