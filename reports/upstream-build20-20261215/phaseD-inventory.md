@@ -90,3 +90,11 @@
 - `libmpvjni.so` 的 `.comment` 记录 clang 21.0.0 / 22.0.1 与 LLD 21.0.0（Android NDK 工具链）；本机可用 NDK 为 28.2.13676358，编译器版本不同，因此源码构建产物与现有库**不会逐字节相同**，对照以导出符号、NEEDED 与 JNI 合同为准。
 - 已发布库含 `Java_is_xyz_mpv_MPVLib_supportsAudioPcm` / `setAudioPcmCapture` / `readAudioPcm`，含字符串 `ISO stream %s failed`、`mode=audio stage=pcm_capture droppedFrames=%u`、`mpv shutdown is still in progress`，不含位图字幕（`secondary-sub-bitmap`）与 CENC（`register CENC key resolver`）字符串——与 FongMi/mpv-android 提交 `1d94206`（jni: expose decoded audio PCM to Android）一致，其后提交 `9e76479`（位图字幕）与 `0c67c2b`（CENC）未进入该二进制。
 - 现有别名关系（`mpv-channel/reports/native-aliases.json`）：`libplayer.so → libmpvjni.so`、`libffmpeg.so → libmpvffm.so`、`libc++_shared.so → libmpv_cxx_rt.so`，`libmpv.so` 不变；只改等长 DT_SONAME/DT_NEEDED 字符串。
+
+## 6. 未源码化成员与原因（2026-12-20）
+
+| 成员 | 包版本 | 原因 |
+| --- | --- | --- |
+| `libffmpegJNI.so`、`libkoreDovi.so`、`librtmp-jni.so` | media3 1.0.10 | 含 Kore 私有渲染扩展（`VideoSurfaceRenderer`、`DolbyVisionMappingPolicy`、libplacebo zero-upload、GLES direct），公开渠道无源码；官方 androidx/media 仅音频 JNI，PR #1591 命名与导出集合不符。保留固定输入，SHA-256 与 1.0.9 相同。 |
+| `libplayer.so`、`libijksdl.so`、`libijkffmpeg.so` | ijk 1.0.3 | `libijkffmpeg` 内嵌 FFmpeg 4.0（`58.18.100`），configure 字符串完整提取，依赖 openssl 1.0.2u + libxml2 2.9.2；但原版由 NDK r11（GCC 4.9 / clang 3.8，`libstdc++.so`）构建，本机 aarch64 无法执行该工具链，且 FFmpeg 4.0 的 aarch64 汇编（`fft_neon.S`、`vp9mc_neon.S`）在现代 lld 下 `whole-archive` 链接报 PIC 重定位错误（4.0 时代未完全 PIC 化）。静态库已编出，共享库无法按合同链接；`libijksdl`/`libplayer` 另依赖旧 ndk-build。保留固定输入。 |
+| 宿主 `libmobile_guard.so`、`libconceal.so` | 宿主 1.6.0 | 签名保护原生链，已有独立恢复记录（`native-recovery`），不纳入本轮源码化。 |
