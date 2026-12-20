@@ -1,6 +1,6 @@
 # Kore Own 源码化总计划
 
-更新于 2026-12-17。本文是源码化工作的唯一总计划：目标、完成标准、阶段顺序、每阶段门禁和当前状态。逐批证据在 `reports/source-s1-*/`，交接入口见 [HANDOFF.md](<HANDOFF.md>)，build.13 时代的批次细则见 [source-roadmap.md](<source-roadmap.md>)。两者与本文冲突时，以本文的阶段与顺序为准；已完成批次的记录不因本文更新而改写。
+更新于 2026-12-20。本文是源码化工作的唯一总计划：目标、完成标准、阶段顺序、每阶段门禁和当前状态。逐批证据在 `reports/source-s1-*/`，交接入口见 [HANDOFF.md](<HANDOFF.md>)，build.13 时代的批次细则见 [source-roadmap.md](<source-roadmap.md>)。两者与本文冲突时，以本文的阶段与顺序为准；已完成批次的记录不因本文更新而改写。
 
 ## 1. 目标与不变量
 
@@ -28,7 +28,7 @@
 - 源码冻结清单；封包 v2/v3 签名、zipalign、认证回读；独立只读核验。
 - 失败记录保留，不把校准或失败改标为通过。
 
-## 3. 当前状态（2026-12-19）
+## 3. 当前状态（2026-12-20）
 
 | 项 | 状态 |
 | --- | --- |
@@ -38,6 +38,7 @@
 | 构建接缝 | `tools/patch_core20.py`、`tools/patch_ui20.py` 支持按批 `s1_batches`（默认仍为 phase1）；`reports/upstream-build20-20261215/phase2_release.py` 是第二阶段累积构建入口；`tools/build_release20.py` 管完整构建/九套回归/phase-2 门禁；`tools/package_build20.py` 管封包 |
 | 参考 DEX | `tools/baselines/` 在 Git 外，需随[仓库外备份](<repository.md#仓库之外还需备份>)保留 |
 | 二阶段 | 阶段 A 已完成并交付（Timeline `tree-241daafa4ba0e470`）；阶段 B 批次 B1a–B5b、B5c1、B5c2、B5d、B5e、B5f、B6a、B6b 与 B10 已接管并重跑门禁；宿主 `ApiConfig` 已全部方法源码化。UI 侧 B7a 验证通路、B7b 接管状态写回、B7c 接管调度并完成首次合成类退役、B7d 接管运行时拆除与搜索入口、B7e 接管趋势榜分发并退役第二组合成类、B7f 接管三个榜单取数体、B7g 接管运行时创建/定时回调/三个挂起入口，B7h 接管搜索主链八个方法（beginSearch/resumeSearch/onInput/loadTrending/fetchSuggestions/fetchSourceItems/quickSearch/runSource，零类变化、复用已发布续体类），B7 至此全部完成，B8 完成 `SearchViewModel` 的构造与类初始化（该类具名方法全部源码化），B9a 完成 `ApiConfigViewModel` 的接缝与 6 个状态单元方法，B9b1 完成持久化刷新、行排序、本地脚本行同步与首页记忆 5 个方法，B9b2 完成自定义源 CRUD 与节点缓存 8 个方法（启动已发布续体，捕获值与标志逐项对齐），B9b3a 完成四个激活入口（判定与启动逐项对齐），B9b3b 完成节点激活状态机与拆除跳转，B9b3c 完成传统激活状态机（配置加载与 jar 加载两个取消点，含复用续体分支），**B9b3d 完成 restorePrevious，`ApiConfigViewModel` 全部具名方法已源码化**；UI 侧交付记录见[阶段 B 交付](<../reports/upstream-build20-20261215/phaseB-release.md>)（Timeline `tree-de799457e12f4e84`）；原 `tree-c545fecd7d5e1f9b` 暂停条目被本阶段取代，build.13 历史证据保留 |
+| 阶段 D | 四库源码构建完成并封入插件：`libmpvjni.so`（MPV `1.0.10`），`libmpv.so`/`libmpvffm.so`/`libmpv_cxx_rt.so`（MPV `1.1.4`，[三库报告](<../reports/upstream-build20-20261215/phaseD-mpvcore.md>)）；1.1.4 起播闪退的根因（链接误加 `-L$SYS/usr/lib`，整个 bionic libc 静态混入）在 **1.1.8** 修复并校验，**用户设备验证播放正常**，见[根因报告](<../reports/upstream-build20-20261215/phaseD-mpvcore-hotfix.md>) |
 
 ## 4. 阶段与顺序
 
@@ -46,7 +47,7 @@
 | **A. build.20 二阶段重放** | 把 build.13 已接管的 17 批 S1 源码在 build.20 基线上重放 | 用户恢复；build.20 一阶段 `final2` 基线 | 全部批次进入 build.20 产物；每批差分与负控；九套回归、封包与独立核验通过；新候选交付 | 已完成并交付（`phase2-final1`） |
 | **B. S1 剩余业务** | 详情/选集/回退剩余调用链、`checkPush`、`checkThunder`、`SourceViewModel` 其余方法、宿主 `ApiConfig`、`SearchViewModel` 其余 68 方法等 | A 完成或用户指定 | 先出类级盘点，再按批执行同一门禁 | 盘点已完成（[报告](<../reports/upstream-build20-20261215/phaseB-inventory.md>)）；B1a–B5b、B5c1、B5c2、B5d、B5e、B5f、B6a、B6b、B10、B7a、B7b、B7c、B7d、B7e、B7f、B7g、B7h、B8 与 B9a 已接管并过门禁（B3 见[报告](<../reports/upstream-build20-20261215/phaseB-b3.md>)，B4 见[报告](<../reports/upstream-build20-20261215/phaseB-b4.md>)，B5a 见[报告](<../reports/upstream-build20-20261215/phaseB-b5a.md>)，B5b 见[报告](<../reports/upstream-build20-20261215/phaseB-b5b.md>)，B5c1 见[报告](<../reports/upstream-build20-20261215/phaseB-b5c1.md>)，B5c2 见[报告](<../reports/upstream-build20-20261215/phaseB-b5c2.md>)，B5d 见[报告](<../reports/upstream-build20-20261215/phaseB-b5d.md>)，B5e 见[报告](<../reports/upstream-build20-20261215/phaseB-b5e.md>)，B5f 见[报告](<../reports/upstream-build20-20261215/phaseB-b5f.md>)，B6a 见[报告](<../reports/upstream-build20-20261215/phaseB-b6a.md>)，B6b 见[报告](<../reports/upstream-build20-20261215/phaseB-b6b.md>)，B10 见[报告](<../reports/upstream-build20-20261215/phaseB-b10.md>)，B7a 见[报告](<../reports/upstream-build20-20261215/phaseB-b7a.md>)，B7b 见[报告](<../reports/upstream-build20-20261215/phaseB-b7b.md>)，B7c 见[报告](<../reports/upstream-build20-20261215/phaseB-b7c.md>)，B7d 见[报告](<../reports/upstream-build20-20261215/phaseB-b7d.md>)，B7e 见[报告](<../reports/upstream-build20-20261215/phaseB-b7e.md>)，B7f 见[报告](<../reports/upstream-build20-20261215/phaseB-b7f.md>)，B7g 见[报告](<../reports/upstream-build20-20261215/phaseB-b7g.md>)，B7h 见[报告](<../reports/upstream-build20-20261215/phaseB-b7h.md>)，B8 见[报告](<../reports/upstream-build20-20261215/phaseB-b8.md>)，B9a 见[报告](<../reports/upstream-build20-20261215/phaseB-b9a.md>)，B9b1 见[报告](<../reports/upstream-build20-20261215/phaseB-b9b1.md>)，B9b2 见[报告](<../reports/upstream-build20-20261215/phaseB-b9b2.md>)，B9b3a 见[报告](<../reports/upstream-build20-20261215/phaseB-b9b3a.md>)，B9b3b 见[报告](<../reports/upstream-build20-20261215/phaseB-b9b3b.md>)，B9b3c 见[报告](<../reports/upstream-build20-20261215/phaseB-b9b3c.md>)，B9b3d 见[报告](<../reports/upstream-build20-20261215/phaseB-b9b3d.md>)），B7/B8 全部完成、B9a、B9b1、B9b2、B9b3a、B9b3b、B9b3c 与 B9b3d 已接管，UI `ApiConfigViewModel` 至此全部具名方法源码化；**阶段 B 累积交付完成**：Core `26661ac8…`、宿主 `63a71d59…`/`9283afb2…`、UI `2004e5bd…` 封包为 `Kore-Own-build20-arm64.apk`（`ffd80159…`），九套宿主回归 9/9 PASS（871 用例、14,801 断言），见[阶段 B 交付](<../reports/upstream-build20-20261215/phaseB-release.md>) |
 | **C. S2 高层界面** | 先恢复宿主后备插件管理页的 Kotlin/Compose 源码与构建配置，再按页扩展 | 工具链锁定（Kotlin/Compose 版本与依赖） | 高层源码进入实际入口；127 场景 / 514 断言与负控；真实渲染/点击另行验收 | 未开始 |
-| **D. S3 native / JNI** | 首选 MPV JNI 桥，逐库核定来源、许可、ABI、JNI 合同与 NDK 构建 | 选定库；NDK 与源码版本核定 | 源码构建产物封包回读、JNI 合同检查；设备装载/播放另记 | 首个库已做：`libmpvjni.so`（mpv-android `1d94206`，MIT）源码构建 62,704 B `49e7eab2…`，7 项 JNI 合同 + 4 负控通过，封入 `mpv 1.0.10` 插件（contentSha256 `b59258a5…`）回读一致；其余三库仍为固定输入，设备装载/播放未执行；见[盘点](<../reports/upstream-build20-20261215/phaseD-inventory.md>)与[报告](<../reports/upstream-build20-20261215/phaseD-libmpvjni.md>) |
+| **D. S3 native / JNI** | 首选 MPV JNI 桥，逐库核定来源、许可、ABI、JNI 合同与 NDK 构建 | 选定库；NDK 与源码版本核定 | 源码构建产物封包回读、JNI 合同检查；设备装载/播放另记 | 四库全部源码构建：`libmpvjni.so`（mpv-android `1d94206`，MIT）源码构建 62,704 B `49e7eab2…`，7 项 JNI 合同 + 4 负控通过，封入 `mpv 1.0.10` 回读一致；`libmpv.so`/`libmpvffm.so`/`libmpv_cxx_rt.so` 封入 `mpv 1.1.4`，JNI 闭包核对 78 符号无缺口（[三库报告](<../reports/upstream-build20-20261215/phaseD-mpvcore.md>)）。1.1.4 起播闪退（构建误加 `-L$SYS/usr/lib`，整个 bionic libc 静态混入）在 **1.1.8** 修复并校验：`NEEDED` 含 `libc.so`、零 libc 导出、`.init_array` 回到 2 项，**用户设备验证可播放**（[根因报告](<../reports/upstream-build20-20261215/phaseD-mpvcore-hotfix.md>)）；设备装载/播放由用户实测，其余门禁见各报告 |
 | **E. P2-E 品牌与界面** | 名称/图标、关于页与版本信息、关键页面一致性 | 用户确定名称与图标 | 资源、签名、覆盖更新与数据保留实测 | 未开始 |
 | 并行 | E3 独立机器/VM 恢复；实机验收 | 用户安排 | 按[恢复清单](<source-e3-recovery.md>)在第二环境重跑；实机结论单列 | 条件触发 |
 

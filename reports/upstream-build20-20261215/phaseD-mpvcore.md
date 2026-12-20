@@ -1,6 +1,6 @@
 # 阶段 D 剩余三个 native 库的源码构建
 
-更新于 2026-12-20。承接[阶段 D 首库报告](<phaseD-libmpvjni.md>)，把 MPV 插件里剩余三个固定输入库（`libmpv.so`、`libmpvffm.so`、`libmpv_cxx_rt.so`）改为源码/工具链构建，并封入 `mpv 1.1.4`。
+更新于 2026-12-20。承接[阶段 D 首库报告](<phaseD-libmpvjni.md>)，把 MPV 插件里剩余三个固定输入库（`libmpv.so`、`libmpvffm.so`、`libmpv_cxx_rt.so`）改为源码/工具链构建，并封入 `mpv 1.1.4`。1.1.4 起播闪退的根因与 1.1.5–1.1.8 修复过程见[根因报告](<phaseD-mpvcore-hotfix.md>)。
 
 ## 1. 工具链决定
 

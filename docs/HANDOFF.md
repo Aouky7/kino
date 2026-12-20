@@ -1,6 +1,13 @@
 # Kore Own 会话交接与未完工程
 
-更新于 2026-12-17。**build.20 第一阶段迁移与第二阶段 S1 源码化重放均已完成并交付。** 入口见 [build.20 第二阶段交接](<../reports/upstream-build20-20261215/phase2-release.md>)（历史见 [第一阶段交接](<../reports/upstream-build20-20261215/phase1-release.md>)）：第二阶段重建 17 批参考链并逐批重放，全量累积构建 `phase2-final1` 通过全部强制门禁，九套宿主回归 871 场景 / 14801 断言通过，封包签名与认证回读、独立只读审计（含参考链规范 DEX 对照）通过；本体与十个插件已交付到固定目录。尚无 Android 实机验收结论。源码化的目标、阶段顺序与门禁以[源码化总计划](<source-master-plan.md>)为准。
+更新于 2026-12-20。**build.20 第一阶段迁移与第二阶段 S1 源码化重放均已完成并交付。** 入口见 [build.20 第二阶段交接](<../reports/upstream-build20-20261215/phase2-release.md>)（历史见 [第一阶段交接](<../reports/upstream-build20-20261215/phase1-release.md>)）：第二阶段重建 17 批参考链并逐批重放，全量累积构建 `phase2-final1` 通过全部强制门禁，九套宿主回归 871 场景 / 14801 断言通过，封包签名与认证回读、独立只读审计（含参考链规范 DEX 对照）通过；本体与十个插件已交付到固定目录。尚无 Android 实机验收结论。源码化的目标、阶段顺序与门禁以[源码化总计划](<source-master-plan.md>)为准。
+
+## 0. 当前进行中（2026-12-20）
+
+- **主线：阶段 D（S3 native / JNI）。** 四库已全部源码构建并封入插件：`libmpvjni.so`（MPV `1.0.10`），`libmpv.so`/`libmpvffm.so`/`libmpv_cxx_rt.so`（MPV `1.1.4`）。1.1.4 起播闪退的根因是构建误加 `-L$SYS/usr/lib` 导致整个 bionic libc 静态混入，已在 **1.1.8** 修复（动态 `libc.so`、零 libc 导出、`.init_array` 2 项），**用户设备验证播放正常**。记录见[三库报告](<../reports/upstream-build20-20261215/phaseD-mpvcore.md>)与[根因报告](<../reports/upstream-build20-20261215/phaseD-mpvcore-hotfix.md>)。
+- **Git 状态**：`main` 与 `sync/daily-20261206` 均到 `61d08ba`，已推送 `Aouky7/kore-own`。本机工作树 `.agents/worktrees/add-mpv-channel` 干净。
+- **遗留**：1.1.4–1.1.8 的重编脚本原在 `/tmp/rev-kore-d/mpvlib/`，已被系统清理；重建按根因报告第 6 节的约束重写（链接参数不得出现 `-L$SYS/usr/lib/aarch64-linux-android*`）。
+- **旁支（不属于源码化计划）**：`/root/workspace/koreplay-tv` 是 2026-11-29 留下的 FongMi/TV 定制版工作（去 MPV、换官方 Media3、独立 `applicationId`），60 个改动保持未提交状态；不要与本源化计划的阶段、门禁和交付混用。
 
 下文保留 build.13 历史完成证据。**E1、E2、同机恢复的隔离 ARM64 用户空间构建（共享本机内核/PRoot 挂载）和 build.13 S1-0 至 S1-14 的计划范围已完成。** 历史工程候选为 `release13-s1-14d`；独立机器/VM 或跨环境备份恢复仍未执行。
 
