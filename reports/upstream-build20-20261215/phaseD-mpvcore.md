@@ -57,3 +57,6 @@ bash /tmp/rev-kore-d/mpvlib/build-ffmpeg.sh # FFmpeg 七个共享库
 # mpv：meson setup _b --cross-file=cross.txt ... && ninja -C _b
 python3 -B native-d/package_mpvlibs.py
 ```
+## 7. 设备反馈：1.1.4 起播闪退与 1.1.5 修复
+
+用户安装 1.1.4 后，起播尚未出画即闪退。静态比对发现 `libmpv.so` 的 LOAD 段对齐为 `0x1000`（mpv 的 meson 链接未继承 `max-page-size`），而其余库与已发布库均为 `0x4000`；16 KB 页设备上混用对齐会导致 dlopen 失败。修复：mpv 链接追加 `-Wl,-z,max-page-size=16384`，重新 strip 后确认 LOAD 段全部为 `0x4000`，封为 `mpv 1.1.5`（SHA-256 `328cad0620cc80f59edd7c44c70fd1b874b148fe80aceb2ebdf09002447b7152`，18,030,826 B）。1.1.3 保留在下载目录用于回退。
