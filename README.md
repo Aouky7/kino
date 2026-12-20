@@ -1,6 +1,6 @@
-# Kore Own
+# Kino
 
-基于 Koreplay 的自有签名改造工程，保存可编辑实现、定向补丁、构建脚本、测试与验收记录。已完成官方 **build.20 / 1.6.0** 的第一阶段 host/Core/UI/Media3 与独立插件封包，以及第二阶段 17 批 S1 源码化重放；下一阶段 B（S1 剩余业务）待用户安排。当前门禁及构建入口见 [build.20 第二阶段交接](<reports/upstream-build20-20261215/phase2-release.md>)。历史 build.13、Hotfix2 与用户验收记录保留；完整业务源码和 native 源码仍未恢复。
+Kino 是基于 Koreplay 的自有签名改造工程（仓库目录沿用 `kore-own`），保存可编辑实现、定向补丁、构建脚本、测试与验收记录。已完成官方 **build.20 / 1.6.0** 的第一阶段 host/Core/UI/Media3 与独立插件封包，以及第二阶段 17 批 S1 源码化重放；下一阶段 B（S1 剩余业务）待用户安排。当前门禁及构建入口见 [build.20 第二阶段交接](<reports/upstream-build20-20261215/phase2-release.md>)。历史 build.13、Hotfix2 与用户验收记录保留；完整业务源码和 native 源码仍未恢复。
 
 ## 当前状态
 
