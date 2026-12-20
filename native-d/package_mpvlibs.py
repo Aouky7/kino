@@ -47,6 +47,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser()
     parser.add_argument('--out', default=str(OUT))
     parser.add_argument('-v', '--version', default='1.1.4')
+    parser.add_argument('--only', default='', help='comma separated member basenames to replace')
     args = parser.parse_args(argv)
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -66,7 +67,10 @@ def main(argv=None):
 
     rebuilt = dict(members)
     changed = []
+    only = {v.strip() for v in args.only.split(',') if v.strip()}
     for name, path in MEMBERS.items():
+        if only and name.rsplit('/', 1)[-1] not in only:
+            continue
         data = Path(path).read_bytes()
         if name not in rebuilt:
             raise SystemExit('member missing in baseline: ' + name)
