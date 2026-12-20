@@ -144,6 +144,8 @@ public class Context {
  public ContentResolver getContentResolver(){return resolver;}
  public android.content.res.Resources getResources(){return resources;}
  public java.io.File getCacheDir(){cache.mkdirs();return cache;}
+ public java.io.File files=new java.io.File(System.getProperty("java.io.tmpdir"),"kore-mpv-test-files");
+ public java.io.File getFilesDir(){files.mkdirs();return files;}
  public android.content.SharedPreferences getSharedPreferences(String name,int mode){
   Map<String,Object> values=stores.computeIfAbsent(name,k->new HashMap<>());
   return new android.content.SharedPreferences(){
@@ -446,6 +448,16 @@ public class AdapterCheck {
    check(MPVLib.creates==before+1,"Cycle handoff");close(next);
   }
   check(MPVLib.creates==MPVLib.destroys&&MPVLib.creates==MPVLib.barriers,"Every native create has a completed destroy");
+  java.io.File confDir=new java.io.File(new Context().getFilesDir(),"mpv");confDir.mkdirs();
+  java.io.File conf=new java.io.File(confDir,"mpv.conf");
+  try{java.nio.file.Files.write(conf.toPath(),"# comment\nvolume-max=130\nprofile=high-quality\ndeband=yes\npause=no\nbroken line\n=novalue\n".getBytes(java.nio.charset.StandardCharsets.UTF_8));}catch(Exception e){throw new AssertionError(e);}
+  Events cfgEvents=new Events();MpvPlayer cfgPlayer=player(cfgEvents,true);cfgPlayer.prepareAsync();Handler.drain();loaded();
+  check("130".equals(MPVLib.options.get("volume-max")),"mpv.conf volume-max applied");
+  check("high-quality".equals(MPVLib.options.get("profile")),"mpv.conf profile applied");
+  check("yes".equals(MPVLib.options.get("deband")),"mpv.conf deband applied");
+  check("yes".equals(MPVLib.options.get("pause")),"adapter option overrides mpv.conf");
+  check(cfgEvents.errors==0&&MPVLib.created,"mpv.conf session stays healthy");
+  close(cfgPlayer);conf.delete();
   System.out.println("ADAPTER_CHECK_PASS checks="+checks+" creates="+MPVLib.creates+" destroys="+MPVLib.destroys+" barriers="+MPVLib.barriers);
  }
 }'''

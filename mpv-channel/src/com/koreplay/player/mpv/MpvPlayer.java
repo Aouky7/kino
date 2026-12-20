@@ -12,6 +12,10 @@ import android.view.SurfaceHolder;
 import com.github.tvbox.osc.player.TrackInfo;
 import com.github.tvbox.osc.player.TrackInfoBean;
 
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -690,6 +694,28 @@ public final class MpvPlayer extends AbstractPlayer {
         active.start();
     }
 
+    /** Fixed mpv.conf location shared with the UI plugin's editor. */
+    static File mpvConfFile(Context context) {
+        return context == null ? null : new File(new File(context.getFilesDir(), "mpv"), "mpv.conf");
+    }
+
+    private static byte[] readConf(File file) {
+        final int limit = 64 * 1024;
+        try (FileInputStream input = new FileInputStream(file)) {
+            byte[] buffer = new byte[limit];
+            int size = 0;
+            while (size < limit) {
+                int read = input.read(buffer, size, limit - size);
+                if (read < 0) break;
+                size += read;
+            }
+            return size == limit ? buffer : java.util.Arrays.copyOf(buffer, size);
+        } catch (IOException | SecurityException error) {
+            Log.w(TAG, "mpv_conf_unreadable", error);
+            return null;
+        }
+    }
+
     private static final class Session implements MPVLib.Listener {
         final Request request;
         final long id = ++nextSession;
@@ -867,6 +893,7 @@ public final class MpvPlayer extends AbstractPlayer {
                 MPVLib.create(request.player.context);
                 created = true;
                 Log.i(TAG, "session_created id=" + id);
+                applyConfig();
                 option("config", "no"); option("terminal", "no"); option("msg-level", "all=warn");
                 option("idle", "yes"); option("keep-open", "no"); option("vo", "gpu");
                 option("gpu-context", "android"); option("gpu-api", "opengl");
@@ -904,6 +931,28 @@ public final class MpvPlayer extends AbstractPlayer {
         void option(String name, String value) {
             int result = MPVLib.setOptionString(name, value);
             if (result < 0) throw new IllegalStateException("MPV option " + name + ": " + result);
+        }
+        /** User mpv.conf lives in <files>/mpv/mpv.conf; the adapter's own options below override it. */
+        void applyConfig() {
+            File file = mpvConfFile(request.player.context);
+            if (file == null || !file.isFile()) return;
+            byte[] data = readConf(file);
+            if (data == null) return;
+            for (String raw : new String(data, StandardCharsets.UTF_8).split("\r?\n")) {
+                String line = raw.trim();
+                if (line.isEmpty() || line.startsWith("#")) continue;
+                int eq = line.indexOf('=');
+                if (eq <= 0) continue;
+                String name = line.substring(0, eq).trim();
+                String value = line.substring(eq + 1).trim();
+                if (name.isEmpty() || value.isEmpty()) continue;
+                try {
+                    int result = MPVLib.setOptionString(name, value);
+                    if (result < 0) Log.w(TAG, "mpv_conf_option_rejected " + name + " " + result);
+                } catch (RuntimeException error) {
+                    Log.w(TAG, "mpv_conf_option_failed " + name, error);
+                }
+            }
         }
         void observe(String name, int format) {
             int result = MPVLib.observeProperty(name, format);
