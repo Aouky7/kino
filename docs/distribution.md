@@ -32,3 +32,5 @@
 - **Kino 正式版（2026-12-20）：** 本体 `Kore-Own-build20-arm64.apk` 的显示名改为 **Kino**（`app_name`/`mobile_title` 字符串池替换，包名与版本不变，签名证书 `dc00781f…` 与原一致，覆盖安装可用），SHA-256 `6ab491cd…`；十个插件同上一版不变。这是源码化收尾后的第一版正式发布。
 
 - **GitHub Release 同步（2026-12-20）：** 本体发布到 `Aouky7/kino` 的 [v1.6.0-kino](https://github.com/Aouky7/kino/releases/tag/v1.6.0-kino)（`Kore-Own-build20-arm64.apk`，17,370,275 B）；十个插件发布到 `Aouky7/kore-own-plugins` 的 [v1.6.0-kino-plugins](https://github.com/Aouky7/kore-own-plugins/releases/tag/v1.6.0-kino-plugins)，插件 catalog 同步更新为发布版摘要。本地固定目录副本保留。
+
+- **完整性校验修复（2026-12-20 晚）：** 重签名 APK 后本体完整性校验失败（`ReleaseIntegrity` 比对 zip 条目与 `assets/koreplay/protection.json` 的 806 条清单，`resources.arsc` 改动导致 size/sha 不符）。修复方式：更新清单中 `resources.arsc` 的 size/sha256，用签名密钥重签 `protection.sig`，再重打包签名；本地模拟校验 806 条全部匹配。新 APK SHA-256 `73bc7512…`（17,370,275 B），GitHub Release 附件已替换。
