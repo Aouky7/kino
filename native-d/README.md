@@ -10,6 +10,7 @@
 | `build_jni.py` | 从锁定提交导出 JNI 源码、核对源文件与头文件摘要、从基线插件取三库作链接输入、用 NDK sysroot + 宿主 clang 交叉编译并 strip |
 | `check_jni.py` | JNI 合同：18 门面 native、27 JNI 导出、9 回调、5 Stream 方法、四库装载顺序、16 KB 对齐与闭包解析；4 组真实字节负控 |
 | `package_mpv.py` | 把构建产物封入 MPV 插件（1.0.9 → 1.0.10），用 `verify_plugin` 回读核对 |
+| `upgrade_mpv120.py` | 把 MPV 插件同步到官方 runtime-mpv 1.2.0（+ TV 5.9.7 FFmpeg 闭包）：别名改写、JNI 合同、重建 DEX、封包回读（见[同步报告](<../reports/upstream-build20-20261215/phaseD-mpv120.md>)） |
 
 ## 复跑
 
@@ -19,6 +20,8 @@
 python3 -B native-d/build_jni.py
 python3 -B native-d/check_jni.py
 python3 -B native-d/package_mpv.py
+# 同步官方 runtime-mpv 1.2.0（输入放 /tmp/rev-kore-mpv120/）
+python3 -B native-d/upgrade_mpv120.py
 ```
 
 `build_jni.py` 默认在 `/tmp/rev-kore-d` 放置克隆与中间件（`mpv-android`、`mpv`、`ffmpeg`），可用 `--work` 改；产物与记录写到 `out/upstream-build20-20261217/phaseD/`。

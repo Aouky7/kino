@@ -47,6 +47,11 @@ public final class MPVLib {
         Log.i(TAG, "native_libraries_loaded");
     }
 
+    /** The MPV 1.2.0 bridge resolves this static method at create(); Kore has no CENC key source yet. */
+    public static byte[] resolveCencKey(String request, byte[] keyId) {
+        return null;
+    }
+
     private static void dispatch(Callback callback) {
         ListenerRegistration expected = registration;
         if (expected == null) return;
