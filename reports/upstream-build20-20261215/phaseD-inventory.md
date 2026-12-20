@@ -12,6 +12,8 @@
 
 ## 2. 插件内 native 库
 
+> 本表记录 1.0.9 基线。自 `media3 1.0.10` 起，七个 `libav*`/`libsw*` 已改为源码构建（FongMi/FFmpeg `04482c8d13ac`），导出、SONAME 与 NEEDED 逐库与 1.0.9 一致；`libffmpegJNI.so`、`libkoreDovi.so`、`librtmp-jni.so` 因无公开源码保持固定输入。见[七库报告](<phaseD-media3ffmpeg.md>)。
+
 | 插件 | 库 | 字节 | SHA-256 | 导出 | JNI | SONAME | NEEDED（非系统） |
 | --- | --- | ---: | --- | ---: | ---: | --- | --- |
 | ijk 1.0.3 | `libijkffmpeg.so` | 12,585,416 | `3fe80ee6204ec26f…` | 10072 | 0 | libijkffmpeg.so | — |
@@ -88,4 +90,3 @@
 - `libmpvjni.so` 的 `.comment` 记录 clang 21.0.0 / 22.0.1 与 LLD 21.0.0（Android NDK 工具链）；本机可用 NDK 为 28.2.13676358，编译器版本不同，因此源码构建产物与现有库**不会逐字节相同**，对照以导出符号、NEEDED 与 JNI 合同为准。
 - 已发布库含 `Java_is_xyz_mpv_MPVLib_supportsAudioPcm` / `setAudioPcmCapture` / `readAudioPcm`，含字符串 `ISO stream %s failed`、`mode=audio stage=pcm_capture droppedFrames=%u`、`mpv shutdown is still in progress`，不含位图字幕（`secondary-sub-bitmap`）与 CENC（`register CENC key resolver`）字符串——与 FongMi/mpv-android 提交 `1d94206`（jni: expose decoded audio PCM to Android）一致，其后提交 `9e76479`（位图字幕）与 `0c67c2b`（CENC）未进入该二进制。
 - 现有别名关系（`mpv-channel/reports/native-aliases.json`）：`libplayer.so → libmpvjni.so`、`libffmpeg.so → libmpvffm.so`、`libc++_shared.so → libmpv_cxx_rt.so`，`libmpv.so` 不变；只改等长 DT_SONAME/DT_NEEDED 字符串。
-
