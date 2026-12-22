@@ -596,5 +596,38 @@
     "replacesUserAcceptedBaseline": false,
     "subtitleIssuePaused": true,
     "limitations": "Static DEX, JVM regression, archive and signature gates only; Android/ART installation, rendering, real network and playback acceptance remain open. Canonical DEX content matches the replayed reference chain; raw DEX byte order is not asserted."
+  },
+  "downloadFeatureCandidate": {
+    "date": "2026-12-22",
+    "status": "built-awaiting-device-acceptance",
+    "host": "1.6.1 / 1006002",
+    "ui": "1.0.34",
+    "download": "1.0.0",
+    "artifacts": {
+      "host": {
+        "file": "Kore-Own-download-arm64.apk",
+        "sha256": "59a6a97e99ecf2fd672a2cc4e46304297b4de4603a72bd8d5ac65377f2fa6e42",
+        "bytes": 17304540,
+        "delivery": "/sdcard/Download/DSH-Go/kore/Kore-Own-download-arm64.apk"
+      },
+      "ui": {
+        "file": "ui-arm64-v8a-own-1.0.34.koreplugin",
+        "sha256": "caa498d52ef31ddd14bf58ad1d0f23219a8f3a7b5d800a17a1d7806e9e3793ea",
+        "bytes": 6411322,
+        "delivery": "/sdcard/Download/DSH-Go/kore插件/ui-arm64-v8a-own-1.0.34.koreplugin"
+      },
+      "download": {
+        "file": "download-arm64-v8a-own-1.0.0.koreplugin",
+        "sha256": "5f3ab2c2cdf95168e02399fd31cc7fa31fa75a091c838566d30d2ace785a055f",
+        "bytes": 26804,
+        "delivery": "/sdcard/Download/DSH-Go/kore插件/download-arm64-v8a-own-1.0.0.koreplugin"
+      }
+    },
+    "report": "reports/download-20261222/README.md",
+    "rollback": "/sdcard/Download/DSH-Go/kore/Kore-Own-build20-1.6.0-rollback.apk",
+    "deviceTestsExecuted": false,
+    "installedAutomatically": false,
+    "userDataChanged": false,
+    "scope": "Host adds DownloadService + manifest entries + version bump with re-signed protection; new download extension plugin; UI 1.0.34 player-menu entry. Static gates passed; Android acceptance pending."
   }
 }
