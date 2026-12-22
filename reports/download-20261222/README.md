@@ -1,4 +1,4 @@
-# Kino 离线下载功能（宿主 1.6.2 / UI 1.0.36 / download 1.0.7）
+# Kino 离线下载功能（宿主 1.6.2 / UI 1.0.36 / download 1.0.9）
 
 日期：2026-12-22。目标：在 Kino（Koreplay 自有签名 1.6.0）上新增完整离线下载能力：宿主前台 DownloadService、download 扩展插件（直链 + HLS）、UI 插件播放器菜单下载入口与下载管理界面。
 
@@ -13,7 +13,7 @@
 | 产物 | 版本 | SHA-256 | 字节 |
 | --- | --- | --- | ---: |
 | `Kore-Own-download-arm64.apk` | 1.6.2 / 1006003 | `8881e2393e46503bb25b7e82851fab454f0012852ed810e854f8ae337e1c12f3` | 17,304,540 |
-| `download-arm64-v8a-own-1.0.7.koreplugin` | 1.0.7 | `6bd3f34d5f56bcafeabd4ab5fd87d39f9cda234aebf2281f72055338c2e3c66a` | 30,847 |
+| `download-arm64-v8a-own-1.0.9.koreplugin` | 1.0.9 | `f33bf5e3eda5b1f7a376cfa3a23827beaedc0a85a57d1ceddb69ed6424461fe5` | 30,739 |
 | `ui-arm64-v8a-own-1.0.36.koreplugin` | 1.0.36 | `27d103efacd154756970ac561b7f2253ee3c8726b72a8a04467a2d8f97e9b8e8` | 6,411,635 |
 
 ## 宿主 1.6.1
@@ -103,7 +103,22 @@
 - `refreshFromPlay` 按标题匹配未完成任务，更新 url/headers、`generation++`、置回 `QUEUED` 并 `scheduleLocked()`；`waitForLink` 的旧工作线程在下一次检查（≤15 秒）发现 generation 变化后让位，新任务从 `video.part` 断点续传。
 - DEX SHA-256 `cc8f2b8606e6bb70aec85f540332191bf834205d4104e9bb706d60a8df459de5`（基线 UI 1.0.35）。
 
-## 1.0.7 / UI 1.0.36 待验证
+## 1.0.8 / UI 1.0.36 待验证
 
-- 导入 UI 1.0.36 + download 1.0.7 后：下载中打开下载管理不再显示「排队中 + 上次失败原因」；杀进程重启后任务进度保留；重播同一视频自动刷新链接并从断点续传。
+- 1.0.8：`refreshFromPlay` 跳过用户手动暂停（`PAUSED`）的任务，只刷新等待链接/已失败/排队中任务。
+- 导入 UI 1.0.36 + download 1.0.8 后：下载中打开下载管理不再显示「排队中 + 上次失败原因」；杀进程重启后任务进度保留；重播同一视频自动刷新链接并从断点续传。
+- 手动暂停的任务在重播同一视频时保持暂停，不被自动恢复。
 - 仍受外部限制：播放地址是内容源给出的本地转发链接（`127.0.0.1:5266/fishplay/...`），只在那次播放会话内有效；Kino 自身无法在重启后重建该链接，只能等用户重播同一视频后自动续上。
+
+## 1.0.9（本机代理地址上的内容级错误立即失败）
+
+- 真机与 JVM 测试台发现：播放地址是 `127.0.0.1` 本地转发时，HLS 直播流、空播放列表、不支持的加密方式、密钥长度异常、无法创建/写入下载目录这些**内容或存储本身的问题**会落进「等待链接」，每 15 秒重试一次、最长挂 15 分钟才判失败。
+- 1.0.9：新增 `DownloadCore.ContentException`（内容/存储级错误，换新链接也不会好）；`Hls` 的空列表、直播流（无 `EXT-X-ENDLIST`）、加密方式、密钥长度、写盘失败以及 `downloadOnce` 建目录失败改抛它。`runAttempts` 与 `waitForLink` 在重试前先判 `ContentException` → 立即 `FAILED` 并保留原因；403/404/410 等链接失效仍走 `WAITING`，等待重播刷新。
+- DEX SHA-256 `2259f9b74f8650b1828b95edf838162a2c7a2015a757d026a1d8ca8805d0ee97`（47,024 B）；元数据 `builtWithHostVersion=1006003`，exports 242、imports 17，独立验签通过。
+- 已放 `/sdcard/Download/DSH-Go/kore插件/`，删除 1.0.8；`kore-own-plugins` 源码镜像、catalog、README 同步到 1.0.9（提交 d911fa4）。
+
+## JVM 测试台（download-plugin/test，24 个场景全部通过）
+
+- 用本地 HTTP 固定件服务器 + 最小 Android 桩在 JVM 上直接跑 `Http/DownloadTask/Hls/DownloadCore`：直链、暂停/继续、杀进程重启恢复、HLS（普通/master 变体/AES-128/fMP4/直播/空列表）、本机地址内容级错误、403 等待链接后刷新续传、去重、批量排队、全部暂停/继续、取消删除、请求头、存储目录（三种回退）、文件名净化与重名、m3u8 嗅探、重定向、日志脱敏。
+- 复现：`cd /root/workspace/kore-dl/download-plugin/test && python3 run_tests.py [场景名]`；构建 DEX：`python3 /root/workspace/kore-dl/tools/build_download.py`。
+- 1.0.9 改动后 `24/24 scenarios passed`（`local_content_errors` 1.0s 内失败并带正确原因）。
