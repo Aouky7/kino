@@ -602,7 +602,7 @@
     "status": "built-awaiting-device-acceptance",
     "host": "1.6.2 / 1006003",
     "ui": "1.0.35",
-    "download": "1.0.3",
+    "download": "1.0.4",
     "artifacts": {
       "host": {
         "file": "Kore-Own-download-arm64.apk",
@@ -617,10 +617,10 @@
         "delivery": "/sdcard/Download/DSH-Go/kore插件/ui-arm64-v8a-own-1.0.35.koreplugin"
       },
       "download": {
-        "file": "download-arm64-v8a-own-1.0.3.koreplugin",
-        "sha256": "32df2a9ac4832745fe3bb1743347a1a149ee4b8603c2e54b1ea34333a35ded75",
-        "bytes": 29405,
-        "delivery": "/sdcard/Download/DSH-Go/kore插件/download-arm64-v8a-own-1.0.3.koreplugin"
+        "file": "download-arm64-v8a-own-1.0.4.koreplugin",
+        "sha256": "00a0031f49273e3b000881f89ea2aa5a8b6636e501781b37787e7fca98321f18",
+        "bytes": 29442,
+        "delivery": "/sdcard/Download/DSH-Go/kore插件/download-arm64-v8a-own-1.0.4.koreplugin"
       }
     },
     "report": "reports/download-20261222/README.md",
@@ -631,7 +631,8 @@
     "scope": "Host adds DownloadService + manifest entries + version bump with re-signed protection; new download extension plugin; UI 1.0.34 player-menu entry. Static gates passed; Android acceptance pending.",
     "fixes": [
       "1.6.2 修复 manifest 插入位置：service/activity 曾落在 </application> 之后，导致 1.6.1 中 ActivityNotFound",
-      "1.0.3 续传遇到 403/404 时回退为从 0 重新下载；4xx 直接报“下载地址已失效，请回到播放页重新点「下载」”；同标题重新入队会刷新链接并复用已有分片；下载管理新增“详情”"
+      "1.0.3 续传遇到 403/404 时回退为从 0 重新下载；4xx 直接报“下载地址已失效，请回到播放页重新点「下载」”；同标题重新入队会刷新链接并复用已有分片；下载管理新增“详情”",
+      "1.0.4 同标题（非默认“视频”）再次入队也视为同一任务：链接路径变化时仍复用已有分片，从断点继续"
     ]
   }
 }
