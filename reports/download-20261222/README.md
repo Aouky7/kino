@@ -13,7 +13,7 @@
 | 产物 | 版本 | SHA-256 | 字节 |
 | --- | --- | --- | ---: |
 | `Kore-Own-download-arm64.apk` | 1.6.1 / 1006002 | `59a6a97e99ecf2fd672a2cc4e46304297b4de4603a72bd8d5ac65377f2fa6e42` | 17,304,540 |
-| `download-arm64-v8a-own-1.0.0.koreplugin` | 1.0.0 | `cf111fc5e6008e0e6e9a185d5d5dab8cbc1cd668fe132c82f5f810c27a36ebe9` | 26,621 |
+| `download-arm64-v8a-own-1.0.0.koreplugin` | 1.0.0 | `5f3ab2c2cdf95168e02399fd31cc7fa31fa75a091c838566d30d2ace785a055f` | 26,804 |
 | `ui-arm64-v8a-own-1.0.34.koreplugin` | 1.0.34 | `caa498d52ef31ddd14bf58ad1d0f23219a8f3a7b5d800a17a1d7806e9e3793ea` | 6,411,322 |
 
 ## 宿主 1.6.1
