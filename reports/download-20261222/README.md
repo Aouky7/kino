@@ -13,7 +13,7 @@
 | 产物 | 版本 | SHA-256 | 字节 |
 | --- | --- | --- | ---: |
 | `Kore-Own-download-arm64.apk` | 1.6.1 / 1006002 | `59a6a97e99ecf2fd672a2cc4e46304297b4de4603a72bd8d5ac65377f2fa6e42` | 17,304,540 |
-| `download-arm64-v8a-own-1.0.1.koreplugin` | 1.0.1 | `ee624ddee29705f80e4a1b319fa5bef1117bd8ebff493d59adc53bba0951a223` | 28,000 |
+| `download-arm64-v8a-own-1.0.2.koreplugin` | 1.0.2 | `cc3ff89eabb10cddc77e3b39ff703dfba075a1dc06d6424555714c65b76279a7` | 28,069 |
 | `ui-arm64-v8a-own-1.0.35.koreplugin` | 1.0.35 | `6f8ae7806d3d763ce14715c2ad9e91847a11364e58a6856fe14bf4a9faf441a3` | 6,411,313 |
 
 ## 宿主 1.6.1
@@ -25,12 +25,13 @@
 - APK 用原证书 v2+v3 重签（v1 关闭），zipalign 通过；`apksigner verify` 与 protection 签名、806 条 files 逐项核对通过。
 - `core.kpg` 未改动（ReleaseIntegrity 在宿主 secondary DEX，不在 core）。
 
-## download 插件 1.0.1（extension）
+## download 插件 1.0.2（extension）
 
 - 入口类：`com.github.tvbox.osc.mobile.ext.download.PluginEntry`（`MobileExtension`），注册 `onAppStart`（保存 Context、恢复任务）与设置项“服务与存储 → 下载管理”（`SettingsEntry`，图标 `Icons.Rounded.Download`）。
 - 引擎 `DownloadCore`：任务队列/持久化（`files/kino-download/tasks.json`）、暂停/继续/删除、直接下载（Range 续传）、HLS（m3u8/master 变体选择、并发 4 分片、AES-128 CBC、fMP4 init 分片、TS 合并）、MediaScanner 扫描。
 - `DownloadActivity`：原生 Android 界面（任务列表、进度、全部暂停/继续、单项暂停/继续/删除/播放）。
 - 保存目录：优先 `Download/Kino`（有存储权限或 MANAGE_EXTERNAL_STORAGE 时），否则 `Android/data/com.koreplay.ownapp/files/Download/Kino`。
+- 1.0.2：首包探测改用 `Range: bytes=0-`（与播放器一致），并记录续传响应。
 - 1.0.1：调试日志写入 `Download/Kino/.debug.log`（含响应码/长度/错误栈）；旧本体缺 Activity 时弹提示。
 - 元数据：`builtWithHostVersion=1006002`、`guardSha256`=宿主 `libmobile_guard.so` 摘要、`keyId=sha(payload-root)`、`exports` 由实际 DEX 生成、`imports.host` 覆盖宿主导出（17 项）；`requires=["ui"]`。
 

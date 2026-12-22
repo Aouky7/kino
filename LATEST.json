@@ -602,7 +602,7 @@
     "status": "built-awaiting-device-acceptance",
     "host": "1.6.1 / 1006002",
     "ui": "1.0.35",
-    "download": "1.0.1",
+    "download": "1.0.2",
     "artifacts": {
       "host": {
         "file": "Kore-Own-download-arm64.apk",
@@ -617,10 +617,10 @@
         "delivery": "/sdcard/Download/DSH-Go/kore插件/ui-arm64-v8a-own-1.0.35.koreplugin"
       },
       "download": {
-        "file": "download-arm64-v8a-own-1.0.1.koreplugin",
-        "sha256": "ee624ddee29705f80e4a1b319fa5bef1117bd8ebff493d59adc53bba0951a223",
-        "bytes": 28000,
-        "delivery": "/sdcard/Download/DSH-Go/kore插件/download-arm64-v8a-own-1.0.1.koreplugin"
+        "file": "download-arm64-v8a-own-1.0.2.koreplugin",
+        "sha256": "cc3ff89eabb10cddc77e3b39ff703dfba075a1dc06d6424555714c65b76279a7",
+        "bytes": 28069,
+        "delivery": "/sdcard/Download/DSH-Go/kore插件/download-arm64-v8a-own-1.0.2.koreplugin"
       }
     },
     "report": "reports/download-20261222/README.md",
