@@ -1,0 +1,53 @@
+# Kino 离线下载功能（宿主 1.6.1 / UI 1.0.34 / download 1.0.0）
+
+日期：2026-12-22。目标：在 Kino（Koreplay 自有签名 1.6.0）上新增完整离线下载能力：宿主前台 DownloadService、download 扩展插件（直链 + HLS）、UI 插件播放器菜单下载入口与下载管理界面。
+
+## 基线
+
+- 宿主 APK：`Kore-Own-build20-arm64.apk`，1.6.0 / 1006001，SHA-256 `73bc751214338ee87c604c6211fbe8a60480ffefe6e3159c02e6e386096f22c8`（GitHub Release v1.6.0-kino）。
+- UI 插件：`ui-arm64-v8a-own-1.0.33.koreplugin`，SHA-256 `e8e685d408888b0e0d96d98fc9066e6991ea836e9e44e5e88d183b7896d82aa4`。
+- 旧 `out/` 固定输入已清理，本轮采用“对已发布 APK 增量改包”的路线（baksmali/smali + 二进制 AXML 编辑 + 重签 protection）。
+
+## 产物
+
+| 产物 | 版本 | SHA-256 | 字节 |
+| --- | --- | --- | ---: |
+| `Kore-Own-download-arm64.apk` | 1.6.1 / 1006002 | `59a6a97e99ecf2fd672a2cc4e46304297b4de4603a72bd8d5ac65377f2fa6e42` | 17,304,540 |
+| `download-arm64-v8a-own-1.0.0.koreplugin` | 1.0.0 | `cf111fc5e6008e0e6e9a185d5d5dab8cbc1cd668fe132c82f5f810c27a36ebe9` | 26,621 |
+| `ui-arm64-v8a-own-1.0.34.koreplugin` | 1.0.34 | `caa498d52ef31ddd14bf58ad1d0f23219a8f3a7b5d800a17a1d7806e9e3793ea` | 6,411,322 |
+
+## 宿主 1.6.1
+
+- `classes.dex`（primary）：`CapabilityBootstrap.install` 版本常量 `0xf59b1→0xf59b2`、hostStamp `":1006001"→":1006002"`。DEX SHA-256 `475c405112a37a20070dcd54d191e50ac8d98f934b5e63cc641c3d8e9c99b8b1`。
+- `classes2.dex`（secondary）：`ReleaseIntegrity.initialize` 版本常量同上；新增 `com.github.tvbox.osc.mobile.download.DownloadService`（前台服务，通知栏进度，反射调用下载插件 `DownloadCore`）。DEX SHA-256 `2a8a58d37157fb31c9ca036e8335ee47d223ea5c884b2487fca8d6d024a35d74`。
+- `AndroidManifest.xml`：versionCode 1006002、versionName 1.6.1；新增 `<uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC"/>`、`<service android:name="com.github.tvbox.osc.mobile.download.DownloadService" android:exported="false" android:foregroundServiceType="0x1"/>`、`<activity android:name="com.github.tvbox.osc.mobile.ext.download.DownloadActivity" android:exported="false"/>`。
+- `assets/koreplay/protection.json`：同步 versionCode/versionName 与 `AndroidManifest.xml`、`classes.dex`、`classes2.dex` 三项大小/摘要；`ownBuild.feature=build20-download`；`protection.sig` 用原证书（`dc00781f…`）SHA256withRSA 重签。
+- APK 用原证书 v2+v3 重签（v1 关闭），zipalign 通过；`apksigner verify` 与 protection 签名、806 条 files 逐项核对通过。
+- `core.kpg` 未改动（ReleaseIntegrity 在宿主 secondary DEX，不在 core）。
+
+## download 插件 1.0.0（extension）
+
+- 入口类：`com.github.tvbox.osc.mobile.ext.download.PluginEntry`（`MobileExtension`），注册 `onAppStart`（保存 Context、恢复任务）与设置项“服务与存储 → 下载管理”（`SettingsEntry`，图标 `Icons.Rounded.Download`）。
+- 引擎 `DownloadCore`：任务队列/持久化（`files/kino-download/tasks.json`）、暂停/继续/删除、直接下载（Range 续传）、HLS（m3u8/master 变体选择、并发 4 分片、AES-128 CBC、fMP4 init 分片、TS 合并）、MediaScanner 扫描。
+- `DownloadActivity`：原生 Android 界面（任务列表、进度、全部暂停/继续、单项暂停/继续/删除/播放）。
+- 保存目录：优先 `Download/Kino`（有存储权限或 MANAGE_EXTERNAL_STORAGE 时），否则 `Android/data/com.koreplay.ownapp/files/Download/Kino`。
+- 元数据：`builtWithHostVersion=1006002`、`guardSha256`=宿主 `libmobile_guard.so` 摘要、`keyId=sha(payload-root)`、`exports` 由实际 DEX 生成、`imports.host` 覆盖宿主导出（17 项）；`requires=["ui"]`。
+
+## UI 1.0.34
+
+- 基线 UI 1.0.33，仅替换 `classes.dex`（新增 13 个符号）。
+- 新增 `com.github.tvbox.osc.mobile.ui.player.DownloadMenuEntry`（反射读 `PlayerSession.mediaRequest` 的 `url/headers/title`，调用下载插件 `DownloadCore.enqueue`），并在 `PlayerChromeCinemaKt` 的播放器菜单构建处（`:goto_5d2`）插入 `invoke-static {v10, v0}, ...DownloadMenuEntry;->add(Ljava/lang/Object;Ljava/util/List;)V`。
+- 插件元数据：`pluginVersion=1.0.34`、`builtWithHostVersion=1006002`、`compatibility.exports` 按新 DEX 重建（旧导出全部保留）、`imports.host` 增补 4 个新引用；payload 重新加密封装，回读通过。
+
+## 复现命令（源码在 `native-d/download/`）
+
+1. `baksmali d <base apk>/classes.dex -o host-primary-smali -j 4`、`baksmali d classes2.dex -o host-secondary-smali -j 4`。
+2. 用 `patch_manifest.py` 生成新 manifest；`DownloadService.java` 编译为 smali 放入 `host-secondary-smali/.../download/`；改版本常量。
+3. `smali assemble -a 26 -j 4 -o classes.dex host-primary-smali`（secondary 同理）。
+4. `build_host_download.py --manifest … --dex … --dex2 … --out …` 重封并签名。
+5. `seal_download.py`（下载插件）、`seal_ui1034.py`（UI）分别产出 `.koreplugin`。
+
+## 待验证
+
+- 真机覆盖安装 1.6.1、插件导入/启用、播放页“下载”入口、设置页“下载管理”、后台/锁屏下载、杀进程重启续跑、断网本地播放。
+- 未做真机验收前，不宣称功能可用；回滚包 `Kore-Own-build20-1.6.0-rollback.apk` 已放到 `/sdcard/Download/DSH-Go/kore/`。
