@@ -14,7 +14,7 @@
 | --- | --- | --- | ---: |
 | `Kore-Own-download-arm64.apk` | 1.6.1 / 1006002 | `59a6a97e99ecf2fd672a2cc4e46304297b4de4603a72bd8d5ac65377f2fa6e42` | 17,304,540 |
 | `download-arm64-v8a-own-1.0.0.koreplugin` | 1.0.0 | `5f3ab2c2cdf95168e02399fd31cc7fa31fa75a091c838566d30d2ace785a055f` | 26,804 |
-| `ui-arm64-v8a-own-1.0.34.koreplugin` | 1.0.34 | `caa498d52ef31ddd14bf58ad1d0f23219a8f3a7b5d800a17a1d7806e9e3793ea` | 6,411,322 |
+| `ui-arm64-v8a-own-1.0.35.koreplugin` | 1.0.35 | `6f8ae7806d3d763ce14715c2ad9e91847a11364e58a6856fe14bf4a9faf441a3` | 6,411,313 |
 
 ## 宿主 1.6.1
 
@@ -36,8 +36,8 @@
 ## UI 1.0.34
 
 - 基线 UI 1.0.33，仅替换 `classes.dex`（新增 13 个符号）。
-- 新增 `com.github.tvbox.osc.mobile.ui.player.DownloadMenuEntry`（反射读 `PlayerSession.mediaRequest` 的 `url/headers/title`，调用下载插件 `DownloadCore.enqueue`），并在 `PlayerChromeCinemaKt` 的播放器菜单构建处（`:goto_5d2`）插入 `invoke-static {v10, v0}, ...DownloadMenuEntry;->add(Ljava/lang/Object;Ljava/util/List;)V`。
-- 插件元数据：`pluginVersion=1.0.34`、`builtWithHostVersion=1006002`、`compatibility.exports` 按新 DEX 重建（旧导出全部保留）、`imports.host` 增补 4 个新引用；payload 重新加密封装，回读通过。
+- 新增 `com.github.tvbox.osc.mobile.ui.player.DownloadMenuEntry`（反射读 `PlayerSession.mediaRequest` 的 `url/headers/title`，调用下载插件 `DownloadCore.enqueue`），并在 `PlayerChromeCinemaKt` 的两处播放器菜单构建点插入 `invoke-static {v10, v0}, ...DownloadMenuEntry;->add(Ljava/lang/Object;Ljava/util/List;)V`：内联菜单（`:goto_5d2`）与全屏菜单（`:goto_a58`，1.0.35 补）。
+- 插件元数据：`pluginVersion=1.0.35`、`builtWithHostVersion=1006002`、`compatibility.exports` 按新 DEX 重建（旧导出全部保留）、`imports.host` 增补 4 个新引用；payload 重新加密封装，回读通过。
 
 ## 复现命令（源码在 `native-d/download/`）
 
