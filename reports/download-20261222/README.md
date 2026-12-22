@@ -1,4 +1,4 @@
-# Kino 离线下载功能（宿主 1.6.1 / UI 1.0.34 / download 1.0.0）
+# Kino 离线下载功能（宿主 1.6.2 / UI 1.0.35 / download 1.0.3）
 
 日期：2026-12-22。目标：在 Kino（Koreplay 自有签名 1.6.0）上新增完整离线下载能力：宿主前台 DownloadService、download 扩展插件（直链 + HLS）、UI 插件播放器菜单下载入口与下载管理界面。
 
@@ -13,7 +13,7 @@
 | 产物 | 版本 | SHA-256 | 字节 |
 | --- | --- | --- | ---: |
 | `Kore-Own-download-arm64.apk` | 1.6.2 / 1006003 | `8881e2393e46503bb25b7e82851fab454f0012852ed810e854f8ae337e1c12f3` | 17,304,540 |
-| `download-arm64-v8a-own-1.0.2.koreplugin` | 1.0.2 | `cc3ff89eabb10cddc77e3b39ff703dfba075a1dc06d6424555714c65b76279a7` | 28,069 |
+| `download-arm64-v8a-own-1.0.3.koreplugin` | 1.0.3 | `32df2a9ac4832745fe3bb1743347a1a149ee4b8603c2e54b1ea34333a35ded75` | 29,405 |
 | `ui-arm64-v8a-own-1.0.35.koreplugin` | 1.0.35 | `6f8ae7806d3d763ce14715c2ad9e91847a11364e58a6856fe14bf4a9faf441a3` | 6,411,313 |
 
 ## 宿主 1.6.1
@@ -53,6 +53,13 @@
 
 - 1.6.1 的 `patch_manifest.py` 把新增 `<service>`/`<activity>` 追加在 `</application>` 之后（根层级），PackageManager 忽略，导致「下载管理」点开报 ActivityNotFound、DownloadService 也未注册。
 - 1.6.2 改为在 `</application>` 之前插入；已用 androguard 与 aapt 确认组件位于 `<application>` 内。
+
+## 1.0.3 修复记录（真机反馈：任务失败 HTTP 404）
+
+- 真机：1.6.2 安装后「下载管理」可打开；旧任务（21:52 创建，`.parts` 已有 1024 B）重试时 `Range: bytes=1024-` 返回 HTTP 404。
+- 1.0.3：续传遇到 403/404/410 自动回退为 `bytes=0-` 从头下载；若仍 4xx 则报“HTTP 4xx（下载地址已失效，请回到播放页重新点「下载」）”并停止重试；4xx 属致命错误不再重试 3 次。
+- 同标题、同路径（忽略 query）再次入队时刷新链接并复用分片，避免产生重复任务；日志里记录去参 URL 与请求头键名。
+- 下载管理点击任务新增「详情」（状态/大小/失败原因/地址/文件路径）。
 
 ## 待验证
 
