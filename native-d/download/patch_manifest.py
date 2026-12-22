@@ -118,12 +118,10 @@ def patch(manifest, version_code, version_name, service_class, activity_class, p
                     pe = make_start(n_uses_perm, [attr_string(ns_android, n_name, index[permission])])
                     pe += make_end(n_uses_perm)
                     out += pe
-        out += raw
         if t == 0x0103:
-            # end element: ns, name
+            # end element: insert children before </application>
             _, _, _, _, _, _ns, name_idx = struct.unpack_from('<HHIIIII', manifest, off)
             if name_idx == n_app:
-                # insert service + activity before </application>
                 svc = make_start(n_service, [
                     attr_string(ns_android, n_name, index[service_class]),
                     attr_bool(ns_android, n_exported, False),
@@ -136,6 +134,7 @@ def patch(manifest, version_code, version_name, service_class, activity_class, p
                 ])
                 act += make_end(n_activity)
                 out += svc + act
+        out += raw
     result = bytearray(out)
     struct.pack_into('<I', result, 4, len(result))
     return bytes(result)

@@ -12,7 +12,7 @@
 
 | 产物 | 版本 | SHA-256 | 字节 |
 | --- | --- | --- | ---: |
-| `Kore-Own-download-arm64.apk` | 1.6.1 / 1006002 | `59a6a97e99ecf2fd672a2cc4e46304297b4de4603a72bd8d5ac65377f2fa6e42` | 17,304,540 |
+| `Kore-Own-download-arm64.apk` | 1.6.2 / 1006003 | `8881e2393e46503bb25b7e82851fab454f0012852ed810e854f8ae337e1c12f3` | 17,304,540 |
 | `download-arm64-v8a-own-1.0.2.koreplugin` | 1.0.2 | `cc3ff89eabb10cddc77e3b39ff703dfba075a1dc06d6424555714c65b76279a7` | 28,069 |
 | `ui-arm64-v8a-own-1.0.35.koreplugin` | 1.0.35 | `6f8ae7806d3d763ce14715c2ad9e91847a11364e58a6856fe14bf4a9faf441a3` | 6,411,313 |
 
@@ -20,7 +20,7 @@
 
 - `classes.dex`（primary）：`CapabilityBootstrap.install` 版本常量 `0xf59b1→0xf59b2`、hostStamp `":1006001"→":1006002"`。DEX SHA-256 `475c405112a37a20070dcd54d191e50ac8d98f934b5e63cc641c3d8e9c99b8b1`。
 - `classes2.dex`（secondary）：`ReleaseIntegrity.initialize` 版本常量同上；新增 `com.github.tvbox.osc.mobile.download.DownloadService`（前台服务，通知栏进度，反射调用下载插件 `DownloadCore`）。DEX SHA-256 `2a8a58d37157fb31c9ca036e8335ee47d223ea5c884b2487fca8d6d024a35d74`。
-- `AndroidManifest.xml`：versionCode 1006002、versionName 1.6.1；新增 `<uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC"/>`、`<service android:name="com.github.tvbox.osc.mobile.download.DownloadService" android:exported="false" android:foregroundServiceType="0x1"/>`、`<activity android:name="com.github.tvbox.osc.mobile.ext.download.DownloadActivity" android:exported="false"/>`。
+- `AndroidManifest.xml`：versionCode 1006003、versionName 1.6.2；新增 `<uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC"/>`、`<service android:name="com.github.tvbox.osc.mobile.download.DownloadService" android:exported="false" android:foregroundServiceType="0x1"/>`、`<activity android:name="com.github.tvbox.osc.mobile.ext.download.DownloadActivity" android:exported="false"/>`。
 - `assets/koreplay/protection.json`：同步 versionCode/versionName 与 `AndroidManifest.xml`、`classes.dex`、`classes2.dex` 三项大小/摘要；`ownBuild.feature=build20-download`；`protection.sig` 用原证书（`dc00781f…`）SHA256withRSA 重签。
 - APK 用原证书 v2+v3 重签（v1 关闭），zipalign 通过；`apksigner verify` 与 protection 签名、806 条 files 逐项核对通过。
 - `core.kpg` 未改动（ReleaseIntegrity 在宿主 secondary DEX，不在 core）。
@@ -48,6 +48,11 @@
 3. `smali assemble -a 26 -j 4 -o classes.dex host-primary-smali`（secondary 同理）。
 4. `build_host_download.py --manifest … --dex … --dex2 … --out …` 重封并签名。
 5. `seal_download.py`（下载插件）、`seal_ui1034.py`（UI）分别产出 `.koreplugin`。
+
+## 1.6.2 修复记录
+
+- 1.6.1 的 `patch_manifest.py` 把新增 `<service>`/`<activity>` 追加在 `</application>` 之后（根层级），PackageManager 忽略，导致「下载管理」点开报 ActivityNotFound、DownloadService 也未注册。
+- 1.6.2 改为在 `</application>` 之前插入；已用 androguard 与 aapt 确认组件位于 `<application>` 内。
 
 ## 待验证
 
