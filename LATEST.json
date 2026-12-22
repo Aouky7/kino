@@ -601,8 +601,8 @@
     "date": "2026-12-22",
     "status": "built-awaiting-device-acceptance",
     "host": "1.6.2 / 1006003",
-    "ui": "1.0.35",
-    "download": "1.0.4",
+    "ui": "1.0.36",
+    "download": "1.0.9",
     "artifacts": {
       "host": {
         "file": "Kore-Own-download-arm64.apk",
@@ -611,16 +611,16 @@
         "delivery": "/sdcard/Download/DSH-Go/kore/Kore-Own-download-arm64.apk"
       },
       "ui": {
-        "file": "ui-arm64-v8a-own-1.0.35.koreplugin",
-        "sha256": "6f8ae7806d3d763ce14715c2ad9e91847a11364e58a6856fe14bf4a9faf441a3",
-        "bytes": 6411313,
-        "delivery": "/sdcard/Download/DSH-Go/kore插件/ui-arm64-v8a-own-1.0.35.koreplugin"
+        "file": "ui-arm64-v8a-own-1.0.36.koreplugin",
+        "sha256": "27d103efacd154756970ac561b7f2253ee3c8726b72a8a04467a2d8f97e9b8e8",
+        "bytes": 6411635,
+        "delivery": "/sdcard/Download/DSH-Go/kore插件/ui-arm64-v8a-own-1.0.36.koreplugin"
       },
       "download": {
-        "file": "download-arm64-v8a-own-1.0.4.koreplugin",
-        "sha256": "00a0031f49273e3b000881f89ea2aa5a8b6636e501781b37787e7fca98321f18",
-        "bytes": 29442,
-        "delivery": "/sdcard/Download/DSH-Go/kore插件/download-arm64-v8a-own-1.0.4.koreplugin"
+        "file": "download-arm64-v8a-own-1.0.9.koreplugin",
+        "sha256": "f33bf5e3eda5b1f7a376cfa3a23827beaedc0a85a57d1ceddb69ed6424461fe5",
+        "bytes": 30739,
+        "delivery": "/sdcard/Download/DSH-Go/kore插件/download-arm64-v8a-own-1.0.9.koreplugin"
       }
     },
     "report": "reports/download-20261222/README.md",
@@ -628,11 +628,16 @@
     "deviceTestsExecuted": false,
     "installedAutomatically": false,
     "userDataChanged": false,
-    "scope": "Host adds DownloadService + manifest entries + version bump with re-signed protection; new download extension plugin; UI 1.0.34 player-menu entry. Static gates passed; Android acceptance pending.",
+    "scope": "Host 1.6.2 adds DownloadService + manifest entries + version bump with re-signed protection; download extension plugin (direct + HLS, queue, resume, persistence, restart recovery); UI 1.0.36 player-menu download entry and refresh-on-play. Static gates and a 24-scenario JVM harness pass; Android acceptance pending.",
     "fixes": [
       "1.6.2 修复 manifest 插入位置：service/activity 曾落在 </application> 之后，导致 1.6.1 中 ActivityNotFound",
       "1.0.3 续传遇到 403/404 时回退为从 0 重新下载；4xx 直接报“下载地址已失效，请回到播放页重新点「下载」”；同标题重新入队会刷新链接并复用已有分片；下载管理新增“详情”",
-      "1.0.4 同标题（非默认“视频”）再次入队也视为同一任务：链接路径变化时仍复用已有分片，从断点继续"
+      "1.0.4 同标题（非默认“视频”）再次入队也视为同一任务：链接路径变化时仍复用已有分片，从断点继续",
+      "1.0.6 回退 1.0.5 的四线程分段下载，恢复单连接直链续传（本地转发代理间歇断流时靠重试+续传）",
+      "1.0.7 每次尝试开头清空失败原因；attach 不重置运行中任务；listTasks/hasActive 先载入持久化；tasks.json 先 rename 再删旧文件；WAITING 任务可手动继续；提示改为“重播该视频会自动续上”",
+      "1.0.8 重播刷新链接时跳过用户已暂停（PAUSED）的任务",
+      "1.0.9 本机代理地址上的内容级错误（HLS 直播流/空播放列表/加密方式/密钥长度/建目录写盘失败）立即失败，不再等待链接 15 分钟；JVM 测试台 24 场景通过",
+      "UI 1.0.36 播放开始时调用 download 插件 refreshFromPlay 刷新同标题任务链接并自动续上"
     ]
   }
 }
