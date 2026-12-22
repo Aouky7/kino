@@ -1,4 +1,4 @@
-# Kino 离线下载功能（宿主 1.6.2 / UI 1.0.35 / download 1.0.4）
+# Kino 离线下载功能（宿主 1.6.2 / UI 1.0.36 / download 1.0.7）
 
 日期：2026-12-22。目标：在 Kino（Koreplay 自有签名 1.6.0）上新增完整离线下载能力：宿主前台 DownloadService、download 扩展插件（直链 + HLS）、UI 插件播放器菜单下载入口与下载管理界面。
 
@@ -13,8 +13,8 @@
 | 产物 | 版本 | SHA-256 | 字节 |
 | --- | --- | --- | ---: |
 | `Kore-Own-download-arm64.apk` | 1.6.2 / 1006003 | `8881e2393e46503bb25b7e82851fab454f0012852ed810e854f8ae337e1c12f3` | 17,304,540 |
-| `download-arm64-v8a-own-1.0.4.koreplugin` | 1.0.4 | `00a0031f49273e3b000881f89ea2aa5a8b6636e501781b37787e7fca98321f18` | 29,442 |
-| `ui-arm64-v8a-own-1.0.35.koreplugin` | 1.0.35 | `6f8ae7806d3d763ce14715c2ad9e91847a11364e58a6856fe14bf4a9faf441a3` | 6,411,313 |
+| `download-arm64-v8a-own-1.0.7.koreplugin` | 1.0.7 | `6bd3f34d5f56bcafeabd4ab5fd87d39f9cda234aebf2281f72055338c2e3c66a` | 30,847 |
+| `ui-arm64-v8a-own-1.0.36.koreplugin` | 1.0.36 | `27d103efacd154756970ac561b7f2253ee3c8726b72a8a04467a2d8f97e9b8e8` | 6,411,635 |
 
 ## 宿主 1.6.1
 
@@ -63,7 +63,47 @@
 
 - 1.0.4：重新入队匹配改为「同去参 URL 或同标题（非默认“视频”）」，链接路径变化时也复用已有分片。
 
+## 1.0.5（真机反馈：本地代理链接 404 + 大文件单连接慢/断流）
+
+- 新增 `Segmented`：直链总长 ≥ 8MB 时切成 4 段并行 Range 下载（`bytes=a-b`），各段独立 `.part` 文件与 `seg/state.txt` 进度；支持暂停/继续/重启续跑，全部完成后合并为 `video.part` 再走 `directOutput`；服务器忽略 Range（返回 200）或 Content-Range 起点不符时抛 `Unsupported`，调用方清空分段状态并退回单连接。
+- 新增 `DownloadTask.WAITING`（状态 5，「等待链接」）：本地代理地址（127.0.0.1/localhost）返回 403/404/410 等致命错误时不再直接失败，改为每 15 秒重试一次、最多 60 次（约 15 分钟）；期间用户重播该视频并重新点「下载」会刷新链接并立即接上（同标题匹配 → `generation++` → 重新排队）。
+- `downloadDirect` 续传入口先探总长（`probeTotal`，`bytes=0-0` 读 Content-Range），写回 `t.total`；旧任务已有 `video.part` 时仍走单连接续传，不打断。
+- DEX SHA-256 `2cc8d2e6cacac73a147cb5574c3f3df31fe236fc36f76fb84393b007bbcb938b`；exports 285、imports 17；已替换手机目录里的 1.0.2/1.0.4。
+
+## 1.0.5 本地验证（JVM 21，java.net + 本地 Range 服务器）
+
+- 12,595,257 B 随机文件，4 段全新下载 → 合并后 SHA-256 与原文件一致。
+- 预置 0.part(1000 B)/1.part(500,000 B) + state.txt 后再次下载 → 断点续传完成，SHA-256 一致。
+- 限速服务器下 400ms 后置 `pauseFlag` → 抛 `stopped`，4 个分片与 state.txt 保留；再次调用续跑 → SHA-256 一致。
+- 服务器忽略 Range 返回 200 → 抛 `Segmented.Unsupported`（调用方回退单连接）；返回 403 → `FatalException: HTTP 403（下载地址已失效…）`。
+
 ## 待验证
 
 - 真机覆盖安装 1.6.1、插件导入/启用、播放页“下载”入口、设置页“下载管理”、后台/锁屏下载、杀进程重启续跑、断网本地播放。
+- 1.0.4 真机日志（`Download/Kino/.debug.log`，22:12–22:15）：旧任务 404 提示正常；2GB 夸克直链走本地代理 5266 下载，单连接约 259MB 后断流（ProtocolException），随后 404。1.0.5 的分段下载与 WAITING 状态针对此场景，待用户导入 1.0.5 后复测。
 - 未做真机验收前，不宣称功能可用；回滚包 `Kore-Own-build20-1.6.0-rollback.apk` 已放到 `/sdcard/Download/DSH-Go/kore/`。
+
+## 1.0.6（真机反馈：1.0.5 四线程分段不可靠）
+
+- 回退 `Segmented` 分段实现，恢复单连接直链下载（`video.part` + Range 续传），保留 `DownloadTask.WAITING` 与失效链接提示。
+- 真机日志：23:35 单连接首次读到 66,560 B 后 `unexpected end of stream`，第 3 次尝试连续写到 50 MB，说明本地转发代理会间歇断流，重试 + 续传能继续。
+
+## 1.0.7（真机反馈：下载中出现失败原因 / 重启后要重新下载）
+
+- `runAttempts` 每次尝试开头清空 `t.error`，`finish` 也清空；`attach()` 不再重置本进程内正在运行（`RUNNING`）的任务状态，修复「打开下载管理后运行中的任务显示排队中并残留上次错误」。
+- `listTasks` / `hasActive` / `summaryShort` 先 `loadLocked()`，避免进程重启后首次读取为空。
+- `saveLocked` 改为「先 rename 成功再删旧文件」，避免写一半崩溃导致 `tasks.json` 丢失。
+- `DownloadActivity`：详情只在 `FAILED` 时显示失败原因，`WAITING` 时提示等待新链接；`WAITING` 任务菜单新增「继续 / 重试」。
+- 失效链接提示改为「下载地址已失效，重播该视频会自动续上」。
+
+## UI 1.0.36（播放时刷新下载链接）
+
+- `DownloadMenuEntry` 新增 `notifyPlay(Object request)`：反射取 `getUrl/getHeaders/getTitle`，调用 download 插件 `DownloadCore.refreshFromPlay(url, headers, title)`。
+- 在 `PlayerSession.play(PlayRequest)` 里 `mediaRequest` 赋值后插入 `invoke-static {p1}, ...DownloadMenuEntry;->notifyPlay(Ljava/lang/Object;)V`。
+- `refreshFromPlay` 按标题匹配未完成任务，更新 url/headers、`generation++`、置回 `QUEUED` 并 `scheduleLocked()`；`waitForLink` 的旧工作线程在下一次检查（≤15 秒）发现 generation 变化后让位，新任务从 `video.part` 断点续传。
+- DEX SHA-256 `cc8f2b8606e6bb70aec85f540332191bf834205d4104e9bb706d60a8df459de5`（基线 UI 1.0.35）。
+
+## 1.0.7 / UI 1.0.36 待验证
+
+- 导入 UI 1.0.36 + download 1.0.7 后：下载中打开下载管理不再显示「排队中 + 上次失败原因」；杀进程重启后任务进度保留；重播同一视频自动刷新链接并从断点续传。
+- 仍受外部限制：播放地址是内容源给出的本地转发链接（`127.0.0.1:5266/fishplay/...`），只在那次播放会话内有效；Kino 自身无法在重启后重建该链接，只能等用户重播同一视频后自动续上。
