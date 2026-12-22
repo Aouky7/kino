@@ -122,3 +122,18 @@
 - 用本地 HTTP 固定件服务器 + 最小 Android 桩在 JVM 上直接跑 `Http/DownloadTask/Hls/DownloadCore`：直链、暂停/继续、杀进程重启恢复、HLS（普通/master 变体/AES-128/fMP4/直播/空列表）、本机地址内容级错误、403 等待链接后刷新续传、去重、批量排队、全部暂停/继续、取消删除、请求头、存储目录（三种回退）、文件名净化与重名、m3u8 嗅探、重定向、日志脱敏。
 - 复现：`cd /root/workspace/kore-dl/download-plugin/test && python3 run_tests.py [场景名]`；构建 DEX：`python3 /root/workspace/kore-dl/tools/build_download.py`。
 - 1.0.9 改动后 `24/24 scenarios passed`（`local_content_errors` 1.0s 内失败并带正确原因）。
+
+## 真机验收步骤（待解锁手机后执行）
+
+产物都在 `/sdcard/Download/DSH-Go/`：宿主 `kore/Kore-Own-download-arm64.apk`，插件 `kore插件/ui-arm64-v8a-own-1.0.36.koreplugin` 与 `kore插件/download-arm64-v8a-own-1.0.9.koreplugin`（摘要见上表）。
+
+1. 若宿主还不是 1.6.2：安装 `Kore-Own-download-arm64.apk` 覆盖 1.6.0（不需卸载，不丢数据）；已装 1.6.2 可跳过。
+2. Koreplay → 设置 → 插件管理：导入 UI 1.0.36 与 download 1.0.9，确认启用后重启应用。
+3. 播放任意视频 → 播放器菜单点「下载」：应有已加入提示，通知栏出现下载进度。
+4. 设置 → 服务与存储 → 下载管理：任务列表显示状态与百分比；点任务可看「详情」（状态、大小、失败原因、地址、文件路径）。
+5. 暂停 / 继续各点一次；再杀掉应用进程重开，任务仍在并能从断点续跑。
+6. 链接失效时任务显示「等待链接」：回到播放页重播同一视频，UI 1.0.36 会在播放开始时刷新链接，任务自动续上（手动暂停过的任务保持暂停，不被自动恢复）。
+7. 完成后在下载管理点「播放」，或到 `Download/Kino` 取文件。
+8. 需要排查时看 `Download/Kino/.debug.log`：每次探测/续传的响应码、长度、错误栈都在里面。
+
+验收通过后：把 `LATEST.json` 的 `downloadFeatureCandidate` 标为已验收，并更新插件仓库 catalog 与 Release 附件。
