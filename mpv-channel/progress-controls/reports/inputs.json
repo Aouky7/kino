@@ -1,9 +1,0 @@
-{
-  "baseline": "/root/workspace/kore-own-stage1/.agents/worktrees/add-mpv-channel/out/viewport-refresh/ui-arm64-v8a-own-1.0.25.koreplugin",
-  "version": "1.0.25",
-  "containerSha256": "5bec965a4344eb1b6afcd2a51464b4f3c57fecab93be0aef0029372ec9ce481f",
-  "dexSha256": "0aac382751e123585024c2eccb43150f1413ef72fda3bdaf4658908f7eddfb1c",
-  "signerSha256": "dc00781f56d0d448d54a156594604a5866a254cd06b0a31bcf7164c2c504579d",
-  "verification": "RSA/GCM/all payload member hashes",
-  "deviceOperations": false
-}

@@ -1,5 +1,0 @@
-{
-  "output": "PROGRESS_PATH_PASS checks=10 scope=shipped-progress-methods+VideoView-lifecycle; Android/DAO/player-boundaries=fixtures",
-  "scope": "Real unmodified method bodies selected from authenticated UI/host DEX; cache DAO, media player and Android UI are fixtures. Not Android/device playback.",
-  "productionChanges": false
-}

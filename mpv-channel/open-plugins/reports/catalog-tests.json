@@ -1,6 +1,0 @@
-{
-  "tests": "PASS",
-  "output": "catalog assertions=23 PASS",
-  "stderr": "",
-  "jsonRuntime": "Android org.json bytecode, uninstrumented, extracted from existing local jar"
-}

@@ -1,5 +1,0 @@
-{
-  "exitCode": 1,
-  "output": "RESUME_TIMING_OBSERVATION startMarkedBeforeReady=true seekAfterReady=false prepared=1\nException in thread \"main\" java.lang.AssertionError: Saved local position was discarded before seek metadata became ready\n\tat com.koreplay.player.mpv.ResumeTimingCheck.check(ResumeTimingCheck.java:4)\n\tat com.koreplay.player.mpv.ResumeTimingCheck.main(ResumeTimingCheck.java:16)\n",
-  "scope": "Production Java with controlled late-metadata JNI fixture; not proof of actual device event timing"
-}
