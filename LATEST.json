@@ -599,10 +599,10 @@
   },
   "downloadFeatureCandidate": {
     "date": "2026-12-22",
-    "status": "built-awaiting-device-acceptance",
+    "status": "user-accepted-ui",
     "host": "1.6.2 / 1006003",
     "ui": "1.0.36",
-    "download": "1.0.10",
+    "download": "1.0.14",
     "artifacts": {
       "host": {
         "file": "Kore-Own-download-arm64.apk",
@@ -617,10 +617,10 @@
         "delivery": "/sdcard/Download/DSH-Go/kore插件/ui-arm64-v8a-own-1.0.36.koreplugin"
       },
       "download": {
-        "file": "download-arm64-v8a-own-1.0.10.koreplugin",
-        "sha256": "9eab1592b24836fe3d8819e41415ca17d2128c3cb8f6aa997d757bb6abc43b6e",
-        "bytes": 35223,
-        "delivery": "/sdcard/Download/DSH-Go/kore插件/download-arm64-v8a-own-1.0.10.koreplugin"
+        "file": "download-arm64-v8a-own-1.0.14.koreplugin",
+        "sha256": "3f27f5ce1cc9c2af3dddeaff0a5b8b30007772cf6a978731ad76596afab57ba8",
+        "bytes": 49838,
+        "delivery": "/sdcard/Download/DSH-Go/kore插件/download-arm64-v8a-own-1.0.14.koreplugin"
       }
     },
     "report": "reports/download-20261222/README.md",
@@ -628,7 +628,14 @@
     "deviceTestsExecuted": false,
     "installedAutomatically": false,
     "userDataChanged": false,
-    "scope": "Host 1.6.2 adds DownloadService + manifest entries + version bump with re-signed protection; download extension plugin (direct + HLS, queue, resume, persistence, restart recovery); UI 1.0.36 player-menu download entry and refresh-on-play. Static gates and a 27-scenario JVM harness pass; Android acceptance pending.",
+    "scope": "Host 1.6.2 adds DownloadService + manifest entries + version bump with re-signed protection; download extension plugin (direct + HLS, queue, resume, persistence, restart recovery); UI 1.0.36 player-menu download entry and refresh-on-play. Static gates and a 31-scenario JVM harness pass; the redesigned download manager UI in 1.0.14 was accepted by the user on device.",
+    "userAcceptance": {
+      "date": "2026-12-23",
+      "source": "direct-user-report",
+      "statement": "可以 界面看的还行；收尾结束，同步到插件仓库",
+      "version": "1.0.14",
+      "scope": "下载管理界面"
+    },
     "fixes": [
       "1.6.2 修复 manifest 插入位置：service/activity 曾落在 </application> 之后，导致 1.6.1 中 ActivityNotFound",
       "1.0.3 续传遇到 403/404 时回退为从 0 重新下载；4xx 直接报“下载地址已失效，请回到播放页重新点「下载」”；同标题重新入队会刷新链接并复用已有分片；下载管理新增“详情”",
@@ -638,7 +645,11 @@
       "1.0.8 重播刷新链接时跳过用户已暂停（PAUSED）的任务",
       "1.0.9 本机代理地址上的内容级错误（HLS 直播流/空播放列表/加密方式/密钥长度/建目录写盘失败）立即失败，不再等待链接 15 分钟；JVM 测试台 24 场景通过",
       "UI 1.0.36 播放开始时调用 download 插件 refreshFromPlay 刷新同标题任务链接并自动续上",
-      "1.0.10 直链大文件（≥8MB 且服务器支持 Range）用 4 条连接分段并发下载，分片进度写入 segs.json 支持断点续传；任一分片返回 200/非 206 或失败则回退单连接从连续前缀续传；JVM 测试台 27 场景通过"
+      "1.0.10 直链大文件（≥8MB 且服务器支持 Range）用 4 条连接分段并发下载，分片进度写入 segs.json 支持断点续传；任一分片返回 200/非 206 或失败则回退单连接从连续前缀续传；JVM 测试台 27 场景通过",
+      "1.0.11 已完成任务的「播放」改为应用内播放（VideoView），设置页摘要每秒刷新",
+      "1.0.12 已完成任务的「播放」不再用下载页自带的 VideoView，改为调用宿主 MainActivity.Companion.enqueuePush 把「标题$file:///路径」交给 Kino 自带播放器；JVM 测试台 29 场景通过",
+      "1.0.13 保存前去掉标题末尾已有的媒体后缀，保留集号和大小；播放时标题与原文件 URI 分开传递，经 push:// 标记选择兜底推送源；JVM 测试台 31 场景通过",
+      "1.0.14 下载管理页改为深色卡片界面：状态标签、进度条、全部/未完成/已完成筛选、空状态、保存位置与删除二次确认；保留原有播放/暂停/继续/重试/批量操作；用户确认界面可用"
     ]
   }
 }

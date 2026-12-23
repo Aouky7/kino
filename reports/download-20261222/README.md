@@ -146,3 +146,37 @@
 8. 需要排查时看 `Download/Kino/.debug.log`：每次探测/续传的响应码、长度、错误栈都在里面。
 
 验收通过后：把 `LATEST.json` 的 `downloadFeatureCandidate` 标为已验收，并更新插件仓库 catalog 与 Release 附件。
+
+## 1.0.11（真机反馈：下载完成点击播放调到别的应用 + 设置页进度不实时）
+
+- `DownloadActivity`：已完成任务的「播放」改为应用内播放。不再用 `ACTION_VIEW` 调起外部播放器，改为在下载管理页内嵌 `VideoView` + `MediaController` 播放本地文件，顶部「返回」回到任务列表；`onBackPressed` 先退出播放；`onPause` 暂停、`onResume` 恢复；播放时保持屏幕常亮。仅当内置播放器报错（编码/格式不支持）时弹窗说明，并提供「用其他应用打开」和「返回列表」两个选项。
+- `DownloadCore.summaryLive()` + `PluginEntry.Summary`：设置页「下载管理」行的摘要改为读取 Compose `MutableState`，主线程每秒刷新一次；设置页停留时进度/状态实时更新，不再停在打开页面那一刻的数值。`summaryShort()` 保留给通知与下载管理页头部。
+- JVM 测试台 28/28 通过（新增 Android/Compose 最小测试桩）；DEX SHA-256 `0e2651c006df2f93ed80afe69e64809b2ae5b9025affea8a75859cc620c97d76`（61,256 B）；元数据 `builtWithHostVersion=1006003`，exports 355、imports 24，独立验签通过。
+- 产物 `download-arm64-v8a-own-1.0.11.koreplugin`：38,683 B，SHA-256 `314449e819173a6573cec431f6ffa3a2a3d45050141dc5aa0142023a482ecb76`；已放 `/sdcard/Download/DSH-Go/kore插件/` 并删除 1.0.10。
+- 真机待验证：导入 download 1.0.11 后，下载管理点已完成任务「播放」应在 Kino 内播放；停留在设置页时下载管理行摘要应每秒更新。
+
+## 1.0.12（真机反馈：不要临时内嵌播放页，改用 Kino 自带播放器）
+
+- 1.0.11 的 `VideoView` 临时播放页只是「不再跳外部应用」的权宜方案；真机反馈要使用 Kino 自带播放器。
+- 调研结论：Kino 本地视频走「推送」通道（`LocalVideoKt.localVideoItem` 构造 `sourceKey=push_fallback`、`id=名称$uri`），宿主 `MainActivity.Companion.enqueuePush(String)` 是导出的公共入口；UI 插件在 `repeatOnLifecycle` 中读取 `pendingPush`，配置就绪后调用 `MobileRoot$playPush` 打开播放页。
+- `DownloadActivity`：移除内嵌 `VideoView`/`MediaController` 播放页与 `inPlayer` 状态；已完成任务点「播放」时，构造 `标题$file:///绝对路径`（名称清洗掉 `$`、`#`、控制符；若路径含 `$` 或换行则只传裸 `file://` URI），调用 `MainActivity.Companion.enqueuePush(content)` 后 `finish()` 回到主界面，由 Kino 播放页接管；调用失败才退回 `DownloadCore.playLocal`。
+- `DownloadCore.pushContent(title, file)` / `safePushName`：纯函数，便于 JVM 回归；`MainActivity` 编译桩加入 `stubs.list`。
+- 限制：该通道经过宿主推送源；默认 `push_agent`（type=-1）会走 `createPushDetail` 直接播放 `file://`，若用户配置了非兜底推送站点则可能被该站点处理（与外部推送本地文件行为一致）。
+- JVM 测试台 29/29 通过（新增 `push_content`）；DEX SHA-256 `58b9ef6f87a4f95c8943ce1fe04bcb8aa40b8b94afb3d3f454c8703fd1c98ae7`（57,264 B）；元数据 `builtWithHostVersion=1006003`，exports 307、imports 28，独立验签通过。
+- 产物 `download-arm64-v8a-own-1.0.12.koreplugin`：36,764 B，SHA-256 `7d21ea8ee307db35b3507ddc103eccedde9c77c85a395d022b79fd343e2d8683`；待部署到 `/sdcard/Download/DSH-Go/kore插件/` 替换 1.0.11。
+- 真机待验证：导入 download 1.0.12 后，下载管理里已完成任务点「播放」应离开下载页并进入 Kino 自带播放器播放该本地文件；暂停/返回正常。
+
+## 1.0.13（下载文件名和播放显示）
+
+- 直链和 HLS 保存前去掉标题末尾已有的媒体后缀，保留集号、大小等文本。直链优先用 URL 后缀，无后缀时参考标题；HLS 按输出容器选 TS 或 MP4。不改旧任务的路径或用于链接刷新的原始标题。
+- 下载管理点播放时，将可读名称和原文件 URI 分开传递。带空头标记的 `push://` 请求经 `SourceViewModel.getDetail` 选择 `push_fallback`，播放前 `parseMarkedHeaders` 移除标记。与手动文件选择器无关；页面线路可能变为「直连 / 嗅探」。
+- `python3 download-plugin/test/run_tests.py`：31/31 场景通过。另在 JVM 中使用 Kino 源码的路由、详情和播放解析方法，3 种源 × 3 个标题均还原正确的名称、选集和文件地址。未验证实际安装版的界面、续播和设置进度。
+- `download-arm64-v8a-own-1.0.13.koreplugin`：37,293 B，SHA-256 `6f400df4681a5cb673b9dae0498d956d39bdbcc8ea86e58aaed9ea24b7d31a1f`，宿主版本码 1006003；待真机验收。
+
+## 1.0.14（下载管理界面重做）
+
+- 真机反馈旧下载管理页「太简陋原始」。`DownloadActivity` 保留原生 View 实现，重做为深色卡片列表：标题/状态标签/百分比/进度条/大小与格式、详情与主操作按钮；新增「全部 / 未完成 / 已完成」筛选、活动任务优先排序、空状态插画、保存位置提示和删除二次确认。
+- 保留全部原有行为：每秒刷新进度、全部暂停/继续、单项暂停/继续/重试/播放/详情、删除任务与文件、本地推送 Kino 内置播放器、存储权限请求。
+- 只改动 download 插件，不需要重装宿主或 UI 1.0.36。JVM 测试台 `31/31 scenarios passed`；DEX SHA-256 `193c2754c777a9479df23599654edf91a19380e8f7588cb3ab105ab6172efc4a`（79,972 B），`exports=513`、`imports=28`，独立验签通过。
+- 产物 `download-arm64-v8a-own-1.0.14.koreplugin`：49,838 B，SHA-256 `3f27f5ce1cc9c2af3dddeaff0a5b8b30007772cf6a978731ad76596afab57ba8`，宿主版本码 1006003；已放入 `/sdcard/Download/DSH-Go/kore插件/` 并替换 1.0.13。
+- 真机反馈（2026-12-23）：用户导入 1.0.14 后确认「可以 界面看的还行」，并要求收尾、同步到插件仓库。源码镜像、catalog 与 README 已同步；未由助手执行真机自动化测试。
