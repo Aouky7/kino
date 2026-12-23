@@ -1226,29 +1226,33 @@ private fun FullscreenChrome(
                     bottom = if (navBottom > 0.dp) navBottom + 6.dp else 14.dp,
                 ),
         ) {
-            Row(Modifier.padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                TimeLabel(formatTime(shown), compact = true)
-                Spacer(Modifier.width(10.dp))
-                ProSlider(
-                    segments = session.visibleSegments,
-                    position = shown,
-                    duration = session.duration,
-                    buffered = session.buffered,
-                    trackHeight = 2.6.dp,
-                    thumbRadius = 3.8.dp,
-                    bufferedColor = Color(0x8AFFFFFF),
-                    inactiveColor = Color(0x3DFFFFFF),
-                    introSec = session.skipIntro,
-                    outroSec = session.skipOutro,
-                    onDrag = onDrag,
-                    onCommit = onSeekCommit,
-                    modifier = Modifier.weight(1f),
-                )
-                Spacer(Modifier.width(10.dp))
-                TimeLabel(formatTime(session.duration), compact = true)
-                segmentAction?.let { Spacer(Modifier.width(6.dp)); it() }
+            if (session.bottomProgress != 2) {
+                Row(Modifier.padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    TimeLabel(formatTime(shown), compact = true)
+                    Spacer(Modifier.width(10.dp))
+                    ProSlider(
+                        segments = session.visibleSegments,
+                        position = shown,
+                        duration = session.duration,
+                        buffered = session.buffered,
+                        trackHeight = 2.6.dp,
+                        thumbRadius = 3.8.dp,
+                        bufferedColor = Color(0x8AFFFFFF),
+                        inactiveColor = Color(0x3DFFFFFF),
+                        introSec = session.skipIntro,
+                        outroSec = session.skipOutro,
+                        onDrag = onDrag,
+                        onCommit = onSeekCommit,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Spacer(Modifier.width(10.dp))
+                    TimeLabel(formatTime(session.duration), compact = true)
+                    segmentAction?.let { Spacer(Modifier.width(6.dp)); it() }
+                }
+                Spacer(Modifier.height(12.dp))
+            } else if (segmentAction != null) {
+                Box(Modifier.align(Alignment.End)) { segmentAction() }
             }
-            Spacer(Modifier.height(12.dp))
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 // 左下角：有 TMDB 匹配时是「logo + 演员头像条」，
                 // 否则回退源站快照卡

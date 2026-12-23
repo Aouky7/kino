@@ -51,6 +51,7 @@ import com.github.tvbox.osc.util.HawkConfig
 import com.github.tvbox.osc.util.MD5
 import com.github.tvbox.osc.util.PlayerHelper
 import com.orhanobut.hawk.Hawk
+import com.koreplay.plugins.open.OpenPlayers
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -335,7 +336,7 @@ class PlayerSession(context: Context) : SeamlessQueueDriver {
     private var lyricLines: List<LyricLine> = emptyList()
 
     var onHistoryProgress: ((media: PlayRequest, position: Long, duration: Long) -> Unit)? = null
-    private var mediaRequest: PlayRequest? = null
+    internal var mediaRequest: PlayRequest? = null
     private var history: PlaybackHistory.Session? = null
 
     private fun progressKey(request: PlayRequest): String {
@@ -517,9 +518,21 @@ class PlayerSession(context: Context) : SeamlessQueueDriver {
 
     /** 起播：同一个 videoView 反复换地址，不新建实例 */
     fun play(request: PlayRequest) {
-        val capability = if (engine == 1) "ijk" else "media3"
-        if (!com.github.tvbox.osc.mobile.bootstrap.CapabilityBootstrap.hasCapability(capability)) {
-            message = "尚未安装 ${if (engine == 1) "IJK" else "Exo"} 插件，请到设置的插件管理中自行安装。"
+        val engineAvailable = try {
+            OpenPlayers.isAvailable(engine) || when (engine) {
+                1 -> ijkAvailable
+                2 -> media3Available
+                else -> false
+            }
+        } catch (_: Throwable) {
+            when (engine) {
+                1 -> ijkAvailable
+                2 -> media3Available
+                else -> false
+            }
+        }
+        if (!engineAvailable) {
+            message = "尚未安装 ${OpenPlayers.name(engine)} 插件，请到设置的插件管理中自行安装。"
             Toast.makeText(appContext, message, Toast.LENGTH_LONG).show()
             return
         }
@@ -578,7 +591,13 @@ class PlayerSession(context: Context) : SeamlessQueueDriver {
         ) {
             resumePosition = videoView.currentPosition
         }
-        PlayerHelper.updateCfg(videoView)
+        try {
+            PlayerHelper.updateCfg(videoView)
+        } catch (e: Exception) {
+            message = e.message?.takeIf { it.isNotBlank() } ?: "${OpenPlayers.name(engine)} 内核暂不可用"
+            Toast.makeText(appContext, message, Toast.LENGTH_LONG).show()
+            return
+        }
         activeRender = PlaybackPrefs.render
         // 换成 SurfaceView 后左右翻转失效，状态也一起清掉
         if (!canMirror && mirrored) {
@@ -614,6 +633,7 @@ class PlayerSession(context: Context) : SeamlessQueueDriver {
         videoView.setProgressManager(if (request.isLive) null else progress)
         videoView.setScreenScaleType(scale)
         mediaRequest = request
+        KinoDownloadMenuBridge.notifyPlay(request)
         history = PlaybackHistory.Session(request)
         videoView.setProgressKey(progressKey(request))
         android.util.Log.i("Tvbox-runtime", "echo-play-headers: " + request.headers)
@@ -2076,7 +2096,7 @@ class PlayerSession(context: Context) : SeamlessQueueDriver {
         val size = videoView.videoSize
         val videoLabel = tracks(TrackKind.Video).firstOrNull { it.selected }?.label().orEmpty()
         return listOf(
-            "内核" to if (engine == 1) "IJK" else "EXO",
+            "内核" to OpenPlayers.name(engine),
             "分辨率" to if (size != null && size.size >= 2) "${size[0]}x${size[1]}" else "未知",
             "视轨" to videoLabel.ifBlank { "默认" },
             "音轨" to (tracks(TrackKind.Audio).size.toString() + " 条"),
@@ -2086,7 +2106,8 @@ class PlayerSession(context: Context) : SeamlessQueueDriver {
             "本集起播" to lastPreloadHitSummary.ifBlank { "常规起播" },
             "下集预载" to (preloadStatusProvider?.invoke()?.ifBlank { "未触发" } ?: "未触发"),
             "地址" to (request?.url.orEmpty()),
-        ) + player.installedExo()?.playbackDiagnostics.orEmpty().map { it.key to it.value }
+        ) + player.installedExo()?.playbackDiagnostics.orEmpty().map { it.key to it.value } +
+            KinoMpvBridge.decoderInfo(player)?.let { listOf("MPV 解码" to it) }.orEmpty()
     }
 
     /** 完整诊断报告：设备 + 设置 + 轨道 + 诊断快照 + 事件流水，用户复制/分享给开发者 */
@@ -2105,7 +2126,7 @@ class PlayerSession(context: Context) : SeamlessQueueDriver {
                 pm.getPackageInfo(pkg, 0).let { "${it.versionName} (${it.longVersionCode})" }
             } catch (e: Exception) { "未知" })
             .append('\n')
-        builder.append("【播放内核】").append(if (engine == 1) "IJK" else "EXO")
+        builder.append("【播放内核】").append(OpenPlayers.name(engine))
         when {
             media3Available && player is ExoPlayer -> builder
                 .append("，音频解码 ").append(player.describeAudioDecodeMode())
@@ -2116,6 +2137,7 @@ class PlayerSession(context: Context) : SeamlessQueueDriver {
             ijkAvailable && player is IjkMediaPlayer -> builder.append("（IJK）")
         }
         builder.append('\n')
+        KinoMpvBridge.decoderInfo(player)?.let { builder.append("【MPV 解码】").append(it).append('\n') }
         builder.append("【影片】").append(title).append('\n')
         builder.append("【画面】")
         val size = videoView.videoSize

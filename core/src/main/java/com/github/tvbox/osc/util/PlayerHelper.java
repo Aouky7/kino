@@ -13,6 +13,7 @@ import com.github.tvbox.osc.player.thirdparty.MXPlayer;
 import com.github.tvbox.osc.player.thirdparty.ReexPlayer;
 import com.github.tvbox.osc.player.thirdparty.RemoteTVBox;
 import com.github.tvbox.osc.player.thirdparty.VlcPlayer;
+import com.koreplay.plugins.open.OpenPlayers;
 import com.orhanobut.hawk.Hawk;
 
 import org.json.JSONException;
@@ -47,6 +48,16 @@ public class PlayerHelper {
         }
         if(forcePlayerType>=0)playerType = forcePlayerType;
         IJKCode codec = ApiConfig.get().getIJKCodec(ijkCode);
+        PlayerFactory playerFactory = createPlayerFactory(playerType, codec);
+        RenderViewFactory renderViewFactory = createRenderViewFactory(renderType);
+        if(videoView!=null){
+            videoView.setPlayerFactory(playerFactory);
+            videoView.setRenderViewFactory(renderViewFactory);
+            videoView.setScreenScaleType(scale);
+        }
+    }
+
+    private static PlayerFactory createPlayerFactory(int playerType, IJKCode codec) {
         PlayerFactory playerFactory;
         if (playerType == 1) {
             com.github.tvbox.osc.security.ExecutionGuard.require("ijk");
@@ -73,74 +84,44 @@ public class PlayerHelper {
         } else if (playerType == 2) {
             com.github.tvbox.osc.security.ExecutionGuard.require("media3");
             playerFactory = ExoMediaPlayerFactory.create();
+        } else if (OpenPlayers.isAvailable(playerType)) {
+            try {
+                if (playerType == 3) {
+                    com.github.tvbox.osc.security.ExecutionGuard.require("mpv");
+                }
+                playerFactory = OpenPlayers.createFactory(playerType);
+            } catch (Throwable th) {
+                if (th instanceof VirtualMachineError) throw (VirtualMachineError) th;
+                if (th instanceof ThreadDeath) throw (ThreadDeath) th;
+                throw new IllegalStateException("Player factory failed for engine " + playerType + ": " + th.getMessage(), th);
+            }
         } else {
             com.github.tvbox.osc.security.ExecutionGuard.require("media3");
             playerFactory = ExoMediaPlayerFactory.create();
         }
-        RenderViewFactory renderViewFactory = null;
+        return playerFactory;
+    }
+
+    private static RenderViewFactory createRenderViewFactory(int renderType) {
         switch (renderType) {
+            case 1:
+                return SurfaceRenderViewFactory.create();
             case 0:
             default:
-                renderViewFactory = TextureRenderViewFactory.create();
-                break;
-            case 1:
-                renderViewFactory = SurfaceRenderViewFactory.create();
-                break;
-        }
-        if(videoView!=null){
-            videoView.setPlayerFactory(playerFactory);
-            videoView.setRenderViewFactory(renderViewFactory);
-            videoView.setScreenScaleType(scale);
+                return TextureRenderViewFactory.create();
         }
     }
 
     public static void updateCfg(VideoView videoView) {
         int playType = Hawk.get(HawkConfig.PLAY_TYPE, 2);
-        PlayerFactory playerFactory;
-        if (playType == 1) {
-            com.github.tvbox.osc.security.ExecutionGuard.require("ijk");
-            playerFactory = new PlayerFactory<IjkMediaPlayer>() {
-                @Override
-                public IjkMediaPlayer createPlayer(Context context) {
-                    return new IjkMediaPlayer(context, null);
-                }
-            };
-            try {
-                tv.danmaku.ijk.media.player.IjkMediaPlayer.loadLibrariesOnce(new IjkLibLoader() {
-                    @Override
-                    public void loadLibrary(String s) throws UnsatisfiedLinkError, SecurityException {
-                        try {
-                            System.loadLibrary(s);
-                        } catch (Throwable th) {
-                            th.printStackTrace();
-                        }
-                    }
-                });
-            } catch (Throwable th) {
-                th.printStackTrace();
-            }
-        } else if (playType == 2) {
-            com.github.tvbox.osc.security.ExecutionGuard.require("media3");
-            playerFactory = ExoMediaPlayerFactory.create();
-        } else {
-            com.github.tvbox.osc.security.ExecutionGuard.require("media3");
-            playerFactory = ExoMediaPlayerFactory.create();
-        }
+        PlayerFactory playerFactory = createPlayerFactory(playType, null);
         int renderType = Hawk.get(HawkConfig.PLAY_RENDER, 0);
-        RenderViewFactory renderViewFactory = null;
-        switch (renderType) {
-            case 0:
-            default:
-                renderViewFactory = TextureRenderViewFactory.create();
-                break;
-            case 1:
-                renderViewFactory = SurfaceRenderViewFactory.create();
-                break;
+        RenderViewFactory renderViewFactory = createRenderViewFactory(renderType);
+        if (videoView != null) {
+            videoView.setPlayerFactory(playerFactory);
+            videoView.setRenderViewFactory(renderViewFactory);
         }
-        videoView.setPlayerFactory(playerFactory);
-        videoView.setRenderViewFactory(renderViewFactory);
     }
-
 
     public static void init() {
         com.github.tvbox.osc.security.ExecutionGuard.require("ijk");
@@ -169,20 +150,8 @@ public class PlayerHelper {
         }
     }
 
-    private static HashMap<Integer, String> mPlayersInfo = null;
     public static HashMap<Integer, String> getPlayersInfo() {
-        if (mPlayersInfo == null) {
-            HashMap<Integer, String> playersInfo = new HashMap<>();
-            playersInfo.put(1, "IJK播放器");
-            playersInfo.put(2, "EXO播放器");
-            playersInfo.put(10, "MX播放器");
-            playersInfo.put(11, "Reex播放器");
-            playersInfo.put(12, "Kodi播放器");
-            playersInfo.put(13, "附近Koreplay");
-            playersInfo.put(14, "VLC播放器");
-            mPlayersInfo = playersInfo;
-        }
-        return mPlayersInfo;
+        return OpenPlayers.playersInfo();
     }
 
     private static HashMap<Integer, Boolean> mPlayersExistInfo = null;
@@ -202,6 +171,9 @@ public class PlayerHelper {
     }
 
     public static Boolean getPlayerExist(int playType) {
+        if (OpenPlayers.isAvailable(playType)) {
+            return true;
+        }
         HashMap<Integer, Boolean> playersExistInfo = getPlayersExistInfo();
         if (playersExistInfo.containsKey(playType)) {
             return playersExistInfo.get(playType);
@@ -215,6 +187,11 @@ public class PlayerHelper {
         ArrayList<Integer> existPlayers = new ArrayList<>();
         for(Integer playerType : playersExistInfo.keySet()) {
             if (playersExistInfo.get(playerType)) {
+                existPlayers.add(playerType);
+            }
+        }
+        for (Integer playerType : OpenPlayers.playersInfo().keySet()) {
+            if (!existPlayers.contains(playerType) && OpenPlayers.isAvailable(playerType)) {
                 existPlayers.add(playerType);
             }
         }

@@ -65,7 +65,7 @@ internal fun opaquePluginSurface(): Color {
 internal fun pluginAccent(id: String, kind: String = "plugin"): Color = when {
     kind == "host" || id == "host" -> Color(0xFF3B82F6)
     id == "ui" -> Color(0xFF8B5CF6)
-    id in setOf("media3", "ijk") -> Color(0xFF14B8A6)
+    id in setOf("media3", "ijk", "mpv") -> Color(0xFF14B8A6)
     id in setOf("node", "nodeprojects") -> Color(0xFF22C55E)
     id in setOf("java", "python", "quickjs") -> Color(0xFFF97316)
     id in setOf("webpages", "web", "webview") -> Color(0xFF06B6D4)

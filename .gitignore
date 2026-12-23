@@ -98,14 +98,7 @@ lint/tmp/
 .idea/
 
 *.hprof
-*.md
-!/website/README.md
-!/website-domain/README.md
-docs/
-!docs/
-/docs/*
-!/docs/移动端Node项目管理器.md
-!tools/nodeprojects-sdk/README.md
+# Project documentation is source and must be tracked in Kino.
 .temp/
 output-metadata.json
 .py/

@@ -22,14 +22,8 @@ object PluginCompatibility {
         if (plugin.optString("kind") == "extension") {
             // Extensions are not listed in the host catalog; they share one extension interface version.
             require(!system.getJSONObject("apis").has(id) && id.matches(Regex("[a-z][a-z0-9]{0,39}"))) { "扩展插件编号无效" }
-            require(system.optInt("extensionApi", -1) == compatibility.getInt("pluginApi")) {
-                "此扩展插件需要更新本体后才能使用"
-            }
-        } else {
-            require(system.getJSONObject("apis").optInt(id, -1) == compatibility.getInt("pluginApi")) {
-                "此插件接口版本不受本体支持"
-            }
         }
+        com.koreplay.plugins.open.OpenPluginLoader.checkApi(plugin, system)
         require(compatibility.getString("keyId") == system.getString("keyId")) { "此插件使用了不受支持的加密密钥版本" }
         checkSymbols(compatibility.getJSONObject("imports").optString("host"), system.getString("exports"), "插件需要的本体接口不可用，请更新此插件或本体")
         checkSymbols(system.getJSONObject("imports").optString(id), compatibility.getString("exports"), "插件缺少本体需要的接口，请更新此插件")
@@ -47,6 +41,7 @@ object PluginCompatibility {
 
     @JvmStatic
     fun checkPair(consumer: JSONObject, provider: JSONObject) {
+        com.koreplay.plugins.open.OpenPlayers.validatePair(consumer, provider)
         val required = consumer.getJSONObject("compatibility").getJSONObject("imports").optString(provider.getString("pluginId"))
         checkSymbols(required, provider.getJSONObject("compatibility").getString("exports"),
             "${consumer.getString("pluginId")} 与 ${provider.getString("pluginId")} 插件接口不兼容，请更新受影响的插件")

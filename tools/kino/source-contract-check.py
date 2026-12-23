@@ -1,0 +1,204 @@
+#!/usr/bin/env python3
+"""Offline, stdlib-only checks for Kino's source-migrated contracts and native inputs."""
+from __future__ import annotations
+
+import hashlib
+import json
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+import xml.etree.ElementTree as ET
+
+ROOT = Path(__file__).resolve().parents[2]
+ANDROID_NS = "{http://schemas.android.com/apk/res/android}"
+APP_JAVA = ROOT / "app-mobile/src/main/java"
+MOBILE = APP_JAVA / "com/github/tvbox/osc/mobile"
+
+
+def read(path: Path) -> str:
+    assert path.is_file(), f"missing file: {path.relative_to(ROOT)}"
+    return path.read_text(encoding="utf-8")
+
+
+def contains(text: str, needle: str, label: str) -> None:
+    assert needle in text, f"{label}: expected {needle!r}"
+
+
+def check_gradle_and_identity() -> None:
+    settings = read(ROOT / "settings.gradle")
+    for module in (":core", ":app-mobile", ":player", ":quickjs", ":pyramid"):
+        contains(settings, f"'{module}'", "settings.gradle modules")
+    build = read(ROOT / "app-mobile/build.gradle")
+    contains(build, "applicationId 'com.koreplay.ownapp'", "Kino applicationId")
+    contains(build, "versionName '2.0.0'", "Kino versionName")
+    contains(build, "'PluginEntry.java'", "Debug extension scan accepts Java entry")
+    contains(build, "kinoSync" + chr(67) + "hangelog", "changelog auto-write is opt-in")
+    props = read(ROOT / "gradle.properties")
+    assert "C:/Users/" not in props, "Windows-specific pythonExe path remains"
+    contains(props, "pythonExe=python3", "portable pythonExe default")
+    strings = ET.fromstring(read(ROOT / "app-mobile/src/main/res/values/strings.xml"))
+    names = {node.attrib.get("name"): node.text for node in strings.findall("string")}
+    assert names.get("app_name") == "Kino", names.get("app_name")
+
+
+def check_manifest() -> None:
+    manifest = ET.fromstring(read(ROOT / "app-mobile/src/main/AndroidManifest.xml"))
+    perms = {node.attrib.get(ANDROID_NS + "name") for node in manifest.findall("uses-permission")}
+    assert "android.permission.FOREGROUND_SERVICE_DATA_SYNC" in perms
+    applications = manifest.findall("application")
+    assert len(applications) == 1
+    application = applications[0]
+    top_services = {node.attrib.get(ANDROID_NS + "name"): node for node in manifest.findall("service")}
+    assert "com.github.tvbox.osc.mobile.download.DownloadService" not in top_services, "DownloadService outside <application>"
+    services = {node.attrib.get(ANDROID_NS + "name"): node for node in application.findall("service")}
+    service = services.get("com.github.tvbox.osc.mobile.download.DownloadService")
+    assert service is not None, "DownloadService missing inside <application>"
+    assert service.attrib.get(ANDROID_NS + "exported") == "false"
+    assert service.attrib.get(ANDROID_NS + "foregroundServiceType") == "dataSync"
+    activities = {node.attrib.get(ANDROID_NS + "name"): node for node in application.findall("activity")}
+    activity = activities.get("com.github.tvbox.osc.mobile.ext.download.DownloadActivity")
+    assert activity is not None, "DownloadActivity missing inside <application>"
+    assert activity.attrib.get(ANDROID_NS + "exported") == "false"
+
+
+def check_host_and_plugin_split() -> None:
+    protection = read(ROOT / "tools/mobile-protection.gradle")
+    contains(protection, "if (name.startsWith('com.koreplay.player.mpv.') || name.startsWith('is.xyz.mpv.')) return 'mpv'", "MPV class scope")
+    contains(protection, "if (name.startsWith('com.github.tvbox.osc.mobile.download.')) return 'host'", "DownloadService host scope")
+    contains(protection, "if (name.startsWith('com.koreplay.plugins.open.')) return 'host'", "Open plugin host scope")
+    contains(protection, "return 'mpv'", "MPV native capability")
+    contains(protection, "openPlugins: 1", "openPlugins flag")
+    contains(protection, "categoryApis:", "categoryApis metadata")
+    assert "pluginDescriptors.add(descriptor)" in protection  # metadata descriptors only
+    contains(protection, "Standalone plugin payloads must not be embedded" if False else "bundleEntries[scope][entry.name]", "plugin bundle collection")
+
+    versions = json.loads(read(ROOT / "tools/plugin-api/versions.json"))
+    assert "mpv" in versions["plugins"], "mpv missing from versions.plugins"
+    assert versions["plugins"]["mpv"].get("abis") == ["arm64-v8a"], "MPV ABI restriction lost"
+    assert "download" in versions["extensions"], "download missing from versions.extensions"
+
+    # Kotlin app-mobile entry points must not statically import the optional download extension.
+    for rel in ("MainActivity.kt", "download/DownloadService.java"):
+        text = read(MOBILE / rel)
+        assert "ext.download.DownloadCore" not in text or "Class.forName" in text, rel
+
+    loader = read(APP_JAVA / "com/koreplay/plugins/open/OpenPluginLoader.java")
+    contains(loader, "public static void checkApi(", "OpenPluginLoader checkApi")
+    contains(loader, "OpenPlayers.validateRegistration", "OpenPluginLoader validates players")
+
+    players_java = read(ROOT / "core/src/main/java/com/koreplay/plugins/open/OpenPlayers.java")
+    assert "import com.github.tvbox.osc.mobile." not in players_java, "core OpenPlayers must not import app-mobile classes"
+
+    compat = read(MOBILE / "plugins/manager/PluginCompatibility.kt")
+    contains(compat, "OpenPluginLoader.checkApi", "PluginCompatibility delegates API policy")
+    contains(compat, "checkGuard", "guard binding preserved")
+    contains(compat, "checkSymbols", "symbol contract preserved")
+
+    bootstrap = read(MOBILE / "bootstrap/CapabilityBootstrap.java")
+    contains(bootstrap, '"player".equals(external.getManifest().optString("category"))', "dynamic player admission")
+    contains(bootstrap, '"mpv".equals(id)', "MPV failure isolated")
+
+
+def check_player_ui() -> None:
+    main_activity = read(MOBILE / "MainActivity.kt")
+    on_create = main_activity.split("override fun onCreate(", 1)[1].split("override fun onSaveInstanceState(", 1)[0]
+    assert on_create.count("showPluginManager(false)") == 2, on_create.count("showPluginManager(false)")
+    assert "showFileBrowser()" not in on_create, "no-UI path still falls back to file browser"
+    assert "officialDistribution" in on_create, "official star/market auto prompts still run on Kino"
+
+    session = read(MOBILE / "ui/player/PlayerSession.kt")
+    contains(session, "KinoDownloadMenuBridge.notifyPlay(", "refresh download link on play")
+    contains(session, "OpenPlayers.name(engine)", "dynamic engine name")
+
+    chrome = read(MOBILE / "ui/player/PlayerChromeCinema.kt")
+    assert chrome.count('MenuEntry("下载"') == 2, chrome.count('MenuEntry("下载"')
+    cinema_session = read(MOBILE / "ui/player/PlayerHost.kt")
+    contains(cinema_session, "bottomProgress != 2", "classic fullscreen mode-2 progress gate")
+
+    live = read(MOBILE / "ui/live/LivePlayer.kt")
+    contains(live, '"MPV"', "live MPV option label")
+    helper = read(ROOT / "core/src/main/java/com/github/tvbox/osc/util/PlayerHelper.java")
+    contains(helper, "OpenPlayers", "PlayerHelper routes through OpenPlayers")
+
+
+def check_download_sources() -> None:
+    folder = MOBILE / "ext/download"
+    for name in ("DownloadActivity.java", "DownloadCore.java", "DownloadTask.java", "Hls.java", "Http.java"):
+        read(folder / name)
+    assert not (folder / "PluginEntry.java").exists(), "stale Java PluginEntry duplicates Kotlin entry"
+    entry = read(folder / "PluginEntry.kt")
+    contains(entry, "DownloadCore.summaryLive()", "live summary in Kotlin entry")
+    contains(entry, "registry.onAppStart", "app-start attach in Kotlin entry")
+    props = read(folder / "plugin.properties")
+    contains(props, "title=下载", "plugin title")
+    contains(props, "requires=ui", "plugin requires ui")
+
+    core = read(folder / "DownloadCore.java")
+    assert 'return "push://" + Uri.encode(name + "$" + Uri.fromFile(f) + "@Headers=%7B%7D@");' in core, "1.0.14 push:// contract changed"
+    contains(core, "summaryLive()", "live summary implementation")
+    contains(core, "refreshFromPlay", "link refresh implementation")
+
+    activity = read(folder / "DownloadActivity.java")
+    contains(activity, "MainActivity.Companion.enqueuePush(content)", "enqueuePush handoff")
+    contains(activity, "DownloadCore.pushContent(", "pushContent builder")
+
+    bridge = read(MOBILE / "ui/player/KinoDownloadMenuBridge.kt")
+    contains(bridge, "refreshFromPlay", "UI bridge refreshes links")
+    contains(bridge, "enqueue", "UI bridge enqueues downloads")
+
+
+def check_mpv_sources_and_native() -> None:
+    mpv_pkg = APP_JAVA / "com/koreplay/player/mpv"
+    for name in ("MpvPlayer.java", "MpvPlayerFactory.java", "SubtitleSource.java"):
+        read(mpv_pkg / name)
+    mpv = read(mpv_pkg / "MpvPlayer.java")
+    for marker in ("getRendererMode", "setRendererMode", "applyConfig", "audio-spdif", "renderer_mode"):
+        contains(mpv, marker, f"main-repo MpvPlayer {marker}")
+    mpvlib_java = read(APP_JAVA / "is/xyz/mpv/MPVLib.java")
+
+    prov = json.loads(read(ROOT / "third_party/kino-mpv-native/provenance.json"))
+    libs_dir = ROOT / "app-mobile/src/main/jniLibs/arm64-v8a"
+    for name, spec in prov["files"].items():
+        path = libs_dir / name
+        assert path.is_file(), f"missing native lib {name}"
+        raw = path.read_bytes()
+        assert len(raw) == spec["bytes"], f"size mismatch {name}"
+        assert hashlib.sha256(raw).hexdigest() == spec["sha256"], f"sha256 mismatch {name}"
+
+    nm = shutil.which("nm")
+    readelf = shutil.which("readelf")
+    if readelf:
+        for name in prov["files"]:
+            dyn = subprocess.check_output([readelf, "-d", str(libs_dir / name)], text=True)
+            assert f"[{name}]" in dyn, f"SONAME missing or wrong in {name}"
+    if nm:
+        symbols = subprocess.check_output([nm, "-D", "--defined-only", str(libs_dir / "libmpvjni.so")], text=True)
+        jni = set(re.findall(r"(Java_is_xyz_mpv_MPVLib_\w+)", symbols))
+        declared = {"Java_is_xyz_mpv_MPVLib_" + m for m in re.findall(r"public static native \S+\s+(\w+)\s*\(", mpvlib_java)}
+        missing = declared - jni
+        assert not missing, f"MPV JNI bridge missing native methods: {sorted(missing)}"
+
+
+def main() -> None:
+    checks = [
+        ("identity/gradle", check_gradle_and_identity),
+        ("manifest placement", check_manifest),
+        ("host & plugin split", check_host_and_plugin_split),
+        ("player UI & routing", check_player_ui),
+        ("download 1.0.14 sources", check_download_sources),
+        ("MPV sources & verified native", check_mpv_sources_and_native),
+    ]
+    for label, fn in checks:
+        fn()
+        print(f"PASS {label}")
+    print(f"KINO SOURCE CONTRACT CHECK PASSED ({len(checks)}/{len(checks)})")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Exception as exc:
+        print(f"FAIL: {exc}", file=sys.stderr)
+        raise

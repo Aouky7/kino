@@ -55,6 +55,9 @@ public class LivePlayerManager {
                 case 2:
                     playerTypeIndex = 2;
                     break;
+                case 3:
+                    playerTypeIndex = 3;
+                    break;
             }
         } catch (JSONException e) {
             e.printStackTrace();
@@ -87,6 +90,14 @@ public class LivePlayerManager {
                     playerConfig.put("pl", 2);
                     playerConfig.put("ijk", "软解码");
                     break;
+                case 3:
+                    if (com.koreplay.plugins.open.OpenPlayers.isAvailable(3)) {
+                        playerConfig.put("pl", 3);
+                    } else {
+                        playerConfig.put("pl", 2);
+                    }
+                    playerConfig.put("ijk", "软解码");
+                    break;
             }
         } catch (JSONException e) {
             e.printStackTrace();
@@ -113,7 +124,8 @@ public class LivePlayerManager {
         }
         try {
             int playerType = playerConfig.getInt("pl");
-            int switchPlayerType = (playerType == 1) ? 2 : (playerType == 2) ? 1 : playerType;
+            int switchPlayerType = (playerType == 1) ? 2 : (playerType == 2) ? 3 : (playerType == 3) ? 1 : playerType;
+            if (switchPlayerType == 3 && !com.koreplay.plugins.open.OpenPlayers.isAvailable(3)) switchPlayerType = 1;
             if (switchPlayerType == playerType) {
                 LOG.i("echo-liveSwitchPlayer: skip unsupported playerType=" + playerType);
                 return false;

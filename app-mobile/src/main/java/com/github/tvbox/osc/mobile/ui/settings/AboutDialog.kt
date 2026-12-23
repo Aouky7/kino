@@ -46,7 +46,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private const val ProjectUrl = "https://github.com/ingriddaleusag-dotcom/Koreplay"
+private const val ProjectUrl = "https://github.com/Aouky7/kino"
 private const val SiteUrl = "https://ingriddaleusag-dotcom.github.io/Koreplay-site"
 
 /*

@@ -44,9 +44,9 @@ android {
     namespace 'com.github.tvbox.osc.mobile'
     defaultConfig {
         missingDimensionStrategy 'playbackEngine', 'media3'
-        applicationId 'com.koreplay.mobile'
+        applicationId 'com.koreplay.ownapp'
         targetSdk 28
-        versionName '1.6.0'
+        versionName '2.0.0'
         versionCode productPackageVersionCode(versionName)
         buildConfigField 'String', 'HOST_COMPONENT_VERSION', '"' + hostComponentVersion + '"'
         buildConfigField 'int', 'HOST_COMPONENT_VERSION_CODE', hostComponentVersionCode.toString()
@@ -211,7 +211,7 @@ android {
             externalNativeBuild.cmake.arguments "-DNODE_RUNNER_STAGE=${layout.buildDirectory.get().asFile.absolutePath.replace('\\', '/')}/generated/node-runner/debug"
             // debug 包没有插件拆分：源码里 ext/<id> 目录下的扩展全部加载
             def extensionRoot = file('src/main/java/com/github/tvbox/osc/mobile/ext')
-            def debugExtensions = (extensionRoot.listFiles()?.findAll { it.isDirectory() && new File(it, 'PluginEntry.kt').isFile() }*.name ?: []).sort().join(',')
+            def debugExtensions = (extensionRoot.listFiles()?.findAll { it.isDirectory() && (new File(it, 'PluginEntry.kt').isFile() || new File(it, 'PluginEntry.java').isFile()) }*.name ?: []).sort().join(',')
             buildConfigField 'String', 'DEBUG_EXTENSIONS', '"' + debugExtensions + '"'
             minifyEnabled false
             // debug 独立包名，和正式包共存，上机验证不用卸载正式版
@@ -320,6 +320,8 @@ def syncChangelog = tasks.register('syncChangelog') {
     def repo = rootProject.projectDir
     outputs.upToDateWhen { false }
     doLast {
+        // Source builds must not rewrite a tracked source file unless explicitly requested.
+        if (providers.gradleProperty('kinoSyncChangelog').orNull != 'true') return
         def process = new ProcessBuilder('git', 'log', '--date=format:%Y-%m-%d', '--pretty=format:%h|%ad|%s')
             .directory(repo).redirectErrorStream(true).start()
         def text = process.inputStream.getText('UTF-8')

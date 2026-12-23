@@ -198,7 +198,7 @@ public final class CapabilityBootstrap {
                     }
                 }
             }
-            // Extension plugins: any other installed file for this ABI whose signed manifest says it is one.
+            // Extension and open-player plugins outside the fixed API catalog are admitted by signed manifest kind/category.
             Set<String> extensions = new HashSet<>();
             JSONObject builtinIds = system.getJSONObject("apis");
             String suffix = "-" + abi + ".koreplugin";
@@ -212,7 +212,9 @@ public final class CapabilityBootstrap {
                     if (builtinIds.has(id) || !id.matches("[a-z][a-z0-9]{0,39}")) continue;
                     try {
                         PluginPackageInstaller.Validated external = PluginPackageInstaller.validate(context, file);
-                        if (!"extension".equals(external.getManifest().optString("kind")) || !id.equals(external.getManifest().getString("pluginId")) ||
+                        String kind = external.getManifest().optString("kind");
+                        boolean admitted = "extension".equals(kind) || "player".equals(external.getManifest().optString("category"));
+                        if (!admitted || !id.equals(external.getManifest().getString("pluginId")) ||
                                 !abi.equals(external.getManifest().getJSONArray("abis").getString(0))) {
                             throw new SecurityException("Installed plugin identity mismatch");
                         }
@@ -388,14 +390,31 @@ public final class CapabilityBootstrap {
     }
 
     static boolean rejectOptionalPlayer(String id, Throwable cause) {
-        if (!"ijk".equals(id) || !(cause instanceof IOException || cause instanceof SecurityException || cause instanceof LinkageError)) return false;
+        if (!("ijk".equals(id) || "mpv".equals(id)) || !(cause instanceof IOException || cause instanceof SecurityException || cause instanceof LinkageError)) return false;
         String detail = cause.getMessage();
-        pluginFailures.put(id, "IJK 准备失败：" + cause.getClass().getSimpleName() + (detail == null ? "" : "：" + detail));
-        android.util.Log.e("CapabilityBootstrap", "Rejected IJK during startup", cause);
+        pluginFailures.put(id, id + " 准备失败：" + cause.getClass().getSimpleName() + (detail == null ? "" : "：" + detail));
+        android.util.Log.e("CapabilityBootstrap", "Rejected optional player during startup: " + id, cause);
         return true;
     }
 
     private static void dropMissingExtensions(Map<String, JSONObject> candidates, Set<String> extensions) throws Exception {
+        // Explicit requires dependencies apply to any plugin declaring them; symbol imports below apply to extensions only.
+        boolean changed = true;
+        while (changed) {
+            changed = false;
+            for (String id : new ArrayList<>(candidates.keySet())) {
+                JSONArray required = candidates.get(id).optJSONArray("requires");
+                if (required == null) continue;
+                for (int dependency = 0; dependency < required.length(); dependency++) {
+                    String provider = required.getString(dependency);
+                    if (provider.equals("host") || candidates.containsKey(provider)) continue;
+                    candidates.remove(id);
+                    pluginFailures.put(id, "需要先安装 " + provider + " 插件");
+                    changed = true;
+                    break;
+                }
+            }
+        }
         boolean dropped = true;
         while (dropped) {
             dropped = false;
@@ -1024,7 +1043,6 @@ public final class CapabilityBootstrap {
         return result.toString();
     }
 }
-
 
 
 

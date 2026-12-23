@@ -51,7 +51,9 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.github.tvbox.osc.mobile.ui.player.PipController
 import com.github.tvbox.osc.mobile.ui.player.FullscreenOrientation
+import com.github.tvbox.osc.mobile.ui.player.KinoMpvSettingsBlocks
 import com.github.tvbox.osc.mobile.ui.player.PlaybackPrefs
+import com.koreplay.plugins.open.OpenPlayers
 import com.github.tvbox.osc.util.DanmuHelper
 import com.github.tvbox.osc.util.PlayerHelper
 
@@ -59,7 +61,7 @@ import com.github.tvbox.osc.util.PlayerHelper
 fun playbackSubtitle(): String = buildList {
     if (PlaybackPrefs.cinema) add("影院界面")
     add(PlayerHelper.getRenderName(PlaybackPrefs.render))
-    add(if (PlaybackPrefs.engine == 1) "IJK" else "EXO")
+    add(OpenPlayers.name(PlaybackPrefs.engine))
     if (PlaybackPrefs.autoPip) add("自动画中画")
     if (PlaybackPrefs.backgroundPlay) add("后台播放")
 }.joinToString(" · ")
@@ -228,13 +230,15 @@ fun PlaybackSettingScreen(onBack: () -> Unit, onOpenEpisodeRules: () -> Unit = {
                 }
             }
             SettingsBlock(title = "点播默认内核", hint = "播放器里临时切换的内核也会记在这里") {
-                SettingsChoices(listOf(2 to "EXO", 1 to "IJK"), engine.value, { engine.set(it) })
+                val choices = remember { OpenPlayers.choices().ifEmpty { listOf(2 to "EXO", 1 to "IJK") } }
+                val options = if (choices.any { it.first == engine.value }) choices else choices + (engine.value to OpenPlayers.name(engine.value))
+                SettingsChoices(options, engine.value, { engine.set(it) }, columns = options.size.coerceIn(1, 3))
             }
             if (engine.value == 1) {
                 SettingsBlock(title = "IJK 解码方式", hint = "软解兼容性最好，硬解更省电") {
                     SettingsChoices(ijkCodecs.map { it to it }, ijkCodec.value, { ijkCodec.set(it) })
                 }
-            } else {
+            } else if (engine.value == 2) {
                 SettingsBlock(title = "EXO 视频解码", hint = "自动优先系统解码；遇到可恢复的视频解码错误时尝试 FFmpeg") {
                     SettingsChoices(listOf(0 to "自动", 1 to "系统", 2 to "FFmpeg 软解"), videoDecode.value, videoDecode::set)
                 }
@@ -250,6 +254,8 @@ fun PlaybackSettingScreen(onBack: () -> Unit, onOpenEpisodeRules: () -> Unit = {
                 SettingsBlock(title = "缓冲策略", hint = BufferHints.getOrElse(buffer.value) { BufferHints[0] }) {
                     SettingsChoices(BufferChoices.map { it.value to it.label }, buffer.value, { buffer.set(it) })
                 }
+            } else if (engine.value == 3) {
+                KinoMpvSettingsBlocks()
             }
             SettingsBlock(title = "默认画面比例", divider = false) {
                 SettingsChoices(ScaleChoices.map { it.value to it.label }, scale.value, { scale.set(it) }, columns = 3)
@@ -354,7 +360,7 @@ fun PlaybackSettingScreen(onBack: () -> Unit, onOpenEpisodeRules: () -> Unit = {
                 onCheckedChange = nextPreload::set,
             )
             if (nextPreload.value) {
-                val exoPrecacheReady = engine.value != 1 && media3Installed
+                val exoPrecacheReady = engine.value == 2 && media3Installed
                 SettingsSwitchRow(
                     title = "下一集预缓存",
                     subtitle = if (exoPrecacheReady) {

@@ -277,6 +277,7 @@ abstract class SealMobileApk extends DefaultTask {
         if (path ==~ /lib\/[^\/]+\/.*quickjs.*\.so/) return 'quickjs'
         if (path ==~ /lib\/[^\/]+\/(libav[^\/]*|libsw[^\/]*|libffmpegJNI|librtmp-jni|libkoreDovi)\.so/) return 'media3'
         if (path ==~ /lib\/[^\/]+\/(libijk[^\/]*|libplayer)\.so/) return 'ijk'
+        if (path ==~ /lib\/[^\/]+\/(libmpv|libmpvjni|libmpvffm|libmpv_cxx_rt)\.so/) return 'mpv'
         if (path == 'assets/koreplay/core.kpg') return 'host'
         if (path.startsWith('assets/')) return 'ui'
         return 'host'
@@ -295,6 +296,10 @@ abstract class SealMobileApk extends DefaultTask {
         if (name.startsWith('com.github.tvbox.osc.mobile.plugins.BuiltinMobileUiPlugin')) return 'ui'
         if (name.startsWith('com.github.tvbox.osc.mobile.plugins.')) return 'host'
         if (name.startsWith('com.github.tvbox.osc.mobile.ui.theme.')) return 'host'
+        // Kino open-plugin registry is part of the host runtime, never optional UI or core payload.
+        if (name.startsWith('com.koreplay.plugins.open.')) return 'host'
+        // Foreground download service is a manifest-declared host component; only the extension engine is optional.
+        if (name.startsWith('com.github.tvbox.osc.mobile.download.')) return 'host'
         // Extension contract: the UI and every extension compile against it, so it must not move with either.
         if (name.startsWith('com.github.tvbox.osc.mobile.extension.')) return 'host'
         if (name.startsWith('com.github.tvbox.osc.mobile.node.projects.api.')) return 'host'
@@ -324,6 +329,7 @@ abstract class SealMobileApk extends DefaultTask {
         if (name.startsWith('androidx.media3.') || name.startsWith('xyz.doikki.videoplayer.exo.') ||
             name.startsWith('com.github.tvbox.osc.player.Exo')) return 'media3'
         if (name.startsWith('tv.danmaku.ijk.') || name.startsWith('xyz.doikki.videoplayer.ijk.') || name.startsWith('com.github.tvbox.osc.player.Ijk')) return 'ijk'
+        if (name.startsWith('com.koreplay.player.mpv.') || name.startsWith('is.xyz.mpv.')) return 'mpv'
         return 'host'
     }
 
@@ -446,6 +452,7 @@ name.startsWith('com.github.tvbox.osc.mobile.MobileApp') ||
             name.startsWith('com.github.tvbox.osc.mobile.MainActivity') ||
             name.startsWith('com.github.tvbox.osc.mobile.BuildConfig') ||
             name.startsWith('com.github.tvbox.osc.mobile.bootstrap.') ||
+            name.startsWith('com.github.tvbox.osc.mobile.download.') ||
             name.startsWith('com.github.tvbox.osc.mobile.security.') ||
             name.startsWith('com.github.tvbox.osc.mobile.plugins.') ||
             name.startsWith('com.github.tvbox.osc.mobile.extension.') ||
@@ -885,7 +892,9 @@ name.startsWith('com.github.tvbox.osc.mobile.MobileApp') ||
                     [(abiName): sha256(zip.getInputStream(entry).withCloseable { it.readAllBytes() })]
                 }
                 bundleEntries.each { scope, entries ->
-                    pluginAbis.each { abi ->
+                    def declaredAbis = (versions.plugins[scope]?.abis ?: versions.extensions[scope]?.abis) as List
+                    def scopeAbis = declaredAbis != null ? pluginAbis.intersect(declaredAbis as Collection) : pluginAbis
+                    scopeAbis.each { abi ->
                         def abiEntries = entries.findAll { path, data ->
                             if (path.startsWith('lib/')) return path.startsWith('lib/' + abi + '/')
                             def pathAbis = (path =~ /(?:^|[\/-])(armeabi-v7a|arm64-v8a)(?:\/|\.imy$)/).collect { it[1] }.toSet()
@@ -965,6 +974,13 @@ name.startsWith('com.github.tvbox.osc.mobile.MobileApp') ||
                             externalManifest.description = extensions[scope].description
                             externalManifest.requires = extensions[scope].requires
                             externalManifest.capabilities = extensions[scope].capabilities
+                        } else {
+                            def info = versions.plugins[scope]
+                            externalManifest.category = info.category
+                            externalManifest.title = info.title
+                            externalManifest.description = info.description ?: ''
+                            externalManifest.displayOrder = info.displayOrder ?: 0
+                            if (info.player) externalManifest.player = info.player
                         }
                         externalManifest.compatibility.resources = contracts.resources[scope] ?: packSymbols([])
                         byte[] externalManifestBytes = JsonOutput.toJson(externalManifest).getBytes('UTF-8')
@@ -1016,6 +1032,8 @@ name.startsWith('com.github.tvbox.osc.mobile.MobileApp') ||
                     pluginSystem: [schema: 2, hostApi: versions.hostApi, keyId: keyId,
                         apis: versions.plugins.collectEntries { id, info -> [(id): info.api] },
                         extensionApi: versions.extensionApi,
+                        categoryApis: (versions.categoryApis ?: [ui: 1, runtime: 1, player: 1, extension: 1]),
+                        openPlugins: 1,
                         exports: contracts.exports.host, imports: (contracts.imports.host ?: [:]).findAll { !extensions.containsKey(it.key) }],
                     pythonVersion: hasPythonRuntime ? new JsonSlurper().parse(zip.getInputStream(zip.getEntry('assets/chaquopy/build.json'))).python_version : null,
 

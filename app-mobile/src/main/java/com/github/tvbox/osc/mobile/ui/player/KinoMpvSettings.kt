@@ -1,0 +1,189 @@
+package com.github.tvbox.osc.mobile.ui.player
+
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import com.github.tvbox.osc.mobile.bootstrap.CapabilityBootstrap
+import com.github.tvbox.osc.mobile.ui.settings.SettingsBlock
+import com.github.tvbox.osc.mobile.ui.settings.SettingsChoices
+import com.github.tvbox.osc.mobile.ui.settings.SettingsRow
+
+private val MpvDecodeChoices = listOf(0 to "自动", 1 to "硬件", 2 to "FFmpeg 软件")
+private val MpvRendererChoices = listOf(0 to "gpu", 1 to "gpu-next")
+
+private fun mpvCapable(): Boolean {
+    return try {
+        CapabilityBootstrap.hasCapability("mpv")
+    } catch (_: Throwable) {
+        false
+    }
+}
+
+/** 播放设置页「渲染与解码」分组内嵌的 MPV 设置块；仅 MPV capability 存在时展示。 */
+@Composable
+internal fun KinoMpvSettingsBlocks() {
+    if (!mpvCapable()) return
+    val context = LocalContext.current
+    var decode by remember { mutableIntStateOf(KinoMpvBridge.getVideoDecodeMode(context)) }
+    var renderer by remember { mutableIntStateOf(KinoMpvBridge.getRendererMode(context)) }
+    var confVersion by remember { mutableIntStateOf(0) }
+    var showConf by remember { mutableStateOf(false) }
+
+    SettingsBlock(title = "MPV 视频解码", hint = "下次起播生效；当前实际状态见播放器信息") {
+        SettingsChoices(MpvDecodeChoices, decode, { mode ->
+            KinoMpvBridge.setVideoDecodeMode(context, mode)
+            decode = mode
+        })
+    }
+    SettingsBlock(title = "MPV 渲染器", hint = "gpu 兼容性更好；gpu-next 基于 libplacebo，下次起播生效") {
+        SettingsChoices(MpvRendererChoices, renderer, { mode ->
+            KinoMpvBridge.setRendererMode(context, mode)
+            renderer = mode
+        })
+    }
+    val confSummary = remember(confVersion) {
+        if (KinoMpvBridge.readMpvConf(context).isBlank()) "未配置" else "已配置"
+    }
+    SettingsRow(
+        title = "mpv.conf",
+        subtitle = "每行 key=value，可导入或手动编辑，保存后下次起播生效",
+        value = confSummary,
+        divider = false,
+        onClick = { showConf = true },
+    )
+
+    if (showConf) {
+        KinoMpvConfDialog(
+            onDismiss = {
+                showConf = false
+                confVersion++
+            },
+        )
+    }
+}
+
+/** 播放器「更多设置」下钻页内容（经典与现代面板共用 PanelRow，自动适配现代样式）。 */
+@Composable
+internal fun KinoMpvPanelContent() {
+    if (!mpvCapable()) {
+        PanelRow(title = "MPV 插件未启用", detail = "请到插件管理中安装并启用") {}
+        return
+    }
+    val context = LocalContext.current
+    var decode by remember { mutableIntStateOf(KinoMpvBridge.getVideoDecodeMode(context)) }
+    var renderer by remember { mutableIntStateOf(KinoMpvBridge.getRendererMode(context)) }
+    var confVersion by remember { mutableIntStateOf(0) }
+    var showConf by remember { mutableStateOf(false) }
+
+    PanelSection("MPV 视频解码")
+    MpvDecodeChoices.forEachIndexed { index, (mode, label) ->
+        PanelRow(title = label, selected = decode == mode) {
+            KinoMpvBridge.setVideoDecodeMode(context, mode)
+            decode = mode
+        }
+        if (index != MpvDecodeChoices.lastIndex) PanelDivider()
+    }
+    PanelSection("MPV 渲染器")
+    MpvRendererChoices.forEachIndexed { index, (mode, label) ->
+        PanelRow(title = label, selected = renderer == mode) {
+            KinoMpvBridge.setRendererMode(context, mode)
+            renderer = mode
+        }
+        if (index != MpvRendererChoices.lastIndex) PanelDivider()
+    }
+    PanelSection("配置文件")
+    val confSummary = remember(confVersion) {
+        if (KinoMpvBridge.readMpvConf(context).isBlank()) "未配置" else "已配置"
+    }
+    PanelRow(
+        title = "mpv.conf",
+        detail = "$confSummary · 点击编辑",
+    ) { showConf = true }
+
+    if (showConf) {
+        KinoMpvConfDialog(
+            onDismiss = {
+                showConf = false
+                confVersion++
+            },
+        )
+    }
+}
+
+/** mpv.conf 编辑/导入/清空/保存对话框，与 Kino MpvConfDialog 行为对齐。 */
+@Composable
+internal fun KinoMpvConfDialog(onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    var draft by remember { mutableStateOf(KinoMpvBridge.readMpvConf(context)) }
+    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            val text = KinoMpvBridge.readMpvConfUri(context, uri)
+            if (text != null) {
+                draft = text.take(64 * 1024)
+                Toast.makeText(context, "已载入，按保存生效", Toast.LENGTH_SHORT).show()
+            } else {
+                Toast.makeText(context, "无法读取所选文件", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("mpv.conf") },
+        text = {
+            Column {
+                Text("每行 key=value，保存后下次起播生效")
+                Spacer(Modifier.height(10.dp))
+                OutlinedTextField(
+                    value = draft,
+                    onValueChange = { draft = it.take(64 * 1024) },
+                    modifier = Modifier.fillMaxWidth(),
+                    minLines = 8,
+                    maxLines = 14,
+                    placeholder = { Text("volume-max=130\nprofile=high-quality\ndeband=yes") },
+                )
+                Spacer(Modifier.height(6.dp))
+                Row {
+                    TextButton(onClick = {
+                        try {
+                            importLauncher.launch(arrayOf("*/*"))
+                        } catch (_: Throwable) {
+                            Toast.makeText(context, "当前界面不支持选择文件", Toast.LENGTH_SHORT).show()
+                        }
+                    }) { Text("导入") }
+                    Spacer(Modifier.width(8.dp))
+                    TextButton(onClick = { draft = "" }) { Text("清空") }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                val ok = KinoMpvBridge.writeMpvConf(context, draft)
+                Toast.makeText(context, if (ok) "已保存，下次起播生效" else "保存失败", Toast.LENGTH_SHORT).show()
+                if (ok) onDismiss()
+            }) { Text("保存") }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("取消") }
+        },
+    )
+}

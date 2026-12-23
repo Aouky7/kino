@@ -39,7 +39,7 @@ def verify_apk_contents(apk, flavor):
         files = {entry.filename: entry for entry in archive.infolist() if not entry.is_dir()}
         protection = json.loads(archive.read("assets/koreplay/protection.json"))
         plugin_ids = {plugin["id"] for plugin in protection.get("plugins", [])}
-        if not {"ui", "java", "quickjs", "node", "media3", "ijk"} <= plugin_ids:
+        if not {"ui", "java", "quickjs", "node", "media3", "ijk", "mpv"} <= plugin_ids:
             raise SystemExit("Release is missing standalone executable plugin packages")
         if any(name.startswith("assets/koreplay/plugins/") for name in files):
             raise SystemExit("Standalone plugin payloads must not be embedded in the base APK")
@@ -129,21 +129,24 @@ def main():
     abis = verify_apk_contents(apk, flavor)
     plugin_dir = Path(module, "build/outputs/mobile-plugins", flavor + "Release")
     plugin_paths = sorted(plugin_dir.glob("*/*/*.koreplugin"))
-    expected_plugins = {"ui", "java", "quickjs", "node", "media3", "ijk"}
+    expected_plugins = {"ui", "java", "quickjs", "node", "media3", "ijk", "mpv"}
     if flavor.startswith("python") or flavor == "universal":
         expected_plugins.add("python")
     # Extension plugins: one per app-mobile/src/main/java/.../mobile/ext/<id> source package.
     extension_root = Path(module, "src/main/java/com/github/tvbox/osc/mobile/ext")
     expected_plugins |= {path.name for path in extension_root.iterdir() if path.is_dir()} if extension_root.is_dir() else set()
+    versions_path = Path(os.environ.get("KINO_VERSIONS_FILE", Path(__file__).resolve().parents[1] / "plugin-api/versions.json"))
+    plugin_decl = json.loads(versions_path.read_text(encoding="utf-8")).get("plugins", {})
     if {(path.parent.parent.name, path.parent.name) for path in plugin_paths} != {
-        (identity, abi) for identity in expected_plugins for abi in FLAVOR_ABIS[flavor]
+        (identity, abi) for identity in expected_plugins
+        for abi in (set(plugin_decl.get(identity, {}).get("abis", sorted(FLAVOR_ABIS[flavor]))) & FLAVOR_ABIS[flavor])
     }:
         raise SystemExit("Standalone plugin package set is incomplete or unexpected")
     if any(path.stem != f"{path.parent.parent.name}-{path.parent.name}" for path in plugin_paths):
         raise SystemExit("Each standalone plugin must live in its own named directory")
     dist = Path(os.environ.get("RELEASE_OUTPUT_DIR", "dist"))
     dist.mkdir(parents=True, exist_ok=True)
-    filename = f"Koreplay-{client}-{flavor}-{tag}.apk"
+    filename = f"Kino-{client}-{flavor}-{tag}.apk"
     destination = dist / filename
     shutil.copyfile(apk, destination)
     digest = hashlib.sha256(destination.read_bytes()).hexdigest()

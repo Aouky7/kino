@@ -1,0 +1,23 @@
+{
+  "source": "Kino archived MPV plugin input (mpv 1.0.9 baseline), cross-checked against native-d/source-lock.json",
+  "upstreamBridge": "FongMi/mpv-android 1d942065f53e (JNI exports 27; MPVLib declares 18 native methods, all present)",
+  "files": {
+    "libmpvjni.so": {
+      "bytes": 60232,
+      "sha256": "b02f1fffa15eb93e63a58673942404c270017dfd05fce798fcb3bf7c50dc5955"
+    },
+    "libmpv.so": {
+      "bytes": 18323960,
+      "sha256": "40471da8b188b92a29eabff36c34cc05e0372c866da71584f33c5ba562d002db"
+    },
+    "libmpvffm.so": {
+      "bytes": 24762552,
+      "sha256": "21ac76043f65cd6ac74d2b594a17ea6c7f2bb889bd66524be6e28e460f88e811"
+    },
+    "libmpv_cxx_rt.so": {
+      "bytes": 1423696,
+      "sha256": "5aa8934d9dfb63ee7090029114ab8a5ac8be762e2d778800ca13b46b1ce981f9"
+    }
+  },
+  "note": "Packaged only into the mpv plugin via mobile-protection.gradle capability(); removed from host APK."
+}

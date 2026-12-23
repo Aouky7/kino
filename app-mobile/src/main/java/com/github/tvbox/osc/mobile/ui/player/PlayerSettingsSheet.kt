@@ -36,6 +36,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.github.tvbox.osc.mobile.ui.anim.AppMotion
+import com.koreplay.plugins.open.OpenPlayers
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
@@ -43,7 +44,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalContext
 
-internal enum class SettingsPage { Root, Sleep, Url, Repeat, Skip, LongPressSpeed, BottomProgress, PlayerInfo, Engine, Style }
+internal enum class SettingsPage { Root, Sleep, Url, Repeat, Skip, LongPressSpeed, BottomProgress, PlayerInfo, Engine, Style, MpvDecode }
 
 /**
  * 「更多设置」面板：子项在同一个面板里下钻，不再叠 alert。
@@ -101,7 +102,7 @@ internal fun PlayerSettingsPanel(
             PanelDivider()
             PanelRow(
                 title = "播放内核",
-                detail = if (session.engine == 1) "IJK" else "EXO",
+                detail = OpenPlayers.name(session.engine),
                 icon = Icons.Rounded.SmartDisplay,
             ) { page = SettingsPage.Engine }
             PanelDivider()
@@ -216,6 +217,12 @@ internal fun PlayerSettingsPanel(
                     PanelRow("光盘标题与章节") { onDismiss(); onOpen(PlayerSheet.Disc) }
                 }
             }
+            if (session.engine == 3 && com.github.tvbox.osc.mobile.bootstrap.CapabilityBootstrap.hasCapability("mpv")) {
+                PanelDivider()
+                PanelRow("MPV 设置", detail = "解码、渲染器与 mpv.conf", icon = Icons.Rounded.VideoSettings) {
+                    page = SettingsPage.MpvDecode
+                }
+            }
         }
 
         SettingsPage.Sleep -> PlayerPanel("定时关闭", maxPanelHeight = maxPanelHeight, anchorTop = anchorTop, visible = visible, onBack = back, onDismiss = onDismiss) {
@@ -312,7 +319,8 @@ internal fun PlayerSettingsPanel(
         }
 
         SettingsPage.Engine -> PlayerPanel("播放内核", maxPanelHeight = maxPanelHeight, anchorTop = anchorTop, visible = visible, onBack = back, onDismiss = onDismiss) {
-            val engines = listOf(2 to "EXO 播放器", 1 to "IJK 播放器")
+            val choices = OpenPlayers.choices().ifEmpty { listOf(2 to "EXO", 1 to "IJK") }
+            val engines = if (choices.any { it.first == session.engine }) choices else choices + (session.engine to OpenPlayers.name(session.engine))
             engines.forEachIndexed { index, (type, label) ->
                 PanelRow(title = label, selected = session.engine == type) {
                     // 换内核会从当前进度重新起播
@@ -321,6 +329,10 @@ internal fun PlayerSettingsPanel(
                 }
                 if (index != engines.lastIndex) PanelDivider()
             }
+        }
+
+        SettingsPage.MpvDecode -> PlayerPanel("MPV 设置", subtitle = "下次起播生效", maxPanelHeight = maxPanelHeight, anchorTop = anchorTop, visible = visible, onBack = back, onDismiss = onDismiss) {
+            KinoMpvPanelContent()
         }
 
         SettingsPage.Style -> PlayerPanel("控件样式", subtitle = "切换后即时生效", maxPanelHeight = maxPanelHeight, anchorTop = anchorTop, visible = visible, onBack = back, onDismiss = onDismiss) {

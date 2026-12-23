@@ -46,6 +46,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -243,6 +245,7 @@ internal fun CinemaInlineChrome(
             if (session.canReparse) add(MenuEntry("解析线路", CinemaIcons.Parse) { onOpen(PlayerSheet.Parse) })
             add(MenuEntry("弹幕设置", CinemaIcons.Sliders) { onOpen(PlayerSheet.DanmakuSettings) })
             if (session.hasDanmaku) add(delayEntry(session, onOpen))
+            add(MenuEntry("下载", Icons.Rounded.Download, null, false) { KinoDownloadMenuBridge.enqueue(session) })
             add(MenuEntry("播放设置", CinemaIcons.Gear) { onOpen(PlayerSheet.Settings) })
         }
         ChromeMenu(
@@ -417,25 +420,29 @@ internal fun CinemaFullscreenChrome(
                     Glyph(CinemaIcons.ExitFullscreen, "退出全屏", box = 40.dp, icon = 22.dp, onClick = onToggleFullscreen)
                 }
             }
-            Spacer(Modifier.height(6.dp))
-            Scrubber(
-                segments = session.visibleSegments,
-                position = shown,
-                duration = session.duration,
-                buffered = session.buffered,
-                idleTrack = 6.dp,
-                activeTrack = 12.dp,
-                introSec = session.skipIntro,
-                outroSec = session.skipOutro,
-                onDrag = onDrag,
-                onCommit = onSeekCommit,
-            )
-            Row(Modifier.fillMaxWidth().padding(top = 3.dp), verticalAlignment = Alignment.CenterVertically) {
-                TimeText(formatTime(shown), Color.White, 12.sp)
-                Spacer(Modifier.weight(1f))
-                segmentAction?.invoke()
-                Spacer(Modifier.weight(1f))
-                TimeText(remainingLabel(shown, session.duration), White72, 12.sp)
+            if (session.bottomProgress != 2) {
+                Spacer(Modifier.height(6.dp))
+                Scrubber(
+                    segments = session.visibleSegments,
+                    position = shown,
+                    duration = session.duration,
+                    buffered = session.buffered,
+                    idleTrack = 6.dp,
+                    activeTrack = 12.dp,
+                    introSec = session.skipIntro,
+                    outroSec = session.skipOutro,
+                    onDrag = onDrag,
+                    onCommit = onSeekCommit,
+                )
+                Row(Modifier.fillMaxWidth().padding(top = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                    TimeText(formatTime(shown), Color.White, 12.sp)
+                    Spacer(Modifier.weight(1f))
+                    segmentAction?.invoke()
+                    Spacer(Modifier.weight(1f))
+                    TimeText(remainingLabel(shown, session.duration), White72, 12.sp)
+                }
+            } else if (segmentAction != null) {
+                Box(Modifier.align(Alignment.CenterHorizontally)) { segmentAction() }
             }
         }
 
@@ -466,6 +473,7 @@ internal fun CinemaFullscreenChrome(
             )
             if (session.hasDanmaku) add(delayEntry(session, onOpen))
             if (tmdbId != 0) add(MenuEntry("剧情", CinemaIcons.Info) { onOpenTmdbPlot() })
+            add(MenuEntry("下载", Icons.Rounded.Download, null, false) { KinoDownloadMenuBridge.enqueue(session) })
             add(MenuEntry("播放设置", CinemaIcons.Gear) { onOpen(PlayerSheet.Settings) })
         }
         ChromeMenu(

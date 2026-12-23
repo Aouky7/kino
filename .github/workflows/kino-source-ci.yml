@@ -1,0 +1,34 @@
+name: Kino source CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21.0.13'
+      - name: Install Python verification dependencies
+        run: pip install cryptography
+      - name: Kino source contracts, CI tests, compile and unit tests
+        env:
+          PYTHON_EXE: python3
+          RUN_UNIT_TESTS: '1'
+          BUILD_TASKS: ':app-mobile:compileUniversalDebugKotlin :app-mobile:compileUniversalDebugJavaWithJavac'
+        run: |
+          pip install -r tools/kino/requirements-ci.txt
+          bash tools/kino/build.sh

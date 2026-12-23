@@ -4,6 +4,7 @@ import argparse
 import base64
 import hashlib
 import json
+import os
 import re
 import zipfile
 import gzip
@@ -130,7 +131,7 @@ def verify_protection(apk, expected_certificate):
         if len(payload) > 4 * 1024 * 1024:
             raise ValueError("Oversized capability manifest")
         manifest = json.loads(payload)
-        if manifest["schema"] != 1 or manifest["applicationId"] != "com.koreplay.mobile":
+        if manifest["schema"] != 1 or manifest["applicationId"] != os.environ.get("KINO_APPLICATION_ID", "com.koreplay.ownapp"):
             raise ValueError("Wrong capability protocol or application")
         if manifest["signerSha256"] != expected_certificate.lower():
             raise ValueError("Wrong release issuer")
@@ -192,7 +193,7 @@ def verify_protection(apk, expected_certificate):
     return manifest
 
 
-def verify_plugin_package(package, expected_certificate, expected_application="com.koreplay.mobile"):
+def verify_plugin_package(package, expected_certificate, expected_application="com.koreplay.ownapp"):
     """Verify one independently distributed, issuer-signed plugin archive."""
     with zipfile.ZipFile(package) as archive:
         entries = [entry for entry in archive.infolist() if not entry.is_dir()]
