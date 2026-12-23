@@ -602,7 +602,7 @@
     "status": "built-awaiting-device-acceptance",
     "host": "1.6.2 / 1006003",
     "ui": "1.0.36",
-    "download": "1.0.9",
+    "download": "1.0.10",
     "artifacts": {
       "host": {
         "file": "Kore-Own-download-arm64.apk",
@@ -617,10 +617,10 @@
         "delivery": "/sdcard/Download/DSH-Go/kore插件/ui-arm64-v8a-own-1.0.36.koreplugin"
       },
       "download": {
-        "file": "download-arm64-v8a-own-1.0.9.koreplugin",
-        "sha256": "f33bf5e3eda5b1f7a376cfa3a23827beaedc0a85a57d1ceddb69ed6424461fe5",
-        "bytes": 30739,
-        "delivery": "/sdcard/Download/DSH-Go/kore插件/download-arm64-v8a-own-1.0.9.koreplugin"
+        "file": "download-arm64-v8a-own-1.0.10.koreplugin",
+        "sha256": "9eab1592b24836fe3d8819e41415ca17d2128c3cb8f6aa997d757bb6abc43b6e",
+        "bytes": 35223,
+        "delivery": "/sdcard/Download/DSH-Go/kore插件/download-arm64-v8a-own-1.0.10.koreplugin"
       }
     },
     "report": "reports/download-20261222/README.md",
@@ -628,7 +628,7 @@
     "deviceTestsExecuted": false,
     "installedAutomatically": false,
     "userDataChanged": false,
-    "scope": "Host 1.6.2 adds DownloadService + manifest entries + version bump with re-signed protection; download extension plugin (direct + HLS, queue, resume, persistence, restart recovery); UI 1.0.36 player-menu download entry and refresh-on-play. Static gates and a 24-scenario JVM harness pass; Android acceptance pending.",
+    "scope": "Host 1.6.2 adds DownloadService + manifest entries + version bump with re-signed protection; download extension plugin (direct + HLS, queue, resume, persistence, restart recovery); UI 1.0.36 player-menu download entry and refresh-on-play. Static gates and a 27-scenario JVM harness pass; Android acceptance pending.",
     "fixes": [
       "1.6.2 修复 manifest 插入位置：service/activity 曾落在 </application> 之后，导致 1.6.1 中 ActivityNotFound",
       "1.0.3 续传遇到 403/404 时回退为从 0 重新下载；4xx 直接报“下载地址已失效，请回到播放页重新点「下载」”；同标题重新入队会刷新链接并复用已有分片；下载管理新增“详情”",
@@ -637,7 +637,8 @@
       "1.0.7 每次尝试开头清空失败原因；attach 不重置运行中任务；listTasks/hasActive 先载入持久化；tasks.json 先 rename 再删旧文件；WAITING 任务可手动继续；提示改为“重播该视频会自动续上”",
       "1.0.8 重播刷新链接时跳过用户已暂停（PAUSED）的任务",
       "1.0.9 本机代理地址上的内容级错误（HLS 直播流/空播放列表/加密方式/密钥长度/建目录写盘失败）立即失败，不再等待链接 15 分钟；JVM 测试台 24 场景通过",
-      "UI 1.0.36 播放开始时调用 download 插件 refreshFromPlay 刷新同标题任务链接并自动续上"
+      "UI 1.0.36 播放开始时调用 download 插件 refreshFromPlay 刷新同标题任务链接并自动续上",
+      "1.0.10 直链大文件（≥8MB 且服务器支持 Range）用 4 条连接分段并发下载，分片进度写入 segs.json 支持断点续传；任一分片返回 200/非 206 或失败则回退单连接从连续前缀续传；JVM 测试台 27 场景通过"
     ]
   }
 }

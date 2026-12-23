@@ -1,4 +1,4 @@
-# Kino 离线下载功能（宿主 1.6.2 / UI 1.0.36 / download 1.0.9）
+# Kino 离线下载功能（宿主 1.6.2 / UI 1.0.36 / download 1.0.10）
 
 日期：2026-12-22。目标：在 Kino（Koreplay 自有签名 1.6.0）上新增完整离线下载能力：宿主前台 DownloadService、download 扩展插件（直链 + HLS）、UI 插件播放器菜单下载入口与下载管理界面。
 
@@ -13,7 +13,7 @@
 | 产物 | 版本 | SHA-256 | 字节 |
 | --- | --- | --- | ---: |
 | `Kore-Own-download-arm64.apk` | 1.6.2 / 1006003 | `8881e2393e46503bb25b7e82851fab454f0012852ed810e854f8ae337e1c12f3` | 17,304,540 |
-| `download-arm64-v8a-own-1.0.9.koreplugin` | 1.0.9 | `f33bf5e3eda5b1f7a376cfa3a23827beaedc0a85a57d1ceddb69ed6424461fe5` | 30,739 |
+| `download-arm64-v8a-own-1.0.10.koreplugin` | 1.0.10 | `9eab1592b24836fe3d8819e41415ca17d2128c3cb8f6aa997d757bb6abc43b6e` | 35,223 |
 | `ui-arm64-v8a-own-1.0.36.koreplugin` | 1.0.36 | `27d103efacd154756970ac561b7f2253ee3c8726b72a8a04467a2d8f97e9b8e8` | 6,411,635 |
 
 ## 宿主 1.6.1
@@ -117,18 +117,27 @@
 - DEX SHA-256 `2259f9b74f8650b1828b95edf838162a2c7a2015a757d026a1d8ca8805d0ee97`（47,024 B）；元数据 `builtWithHostVersion=1006003`，exports 242、imports 17，独立验签通过。
 - 已放 `/sdcard/Download/DSH-Go/kore插件/`，删除 1.0.8；`kore-own-plugins` 源码镜像、catalog、README 同步到 1.0.9（提交 d911fa4）。
 
-## JVM 测试台（download-plugin/test，24 个场景全部通过）
+## 1.0.10（直链多连接分段下载）
+
+- 瓶颈：真机日志里直链只开一条连接，经本地代理约 1.4–3.5 MB/s，而线路可达 12 MB/s。
+- 1.0.10：直链文件总长 ≥ 8 MB、服务器支持 Range 时，把文件切成 4 段各开一条连接并发拉取（`SEG_PARTS=4`、`SEG_MIN_TOTAL=8MB`）。每段进度写在任务目录 `segs.json`，暂停/杀进程后 `loadSegs` 校验分片表与 `video.part` 长度后从各自断点续传；每段单独重试 4 次（退避 0.8s×次数）。
+- 回退：任一分片收到 200（不支持 Range）或 `Content-Range` 起始不符 → `SegUnsupported`；分段整体失败时按「从 0 起连续完成的前缀」截断 `video.part`，删 `segs.json`，把任务标记 `segOff` 后回退单连接续传，后续重试不再走分段。
+- 单连接路径不变（含 1.0.6 起保留的 403/404 回退与等待链接逻辑）；小文件（< 8 MB）与 HLS 不走分段。
+- DEX SHA-256 `c94b7081493ccdabec3287820ff565cc15435d7c12ff74e1b4b91f65de5dadec`（54,908 B）；元数据 `builtWithHostVersion=1006003`，exports 242、imports 17，独立验签通过。
+- 已放 `/sdcard/Download/DSH-Go/kore插件/`，删除 1.0.9；`kore-own-plugins` 源码镜像、catalog、README 同步到 1.0.10。
+
+## JVM 测试台（download-plugin/test，27 个场景全部通过）
 
 - 用本地 HTTP 固定件服务器 + 最小 Android 桩在 JVM 上直接跑 `Http/DownloadTask/Hls/DownloadCore`：直链、暂停/继续、杀进程重启恢复、HLS（普通/master 变体/AES-128/fMP4/直播/空列表）、本机地址内容级错误、403 等待链接后刷新续传、去重、批量排队、全部暂停/继续、取消删除、请求头、存储目录（三种回退）、文件名净化与重名、m3u8 嗅探、重定向、日志脱敏。
 - 复现：`cd /root/workspace/kore-dl/download-plugin/test && python3 run_tests.py [场景名]`；构建 DEX：`python3 /root/workspace/kore-dl/tools/build_download.py`。
-- 1.0.9 改动后 `24/24 scenarios passed`（`local_content_errors` 1.0s 内失败并带正确原因）。
+- 1.0.10 改动后 `27/27 scenarios passed`；新增 `segmented`（4 段并发下完 10 MB，校验内容一致）、`segmented_fallback`（服务器忽略 Range 时回退单连接）、`segmented_pause`（分段下载中暂停再继续，从各段断点续传）。
 
 ## 真机验收步骤（待解锁手机后执行）
 
-产物都在 `/sdcard/Download/DSH-Go/`：宿主 `kore/Kore-Own-download-arm64.apk`，插件 `kore插件/ui-arm64-v8a-own-1.0.36.koreplugin` 与 `kore插件/download-arm64-v8a-own-1.0.9.koreplugin`（摘要见上表）。
+产物都在 `/sdcard/Download/DSH-Go/`：宿主 `kore/Kore-Own-download-arm64.apk`，插件 `kore插件/ui-arm64-v8a-own-1.0.36.koreplugin` 与 `kore插件/download-arm64-v8a-own-1.0.10.koreplugin`（摘要见上表）。
 
 1. 若宿主还不是 1.6.2：安装 `Kore-Own-download-arm64.apk` 覆盖 1.6.0（不需卸载，不丢数据）；已装 1.6.2 可跳过。
-2. Koreplay → 设置 → 插件管理：导入 UI 1.0.36 与 download 1.0.9，确认启用后重启应用。
+2. Koreplay → 设置 → 插件管理：导入 UI 1.0.36 与 download 1.0.10，确认启用后重启应用。
 3. 播放任意视频 → 播放器菜单点「下载」：应有已加入提示，通知栏出现下载进度。
 4. 设置 → 服务与存储 → 下载管理：任务列表显示状态与百分比；点任务可看「详情」（状态、大小、失败原因、地址、文件路径）。
 5. 暂停 / 继续各点一次；再杀掉应用进程重开，任务仍在并能从断点续跑。
