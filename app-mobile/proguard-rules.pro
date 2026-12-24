@@ -312,3 +312,9 @@
 -keep class androidx.media3.exoplayer.** { *; }
 -keep class xyz.doikki.videoplayer.exo.** { *; }
 -keep class com.github.tvbox.osc.player.Exo** { *; }
+
+# MPV 插件：Java 适配层由插件包按类名反射加载（OpenPlayers 加载 MpvPlayerFactory，
+# JNI 反向调用 MPVLib 的监听/回调与 resolveCencKey），必须整包保留；
+# 缺失时 R8 会把 MPV 插件的 classes.dex 裁剪成空壳（MpvPlayerFactory 消失、MPVLib 只剩 native 声明）。
+-keep class com.koreplay.player.mpv.** { *; }
+-keep class is.xyz.mpv.** { *; }

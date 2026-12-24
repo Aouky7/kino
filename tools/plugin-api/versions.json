@@ -9,7 +9,7 @@
     "quickjs": { "api": 1, "category": "runtime", "title": "QuickJS 运行时", "description": "运行 JavaScript 爬虫", "displayOrder": 40, "versions": { "arm64-v8a": "1.0.3", "armeabi-v7a": "1.0.3" } },
     "media3": { "api": 1, "category": "player", "title": "EXO 播放器", "description": "Exo / Media3 播放引擎", "displayOrder": 10, "player": { "engineId": 2, "factoryClass": "com.github.tvbox.osc.player.ExoMediaPlayerFactory" }, "versions": { "arm64-v8a": "1.0.11", "armeabi-v7a": "1.0.11" } },
     "ijk": { "api": 1, "category": "player", "title": "IJK 播放器", "description": "IJK 播放引擎", "displayOrder": 20, "player": { "engineId": 1, "factoryClass": "" }, "versions": { "arm64-v8a": "1.0.4", "armeabi-v7a": "1.0.4" } },
-    "mpv": { "api": 1, "category": "player", "title": "MPV 播放器", "description": "MPV 播放引擎（Kino 源码适配层）", "displayOrder": 30, "abis": ["arm64-v8a"], "player": { "engineId": 3, "factoryClass": "com.koreplay.player.mpv.MpvPlayerFactory" }, "versions": { "arm64-v8a": "1.1.9" } }
+    "mpv": { "api": 1, "category": "player", "title": "MPV 播放器", "description": "MPV 播放引擎（Kino 源码适配层）", "displayOrder": 30, "abis": ["arm64-v8a"], "player": { "engineId": 3, "factoryClass": "com.koreplay.player.mpv.MpvPlayerFactory" }, "versions": { "arm64-v8a": "1.1.10" } }
   },
   "categoryApis": { "ui": 1, "runtime": 1, "player": 1, "extension": 1 },
   "extensionApi": 1,
