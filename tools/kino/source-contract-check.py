@@ -109,11 +109,12 @@ def check_player_ui() -> None:
     assert "officialDistribution" in on_create, "official star/market auto prompts still run on Kino"
 
     session = read(MOBILE / "ui/player/PlayerSession.kt")
-    contains(session, "KinoDownloadMenuBridge.notifyPlay(", "refresh download link on play")
+    contains(session, "MobileExtensions.registry.notifyPlaybackStart(PlaybackItem(", "refresh download link on play")
     contains(session, "OpenPlayers.name(engine)", "dynamic engine name")
 
     chrome = read(MOBILE / "ui/player/PlayerChromeCinema.kt")
-    assert chrome.count('MenuEntry("下载"') == 2, chrome.count('MenuEntry("下载"')
+    assert chrome.count("addAll(extensionMenuEntries(session))") == 2, chrome.count("addAll(extensionMenuEntries(session))")
+    contains(chrome, "MobileExtensions.registry.playerMenuActions", "player menu extension hook")
     cinema_session = read(MOBILE / "ui/player/PlayerHost.kt")
     contains(cinema_session, "bottomProgress != 2", "classic fullscreen mode-2 progress gate")
 
@@ -144,9 +145,11 @@ def check_download_sources() -> None:
     contains(activity, "MainActivity.Companion.enqueuePush(content)", "enqueuePush handoff")
     contains(activity, "DownloadCore.pushContent(", "pushContent builder")
 
-    bridge = read(MOBILE / "ui/player/KinoDownloadMenuBridge.kt")
-    contains(bridge, "refreshFromPlay", "UI bridge refreshes links")
-    contains(bridge, "enqueue", "UI bridge enqueues downloads")
+    entry = read(MOBILE / "ext/download/PluginEntry.kt")
+    contains(entry, "registry.playerMenu(", "download extension registers player menu")
+    contains(entry, 'label = "下载"', "download extension menu label")
+    contains(entry, "registry.onPlaybackStart", "extension refreshes links on play")
+    contains(entry, "DownloadCore.refreshFromPlay", "link refresh implementation")
 
 
 def check_mpv_sources_and_native() -> None:
