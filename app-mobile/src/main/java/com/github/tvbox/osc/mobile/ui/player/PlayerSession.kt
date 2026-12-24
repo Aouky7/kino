@@ -35,6 +35,8 @@ import com.github.tvbox.osc.mobile.data.PreloadProgressSnapshot
 import com.github.tvbox.osc.mobile.data.SeamlessQueueDriver
 import com.github.tvbox.osc.mobile.data.WatchTimeStore
 import com.github.tvbox.osc.mobile.data.push.MobilePlayResolver
+import com.github.tvbox.osc.mobile.extension.MobileExtensions
+import com.github.tvbox.osc.mobile.extension.PlaybackItem
 import com.github.tvbox.osc.player.ExoPlayer
 import com.github.tvbox.osc.player.IjkMediaPlayer
 import com.github.tvbox.osc.player.MyVideoView
@@ -633,7 +635,7 @@ class PlayerSession(context: Context) : SeamlessQueueDriver {
         videoView.setProgressManager(if (request.isLive) null else progress)
         videoView.setScreenScaleType(scale)
         mediaRequest = request
-        KinoDownloadMenuBridge.notifyPlay(request)
+        MobileExtensions.registry.notifyPlaybackStart(PlaybackItem(request.url, request.headers, request.title))
         history = PlaybackHistory.Session(request)
         videoView.setProgressKey(progressKey(request))
         android.util.Log.i("Tvbox-runtime", "echo-play-headers: " + request.headers)

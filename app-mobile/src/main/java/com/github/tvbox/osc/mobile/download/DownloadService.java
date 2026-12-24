@@ -21,13 +21,18 @@ public final class DownloadService extends Service {
     private static final String TAG = "KinoDownloadService";
     private static final String CHANNEL = "kino_download";
     private static final int NOTIF_ID = 0x4b44;
-    private static final String CORE = "com.github.tvbox.osc.mobile.ext.download.DownloadCore";
     private final Handler handler = new Handler(Looper.getMainLooper());
+
+    // 类名在运行时拼出，避免发布版把下载插件引擎折进宿主引用。
+    private static Class<?> core(Context context) throws ClassNotFoundException {
+        return Class.forName(context.getPackageName() + ".ext.download.DownloadCore");
+    }
     private final Runnable tick = new Runnable() {
         public void run() {
             try {
-                String summary = String.valueOf(call("summaryShort"));
-                boolean active = Boolean.TRUE.equals(call("hasActive"));
+                Context app = getApplicationContext();
+                String summary = String.valueOf(call(app, "summaryShort"));
+                boolean active = Boolean.TRUE.equals(call(app, "hasActive"));
                 NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
                 if (nm != null) nm.notify(NOTIF_ID, build(summary));
                 if (!active) {
@@ -106,13 +111,11 @@ public final class DownloadService extends Service {
         return b.build();
     }
 
-    private static Object call(String name) throws Exception {
-        Class<?> c = Class.forName(CORE);
-        return c.getMethod(name).invoke(null);
+    private static Object call(Context host, String name) throws Exception {
+        return core(host).getMethod(name).invoke(null);
     }
 
     private static void callWithContext(String name, Context context) throws Exception {
-        Class<?> c = Class.forName(CORE);
-        c.getMethod(name, Context.class).invoke(null, context);
+        core(context).getMethod(name, Context.class).invoke(null, context);
     }
 }

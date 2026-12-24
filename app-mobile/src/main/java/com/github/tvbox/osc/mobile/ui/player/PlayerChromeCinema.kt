@@ -46,8 +46,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -88,6 +86,8 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.github.tvbox.osc.mobile.extension.MobileExtensions
+import com.github.tvbox.osc.mobile.extension.PlaybackItem
 import com.github.tvbox.osc.util.PlayerHelper
 import kotlin.math.abs
 
@@ -123,6 +123,15 @@ private class MenuEntry(
     val checked: Boolean = false,
     val onClick: () -> Unit,
 )
+
+/** 播放页菜单里扩展登记的入口（例如装了下载插件后的「下载」）。没装扩展就没有这些项。 */
+private fun extensionMenuEntries(session: PlayerSession): List<MenuEntry> {
+    val media = session.mediaRequest ?: return emptyList()
+    val item = PlaybackItem(media.url, media.headers, media.title)
+    return MobileExtensions.registry.playerMenuActions.map { action ->
+        MenuEntry(action.label, action.icon, null, false) { action.onClick(item) }
+    }
+}
 
 // ================================================================ 非全屏
 
@@ -245,7 +254,7 @@ internal fun CinemaInlineChrome(
             if (session.canReparse) add(MenuEntry("解析线路", CinemaIcons.Parse) { onOpen(PlayerSheet.Parse) })
             add(MenuEntry("弹幕设置", CinemaIcons.Sliders) { onOpen(PlayerSheet.DanmakuSettings) })
             if (session.hasDanmaku) add(delayEntry(session, onOpen))
-            add(MenuEntry("下载", Icons.Rounded.Download, null, false) { KinoDownloadMenuBridge.enqueue(session) })
+            addAll(extensionMenuEntries(session))
             add(MenuEntry("播放设置", CinemaIcons.Gear) { onOpen(PlayerSheet.Settings) })
         }
         ChromeMenu(
@@ -473,7 +482,7 @@ internal fun CinemaFullscreenChrome(
             )
             if (session.hasDanmaku) add(delayEntry(session, onOpen))
             if (tmdbId != 0) add(MenuEntry("剧情", CinemaIcons.Info) { onOpenTmdbPlot() })
-            add(MenuEntry("下载", Icons.Rounded.Download, null, false) { KinoDownloadMenuBridge.enqueue(session) })
+            addAll(extensionMenuEntries(session))
             add(MenuEntry("播放设置", CinemaIcons.Gear) { onOpen(PlayerSheet.Settings) })
         }
         ChromeMenu(

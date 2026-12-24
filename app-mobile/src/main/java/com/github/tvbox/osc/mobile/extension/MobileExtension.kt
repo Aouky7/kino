@@ -153,6 +153,22 @@ fun interface PlaybackListener {
     fun onProgress(progress: PlaybackProgress)
 }
 
+/** 当前起播的内容，扩展（例如下载）从这里拿到地址、请求头和标题。 */
+class PlaybackItem(
+    val url: String,
+    val headers: Map<String, String>,
+    val title: String,
+)
+
+/** 播放页菜单里扩展登记的一项，和本体自带的菜单项一起显示；没装扩展就没有这一项。 */
+class PlayerMenuAction(
+    val id: String,
+    val label: String,
+    val icon: ImageVector,
+    val order: Int = 0,
+    val onClick: (PlaybackItem) -> Unit,
+)
+
 /** TMDB 影片没有关联站源时，优先在这个站源里搜索播放 */
 class PlaySourcePreference(val sourceKey: String, val sourceName: String)
 
@@ -178,6 +194,8 @@ class ExtensionRegistry {
     private val detail = ArrayList<DetailTab>()
     private val tmdb = ArrayList<TmdbAction>()
     private val playback = ArrayList<PlaybackListener>()
+    private val menuActions = ArrayList<PlayerMenuAction>()
+    private val playStarts = ArrayList<(PlaybackItem) -> Unit>()
     private val playSources = ArrayList<() -> PlaySourcePreference?>()
     private val deepLinks = ArrayList<DeepLinkHandler>()
     private val starts = ArrayList<(android.content.Context) -> Unit>()
@@ -189,6 +207,10 @@ class ExtensionRegistry {
     fun detailTab(tab: DetailTab) { detail += tab }
     fun tmdbAction(action: TmdbAction) { tmdb += action }
     fun playbackListener(listener: PlaybackListener) { playback += listener }
+    /** 播放页菜单里加一项（例如下载） */
+    fun playerMenu(action: PlayerMenuAction) { menuActions += action }
+    /** 起播时回调一次，扩展可在这里刷新失效的链接 */
+    fun onPlaybackStart(hook: (PlaybackItem) -> Unit) { playStarts += hook }
     fun playSource(provider: () -> PlaySourcePreference?) { playSources += provider }
     fun doubanDataSource(source: DoubanDataSource) { doubanSources += source }
     val doubanDataSource: DoubanDataSource? get() = doubanSources.firstOrNull()
@@ -207,6 +229,11 @@ class ExtensionRegistry {
     val detailTabs: List<DetailTab> get() = detail.sortedBy { it.order }
     val tmdbActions: List<TmdbAction> get() = tmdb.sortedBy { it.order }
     val playbackListeners: List<PlaybackListener> get() = playback.toList()
+    val playerMenuActions: List<PlayerMenuAction> get() = menuActions.sortedBy { it.order }
+
+    internal fun notifyPlaybackStart(item: PlaybackItem) {
+        playStarts.forEach { hook -> runCatching { hook(item) } }
+    }
 
     fun page(id: String): ExtensionPage? = pages.firstOrNull { it.id == id }
 
@@ -230,6 +257,8 @@ class ExtensionRegistry {
         detail += other.detail
         tmdb += other.tmdb
         playback += other.playback
+        menuActions += other.menuActions
+        playStarts += other.playStarts
         playSources += other.playSources
         deepLinks += other.deepLinks
         starts += other.starts

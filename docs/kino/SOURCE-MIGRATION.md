@@ -20,7 +20,7 @@
 | MPV 设置界面（原 Smali 10 类） | `ui/player/KinoMpvSettings.kt`（Compose 原生源码），通过 `KinoMpvBridge` 反射调用适配器，未装 MPV 时安全降级 |
 | 下载 1.0.14（插件仓提交 `5fa6eb6`） | Java 主体复制到 `ext/download`，新写薄 Kotlin `PluginEntry.kt` 与 `plugin.properties`；不搬旧桩、不重复 Java 入口 |
 | 宿主前台 `DownloadService` | `mobile/download/DownloadService.java`，映射到 `host` 并加入 `bootstrapClass`，Manifest 注册在 `<application>` 内 |
-| 播放器下载菜单与重播刷新（原插件仓 `DownloadMenuEntry.notifyPlay`） | `KinoDownloadMenuBridge.kt`（纯反射调用 `DownloadCore`）＋ `PlayerChromeCinema.kt` 内联/全屏两处菜单 ＋ `PlayerSession.kt` 的 `notifyPlay` |
+| 播放器下载菜单与重播刷新（原插件仓 `DownloadMenuEntry.notifyPlay`） | 下载扩展在 `ext/download/PluginEntry.kt` 里用 `ExtensionRegistry.playerMenu` / `onPlaybackStart` 登记；界面插件只读 `registry.playerMenuActions` 渲染内联/全屏菜单，起播时调 `notifyPlaybackStart`，不引用下载扩展的类 |
 | 全屏进度三档矩阵 | `PlayerHost.kt`、`PlayerChromeCinema.kt` 全屏展开层加 `bottomProgress != 2`（官方模式 1 原已符合矩阵，模式 2 此前仍显示展开进度） |
 
 ## 关键合同与已验证的 1.0.14 细节
