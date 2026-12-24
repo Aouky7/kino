@@ -3,13 +3,15 @@
 
 #include <string.h>
 
-// Minimal RSA-2048 PKCS#1 v1.5 verification. Only verification is needed here: the issuing
-// private key never leaves the release machine, so a plugin cannot be re-signed by anyone else.
+// Minimal RSA (up to 4096-bit) PKCS#1 v1.5 verification. Only verification is needed here: the
+// issuing private key never leaves the release machine, so a plugin cannot be re-signed by anyone else.
 namespace kp_guard {
 
 namespace rsa {
 
-const int kMaxLimbs = 64;
+// 128 limbs = 512 bytes, so a 3072-bit release key (384-byte modulus/signature) fits the
+// fixed buffers in mobile_guard.cpp; 64 limbs (2048-bit) overflowed them.
+const int kMaxLimbs = 128;
 
 inline int compare(const unsigned int *left, const unsigned int *right, int limbs) {
     for (int i = limbs - 1; i >= 0; --i) {
