@@ -222,6 +222,19 @@ if (mobileMaterialBytes.size() == 3) {
     wb.append('static const unsigned char uiEntry[' + entryName.length() + '] = {' + entryMasked.toString() + '};\n')
     wb.append('\n}\n}\n#endif\n')
     new File(mobileGuardMaterialDir, 'guard_wb.h').setText(wb.toString(), 'UTF-8')
+} else {
+    // Debug/local builds without a release keystore: guard_material.h sets KOREPLAY_GUARD_MATERIAL to 0
+    // so mobile_guard rejects key derivation at runtime; emit an empty white-box table header to compile.
+    def wb = new StringBuilder()
+    wb.append('// Generated stub by tools/mobile-protection.gradle; no release keystore present.\n')
+    wb.append('#ifndef KOREPLAY_GUARD_WB_H\n#define KOREPLAY_GUARD_WB_H\n\n')
+    wb.append('namespace kp_guard {\nnamespace wb {\n\n')
+    wb.append('struct Table { unsigned char mask; unsigned char data[256]; };\n\n')
+    wb.append('static const unsigned char sealed[32] = {};\n\n')
+    wb.append('static const unsigned char tablesBlob[11 * 16 * 257] = {};\n')
+    wb.append('static const unsigned char uiEntry[1] = {0};\n\n')
+    wb.append('}\n}\n#endif\n')
+    new File(mobileGuardMaterialDir, 'guard_wb.h').setText(wb.toString(), 'UTF-8')
 }
 
 
