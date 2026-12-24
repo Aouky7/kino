@@ -221,6 +221,8 @@ android {
         }
         release {
             externalNativeBuild.cmake.arguments "-DNODE_RUNNER_STAGE=${layout.buildDirectory.get().asFile.absolutePath.replace('\\', '/')}/generated/node-runner/release"
+            // 发行 guard 会校验运行中的包名；Kino 的 applicationId 不是上游的 com.koreplay.mobile
+            externalNativeBuild.cmake.arguments += ["-DKOREPLAY_GUARD_PACKAGE=" + android.defaultConfig.applicationId]
             // 正式包只加载已安装的扩展插件，本体里不留任何扩展名字
             buildConfigField 'String', 'DEBUG_EXTENSIONS', '""'
             minifyEnabled true

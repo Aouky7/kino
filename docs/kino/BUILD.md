@@ -67,5 +67,6 @@ Google Maven 的 `aapt2` 与 NDK `prebuilt/linux-x86_64` 工具链是 x86_64 ELF
 
 - 上游默认每次构建前用 `git log` 重写已跟踪的界面版本记录源码文件，会弄脏工作树。本工程改为仅在传入 `-PkinoSyncChangelog=true` 时执行。
 - 自有包名不以 `com.koreplay.mobile` 开头，因此不会自动拉取官方市场更新或弹出官方 Star 弹窗（它们签给官方包名，对 Kino 不适用）。如需插件在线市场，后续再配置指向 Kino 自己 Release 的清单源。
+- 发行 guard 会核对运行中的包名，`app-mobile/build.gradle` 的 release 配置通过 `-DKOREPLAY_GUARD_PACKAGE=<applicationId>` 把包名传进 `mobile_guard.cpp`；改 `applicationId` 时不用改 C++ 源码，但必须重新构建本体与全部插件（插件封签绑定 guard 字节）。
 
 补充：build.sh 支持用 `GRADLE_BIN` 指定已安装好的 Gradle 9.6 可执行文件，避免 wrapper 重新下载发行版。

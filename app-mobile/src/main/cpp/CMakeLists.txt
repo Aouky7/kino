@@ -32,4 +32,7 @@ else()
     # 稳定的 build id 让同一份源码重编出同样的字节：guard 哈希变，已装插件就会失效
     target_link_options(mobile_guard PRIVATE -Wl,--build-id=none)
     target_include_directories(mobile_guard PRIVATE "${MOBILE_GUARD_MATERIAL_DIR}")
+    if(KOREPLAY_GUARD_PACKAGE)
+        target_compile_definitions(mobile_guard PRIVATE KOREPLAY_GUARD_PACKAGE="${KOREPLAY_GUARD_PACKAGE}")
+    endif()
 endif()

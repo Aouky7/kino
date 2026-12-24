@@ -26,7 +26,12 @@ extern "C" bool kpDecryptGcm(const unsigned char *key, int keyLength, const unsi
 // usable string, and the master is rebuilt from the certificate the running APK actually carries.
 namespace {
 
-const char *kPackageName = "com.koreplay.mobile";
+// The release guard is pinned to the applicationId it was built for (passed by Gradle); the
+// upstream default is kept only as a fallback for standalone builds.
+#ifndef KOREPLAY_GUARD_PACKAGE
+#define KOREPLAY_GUARD_PACKAGE "com.koreplay.mobile"
+#endif
+const char *kPackageName = KOREPLAY_GUARD_PACKAGE;
 const int kFragmentSize = 4;
 
 unsigned char xtime(unsigned char value) {
