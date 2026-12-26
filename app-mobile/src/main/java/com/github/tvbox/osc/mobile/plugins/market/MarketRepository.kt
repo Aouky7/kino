@@ -205,7 +205,7 @@ internal class MarketRepository(private val context: Context) {
 
     companion object {
         const val MAX_CATALOG_BYTES = 16L * 1024 * 1024
-        const val DEFAULT_MARKET_SOURCE = "https://raw.githubusercontent.com/Aouky7/kino-market/newkey/catalog.json"
+        const val DEFAULT_MARKET_SOURCE = "https://raw.githubusercontent.com/Aouky7/kino-market/main/catalog.json"
         const val MAX_APK_BYTES = 512L * 1024 * 1024
     }
 }
