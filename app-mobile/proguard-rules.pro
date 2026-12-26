@@ -318,3 +318,12 @@
 # 缺失时 R8 会把 MPV 插件的 classes.dex 裁剪成空壳（MpvPlayerFactory 消失、MPVLib 只剩 native 声明）。
 -keep class com.koreplay.player.mpv.** { *; }
 -keep class is.xyz.mpv.** { *; }
+
+# 宿主侧播放器桥接：OpenPlayers 通过 Class.forName + getMethod 反射调用 OpenPluginLoader.installedManifests
+# 与 CapabilityBootstrap.hasCapability；这些 public 入口没有直接 Java 调用方，缺 keep 会被 R8 整方法删除，
+# 导致 OpenPlayers 报 NoSuchMethodException、已安装 MPV 仍被判为不可用。
+-keep class com.koreplay.plugins.open.OpenPluginLoader { public *; }
+-keepclassmembers class com.github.tvbox.osc.mobile.bootstrap.CapabilityBootstrap {
+    public static boolean hasCapability(java.lang.String);
+}
+-keep class com.koreplay.plugins.open.OpenPlayers { public static *; }
