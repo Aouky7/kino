@@ -24,7 +24,7 @@ Kino 是基于 Koreplay 官方开源源码独立维护的 Android 二改媒体�
 
 ## 与旧插件仓库的关系
 
-旧插件仓 `Aouky7/kore-own-plugins`（含已提交的 download 1.0.14）和独立 worktree 中的网盘账号中心开发文件均**未被删除或覆盖**。本源码仓现在已直接内置源码化的 UI、Media3、IJK、Java、Python、Node、QuickJS、追剧、Node 项目管理器、MPV 和下载插件，可在同一工程中编译拆分；后续也可把网盘扩展按 `ext/cloud/` 规范迁入。
+早期旧插件仓 `Aouky7/kore-own-plugins` 已完成源码迁移使命并归档删除，不再使用。本源码仓内置源码化的 UI、Media3、IJK、Java、Python、Node、QuickJS 与 MPV native 编译链；其中 **4 个扩展插件（download、zhuiju、nodeprojects、demo）与 MPV Java 适配层源码**维护在市场库 `Aouky7/kino-market` 的 `plugins-src/` 目录，本体通过 `sourceSets` 读取并排检出的 `../kino-market/plugins-src`（可用 `-PkinoMarketPluginsDir` 或 `KINO_MARKET_PLUGINS_DIR` 覆盖），仍在同一 `:app-mobile` 中编译切片封包。克隆 `kino` 后请确保 `kino-market` 主分支也已检出，或运行 `tools/kino/sync-market-plugins.sh`。
 
 ## 快速验证与构建
 

@@ -1265,7 +1265,10 @@ androidComponents.onVariants(androidComponents.selector().withBuildType('release
         payloadSeed.set(mobilePluginMaster)
         pluginVersionsFile.set(mobilePluginVersionsFile)
         resourceSymbolsFile.set(layout.buildDirectory.file('intermediates/runtime_symbol_list/' + variant.name + '/process' + capitalized + 'Resources/R.txt'))
-        def extensionRoot = file('src/main/java/com/github/tvbox/osc/mobile/ext')
+        def marketPluginsDir = project.rootProject.file(
+                providers.gradleProperty('kinoMarketPluginsDir').orNull ?: System.getenv('KINO_MARKET_PLUGINS_DIR') ?: '../kino-market/plugins-src')
+        def extensionRoot = new File(marketPluginsDir, 'ext')
+        if (!extensionRoot.isDirectory()) extensionRoot = file('src/main/java/com/github/tvbox/osc/mobile/ext')
         if (extensionRoot.isDirectory()) extensionSources.set(extensionRoot)
         apkSignerJar.set(androidComponents.sdkComponents.sdkDirectory.map {
             it.file('build-tools/' + android.buildToolsVersion + '/lib/apksigner.jar')

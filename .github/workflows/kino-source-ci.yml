@@ -15,6 +15,12 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+      - name: Checkout plugin sources from kino-market
+        uses: actions/checkout@v4
+        with:
+          repository: Aouky7/kino-market
+          ref: main
+          path: _market
       - uses: actions/setup-python@v5
         with:
           python-version: '3.10'
@@ -28,6 +34,7 @@ jobs:
         env:
           PYTHON_EXE: python3
           RUN_UNIT_TESTS: '1'
+          KINO_MARKET_PLUGINS_DIR: ${{ github.workspace }}/_market/plugins-src
           BUILD_TASKS: ':app-mobile:compileUniversalDebugKotlin :app-mobile:compileUniversalDebugJavaWithJavac'
         run: |
           pip install -r tools/kino/requirements-ci.txt

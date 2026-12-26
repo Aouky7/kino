@@ -132,9 +132,11 @@ def main():
     expected_plugins = {"ui", "java", "quickjs", "node", "media3", "ijk", "mpv"}
     if flavor.startswith("python") or flavor == "universal":
         expected_plugins.add("python")
-    # Extension plugins: one per app-mobile/src/main/java/.../mobile/ext/<id> source package.
-    extension_root = Path(module, "src/main/java/com/github/tvbox/osc/mobile/ext")
-    expected_plugins |= {path.name for path in extension_root.iterdir() if path.is_dir()} if extension_root.is_dir() else set()
+    # Extension plugins: ext/<id> source packages in kino-market/plugins-src (or legacy local ext dir).
+    market_plugins = Path(os.environ.get("KINO_MARKET_PLUGINS_DIR") or (Path.cwd().parent / "kino-market" / "plugins-src"))
+    for extension_root in (market_plugins / "ext", Path(module, "src/main/java/com/github/tvbox/osc/mobile/ext")):
+        if extension_root.is_dir():
+            expected_plugins |= {path.name for path in extension_root.iterdir() if path.is_dir()}
     versions_path = Path(os.environ.get("KINO_VERSIONS_FILE", Path(__file__).resolve().parents[1] / "plugin-api/versions.json"))
     plugin_decl = json.loads(versions_path.read_text(encoding="utf-8")).get("plugins", {})
     if {(path.parent.parent.name, path.parent.name) for path in plugin_paths} != {

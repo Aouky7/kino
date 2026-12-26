@@ -34,13 +34,17 @@ tasks.register('exportNodeProjectsSdk') {
         copy { from rootProject.file('LICENSE'); from rootProject.file('NOTICE'); into destination }
         copy { from rootProject.file('gradlew'); from rootProject.file('gradlew.bat'); into destination }
         copy { from rootProject.file('gradle/wrapper'); into new File(destination, 'gradle/wrapper') }
+        def marketDir = project.rootProject.file(providers.gradleProperty('kinoMarketPluginsDir').orNull
+                ?: System.getenv('KINO_MARKET_PLUGINS_DIR') ?: '../kino-market/plugins-src')
+        def nodeExtDir = new File(marketDir, 'ext/nodeprojects')
+        if (!nodeExtDir.isDirectory()) nodeExtDir = file('src/main/java/com/github/tvbox/osc/mobile/ext/nodeprojects')
         project.sync {
-            from file('src/main/java/com/github/tvbox/osc/mobile/ext/nodeprojects')
+            from nodeExtDir
             include '**/*.kt'
             into new File(destination, 'src/main/kotlin/com/github/tvbox/osc/mobile/ext/nodeprojects')
         }
         def extensionProperties = new Properties()
-        file('src/main/java/com/github/tvbox/osc/mobile/ext/nodeprojects/plugin.properties').withReader('UTF-8') {
+        new File(nodeExtDir, 'plugin.properties').withReader('UTF-8') {
             extensionProperties.load(it)
         }
         def pluginSpec = new JsonSlurper().parse(new File(destination, 'plugin.json'))

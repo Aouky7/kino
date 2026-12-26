@@ -10,6 +10,16 @@ if (hasReleaseSigning) {
     keystorePropsFile.withInputStream { keystoreProps.load(it) }
 }
 
+// 4 个扩展插件与 MPV Java 适配层源码维护在 kino-market/plugins-src（默认并排检出 ../kino-market/plugins-src）。
+// 可用 -PkinoMarketPluginsDir=... 或环境变量 KINO_MARKET_PLUGINS_DIR 覆盖。
+def marketPluginsDir = rootProject.file(
+        providers.gradleProperty('kinoMarketPluginsDir').orNull ?: System.getenv('KINO_MARKET_PLUGINS_DIR') ?: '../kino-market/plugins-src')
+def marketExtDir = new File(marketPluginsDir, 'ext')
+def marketMpvJavaDir = new File(marketPluginsDir, 'player-mpv')
+if (!marketExtDir.isDirectory() || !marketMpvJavaDir.isDirectory()) {
+    throw new GradleException("插件源码目录缺失（期望 ${marketExtDir} 与 ${marketMpvJavaDir}）。请先并排克隆 kino-market，或运行 tools/kino/sync-market-plugins.sh，或用 -PkinoMarketPluginsDir 指定。")
+}
+
 // Match the sealing task's input exactly. Product versionName and the APK's legacy debug
 // versionCode are separate from the independently released host component identity.
 def hostComponentVersionsFile = rootProject.file(providers.gradleProperty('mobileReleaseVersionFile').getOrElse('tools/plugin-api/versions.json'))
@@ -210,7 +220,7 @@ android {
         debug {
             externalNativeBuild.cmake.arguments "-DNODE_RUNNER_STAGE=${layout.buildDirectory.get().asFile.absolutePath.replace('\\', '/')}/generated/node-runner/debug"
             // debug 包没有插件拆分：源码里 ext/<id> 目录下的扩展全部加载
-            def extensionRoot = file('src/main/java/com/github/tvbox/osc/mobile/ext')
+            def extensionRoot = marketExtDir
             def debugExtensions = (extensionRoot.listFiles()?.findAll { it.isDirectory() && (new File(it, 'PluginEntry.kt').isFile() || new File(it, 'PluginEntry.java').isFile()) }*.name ?: []).sort().join(',')
             buildConfigField 'String', 'DEBUG_EXTENSIONS', '"' + debugExtensions + '"'
             minifyEnabled false
@@ -238,6 +248,8 @@ android {
     }
 
     sourceSets {
+        main.java.srcDir marketExtDir
+        main.java.srcDir marketMpvJavaDir
         debug.jniLibs.srcDir layout.buildDirectory.dir('generated/node-runner/debug').get().asFile
         release.jniLibs.srcDir layout.buildDirectory.dir('generated/node-runner/release').get().asFile
     }

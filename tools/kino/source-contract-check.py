@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import shutil
@@ -15,6 +16,12 @@ ROOT = Path(__file__).resolve().parents[2]
 ANDROID_NS = "{http://schemas.android.com/apk/res/android}"
 APP_JAVA = ROOT / "app-mobile/src/main/java"
 MOBILE = APP_JAVA / "com/github/tvbox/osc/mobile"
+
+
+def market_source(market_sub: str, local_fallback: Path) -> Path:
+    market_dir = Path(os.environ["KINO_MARKET_PLUGINS_DIR"]) if os.environ.get("KINO_MARKET_PLUGINS_DIR") else ROOT.parent / "kino-market" / "plugins-src"
+    candidate = market_dir / market_sub
+    return candidate if candidate.exists() else local_fallback
 
 
 def read(path: Path) -> str:
@@ -125,7 +132,7 @@ def check_player_ui() -> None:
 
 
 def check_download_sources() -> None:
-    folder = MOBILE / "ext/download"
+    folder = market_source("ext/download", MOBILE / "ext/download")
     for name in ("DownloadActivity.java", "DownloadCore.java", "DownloadTask.java", "Hls.java", "Http.java"):
         read(folder / name)
     assert not (folder / "PluginEntry.java").exists(), "stale Java PluginEntry duplicates Kotlin entry"
@@ -145,7 +152,7 @@ def check_download_sources() -> None:
     contains(activity, "MainActivity.Companion.enqueuePush(content)", "enqueuePush handoff")
     contains(activity, "DownloadCore.pushContent(", "pushContent builder")
 
-    entry = read(MOBILE / "ext/download/PluginEntry.kt")
+    entry = read(folder / "PluginEntry.kt")
     contains(entry, "registry.playerMenu(", "download extension registers player menu")
     contains(entry, 'label = "下载"', "download extension menu label")
     contains(entry, "registry.onPlaybackStart", "extension refreshes links on play")
@@ -153,13 +160,13 @@ def check_download_sources() -> None:
 
 
 def check_mpv_sources_and_native() -> None:
-    mpv_pkg = APP_JAVA / "com/koreplay/player/mpv"
+    mpv_pkg = market_source("player-mpv/com/koreplay/player/mpv", APP_JAVA / "com/koreplay/player/mpv")
     for name in ("MpvPlayer.java", "MpvPlayerFactory.java", "SubtitleSource.java"):
         read(mpv_pkg / name)
     mpv = read(mpv_pkg / "MpvPlayer.java")
     for marker in ("getRendererMode", "setRendererMode", "applyConfig", "audio-spdif", "renderer_mode"):
         contains(mpv, marker, f"main-repo MpvPlayer {marker}")
-    mpvlib_java = read(APP_JAVA / "is/xyz/mpv/MPVLib.java")
+    mpvlib_java = read(market_source("player-mpv/is/xyz/mpv/MPVLib.java", APP_JAVA / "is/xyz/mpv/MPVLib.java"))
 
     prov = json.loads(read(ROOT / "third_party/kino-mpv-native/provenance.json"))
     libs_dir = ROOT / "app-mobile/src/main/jniLibs/arm64-v8a"
