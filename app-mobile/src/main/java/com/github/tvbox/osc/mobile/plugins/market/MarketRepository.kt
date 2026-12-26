@@ -44,7 +44,7 @@ internal class MarketRepository(private val context: Context) {
     private val cache = File(context.noBackupFilesDir, "market/catalog.json")
     private val cacheLock = Any()
     private val network = MarketNetwork()
-    val sourceUrl: String get() = preferences.getString("source", "").orEmpty()
+    val sourceUrl: String get() = preferences.getString("source", TEST_MARKET_SOURCE).orEmpty()
     val proxyPrefix: String get() = preferences.getString("proxy", "").orEmpty()
     val checkedAt: Long get() = preferences.getLong("checkedAt", 0)
     val homeUpdateNoticesEnabled: Boolean get() = preferences.getBoolean("homeNotices", true)
@@ -206,6 +206,7 @@ internal class MarketRepository(private val context: Context) {
     companion object {
         const val MAX_CATALOG_BYTES = 16L * 1024 * 1024
         const val MAX_APK_BYTES = 512L * 1024 * 1024
+        const val TEST_MARKET_SOURCE = "https://raw.githubusercontent.com/Aouky7/kino-market/test/mpv-1.1.10/catalog.json"
     }
 }
 

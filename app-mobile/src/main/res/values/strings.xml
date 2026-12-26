@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Kino</string>
+    <string name="app_name">Kino测试</string>
     <string name="mobile_title">Kino</string>
     <string name="mobile_hint">占位界面，用于验证 core 层可独立复用</string>
     <string name="mobile_api_hint">接口地址</string>
