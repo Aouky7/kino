@@ -150,11 +150,13 @@ jobs:
             find _artifact -type f | head -50
             exit 1
           fi
+          echo "SEALED_APK=$APK" >> "$GITHUB_ENV"
           APP_VERSION="$(sed -nE "s/^[[:space:]]*versionName '([0-9][^']*)'.*/\1/p" app-mobile/build.gradle | head -1)"
           if [ -z "$APP_VERSION" ]; then
             echo "::error::无法从 app-mobile/build.gradle 读取 versionName"
             exit 1
           fi
+          echo "APP_VERSION=$APP_VERSION" >> "$GITHUB_ENV"
           case "$TAG" in
             "v$APP_VERSION"|"v$APP_VERSION"-*) ;;
             *) echo "::warning::标签 $TAG 与 APK versionName $APP_VERSION 不一致" ;;
@@ -185,3 +187,31 @@ jobs:
             gh release create "$TAG" "${FILES[@]}" --title "Kino $TAG" "${NOTES_ARGS[@]}"
           fi
           gh release view "$TAG" --json url,assets --jq '{url, assets: [.assets[] | {name, size}]}'
+      - name: Checkout kino-market
+        uses: actions/checkout@v7
+        with:
+          repository: Aouky7/kino-market
+          ref: main
+          path: _market
+          ssh-key: ${{ secrets.KINO_MARKET_DEPLOY_KEY }}
+      - name: Sync kino-market packages and catalog
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          python3 tools/kino/sync-market.py \
+            --market-dir _market \
+            --assets dist \
+            --apk "$SEALED_APK" \
+            --version "$APP_VERSION"
+          git -C _market config user.name "github-actions[bot]"
+          git -C _market config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C _market add catalog.json packages
+          if ! git -C _market diff --cached --quiet; then
+            git -C _market commit -m "release(market): sync $TAG"
+            git -C _market push origin HEAD:main
+          else
+            echo "Market content unchanged"
+          fi
+          git -C _market tag -f "$TAG"
+          git -C _market push -f origin "refs/tags/$TAG"
