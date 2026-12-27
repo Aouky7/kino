@@ -113,6 +113,7 @@ jobs:
           name: kino-release-${{ github.sha }}
           path: |
             app-mobile/build/outputs/protected-apk/universalRelease/**
+            app-mobile/build/outputs/apk/universal/release/*.apk
             app-mobile/build/outputs/mobile-plugins/universalRelease/**
           if-no-files-found: error
           retention-days: 30
@@ -137,9 +138,15 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p dist
-          APK="$(find _artifact -type f -name 'Koreplay_Mobile_release-universal.apk' -print -quit)"
+          APK=""
+          while IFS= read -r candidate; do
+            if unzip -l "$candidate" | grep -q 'assets/koreplay/protection.json'; then
+              APK="$candidate"
+              break
+            fi
+          done < <(find _artifact -type f -name 'Koreplay_Mobile_release-universal.apk' | sort)
           if [ -z "$APK" ]; then
-            echo "::error::受保护 APK 不在 artifact 里"
+            echo "::error::artifact 里没有带 protection.json 的受保护 APK"
             find _artifact -type f | head -50
             exit 1
           fi
