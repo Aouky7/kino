@@ -250,6 +250,10 @@ android {
     sourceSets {
         main.java.srcDir marketExtDir
         main.java.srcDir marketMpvJavaDir
+        // AGP 9 内置 Kotlin：自定义的 Java srcDir 不会自动进入 Kotlin 源码集，
+        // 必须显式添加，否则插件源码里的 .kt 不参与编译。
+        main.kotlin.srcDir marketExtDir
+        main.kotlin.srcDir marketMpvJavaDir
         debug.jniLibs.srcDir layout.buildDirectory.dir('generated/node-runner/debug').get().asFile
         release.jniLibs.srcDir layout.buildDirectory.dir('generated/node-runner/release').get().asFile
     }
