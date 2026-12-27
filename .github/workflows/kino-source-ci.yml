@@ -3,6 +3,7 @@ name: Kino source CI
 on:
   push:
     branches: [main]
+    tags: ['v*']
   pull_request:
   workflow_dispatch:
 
@@ -14,17 +15,17 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Checkout plugin sources from kino-market
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: Aouky7/kino-market
           ref: main
           path: _market
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.10'
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '21.0.13'
@@ -45,19 +46,19 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Checkout plugin sources from kino-market
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: Aouky7/kino-market
           ref: main
           path: _market
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.10'
           cache: pip
           cache-dependency-path: tools/kino/requirements-ci.txt
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '21.0.13'
@@ -107,7 +108,7 @@ jobs:
           pip install -r tools/kino/requirements-ci.txt
           bash tools/kino/build.sh
       - name: Upload APK and plugins
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: kino-release-${{ github.sha }}
           path: |
@@ -115,3 +116,65 @@ jobs:
             app-mobile/build/outputs/mobile-plugins/universalRelease/**
           if-no-files-found: error
           retention-days: 30
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: apk
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout (release notes and license files)
+        uses: actions/checkout@v7
+      - name: Download APK and plugin artifact
+        uses: actions/download-artifact@v8
+        with:
+          name: kino-release-${{ github.sha }}
+          path: _artifact
+      - name: Stage release assets
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          APK="$(find _artifact -type f -name 'Koreplay_Mobile_release-universal.apk' -print -quit)"
+          if [ -z "$APK" ]; then
+            echo "::error::受保护 APK 不在 artifact 里"
+            find _artifact -type f | head -50
+            exit 1
+          fi
+          APP_VERSION="$(sed -nE "s/^[[:space:]]*versionName '([0-9][^']*)'.*/\1/p" app-mobile/build.gradle | head -1)"
+          if [ -z "$APP_VERSION" ]; then
+            echo "::error::无法从 app-mobile/build.gradle 读取 versionName"
+            exit 1
+          fi
+          case "$TAG" in
+            "v$APP_VERSION"|"v$APP_VERSION"-*) ;;
+            *) echo "::warning::标签 $TAG 与 APK versionName $APP_VERSION 不一致" ;;
+          esac
+          cp "$APK" "dist/Kino-${APP_VERSION}-universal.apk"
+          find _artifact -type f -name '*.koreplugin' -exec cp -t dist {} +
+          cp LICENSE NOTICE dist/
+          (cd dist && find . -maxdepth 1 -type f ! -name 'SHA256SUMS.txt' -printf '%f\n' | sort | xargs sha256sum > SHA256SUMS.txt)
+          ls -la dist
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          NOTES="docs/releases/${TAG}.md"
+          if [ -f "$NOTES" ]; then
+            NOTES_ARGS=(--notes-file "$NOTES")
+          else
+            NOTES_ARGS=(--generate-notes)
+          fi
+          mapfile -t FILES < <(find dist -maxdepth 1 -type f | sort)
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release $TAG 已存在，更新资产"
+            gh release upload "$TAG" "${FILES[@]}" --clobber
+          else
+            echo "创建 Release $TAG"
+            gh release create "$TAG" "${FILES[@]}" --title "Kino $TAG" "${NOTES_ARGS[@]}"
+          fi
+          gh release view "$TAG" --json url,assets --jq '{url, assets: [.assets[] | {name, size}]}'
