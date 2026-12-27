@@ -39,3 +39,79 @@ jobs:
         run: |
           pip install -r tools/kino/requirements-ci.txt
           bash tools/kino/build.sh
+
+  apk:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Checkout plugin sources from kino-market
+        uses: actions/checkout@v4
+        with:
+          repository: Aouky7/kino-market
+          ref: main
+          path: _market
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+          cache: pip
+          cache-dependency-path: tools/kino/requirements-ci.txt
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21.0.13'
+          cache: gradle
+      - name: Install Android SDK packages
+        run: |
+          set -euo pipefail
+          SDKMANAGER="${ANDROID_HOME:-/usr/local/lib/android/sdk}/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then
+            SDKMANAGER="$(command -v sdkmanager)"
+          fi
+          yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
+          "$SDKMANAGER" --install \
+            "platforms;android-37.0" \
+            "build-tools;36.0.0" \
+            "ndk;28.2.13676358" \
+            "ndk;29.0.14206865" \
+            "cmake;3.22.1"
+      - name: Restore release signing
+        env:
+          KINO_KEYSTORE_BASE64: ${{ secrets.KINO_KEYSTORE_BASE64 }}
+          KINO_STORE_PASSWORD: ${{ secrets.KINO_STORE_PASSWORD }}
+          KINO_KEY_ALIAS: ${{ secrets.KINO_KEY_ALIAS }}
+          KINO_KEY_PASSWORD: ${{ secrets.KINO_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          for name in KINO_KEYSTORE_BASE64 KINO_STORE_PASSWORD KINO_KEY_ALIAS KINO_KEY_PASSWORD; do
+            if [ -z "${!name:-}" ]; then
+              echo "::error::Missing Actions secret $name"
+              exit 1
+            fi
+          done
+          printf '%s' "$KINO_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/kino-release.jks"
+          cat > keystore.properties <<EOF
+          storeFile=$RUNNER_TEMP/kino-release.jks
+          storePassword=$KINO_STORE_PASSWORD
+          keyAlias=$KINO_KEY_ALIAS
+          keyPassword=$KINO_KEY_PASSWORD
+          EOF
+      - name: Build signed release APK and plugins
+        env:
+          PYTHON_EXE: python3
+          KINO_MARKET_PLUGINS_DIR: ${{ github.workspace }}/_market/plugins-src
+          BUILD_TASKS: ':app-mobile:assembleUniversalRelease'
+        run: |
+          pip install -r tools/kino/requirements-ci.txt
+          bash tools/kino/build.sh
+      - name: Upload APK and plugins
+        uses: actions/upload-artifact@v4
+        with:
+          name: kino-release-${{ github.sha }}
+          path: |
+            app-mobile/build/outputs/protected-apk/universalRelease/**
+            app-mobile/build/outputs/mobile-plugins/universalRelease/**
+          if-no-files-found: error
+          retention-days: 30
