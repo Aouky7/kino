@@ -93,6 +93,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.github.tvbox.osc.mobile.ImageLoadStats
 import com.github.tvbox.osc.mobile.cache.CacheCategory
 import com.github.tvbox.osc.mobile.cache.CacheCenter
 import com.github.tvbox.osc.mobile.cache.CacheKind
@@ -943,6 +944,8 @@ private fun LastCleanLine(report: CacheReport?) {
 
 @Composable
 private fun MetricTiles(ui: CacheUi, compact: Boolean) {
+    // 随页面扫描更新，不让每次图片加载触发界面重组。
+    val images = remember(ui.report) { ImageLoadStats.snapshot() }
     val stats = ui.stats
     val served = stats?.tmdbServed ?: 0L
     val hitRate: Float? = if (stats == null || served + stats.tmdbNetwork == 0L) null else stats.tmdbHitRate
@@ -957,9 +960,9 @@ private fun MetricTiles(ui: CacheUi, compact: Boolean) {
             compact = compact,
             icon = Icons.Rounded.Speed,
             color = SettingsTint.Teal,
-            title = "TMDB 命中",
+            title = "TMDB 资料",
             value = hitRate?.let { "${(it * 100).roundToInt()}%" } ?: "—",
-            caption = if (served > 0) "少发 ${compactCount(served)} 次请求" else "用得越多越省",
+            caption = if (hitRate != null) "缓存命中 ${compactCount(served)} 次" else "资料缓存命中率",
             progress = hitRate,
         )
         MetricTile(
@@ -990,6 +993,41 @@ private fun MetricTiles(ui: CacheUi, compact: Boolean) {
             value = ui.matchCount?.let { compactCount(it.toLong()) } ?: "—",
             caption = "TMDB 匹配记录",
         )
+    }
+    Spacer(Modifier.height(if (compact) 10.dp else 14.dp))
+    ImageCacheMetric(images, compact)
+}
+
+@Composable
+private fun ImageCacheMetric(images: ImageLoadStats.Snapshot, compact: Boolean) {
+    val scheme = MaterialTheme.colorScheme
+    val look = lookOf(CacheKind.Image)
+    val rate = images.hitRate
+    SettingsSurface {
+        Column(Modifier.fillMaxWidth().padding(if (compact) 12.dp else 16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                SettingsIconTile(look.icon, look.color, if (compact) 24.dp else 26.dp)
+                Spacer(Modifier.width(10.dp))
+                Text("网络图片缓存命中率", fontSize = 15.sp, color = scheme.onSurface, modifier = Modifier.weight(1f))
+                Text(
+                    rate?.let { "${(it * 100).roundToInt()}%" } ?: "—",
+                    fontSize = if (compact) 22.sp else 30.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = scheme.onSurface,
+                    style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"),
+                )
+            }
+            Spacer(Modifier.height(8.dp))
+            Text(
+                if (rate == null) "本次启动以来，暂无成功加载的网络图片"
+                else "本次启动以来，成功加载 ${images.successes} 次，缓存命中 ${images.hits} 次",
+                fontSize = 12.sp, lineHeight = 18.sp, color = scheme.onSurfaceVariant,
+            )
+            Text(
+                "内存 ${images.memoryHits} · 磁盘 ${images.diskHits} · 联网 ${images.network} · 失败 ${images.failures}",
+                fontSize = 12.sp, lineHeight = 18.sp, color = scheme.onSurfaceVariant,
+            )
+        }
     }
 }
 

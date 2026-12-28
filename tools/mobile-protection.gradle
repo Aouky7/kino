@@ -316,6 +316,9 @@ abstract class SealMobileApk extends DefaultTask {
         // Extension contract: the UI and every extension compile against it, so it must not move with either.
         if (name.startsWith('com.github.tvbox.osc.mobile.extension.')) return 'host'
         if (name.startsWith('com.github.tvbox.osc.mobile.node.projects.api.')) return 'host'
+        // The singleton image loader owns these after bootstrap; keep them in the sealed host core.
+        if (name.startsWith('com.github.tvbox.osc.mobile.ImageLoadStats') ||
+            name.startsWith('com.github.tvbox.osc.mobile.PosterNetworkClient')) return 'host'
         if (name.startsWith('com.github.tvbox.osc.mobile.security.') || name.startsWith('com.github.tvbox.osc.mobile.bootstrap.') ||
             name.startsWith('com.github.tvbox.osc.mobile.MainActivity') || name.startsWith('com.github.tvbox.osc.mobile.MobileApp') ||
             name.startsWith('com.github.tvbox.osc.mobile.BuildConfig')) return 'host'

@@ -7,7 +7,10 @@ import android.webkit.WebView
 import android.widget.Toast
 import coil3.ImageLoader
 import coil3.SingletonImageLoader
-import coil3.network.ktor3.KtorNetworkFetcherFactory
+import coil3.intercept.Interceptor
+import coil3.network.DeDupeConcurrentRequestStrategy
+import coil3.network.NetworkFetcher
+import coil3.network.ktor3.asNetworkClient
 import com.github.tvbox.osc.api.ApiConfig
 import com.github.tvbox.osc.base.App
 import com.github.tvbox.osc.mobile.bootstrap.RestoreRestartActivity
@@ -71,6 +74,7 @@ class MobileApp : App() {
     private val appScope by lazy { CoroutineScope(SupervisorJob() + Dispatchers.IO) }
     private val mainHandler by lazy { Handler(Looper.getMainLooper()) }
 
+    @OptIn(coil3.annotation.ExperimentalCoilApi::class)
     override fun onClientCreate() {
         org.greenrobot.eventbus.EventBus.getDefault().register(this)
         // 本地配置包（clan://）、直播 py 爬虫和 do=py 播放地址都依赖 9978 这个本机服务
@@ -92,9 +96,20 @@ class MobileApp : App() {
                         .build()
                 }
                 .components {
+                    add(Interceptor { chain -> chain.proceed().also(ImageLoadStats::record) })
                     // 带时间戳/签名的海报地址按去掉这些参数后的地址做缓存键，见 StableImageKeys
                     add(StableImageKeys)
-                    add(KtorNetworkFetcherFactory(httpClient = { HttpClient(Android) }))
+                    add(NetworkFetcher.Factory(
+                        networkClient = {
+                            PosterNetworkClient(
+                                normal = HttpClient(Android).asNetworkClient(),
+                                thumbnails = HttpClient(Android) {
+                                    engine { connectTimeout = 3500; socketTimeout = 5000 }
+                                }.asNetworkClient(),
+                            )
+                        },
+                        concurrentRequestStrategy = { DeDupeConcurrentRequestStrategy() },
+                    ))
                     // assets 里的 SVG（TMDB logo）直接按原文件渲染
                     add(coil3.svg.SvgDecoder.Factory())
                     // Android 9+ 的 GIF / 动图 WebP 用系统解码器。不能先注册 GifDecoder：
