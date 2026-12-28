@@ -29,6 +29,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.github.tvbox.osc.mobile.data.VodItem
+import com.github.tvbox.osc.mobile.ui.home.VodImage
 import com.github.tvbox.osc.mobile.ui.theme.themedShape
 
 /** 海报卡：圆角海报 + 底部渐变里的备注 + 右上年份玻璃角标 + 下方片名 */
@@ -52,7 +53,7 @@ fun ModernPosterCard(
                 .clip(shape)
                 .border(0.6.dp, palette.separator, shape),
         ) {
-            ModernPoster(item.pic, item.name, Modifier.fillMaxSize())
+            VodImage(item, Modifier.fillMaxSize().background(palette.fill))
             val year = item.yearText.ifBlank { if (item.year > 0) "${item.year}" else "" }
             if (year.isNotBlank() && !oval) {
                 PosterCornerLabel(year, Modifier.align(Alignment.TopEnd))
@@ -121,7 +122,7 @@ fun ModernBannerCard(item: VodItem, modifier: Modifier = Modifier, onClick: () -
     val shape = themedShape(14.dp)
     Column(modifier.modernClick(pressed = 0.97f, onLongClick = onLongClick, onClick = onClick)) {
         Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(shape).border(0.6.dp, palette.separator, shape)) {
-            ModernPoster(item.pic, item.name, Modifier.fillMaxSize())
+            VodImage(item, Modifier.fillMaxSize().background(palette.fill))
             if (item.note.isNotBlank()) {
                 PosterCornerLabel(stripTags(item.note), Modifier.align(Alignment.TopEnd))
             }

@@ -40,6 +40,9 @@ class RfwScrollHost(
 
 val LocalRfwScrollHost = compositionLocalOf { RfwScrollHost() }
 
+// 只有网格内容按缩略图加载，不能影响同一主题的轮播、沉浸背景和编辑器预览。
+internal val LocalRfwGridCell = compositionLocalOf { false }
+
 /**
  * 刷新完成后的入场进度（0 → 1，到 1 就是静止）。宿主在每次刷新结束时从 0 播一遍，
  * PeekStickyGrid 的网格按行依次淡入上浮 —— 数据没变时用户也能看到「刷新过了」。
@@ -201,7 +204,9 @@ private fun androidx.compose.foundation.lazy.LazyListScope.gridRows(
         val from = row * g.columns
         val to = minOf(children.size, from + g.columns)
         val cells = children.subList(from, to)
-        GridRow(cells, g, isLast = row == rows - 1, rowModifier(row))
+        CompositionLocalProvider(LocalRfwGridCell provides true) {
+            GridRow(cells, g, isLast = row == rows - 1, rowModifier(row))
+        }
     }
 }
 

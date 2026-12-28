@@ -20,14 +20,18 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import com.github.tvbox.osc.mobile.ui.theme.themedShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.BrokenImage
 import androidx.compose.material.icons.rounded.Movie
 import androidx.compose.material.icons.rounded.PlayCircle
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -36,15 +40,20 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.onVisibilityChanged
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil3.compose.SubcomposeAsyncImage
+import coil3.compose.AsyncImage
+import coil3.request.CachePolicy
+import com.github.tvbox.osc.mobile.PosterNetworkClient
 import com.github.tvbox.osc.mobile.data.VodItem
-import com.github.tvbox.osc.mobile.ui.image.rememberPicModel
+import com.github.tvbox.osc.mobile.ui.image.rememberPicModelFade
 import com.github.tvbox.osc.mobile.ui.modern.ModernBannerCard
 import com.github.tvbox.osc.mobile.ui.modern.ModernCompactCard
 import com.github.tvbox.osc.mobile.ui.modern.ModernLargeCard
@@ -60,55 +69,41 @@ const val POSTER_RATIO = 0.75f
 private val LIST_IMAGE_WIDTH = 88.dp
 private val LIST_IMAGE_HEIGHT = 110.dp
 
-/** 图片：加载中转圈，失败给个占位图标，图片为空直接占位 */
+/** 首页列表按可见区域加载，不为每张卡片创建子组合或常驻转圈动画。 */
 @Composable
 fun VodImage(
     item: VodItem,
     modifier: Modifier = Modifier,
     contentScale: ContentScale = ContentScale.Crop,
 ) {
-    val scheme = MaterialTheme.colorScheme
-    val placeholder: @Composable () -> Unit = {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Icon(
-                Icons.Rounded.Movie,
-                contentDescription = null,
-                tint = scheme.onSurfaceVariant.copy(alpha = 0.5f),
-                modifier = Modifier.size(32.dp),
+    var visible by remember { mutableStateOf(false) }
+    var size by remember { mutableStateOf(IntSize.Zero) }
+    Box(
+        modifier.onSizeChanged { size = it }.onVisibilityChanged(minFractionVisible = 0.01f) { visible = it },
+        contentAlignment = Alignment.Center,
+    ) {
+        if (!visible || size.width <= 0 || size.height <= 0) return@Box
+        val url = remember(item.pic, size) { PosterNetworkClient.posterUrl(item.pic, size.width, size.height) }
+        val model = rememberPicModelFade(url, crossfadeMs = 0)
+        var failed by remember(url) { mutableStateOf(false) }
+        var retry by remember(url) { mutableStateOf(false) }
+        when {
+            model == null -> Icon(Icons.Rounded.Movie, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            failed -> IconButton(onClick = { retry = true; failed = false }) {
+                Icon(Icons.Rounded.Refresh, "重新加载《${item.name}》海报", tint = MaterialTheme.colorScheme.onSurface)
+            }
+            else -> AsyncImage(
+                // 主动重试不能再读上次缓存的错误响应，成功后仍写回同一缓存。
+                model = remember(model, retry) {
+                    if (retry) model.newBuilder().diskCachePolicy(CachePolicy.WRITE_ONLY).build() else model
+                },
+                contentDescription = item.name,
+                contentScale = contentScale,
+                modifier = Modifier.fillMaxSize(),
+                onError = { failed = true },
             )
         }
     }
-
-    if (item.pic.isBlank()) {
-        Box(modifier, contentAlignment = Alignment.Center) { placeholder() }
-        return
-    }
-
-    SubcomposeAsyncImage(
-        model = rememberPicModel(item.pic),
-        contentDescription = item.name,
-        contentScale = contentScale,
-        modifier = modifier,
-        loading = {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(
-                    strokeWidth = 2.dp,
-                    color = scheme.primary,
-                    modifier = Modifier.size(20.dp),
-                )
-            }
-        },
-        error = {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Icon(
-                    Icons.Rounded.BrokenImage,
-                    contentDescription = null,
-                    tint = scheme.onSurfaceVariant.copy(alpha = 0.5f),
-                    modifier = Modifier.size(24.dp),
-                )
-            }
-        },
-    )
 }
 
 /** 海报网格卡片：年份角标 + 底部备注渐变；ratio/oval 由源声明的 style 决定 */

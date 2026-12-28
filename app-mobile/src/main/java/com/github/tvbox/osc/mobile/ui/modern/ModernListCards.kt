@@ -31,6 +31,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.github.tvbox.osc.mobile.data.VodItem
+import com.github.tvbox.osc.mobile.ui.home.VodImage
 import com.github.tvbox.osc.mobile.ui.theme.themedShape
 
 /** 年份 · 类型 · 地区 */
@@ -53,7 +54,7 @@ fun ModernListCard(item: VodItem, modifier: Modifier = Modifier, onClick: () -> 
             .background(palette.card)
             .padding(10.dp),
     ) {
-        ModernPoster(item.pic, item.name, Modifier.size(width = 78.dp, height = 104.dp).clip(themedShape(10.dp)))
+        VodImage(item, Modifier.size(width = 78.dp, height = 104.dp).clip(themedShape(10.dp)).background(palette.fill))
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f).heightIn(min = 104.dp), verticalArrangement = Arrangement.SpaceBetween) {
             Column {
@@ -84,7 +85,7 @@ fun ModernCompactCard(item: VodItem, modifier: Modifier = Modifier, onClick: () 
             .padding(horizontal = 10.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        ModernPoster(item.pic, item.name, Modifier.size(48.dp).clip(themedShape(10.dp)), iconSize = 20.dp)
+        VodImage(item, Modifier.size(48.dp).clip(themedShape(10.dp)).background(palette.fill))
         Spacer(Modifier.width(11.dp))
         Column(Modifier.weight(1f)) {
             Text(stripTags(item.name), color = palette.label, fontSize = 15.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -148,7 +149,7 @@ fun ModernLargeCard(item: VodItem, modifier: Modifier = Modifier, onClick: () ->
             .clip(shape)
             .border(0.6.dp, palette.separator, shape),
     ) {
-        ModernPoster(item.pic, item.name, Modifier.fillMaxSize(), iconSize = 40.dp)
+        VodImage(item, Modifier.fillMaxSize().background(palette.fill))
         Box(
             Modifier
                 .fillMaxSize()

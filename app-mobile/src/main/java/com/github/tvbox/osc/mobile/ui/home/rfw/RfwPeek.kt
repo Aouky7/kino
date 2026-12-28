@@ -32,6 +32,10 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PageSize
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -39,6 +43,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -61,6 +66,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.onVisibilityChanged
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
@@ -69,13 +75,16 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImagePainter
 import coil3.compose.rememberAsyncImagePainter
 import coil3.compose.rememberConstraintsSizeResolver
 import coil3.ImageLoader
 import coil3.SingletonImageLoader
+import coil3.request.CachePolicy
 import androidx.compose.ui.graphics.painter.Painter
+import com.github.tvbox.osc.mobile.PosterNetworkClient
 import com.github.tvbox.osc.mobile.ui.image.rememberPicModelFade
 import dev.chrisbanes.haze.HazeInput
 import dev.chrisbanes.haze.HazeState
@@ -239,7 +248,7 @@ private fun driftModifier(): Modifier {
 /**
  * _PeekT4Image：SizedBox.expand + CachedNetworkImage。
  * 占位色默认 surfaceContainerHigh；placeholderColor 为全透明、或 contain 且没给占位色时不画底色。
- * 加载完 140ms 淡入，失败显示 broken_image 图标，地址为空显示 movie 图标。
+ * 普通图片淡入 140ms，网格海报直接显示并支持单图重试。
  */
 @Composable
 internal fun T4ImageView(
@@ -259,7 +268,13 @@ internal fun T4ImageView(
     val transparent = placeholderColor == Color.Transparent || (placeholderColor == null && fitIsContain)
     val bg = if (transparent) null else (placeholderColor ?: host.placeholderColor)
     val url = rawUrl.trim()
-    FConstrained(RBoxConstraints.tightFor(Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY), modifier) {
+    val grid = LocalRfwGridCell.current && !LocalRfwStatic.current && LocalRfwInspector.current == null &&
+        !fitIsContain && blurSigma == 0f && (url.startsWith("https://") || url.startsWith("http://"))
+    var visible by remember { mutableStateOf(false) }
+    var size by remember { mutableStateOf(IntSize.Zero) }
+    val frame = if (grid) modifier.onSizeChanged { size = it }
+        .onVisibilityChanged(minFractionVisible = 0.01f) { visible = it } else modifier
+    FConstrained(RBoxConstraints.tightFor(Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY), frame) {
         if (url.startsWith("rfwdemo:")) {
             DemoPoster(url.removePrefix("rfwdemo:").toIntOrNull() ?: 0)
             return@FConstrained
@@ -287,11 +302,22 @@ internal fun T4ImageView(
             }
             return@FConstrained
         }
+        if (grid && (!visible || size.width <= 0 || size.height <= 0)) {
+            Box(if (bg != null) Modifier.background(bg) else Modifier)
+            return@FConstrained
+        }
+        val source = remember(url, grid, size) {
+            if (grid) PosterNetworkClient.posterUrl(url, size.width, size.height) else url
+        }
+        var attempt by remember(source) { mutableIntStateOf(0) }
         // 高清源按真实显示像素解码；模糊氛围图仍保留显式的小尺寸取样。
-        val sizeResolver = rememberConstraintsSizeResolver()
-        val baseRequest = rememberPicModelFade(url, sampleSizePx, crossfadeMs = 140)
-        val request = remember(baseRequest, sizeResolver, sampleSizePx) {
-            if (sampleSizePx == null) baseRequest?.newBuilder()?.size(sizeResolver)?.build() else baseRequest
+        // Coil 的默认模型比较不看 diskCachePolicy。为手动重试重新绑定尺寸解析器，避免只更新策略却不发请求。
+        val sizeResolver = key(attempt) { rememberConstraintsSizeResolver() }
+        val baseRequest = rememberPicModelFade(source, sampleSizePx, crossfadeMs = if (grid) 0 else 140)
+        val request = remember(baseRequest, sizeResolver, sampleSizePx, attempt) {
+            if (sampleSizePx == null) baseRequest?.newBuilder()?.size(sizeResolver)?.apply {
+                if (attempt > 0) diskCachePolicy(CachePolicy.WRITE_ONLY)
+            }?.build() else baseRequest
         }
         // Keep only the latest successful image, never the AsyncImagePainter whose state changes
         // to Loading/Error when a replacement URL is requested.
@@ -329,7 +355,13 @@ internal fun T4ImageView(
             )
             if (state is AsyncImagePainter.State.Error && bg != null && lastSuccessfulPainter == null) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    RfwIconGlyph(0xeeff, "MaterialIcons", 24f, host.onSurfaceVariant)
+                    if (grid && !LocalRfwIgnorePointer.current) {
+                        IconButton(onClick = { attempt++ }) {
+                            Icon(Icons.Rounded.Refresh, "重新加载海报", tint = host.onSurfaceVariant)
+                        }
+                    } else {
+                        RfwIconGlyph(0xeeff, "MaterialIcons", 24f, host.onSurfaceVariant)
+                    }
                 }
             }
         }
