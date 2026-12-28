@@ -1038,9 +1038,15 @@ public final class CapabilityBootstrap {
         return hex(digest.digest());
     }
     private static String hex(byte[] data) {
-        StringBuilder result = new StringBuilder(data.length * 2);
-        for (byte value : data) result.append(String.format(Locale.ROOT, "%02x", value & 255));
-        return result.toString();
+        String digits = "0123456789abcdef";
+        char[] result = new char[data.length * 2];
+        int index = 0;
+        for (byte b : data) {
+            int value = b & 0xff;
+            result[index++] = digits.charAt(value >>> 4);
+            result[index++] = digits.charAt(value & 0x0f);
+        }
+        return new String(result);
     }
 }
 

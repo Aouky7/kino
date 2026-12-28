@@ -20,6 +20,10 @@ import java.nio.file.StandardCopyOption
 import java.util.zip.ZipFile
 
 object PluginPackageInstaller {
+    private val pluginIdPattern = Regex("[a-z][a-z0-9-]{0,39}")
+    private val pluginVersionPattern = Regex("[0-9]+\\.[0-9]+\\.[0-9]+|[0-9]+")
+    private val sha256Pattern = Regex("[0-9a-f]{64}")
+
     /** [extension]: a feature plugin outside the host's fixed list; [title]/[description] come from its signed manifest. */
     data class InstalledPlugin(
         val id: String,
@@ -56,7 +60,7 @@ object PluginPackageInstaller {
 
     @Synchronized
     fun uninstall(context: Context, id: String): Boolean {
-        require(id.matches(Regex("[a-z][a-z0-9-]{0,39}"))) { "插件编号无效" }
+        require(id.matches(pluginIdPattern)) { "插件编号无效" }
         val files = File(context.noBackupFilesDir, "plugins").listFiles { file ->
             file.isFile && file.name.startsWith("$id-") && file.name.endsWith(".koreplugin")
         } ?: return true
@@ -162,8 +166,8 @@ object PluginPackageInstaller {
             require(manifest.getString("applicationId") == BuildConfig.APPLICATION_ID) { "插件不适用于此软件" }
             require(manifest.getString("variant") == BuildConfig.FLAVOR) { "插件与本体版本不匹配" }
             val id = manifest.getString("pluginId")
-            require(id.matches(Regex("[a-z][a-z0-9-]{0,39}"))) { "插件编号无效" }
-            require(manifest.optString("pluginVersion").matches(Regex("[0-9]+\\.[0-9]+\\.[0-9]+|[0-9]+"))) { "插件版本无效" }
+            require(id.matches(pluginIdPattern)) { "插件编号无效" }
+            require(manifest.optString("pluginVersion").matches(pluginVersionPattern)) { "插件版本无效" }
             require(manifest.optString("kind", "builtin") in setOf("builtin", "extension")) { "不支持的插件类型" }
             require(manifest.optString("title").length <= 40 && manifest.optString("description").length <= 200) { "插件说明过长" }
 
@@ -217,7 +221,7 @@ object PluginPackageInstaller {
                 val file = files.getJSONObject(index)
                 val path = file.getString("path")
                 require(!path.startsWith('/') && path.split('/').none { it == ".." } && paths.add(path)) { "插件文件清单无效" }
-                require(file.getLong("size") >= 0 && file.getString("sha256").matches(Regex("[0-9a-f]{64}"))) { "插件文件摘要无效" }
+                require(file.getLong("size") >= 0 && file.getString("sha256").matches(sha256Pattern)) { "插件文件摘要无效" }
             }
             PluginCompatibility.check(manifest, catalog)
             return Validated(manifest, payloadKey, manifestBytes, signature)
@@ -240,7 +244,17 @@ object PluginPackageInstaller {
     }
 
     private fun sha(bytes: ByteArray) = MessageDigest.getInstance("SHA-256").digest(bytes)
-    private fun hex(bytes: ByteArray) = bytes.joinToString("") { "%02x".format(it.toInt() and 0xff) }
+    private fun hex(bytes: ByteArray): String {
+        val digits = "0123456789abcdef"
+        val result = CharArray(bytes.size * 2)
+        var index = 0
+        for (byte in bytes) {
+            val value = byte.toInt() and 0xff
+            result[index++] = digits[value ushr 4]
+            result[index++] = digits[value and 0x0f]
+        }
+        return String(result)
+    }
 
     internal const val MAX_PACKAGE_SIZE = 256L * 1024 * 1024
     private const val MAX_MANIFEST_SIZE = 8 * 1024 * 1024
