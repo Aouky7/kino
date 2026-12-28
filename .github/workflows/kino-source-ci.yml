@@ -107,6 +107,25 @@ jobs:
         run: |
           pip install -r tools/kino/requirements-ci.txt
           bash tools/kino/build.sh
+      - name: Verify release signer and companion plugins before publication
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          set -euo pipefail
+          signer="$ANDROID_HOME/build-tools/36.0.0/apksigner"
+          cert() {
+            "$signer" verify --print-certs "$1" | awk '/^Signer #[0-9]+ certificate SHA-256 digest:/ {print $NF}'
+          }
+          previous=$(cert _market/packages/Koreplay_Mobile_release-universal.apk)
+          apk=app-mobile/build/outputs/apk/universal/release/Koreplay_Mobile_release-universal.apk
+          if ! unzip -Z1 "$apk" | grep -Fx 'assets/koreplay/protection.json' >/dev/null; then
+            apk=app-mobile/build/outputs/protected-apk/universalRelease/Koreplay_Mobile_release-universal.apk
+          fi
+          current=$(cert "$apk")
+          if [[ ! "$previous" =~ ^[0-9a-f]{64}$ || "$previous" != "$current" ]]; then
+            echo '::error::APK 签名与当前市场本体不符，不能覆盖安装'
+            exit 1
+          fi
+          python3 tools/kino/verify-release.py "$apk" app-mobile/build/outputs/mobile-plugins/universalRelease "$previous"
       - name: Upload APK and plugins
         uses: actions/upload-artifact@v7
         with:
@@ -120,7 +139,7 @@ jobs:
 
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: apk
+    needs: [verify, apk]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -140,7 +159,7 @@ jobs:
           mkdir -p dist
           APK=""
           while IFS= read -r candidate; do
-            if unzip -l "$candidate" | grep -q 'assets/koreplay/protection.json'; then
+            if unzip -Z1 "$candidate" | grep -Fx 'assets/koreplay/protection.json' >/dev/null; then
               APK="$candidate"
               break
             fi
