@@ -60,7 +60,6 @@ public class ExoPlayer extends ExoMediaPlayer {
     private ExoPlayer(Context context, ShortDramaLoadControl shortDramaLoadControl) {
         super(context);
         this.shortDramaLoadControl = shortDramaLoadControl;
-        setLoadControl(shortDramaLoadControl != null ? shortDramaLoadControl : buildLoadControl());
         if (shortDramaLoadControl != null) setPlayWhenPrepared(false);
         dolbyVisionOutputPolicy = Hawk.get(DV_OUTPUT_KEY, DolbyVisionOutputPolicy.AUTO);
         setRenderersFactory(buildRenderersFactory(context));
@@ -76,6 +75,9 @@ public class ExoPlayer extends ExoMediaPlayer {
     @Override
     public void initPlayer() {
         com.github.tvbox.osc.security.ExecutionGuard.require("media3");
+        // VideoView supplies the live flag after construction, before initPlayer().
+        setLoadControl(shortDramaLoadControl != null ? shortDramaLoadControl
+                : buildLoadControl(VodBufferMode.forPlayback(isLive())));
         setDecodeModes(Hawk.get(AUDIO_DECODE_KEY, Hawk.get(HawkConfig.EXO_FFMPEG_AUDIO, false)
                         ? MobileDecodeTrackSelector.SOFTWARE : MobileDecodeTrackSelector.AUTO),
                 Hawk.get(VIDEO_DECODE_KEY, MobileDecodeTrackSelector.AUTO));
@@ -118,15 +120,14 @@ public class ExoPlayer extends ExoMediaPlayer {
         defaultSubtitleTrackSelectionClosed = false;
     }
 
-    /** 缓冲策略（EXO_BUFFER_MODE）：0 标准，1 快速起播，2 流畅优先 */
-    private static DefaultLoadControl buildLoadControl() {
-        int mode = Hawk.get(HawkConfig.EXO_BUFFER_MODE, 0);
+    private static DefaultLoadControl buildLoadControl(int mode) {
         DefaultLoadControl.Builder builder = new DefaultLoadControl.Builder();
-        if (mode == 1) {
-            builder.setBufferDurationsMs(15_000, DefaultLoadControl.DEFAULT_MAX_BUFFER_MS, 1_000, 2_000);
-        } else if (mode == 2) {
-            builder.setBufferDurationsMs(60_000, 180_000, 3_000, 6_000)
-                    .setTargetBufferBytes(64 * 1024 * 1024);
+        if (mode == VodBufferMode.FAST) {
+            builder.setBufferDurationsMsForStreaming(15_000, DefaultLoadControl.DEFAULT_MAX_BUFFER_MS, 500, 1_500);
+        } else if (mode == VodBufferMode.SMOOTH) {
+            // Let Media3 size the buffer by selected tracks, as in STANDARD. A fixed 64 MiB
+            // target stopped network reads earlier than STANDARD on high-bitrate video.
+            builder.setBufferDurationsMsForStreaming(60_000, 180_000, 3_000, 6_000);
         }
         return builder.build();
     }

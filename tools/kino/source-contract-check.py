@@ -131,6 +131,36 @@ def check_player_ui() -> None:
     contains(helper, "OpenPlayers", "PlayerHelper routes through OpenPlayers")
 
 
+def check_vod_buffering() -> None:
+    core = ROOT / "core/src/main/java/com/github/tvbox/osc/player"
+    prefs = read(MOBILE / "ui/player/PlaybackPrefs.kt")
+    contains(prefs.split("fun reset()", 1)[1], "HawkConfig.EXO_BUFFER_MODE", "reset legacy buffer preference")
+    ui = read(MOBILE / "ui/settings/PlaybackSettingScreen.kt")
+    assert ui.index("SettingsChoices(BufferChoices") < ui.index("if (engine.value == 1)"), "engine-specific buffer UI"
+    policy = read(core / "VodBufferMode.java")
+    contains(policy, "live || Hawk.get(HawkConfig.PLAYER_IS_LIVE, false)", "both live entry points")
+
+    exo = read(ROOT / "core/src/media3/java/com/github/tvbox/osc/player/ExoPlayer.java")
+    contains(exo, "shortDramaLoadControl != null ? shortDramaLoadControl", "dedicated short drama loader")
+    assert exo.index("VodBufferMode.forPlayback(isLive())") < exo.index("super.initPlayer()")
+    assert "setTargetBufferBytes(" not in exo, "retain Media3 track-based byte budgeting"
+    for mode, durations in [("FAST", "15_000, DefaultLoadControl.DEFAULT_MAX_BUFFER_MS, 500, 1_500"),
+                            ("SMOOTH", "60_000, 180_000, 3_000, 6_000")]:
+        branch = exo.split(f"mode == VodBufferMode.{mode}", 1)[1].split("}", 1)[0]
+        contains(branch, f"setBufferDurationsMsForStreaming({durations})", f"EXO {mode} streaming only")
+
+    ijk = read(core / "IjkMediaPlayer.java")
+    contains(ijk, "boolean live = isLive() || Hawk.get(HawkConfig.PLAYER_IS_LIVE, false)", "IJK live routing")
+    assert re.search(r"if\s*\(live\)\s*\{[^{}]*\}\s*else\s*\{[^{}]*IjkBufferOptions\.apply\(VodBufferMode\.saved\(\)", ijk), "IJK VOD branch"
+    # Names in the packaged player (not libijkffmpeg) are a prerequisite, not proof of playback.
+    names = re.findall(r'option\.accept\("([\w-]+)"', read(core / "IjkBufferOptions.java"))
+    assert names, "missing IJK buffer options"
+    for abi in ("arm64-v8a", "armeabi-v7a"):
+        player = (ROOT / "player/src/main/jniLibs" / abi / "libplayer.so").read_bytes()
+        for name in names:
+            assert name.encode() + b"\0" in player, f"missing IJK option {name} on {abi}"
+
+
 def check_download_sources() -> None:
     folder = market_source("ext/download", MOBILE / "ext/download")
     for name in ("DownloadActivity.java", "DownloadCore.java", "DownloadTask.java", "Hls.java", "Http.java"):
@@ -164,6 +194,10 @@ def check_mpv_sources_and_native() -> None:
     for name in ("MpvPlayer.java", "MpvPlayerFactory.java", "SubtitleSource.java"):
         read(mpv_pkg / name)
     mpv = read(mpv_pkg / "MpvPlayer.java")
+    startup = read(mpv_pkg / "MpvStartupOptions.java")
+    contains(mpv, "VodBufferMode.forPlayback(player.isLive())", "MPV request buffer mode")
+    contains(mpv, "MpvStartupOptions.apply(request.bufferMode", "MPV preset and user config")
+    assert mpv.index("MPVLib.create(") < mpv.index("applyConfig();") < mpv.index("MPVLib.init();")
     for marker in ("getRendererMode", "setRendererMode", "applyConfig", "audio-spdif", "renderer_mode"):
         contains(mpv, marker, f"main-repo MpvPlayer {marker}")
     mpvlib_java = read(market_source("player-mpv/is/xyz/mpv/MPVLib.java", APP_JAVA / "is/xyz/mpv/MPVLib.java"))
@@ -176,6 +210,11 @@ def check_mpv_sources_and_native() -> None:
         raw = path.read_bytes()
         assert len(raw) == spec["bytes"], f"size mismatch {name}"
         assert hashlib.sha256(raw).hexdigest() == spec["sha256"], f"sha256 mismatch {name}"
+        if name == "libmpv.so":
+            options = re.findall(r'option\.accept\("([\w-]+)"', startup)
+            assert options, "missing MPV buffer options"
+            for option in options:
+                assert option.encode() + b"\0" in raw, f"missing MPV option {option}"
 
     nm = shutil.which("nm")
     readelf = shutil.which("readelf")
@@ -197,6 +236,7 @@ def main() -> None:
         ("manifest placement", check_manifest),
         ("host & plugin split", check_host_and_plugin_split),
         ("player UI & routing", check_player_ui),
+        ("VOD buffer presets & live/short drama separation", check_vod_buffering),
         ("download 1.0.14 sources", check_download_sources),
         ("MPV sources & verified native", check_mpv_sources_and_native),
     ]

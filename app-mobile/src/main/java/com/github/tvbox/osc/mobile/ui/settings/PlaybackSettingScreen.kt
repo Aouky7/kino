@@ -53,6 +53,7 @@ import com.github.tvbox.osc.mobile.ui.player.PipController
 import com.github.tvbox.osc.mobile.ui.player.FullscreenOrientation
 import com.github.tvbox.osc.mobile.ui.player.KinoMpvSettingsBlocks
 import com.github.tvbox.osc.mobile.ui.player.PlaybackPrefs
+import com.github.tvbox.osc.player.VodBufferMode
 import com.koreplay.plugins.open.OpenPlayers
 import com.github.tvbox.osc.util.DanmuHelper
 import com.github.tvbox.osc.util.PlayerHelper
@@ -80,14 +81,14 @@ private class Pref<T>(initial: T, private val write: (T) -> Unit) {
 private data class Choice<T>(val value: T, val label: String)
 
 private val BufferChoices = listOf(
-    Choice(0, "标准"),
-    Choice(1, "快速起播"),
-    Choice(2, "流畅优先"),
+    Choice(VodBufferMode.STANDARD, "标准"),
+    Choice(VodBufferMode.FAST, "快速起播"),
+    Choice(VodBufferMode.SMOOTH, "流畅优先"),
 )
 private val BufferHints = listOf(
-    "Exo 默认参数，适合大多数线路",
-    "攒够 1 秒就开播，切集更快；网络差时更容易卡",
-    "预读最多 3 分钟，起播稍慢，弱网和高码率更稳",
+    "使用各内核的默认缓冲，适合大多数线路",
+    "减少缓冲等待，网络波动时可能更容易卡顿",
+    "多缓冲一段再播放，适合网络波动或高码率片源，可能增加等待和内存占用",
 )
 private val ScaleChoices = (0..5).map { Choice(it, PlayerHelper.getScaleName(it)) }
 private val SeekChoices = listOf(5, 10, 15, 30).map { Choice(it, "${it}秒") }
@@ -208,7 +209,7 @@ fun PlaybackSettingScreen(onBack: () -> Unit, onOpenEpisodeRules: () -> Unit = {
             }
         }
 
-        SettingsGroup("渲染与解码", footer = "渲染、内核和缓冲在下次起播时生效，点播和直播通用。") {
+        SettingsGroup("渲染与解码", footer = "点播缓冲策略由 EXO、IJK、MPV 共用，下次起播生效。直播和短剧使用独立策略。") {
             SettingsBlock(title = "Exo 渲染方式") {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     RenderCard(
@@ -234,6 +235,9 @@ fun PlaybackSettingScreen(onBack: () -> Unit, onOpenEpisodeRules: () -> Unit = {
                 val options = if (choices.any { it.first == engine.value }) choices else choices + (engine.value to OpenPlayers.name(engine.value))
                 SettingsChoices(options, engine.value, { engine.set(it) }, columns = options.size.coerceIn(1, 3))
             }
+            SettingsBlock(title = "点播缓冲策略", hint = BufferHints[buffer.value]) {
+                SettingsChoices(BufferChoices.map { it.value to it.label }, buffer.value, buffer::set)
+            }
             if (engine.value == 1) {
                 SettingsBlock(title = "IJK 解码方式", hint = "软解兼容性最好，硬解更省电") {
                     SettingsChoices(ijkCodecs.map { it to it }, ijkCodec.value, { ijkCodec.set(it) })
@@ -251,9 +255,6 @@ fun PlaybackSettingScreen(onBack: () -> Unit, onOpenEpisodeRules: () -> Unit = {
                     checked = ffmpeg.value,
                     onCheckedChange = ffmpeg::set,
                 )
-                SettingsBlock(title = "缓冲策略", hint = BufferHints.getOrElse(buffer.value) { BufferHints[0] }) {
-                    SettingsChoices(BufferChoices.map { it.value to it.label }, buffer.value, { buffer.set(it) })
-                }
             } else if (engine.value == 3) {
                 KinoMpvSettingsBlocks()
             }
@@ -566,4 +567,3 @@ private fun RenderCard(
         }
     }
 }
-

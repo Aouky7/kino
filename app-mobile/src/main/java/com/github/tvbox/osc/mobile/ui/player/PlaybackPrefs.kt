@@ -2,6 +2,7 @@ package com.github.tvbox.osc.mobile.ui.player
 
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import com.github.tvbox.osc.player.VodBufferMode
 import com.github.tvbox.osc.util.HawkConfig
 import com.orhanobut.hawk.Hawk
 
@@ -101,10 +102,10 @@ object PlaybackPrefs {
         get() = Hawk.get(com.github.tvbox.osc.player.ExoPlayer.DV_OUTPUT_KEY, 0)
         set(value) { Hawk.put(com.github.tvbox.osc.player.ExoPlayer.DV_OUTPUT_KEY, value.coerceIn(0, 2)) }
 
-    /** 0 标准，1 快速起播，2 流畅优先 */
+    /** 三个内核共用旧键，切换内核无需迁移或同步偏好。 */
     var bufferMode: Int
-        get() = Hawk.get(HawkConfig.EXO_BUFFER_MODE, 0)
-        set(value) { Hawk.put(HawkConfig.EXO_BUFFER_MODE, value) }
+        get() = VodBufferMode.saved()
+        set(value) { Hawk.put(HawkConfig.EXO_BUFFER_MODE, VodBufferMode.normalize(value)) }
 
     var autoPip: Boolean
         get() = Hawk.get(KEY_AUTO_PIP, false)
