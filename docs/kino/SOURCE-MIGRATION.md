@@ -28,7 +28,9 @@
 - 下载完成后本地播放协议为 `push://` + `Uri.encode(可读标题 + "$" + Uri.fromFile(f) + "@Headers=%7B%7D@")`，`DownloadActivity` 调 `MainActivity.Companion.enqueuePush`，宿主 `MobileRoot` 消费 `pendingPush`。`SourceViewModel` 以空 `Headers` 标记选择 `push_fallback` 并剥离标记。旧 `标题$file://` 路径已废弃，没有回退使用。
 - `DownloadCore` 的 `refreshFromPlay` 跳过 `DONE` 和人为 `PAUSED`，`summaryLive` 通过 Compose `MutableState` 驱动设置行刷新。
 
-## 原生库说明
+## 迁移时的原生库说明（历史基线）
+
+后续定制版已成套替换下述四库。当前来源、校验方法与离线导入步骤见 [MPV 原生构建](../../third_party/kino-mpv-native/README.md)。
 
 - MPV 四个原生库（`libmpv.so`、`libmpvjni.so`、`libmpvffm.so`、`libmpv_cxx_rt.so`）放在 `app-mobile/src/main/jniLibs/arm64-v8a/`，打包时由 `capability()` 移入 `mpv` 插件并从宿主 APK 剔除。
 - 这四个库的 SHA-256 与 Kino 原仓库 `native-d/source-lock.json` 的基线哈希**完全一致**（来源为本地归档 `mpv 1.0.9` 输入包，经原 `verify_plugin` 认证解封验证），并且 `libmpvjni.so` 的 27 个 JNI 导出覆盖了当前源码 `MPVLib.java` 声明的全部 18 个 native 方法。清单记录在 `third_party/kino-mpv-native/provenance.json`。

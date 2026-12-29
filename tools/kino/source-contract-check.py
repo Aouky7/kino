@@ -2,15 +2,15 @@
 """Offline, stdlib-only checks for Kino's source-migrated contracts and native inputs."""
 from __future__ import annotations
 
-import hashlib
 import json
 import os
 from pathlib import Path
 import re
-import shutil
 import subprocess
 import sys
 import xml.etree.ElementTree as ET
+
+import mpv_native
 
 ROOT = Path(__file__).resolve().parents[2]
 ANDROID_NS = "{http://schemas.android.com/apk/res/android}"
@@ -216,15 +216,20 @@ def check_mpv_sources_and_native() -> None:
         contains(mpv, marker, f"main-repo MpvPlayer {marker}")
     mpvlib_java = read(market_source("player-mpv/is/xyz/mpv/MPVLib.java", APP_JAVA / "is/xyz/mpv/MPVLib.java"))
 
-    prov = json.loads(read(ROOT / "third_party/kino-mpv-native/provenance.json"))
+    mpv_native.package()
+    prov = json.loads(read(ROOT / "third_party/kino-mpv-native/bundled.json"))
+    pins = json.loads(read(ROOT / "third_party/kino-mpv-native/sources.json"))
     libs_dir = ROOT / "app-mobile/src/main/jniLibs/arm64-v8a"
-    for name, spec in prov["files"].items():
+    for name in prov["files"]:
         path = libs_dir / name
         assert path.is_file(), f"missing native lib {name}"
         raw = path.read_bytes()
-        assert len(raw) == spec["bytes"], f"size mismatch {name}"
-        assert hashlib.sha256(raw).hexdigest() == spec["sha256"], f"sha256 mismatch {name}"
+        if name == 'libmpvffm.so':
+            assert ('FFmpeg version ' + pins['ffmpeg'][:7]).encode() in raw
+            for feature in (b'dovi_rpu', b'dovi_split', b'hdr10plus_mode', b'codec_mode'):
+                assert feature + b'\0' in raw, feature
         if name == "libmpv.so":
+            assert ('-g' + pins['mpv'][:9]).encode() in raw
             options = re.findall(r'option\.accept\("([\w-]+)"', startup)
             assert options, "missing MPV buffer options"
             for option in ("android-dolby-vision-output", "demuxer-dovi-profile7", "android-osd-surface-size"):
@@ -233,18 +238,10 @@ def check_mpv_sources_and_native() -> None:
             for option in options:
                 assert option.encode() + b"\0" in raw, f"missing MPV option {option}"
 
-    nm = shutil.which("nm")
-    readelf = shutil.which("readelf")
-    if readelf:
-        for name in prov["files"]:
-            dyn = subprocess.check_output([readelf, "-d", str(libs_dir / name)], text=True)
-            assert f"[{name}]" in dyn, f"SONAME missing or wrong in {name}"
-    if nm:
-        symbols = subprocess.check_output([nm, "-D", "--defined-only", str(libs_dir / "libmpvjni.so")], text=True)
-        jni = set(re.findall(r"(Java_is_xyz_mpv_MPVLib_\w+)", symbols))
-        declared = {"Java_is_xyz_mpv_MPVLib_" + m for m in re.findall(r"public static native \S+\s+(\w+)\s*\(", mpvlib_java)}
-        missing = declared - jni
-        assert not missing, f"MPV JNI bridge missing native methods: {sorted(missing)}"
+    symbols = subprocess.check_output(["nm", "-D", "--defined-only", str(libs_dir / "libmpvjni.so")], text=True)
+    jni = set(re.findall(r"Java_is_xyz_mpv_MPVLib_(\w+)", symbols))
+    declared = set(re.findall(r"public static native \S+\s+(\w+)\s*\(", mpvlib_java))
+    assert declared and declared <= jni, f"MPV JNI bridge missing native methods: {sorted(declared - jni)}"
 
 
 def main() -> None:

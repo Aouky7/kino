@@ -1,0 +1,30 @@
+{
+  "run": 52442533952,
+  "sourcesSha256": "3dc307586122e18993631125fb050a535bc96cf697a1d517c514e273cfa00b82",
+  "files": {
+    "libmpv_cxx_rt.so": {
+      "input": "libc++_shared.so",
+      "inputSha256": "7466ed097631a564ed6bff0b47768caa76bf03270d2047b5a65c03f497b824df",
+      "bytes": 9485032,
+      "sha256": "8e5865fc044562d7d978eeae05d59b00747a82167fa24752a67c1cef2f5ee1cd"
+    },
+    "libmpvffm.so": {
+      "input": "libffmpeg.so",
+      "inputSha256": "182ef5cfd24aa94f5905083048ab8e0513b31420a030350ec5b8ff9164c19d78",
+      "bytes": 24792216,
+      "sha256": "cd155b6066a29eb454bd6336d4e389b9d224d783a226563e9425f83f725fbbe1"
+    },
+    "libmpv.so": {
+      "input": "libmpv.so",
+      "inputSha256": "708dfcae901f74711f244fb1701d2034830144d8d3ae264c613b1a2b069e5ceb",
+      "bytes": 18816088,
+      "sha256": "4a3c084ec4cf86c51e4329cca9cd1c7b073dcbc0572e8b45a7df3c2af0efdf4b"
+    },
+    "libmpvjni.so": {
+      "input": "libplayer.so",
+      "inputSha256": "a84c53232401ba1daa910a081919d873cc9b98e4e682d54f7cdca13b40aaa4a5",
+      "bytes": 66864,
+      "sha256": "2f97e0b0089e1c60b2fa320964315c2ea315e636f14f9c46c7aaff6958586a1f"
+    }
+  }
+}

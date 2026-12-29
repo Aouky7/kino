@@ -2,11 +2,6 @@ name: Kino MPV native
 
 on:
   workflow_dispatch:
-  push:
-    branches: [mpv-native-ci]
-    paths:
-      - .github/workflows/mpv-native.yml
-      - third_party/kino-mpv-native/sources.json
 
 # No release credentials, writes, or automatic promotion of upstream binaries.
 permissions:
