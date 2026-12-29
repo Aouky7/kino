@@ -19,6 +19,7 @@ import com.github.tvbox.osc.mobile.ui.player.PlayerHost
 import com.github.tvbox.osc.mobile.ui.player.PlayerSheet
 import com.github.tvbox.osc.mobile.ui.player.PlayerSheets
 import com.github.tvbox.osc.mobile.ui.player.PlayerSession
+import com.github.tvbox.osc.mobile.ui.player.dispatchPlaybackProgress
 import com.github.tvbox.osc.mobile.ui.player.EpisodeNameOverlay
 import com.github.tvbox.osc.mobile.ui.player.LocalPlayerPanelInline
 import com.github.tvbox.osc.mobile.ui.player.isPagePanel
@@ -365,30 +366,12 @@ fun DetailScreen(
             com.github.tvbox.osc.mobile.node.NodeJsSpiderService.dispatchPendingDanmuPushIfAny()
         }
     }
-    // 播放进度交给扩展插件（例如追更进度同步，周历里能接着看）
-    session.onHistoryProgress = progress@{ media, position, duration ->
-        val latest = latestPlaybackState()
-        val info = latest.info ?: return@progress
-        val entry = media.historyEntry ?: return@progress
-        if (info.historyApi != media.historyApi || info.id != entry.id || info.sourceKey != entry.sourceKey) return@progress
-        if (position > 0) {
-            val progress = com.github.tvbox.osc.mobile.extension.PlaybackProgress(
-                tmdbId = latest.tmdb?.tmdbId?.toString(),
-                title = info.name,
-                sourceKey = info.sourceKey,
-                sourceName = info.sourceName,
-                vodId = info.id,
-                pic = info.pic,
-                position = position,
-                episodeName = entry.watchedEpisodeName,
-                episodeIndex = entry.playIndex,
-                duration = duration,
-            )
-            com.github.tvbox.osc.mobile.extension.MobileExtensions.registry.playbackListeners.forEach { listener ->
-                runCatching { listener.onProgress(progress) }
-                    .onFailure { android.util.Log.e("DetailScreen", "Playback listener failed", it) }
-            }
-        }
+    // 播放进度与完成信号交给扩展插件（例如追更进度同步，周历里能接着看）
+    session.onHistoryProgress = { media, position, duration ->
+        latestPlaybackState().dispatchPlaybackProgress(media, position, duration, completed = false)
+    }
+    session.onHistoryCompleted = { media, position, duration ->
+        latestPlaybackState().dispatchPlaybackProgress(media, position, duration, completed = true)
     }
     // 该协程随页面释放，但不会在 Activity STOP 时暂停；切集和播完续集均走这里。
     // 切换剧集先停止旧播放，再处理新请求，避免两个独立 effect 互相覆盖。
