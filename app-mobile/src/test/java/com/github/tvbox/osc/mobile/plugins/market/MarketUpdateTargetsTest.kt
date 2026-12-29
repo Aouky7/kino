@@ -76,7 +76,7 @@ class MarketUpdateTargetsTest {
         assertTrue(current.updates.any { it.entryId == "host" })
         val target = current.updateTargets.single()
         assertEquals("host", target.first.id)
-        assertEquals(2001005L, target.second.versionCode)
+        assertEquals(2001005L, target.second.versionCode ?: 0L)
         assertNotNull(current.updateFor(host))
     }
 }

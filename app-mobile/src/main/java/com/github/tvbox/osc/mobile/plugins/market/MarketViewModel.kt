@@ -206,7 +206,12 @@ internal class MarketViewModel(application: Application) : AndroidViewModel(appl
         lastBatch = true
         lastInstallRequest = null
         val host = targets.firstOrNull { it.first.kind == "host" }
-        if (host != null) launchHostUpdate(host, targets) else launchPluginUpdates(targets)
+        if (host != null) {
+            // Count every plugin update in the catalog, not only those compatible with the old host:
+            // the plugin pass runs after the new host is installed and re-checks compatibility then.
+            val pluginUpdates = current.updates.count { it.entryId != host.first.id }
+            launchHostUpdate(host, targets, pluginUpdates)
+        } else launchPluginUpdates(targets)
     }
 
     /** Called when the market opens; continues a one-tap update after the new host is installed. */
@@ -236,9 +241,9 @@ internal class MarketViewModel(application: Application) : AndroidViewModel(appl
     private fun launchHostUpdate(
         host: Pair<MarketEntry, MarketVersion>,
         targets: List<Pair<MarketEntry, MarketVersion>>,
+        pluginCount: Int,
     ) {
         val (entry, version) = host
-        val pluginCount = targets.count { it.first.kind != "host" }
         mutableState.update {
             it.copy(
                 operation = MarketOperation.DOWNLOADING,

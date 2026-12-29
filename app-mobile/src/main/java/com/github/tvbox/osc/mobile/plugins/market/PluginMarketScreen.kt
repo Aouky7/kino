@@ -368,8 +368,8 @@ private fun MarketInstallResultDialog(
                 result.batch -> "更新完成"
                 else -> "安装成功"
             },
-            icon = Icons.Rounded.CheckCircleOutline,
-            tone = PluginTone.Success,
+            icon = if (result.batch && result.partial) Icons.Rounded.WarningAmber else Icons.Rounded.CheckCircleOutline,
+            tone = if (result.batch && result.partial) PluginTone.Warning else PluginTone.Success,
             message = result.message,
             confirmText = if (result.restartRequired) "重启应用" else "确定",
             onConfirm = if (result.restartRequired) onCloseApp else onDismiss,
