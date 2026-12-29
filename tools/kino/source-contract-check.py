@@ -39,7 +39,7 @@ def check_gradle_and_identity() -> None:
         contains(settings, f"'{module}'", "settings.gradle modules")
     build = read(ROOT / "app-mobile/build.gradle")
     contains(build, "applicationId 'com.koreplay.ownapp'", "Kino applicationId")
-    contains(build, "versionName '2.0.1'", "Kino versionName")
+    contains(build, "versionName '2.0.2'", "Kino versionName")
     contains(build, "'PluginEntry.java'", "Debug extension scan accepts Java entry")
     contains(build, "kinoSync" + chr(67) + "hangelog", "changelog auto-write is opt-in")
     props = read(ROOT / "gradle.properties")
