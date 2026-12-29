@@ -498,9 +498,11 @@ class MainActivity : ComponentActivity(), MediaInfoProvider, me.jessyan.autosize
                 onDismissMessage = pluginMarket::dismissMessage,
                 onResumeApkInstall = pluginMarket::resumeApkInstall,
                 onHomeUpdateNoticesChange = pluginMarket::setHomeUpdateNoticesEnabled,
-                onClose = ::closePluginManagerProcess,
+                onClose = ::restartPluginManagerProcess,
                 onDismissResult = pluginMarket::dismissInstallResult,
                 onRetryInstall = pluginMarket::retryLastInstall,
+                onUpdateAll = pluginMarket::updateAll,
+                onResumePendingUpdate = pluginMarket::resumePendingUpdate,
             )
         } else {
             val combined = manager.copy(
@@ -521,7 +523,7 @@ class MainActivity : ComponentActivity(), MediaInfoProvider, me.jessyan.autosize
                 state = managerState, canReturn = true, onBack = ::closePluginManager,
                 onChooseFile = ::choosePluginFiles, onDownload = ::downloadPlugin,
                 onCancel = ::cancelPluginDownload, onRemove = ::removePlugin,
-                onDismissMessage = ::dismissPluginMessage, onClose = ::closePluginManagerProcess,
+                onDismissMessage = ::dismissPluginMessage, onClose = ::restartPluginManagerProcess,
                 availableUpdates = market.updates.associate { it.entryId to it.latestVersion },
                 onOpenMarket = ::openPluginMarket,
             )
@@ -555,8 +557,12 @@ class MainActivity : ComponentActivity(), MediaInfoProvider, me.jessyan.autosize
         pluginMarket.dismissMessage()
     }
 
-    internal fun closePluginManagerProcess() {
-        android.os.Process.killProcess(android.os.Process.myPid())
+    internal fun restartPluginManagerProcess() {
+        runCatching { com.github.tvbox.osc.mobile.bootstrap.RestoreRestartActivity.restart(this) }
+            .onFailure {
+                android.util.Log.w("MainActivity", "Unable to restart after plugin changes", it)
+                android.os.Process.killProcess(android.os.Process.myPid())
+            }
     }
 
     /** 插件安装一律经用户确认，外部应用不能替用户把插件塞进本体。 */

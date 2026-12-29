@@ -345,7 +345,7 @@ internal fun MarketDetailPanel(
                         message = "已有插件变更待生效",
                         tone = PluginTone.Accent,
                         icon = Icons.Rounded.RestartAlt,
-                        actionText = "关闭应用",
+                        actionText = "重启应用",
                         onAction = onCloseApp,
                     )
                 }
@@ -368,7 +368,7 @@ internal fun MarketDetailPanel(
                                 )
                             }
                             PluginButton(
-                                text = "关闭应用生效",
+                                text = "重启应用",
                                 onClick = onCloseApp,
                                 modifier = Modifier.weight(if (embedded) 1f else 1.35f),
                                 style = PluginButtonStyle.Primary,
@@ -420,7 +420,7 @@ internal fun MarketDetailPanel(
                         if (!embedded && entryResult == null) {
                             Text(
                                 if (entry.kind == "host") "下载完成后自动调起 Android 系统安装器"
-                                else "官方签名校验后自动安装 · 重新打开应用生效",
+                                else "官方签名校验后自动安装 · 重启应用生效",
                                 modifier = Modifier.fillMaxWidth(),
                                 fontSize = 11.sp,
                                 lineHeight = 15.sp,
@@ -523,7 +523,7 @@ private fun MarketDetailResultCard(
         message = result.message,
         tone = tone,
         icon = icon,
-        actionText = if (result.status == MarketResultStatus.SUCCESS && result.restartRequired && showInlineRestart) "关闭应用" else null,
+        actionText = if (result.status == MarketResultStatus.SUCCESS && result.restartRequired && showInlineRestart) "重启应用" else null,
         onAction = onCloseApp,
         onDismiss = onDismiss,
     )

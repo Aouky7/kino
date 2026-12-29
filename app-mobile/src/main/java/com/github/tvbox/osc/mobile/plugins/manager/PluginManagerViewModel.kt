@@ -125,7 +125,7 @@ internal class PluginManagerViewModel(application: Application) : AndroidViewMod
                         if (isNotEmpty()) append("\n")
                         append(errors.size).append(" 个未安装：").append(errors.values.distinct().joinToString("；"))
                     }
-                    if (done.isNotEmpty()) append("\n重新打开应用后生效。")
+                    if (done.isNotEmpty()) append("\n重启应用后生效。")
                 }
                 val kind = when {
                     done.isEmpty() -> PluginResultKind.ERROR
@@ -181,7 +181,7 @@ internal class PluginManagerViewModel(application: Application) : AndroidViewMod
     fun remove(id: String) = perform(PluginOperation.REMOVING, failureTitle = "移除失败") {
         val removed = withContext(Dispatchers.IO) { PluginPackageInstaller.uninstall(context, id) }
         check(removed) { "无法移除插件文件，请重试" }
-        val text = "${pluginTitle(id)}已移除，重新打开应用后生效。"
+        val text = "${pluginTitle(id)}已移除，重启应用后生效。"
         mutableState.update {
             it.copy(
                 result = PluginManagerResult(
@@ -210,7 +210,7 @@ internal class PluginManagerViewModel(application: Application) : AndroidViewMod
                     id = ++resultSequence,
                     kind = PluginResultKind.SUCCESS,
                     title = "安装成功",
-                    message = "${pluginTitle(installed.id)}$versionSuffix 已安装完成，重新打开应用后生效。",
+                    message = "${pluginTitle(installed.id)}$versionSuffix 已安装完成，重启应用后生效。",
                     restartRequired = true,
                 ),
                 message = null,

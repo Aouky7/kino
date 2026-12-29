@@ -58,16 +58,21 @@ internal fun PluginMarketScreen(
     onHomeUpdateNoticesChange: (Boolean) -> Unit = {},
     onDismissResult: () -> Unit = onDismissMessage,
     onRetryInstall: () -> Unit = {},
+    onUpdateAll: () -> Unit = {},
+    onResumePendingUpdate: () -> Unit = {},
 ) {
     val colors = MaterialTheme.colorScheme
     val context = LocalContext.current
-    val starState = rememberOpenSourceStarState()
     var query by rememberSaveable { mutableStateOf("") }
     var category by rememberSaveable { mutableStateOf("全部") }
     var architecture by rememberSaveable { mutableStateOf("全部架构") }
     var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
     var showSource by rememberSaveable { mutableStateOf(false) }
     var confirmation by remember { mutableStateOf<Pair<MarketEntry, MarketVersion>?>(null) }
+
+    LaunchedEffect(state.hostVersionKnown, state.catalog != null) {
+        if (state.hostVersionKnown && state.catalog != null) onResumePendingUpdate()
+    }
 
     val entries = state.catalog?.entries.orEmpty()
     val selected = entries.firstOrNull { it.id == selectedId }
@@ -139,9 +144,8 @@ internal fun PluginMarketScreen(
                     )
                 }
 
-                OpenSourceStarMarketBanner(
-                    state = starState,
-                    onStar = { openOpenSourceStarRepo(context) },
+                OpenSourceSdkMarketBanner(
+                    onOpenSdk = { openOpenSourcePluginSdkRepo(context) },
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = if (landscape) 4.dp else 6.dp),
                 )
 
@@ -160,11 +164,11 @@ internal fun PluginMarketScreen(
                 }
                 if (state.restartRequired && !state.busy && state.message == null && state.installResult?.status != MarketResultStatus.SUCCESS) {
                     PluginBanner(
-                        message = "插件变更将在重新打开应用后生效",
+                        message = "插件变更将在重启应用后生效",
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
                         tone = PluginTone.Accent,
                         icon = Icons.Rounded.RestartAlt,
-                        actionText = "关闭应用",
+                        actionText = "重启应用",
                         onAction = onClose,
                     )
                 }
@@ -197,6 +201,13 @@ internal fun PluginMarketScreen(
                         onSelect = { category = it; selectedId = null },
                         compact = landscape,
                     )
+                    if (state.updateTargets.isNotEmpty()) {
+                        MarketUpdateAll(
+                            state = state,
+                            onUpdateAll = onUpdateAll,
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                        )
+                    }
                     if (landscape) {
                         Row(
                             Modifier.weight(1f).fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 12.dp, top = 4.dp),
@@ -329,7 +340,7 @@ internal fun PluginMarketScreen(
                 when {
                     incompatibility != null -> " $incompatibility"
                     entry.kind == "host" -> " 下载完成后将调起 Android 系统安装器覆盖安装。"
-                    else -> " 插件仍会经过官方签名与依赖校验，安装后重新打开应用生效。"
+                    else -> " 插件仍会经过官方签名与依赖校验，安装后重启应用生效。"
                 },
             confirmText = if (incompatibility == null) "下载并安装" else "知道了",
             onConfirm = {
@@ -352,17 +363,21 @@ private fun MarketInstallResultDialog(
     when (result.status) {
         MarketResultStatus.SUCCESS -> PluginDialog(
             onDismiss = onDismiss,
-            title = "安装成功",
+            title = when {
+                result.batch && result.partial -> "部分组件更新完成"
+                result.batch -> "更新完成"
+                else -> "安装成功"
+            },
             icon = Icons.Rounded.CheckCircleOutline,
             tone = PluginTone.Success,
             message = result.message,
-            confirmText = if (result.restartRequired) "关闭应用" else "确定",
+            confirmText = if (result.restartRequired) "重启应用" else "确定",
             onConfirm = if (result.restartRequired) onCloseApp else onDismiss,
             dismissText = if (result.restartRequired) "稍后重启" else null,
         )
         MarketResultStatus.ERROR -> PluginDialog(
             onDismiss = onDismiss,
-            title = "${result.entryName} 安装失败",
+            title = if (result.batch) "一键更新失败" else "${result.entryName} 安装失败",
             icon = Icons.Rounded.ErrorOutline,
             tone = PluginTone.Danger,
             message = result.message,
@@ -444,6 +459,33 @@ private fun MarketListMeta(
             modifier = Modifier.weight(1f).padding(start = 4.dp),
         )
         ArchitecturePicker(architecture, architectures, onChange = onArchitecture)
+    }
+}
+
+@Composable
+private fun MarketUpdateAll(state: PluginMarketState, onUpdateAll: () -> Unit, modifier: Modifier = Modifier) {
+    val count = state.updateTargets.size
+    if (count == 0) return
+    Row(
+        modifier,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Text(
+            "$count 个组件可更新",
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Medium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f).padding(start = 4.dp),
+        )
+        PluginButton(
+            text = "一键更新",
+            onClick = onUpdateAll,
+            style = PluginButtonStyle.Primary,
+            icon = Icons.Rounded.SystemUpdateAlt,
+            enabled = !state.busy,
+            height = 34.dp,
+        )
     }
 }
 
@@ -782,9 +824,10 @@ private fun MarketTransfer(state: PluginMarketState, onCancel: () -> Unit) {
     val subtitle = if (progress != null && state.operation == MarketOperation.DOWNLOADING) {
         "${marketBytes(progress.received)}${total?.let { " / ${marketBytes(it)}" }.orEmpty()}"
     } else null
+    val batch = progress?.takeIf { it.batchTotal > 0 }?.let { " (${it.batchIndex}/${it.batchTotal})" }.orEmpty()
 
     PluginTransferCard(
-        title = "$phase · $name ${progress?.version.orEmpty()}".trim(),
+        title = "$phase$batch · $name ${progress?.version.orEmpty()}".trim(),
         subtitle = subtitle,
         fraction = fraction,
         modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
@@ -800,7 +843,7 @@ private fun MarketNotice(message: String, error: Boolean, onDismiss: () -> Unit,
         modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
         tone = if (error) PluginTone.Danger else PluginTone.Success,
         icon = if (error) Icons.Rounded.ErrorOutline else Icons.Rounded.CheckCircleOutline,
-        actionText = if (restart && !error) "关闭应用" else null,
+        actionText = if (restart && !error) "重启应用" else null,
         onAction = onClose,
         onDismiss = onDismiss,
     )

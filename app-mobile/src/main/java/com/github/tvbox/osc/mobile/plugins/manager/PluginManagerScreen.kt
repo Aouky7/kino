@@ -374,7 +374,7 @@ internal fun PluginManagerScreen(
             message = if (id == "ui") {
                 "移除后将返回插件安装页，重新安装界面插件后即可恢复完整主界面。"
             } else {
-                "移除后相关运行能力将不可用，重新打开应用后生效。"
+                "移除后相关运行能力将不可用，重启应用后生效。"
             },
             confirmText = "确认移除",
             onConfirm = {
@@ -829,10 +829,10 @@ private fun ManagerNotices(state: PluginManagerState, onDismiss: () -> Unit, onC
         }
         if (state.restartRequired) {
             PluginBanner(
-                message = "插件变更将在重新打开应用后生效",
+                message = "插件变更将在重启应用后生效",
                 tone = PluginTone.Accent,
                 icon = Icons.Rounded.RestartAlt,
-                actionText = "关闭应用",
+                actionText = "重启应用",
                 onAction = onClose,
             )
         }
@@ -946,7 +946,7 @@ private fun PluginManagerResultDialog(
             icon = Icons.Rounded.CheckCircleOutline,
             tone = PluginTone.Success,
             message = result.message,
-            confirmText = if (result.restartRequired) "关闭应用" else "确定",
+            confirmText = if (result.restartRequired) "重启应用" else "确定",
             onConfirm = if (result.restartRequired) onClose else onDismiss,
             dismissText = if (result.restartRequired) "稍后重启" else null,
         )
@@ -956,7 +956,7 @@ private fun PluginManagerResultDialog(
             icon = Icons.Rounded.WarningAmber,
             tone = PluginTone.Warning,
             message = result.message,
-            confirmText = if (result.restartRequired) "关闭应用" else "知道了",
+            confirmText = if (result.restartRequired) "重启应用" else "知道了",
             onConfirm = if (result.restartRequired) onClose else onDismiss,
             dismissText = if (result.restartRequired) "稍后重启" else null,
         )

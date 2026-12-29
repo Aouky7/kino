@@ -50,6 +50,22 @@ internal class MarketRepository(private val context: Context) {
     val homeUpdateNoticesEnabled: Boolean get() = preferences.getBoolean("homeNotices", true)
     val ignoredHomeUpdates: Map<String, String> get() = parseIgnoredHomeUpdates(preferences.getString("ignoredUpdates", "").orEmpty())
 
+    /** Host version a one-tap update is waiting for; after this host is installed the plugin part resumes. */
+    val pendingBatchHostVersion: String get() = preferences.getString("pendingBatchHostVersion", "").orEmpty()
+    val pendingBatchHostCode: Long get() = preferences.getLong("pendingBatchHostCode", 0L)
+
+    fun savePendingBatchHost(version: String, versionCode: Long?) {
+        // Commit before opening Android's package installer: the process may be replaced while the user installs.
+        preferences.edit()
+            .putString("pendingBatchHostVersion", version)
+            .putLong("pendingBatchHostCode", versionCode ?: 0L)
+            .commit()
+    }
+
+    fun clearPendingBatchHost() {
+        preferences.edit().remove("pendingBatchHostVersion").remove("pendingBatchHostCode").apply()
+    }
+
     fun setHomeUpdateNoticesEnabled(enabled: Boolean) { preferences.edit().putBoolean("homeNotices", enabled).apply() }
     fun ignoreHomeUpdates(updates: List<MarketUpdate>): Map<String, String> {
         val additions = updates.associate { it.entryId to it.latestVersion }

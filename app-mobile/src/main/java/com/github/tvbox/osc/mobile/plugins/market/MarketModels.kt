@@ -56,6 +56,8 @@ internal data class MarketInstallResult(
     val status: MarketResultStatus,
     val message: String,
     val restartRequired: Boolean = false,
+    val batch: Boolean = false,
+    val partial: Boolean = false,
 )
 
 internal data class MarketProgress(
@@ -63,6 +65,8 @@ internal data class MarketProgress(
     val version: String,
     val received: Long,
     val total: Long?,
+    val batchIndex: Int = 0,
+    val batchTotal: Int = 0,
 )
 
 internal data class MarketUpdate(
@@ -141,6 +145,29 @@ internal data class PluginMarketState(
         if (newer) MarketUpdate(entry.id, entry.name, installed, latest.version) else null
     }
     fun updateFor(entry: MarketEntry): MarketUpdate? = updates.firstOrNull { it.entryId == entry.id }
+
+    /**
+     * Latest installable target for every entry that has a newer version. Unlike [updates], this
+     * applies full compatibility checks, so one-tap update never selects a package this host cannot
+     * install. Entries stay in catalog order; callers can update the host first.
+     */
+    val updateTargets: List<Pair<MarketEntry, MarketVersion>> get() = catalog?.entries.orEmpty().mapNotNull { entry ->
+        val installed = installedVersion(entry) ?: return@mapNotNull null
+        if (entry.kind == "host" && !releaseInstallSupported) return@mapNotNull null
+        val candidates = entry.versions.filter { version ->
+            val abis = if (entry.kind == "host") deviceAbis else supportedAbis
+            (version.abi in abis || version.abi in setOf("all", "any", "universal")) &&
+                version.minSdk <= sdkInt && compatibility(version) == null
+        }
+        val latest = candidates.maxWithOrNull { a, b ->
+            compareMarketVersions(a.version, b.version).takeIf { it != 0 }
+                ?: if (entry.kind == "host") (a.versionCode ?: 0L).compareTo(b.versionCode ?: 0L) else 0
+        } ?: return@mapNotNull null
+        val versionDiff = compareMarketVersions(latest.version, installed)
+        val newer = versionDiff > 0 || (entry.kind == "host" && versionDiff == 0 &&
+            latest.versionCode != null && latest.versionCode > hostVersionCode)
+        if (newer) entry to latest else null
+    }
 
     /** Home preferences never change the full market/manager update list. */
     val homeUpdates: List<MarketUpdate> get() = if (!homeUpdateNoticesEnabled || homeUpdatesDismissed) emptyList()
