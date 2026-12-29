@@ -195,6 +195,20 @@ def check_mpv_sources_and_native() -> None:
         read(mpv_pkg / name)
     mpv = read(mpv_pkg / "MpvPlayer.java")
     startup = read(mpv_pkg / "MpvStartupOptions.java")
+    bridge = read(MOBILE / "ui/player/KinoMpvBridge.kt")
+    settings = read(MOBILE / "ui/player/KinoMpvSettings.kt")
+    session = read(MOBILE / "ui/player/PlayerSession.kt")
+    view = read(mpv_pkg / "MpvDolbyVisionView.java")
+    for key in ('"kore_mpv_decoder"', '"dv_output"', '"dv_profile7"'):
+        assert key in bridge and key in mpv, f"MPV preference mismatch: {key}"
+    assert 'staticMethod("dolbyVisionRenderFactory", Context::class.java, Display::class.java)' in bridge
+    assert 'public static RenderViewFactory dolbyVisionRenderFactory(Context context, Display display)' in mpv
+    assert 'KinoMpvBridge.supportsDolbyVisionSettings()' in settings
+    assert 'KinoMpvBridge.dolbyVisionRenderFactory(' in session
+    assert 'setZOrderMediaOverlay(true)' in view and 'PixelFormat.TRANSLUCENT' in view
+    for method in ('attachOsdSurface', 'replaceOsdSurface', 'detachOsdSurface'):
+        contains(mpv, f'MPVLib.{method}(', f'MPV OSD lifecycle: {method}')
+    assert mpv.index('MPVLib.init();') < mpv.index('updateSurface();', mpv.index('MPVLib.init();')) < mpv.index('command("loadfile"')
     contains(mpv, "VodBufferMode.forPlayback(player.isLive())", "MPV request buffer mode")
     contains(mpv, "MpvStartupOptions.apply(request.bufferMode", "MPV preset and user config")
     assert mpv.index("MPVLib.create(") < mpv.index("applyConfig();") < mpv.index("MPVLib.init();")
@@ -213,6 +227,9 @@ def check_mpv_sources_and_native() -> None:
         if name == "libmpv.so":
             options = re.findall(r'option\.accept\("([\w-]+)"', startup)
             assert options, "missing MPV buffer options"
+            for option in ("android-dolby-vision-output", "demuxer-dovi-profile7", "android-osd-surface-size"):
+                contains(mpv, f'"{option}"', "MPV Dolby Vision option")
+                options.append(option)
             for option in options:
                 assert option.encode() + b"\0" in raw, f"missing MPV option {option}"
 

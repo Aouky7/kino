@@ -600,7 +600,15 @@ class PlayerSession(context: Context) : SeamlessQueueDriver {
             Toast.makeText(appContext, message, Toast.LENGTH_LONG).show()
             return
         }
-        activeRender = PlaybackPrefs.render
+        // Override only this MPV session, never the shared render preference or EXO's DV policy.
+        val dvFactory = if (engine == 3 && !audioOnly) {
+            // The inline player can start before Compose attaches its AndroidView.
+            val screen = videoView.display ?: host.display
+                ?: host.context.getSystemService(android.view.WindowManager::class.java)?.defaultDisplay
+            KinoMpvBridge.dolbyVisionRenderFactory(appContext, screen)
+        } else null
+        if (dvFactory != null) videoView.setRenderViewFactory(dvFactory)
+        activeRender = if (dvFactory != null) 1 else PlaybackPrefs.render
         // 换成 SurfaceView 后左右翻转失效，状态也一起清掉
         if (!canMirror && mirrored) {
             mirrored = false

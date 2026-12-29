@@ -1,6 +1,8 @@
 package com.github.tvbox.osc.mobile.ui.player
 
 import android.content.Context
+import android.view.Display
+import xyz.doikki.videoplayer.render.RenderViewFactory
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.lang.reflect.Method
@@ -15,6 +17,8 @@ internal object KinoMpvBridge {
     private const val PREFS_NAME = "kore_mpv_decoder"
     private const val KEY_DECODE_MODE = "video_mode"
     private const val KEY_RENDERER_MODE = "renderer_mode"
+    private const val KEY_DV_OUTPUT = "dv_output"
+    private const val KEY_DV_PROFILE7 = "dv_profile7"
     private const val CONF_LIMIT = 64 * 1024
 
     fun isPluginClassAvailable(): Boolean = mpvClass() != null
@@ -40,6 +44,30 @@ internal object KinoMpvBridge {
     }
 
     private fun prefs(context: Context) = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+
+    // Older MPV plugins expose the JNI declarations but do not manage a second Surface.
+    private fun dolbyFactoryMethod() = staticMethod("dolbyVisionRenderFactory", Context::class.java, Display::class.java)
+
+    fun supportsDolbyVisionSettings() = dolbyFactoryMethod() != null
+
+    fun dolbyVisionRenderFactory(context: Context, display: Display?): RenderViewFactory? = runCatching {
+        dolbyFactoryMethod()?.invoke(null, context, display) as? RenderViewFactory
+    }.getOrNull()
+
+    private fun dvMode(context: Context, key: String, range: IntRange): Int = runCatching {
+        prefs(context).getInt(key, 0).takeIf { it in range } ?: 0
+    }.getOrDefault(0)
+
+    fun dolbyVisionOutput(context: Context) = dvMode(context, KEY_DV_OUTPUT, 0..2)
+    fun dolbyVisionProfile7(context: Context) = dvMode(context, KEY_DV_PROFILE7, 0..3)
+
+    fun setDolbyVisionOutput(context: Context, mode: Int) {
+        if (mode in 0..2) prefs(context).edit().putInt(KEY_DV_OUTPUT, mode).apply()
+    }
+
+    fun setDolbyVisionProfile7(context: Context, mode: Int) {
+        if (mode in 0..3) prefs(context).edit().putInt(KEY_DV_PROFILE7, mode).apply()
+    }
 
     fun getVideoDecodeMode(context: Context): Int {
         val reflected = try {

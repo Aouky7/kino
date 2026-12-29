@@ -29,6 +29,55 @@ import com.github.tvbox.osc.mobile.ui.settings.SettingsRow
 
 private val MpvDecodeChoices = listOf(0 to "自动", 1 to "硬件", 2 to "FFmpeg 软件")
 private val MpvRendererChoices = listOf(0 to "gpu", 1 to "gpu-next")
+private val MpvDvOutputs = listOf(0 to "跟随渲染器", 1 to "自动检测", 2 to "尝试直出")
+private val MpvDvProfiles = listOf(0 to "默认", 1 to "自动适配", 2 to "转为 8.1", 3 to "仅 HDR10")
+
+@Composable
+private fun MpvDolbyVisionSettings(decode: Int, panel: Boolean = false) {
+    if (!remember { KinoMpvBridge.supportsDolbyVisionSettings() }) return
+    val context = LocalContext.current
+    var output by remember { mutableIntStateOf(KinoMpvBridge.dolbyVisionOutput(context)) }
+    var profile by remember { mutableIntStateOf(KinoMpvBridge.dolbyVisionProfile7(context)) }
+    val outputHint = when {
+        decode == 2 -> "FFmpeg 软件解码不支持直出，切回自动或硬件解码后生效。"
+        output == 0 -> "沿用 gpu 或 gpu-next，不请求系统直出。下次起播生效。"
+        output == 1 -> "屏幕报告支持时尝试直出，失败时回到渲染器。下次起播生效。"
+        else -> "跳过屏幕检测，优先使用硬解。若出现偏色或黑屏，请改为跟随渲染器。"
+    }
+    val profileHint = when (profile) {
+        1 -> "内核按解码能力选择保留原流、转为 8.1 或使用 HDR10 基础层。"
+        2 -> "将兼容的 Profile 7 转为 8.1，不保留增强层。"
+        3 -> "仅使用 HDR10 基础层，不输出杜比视界。"
+        else -> "默认保留原流，允许 mpv.conf 指定处理方式。仅影响 Profile 7 片源。"
+    }
+    MpvDvChoices("MPV 杜比视界输出", outputHint, MpvDvOutputs, output, panel) {
+        KinoMpvBridge.setDolbyVisionOutput(context, it)
+        output = it
+    }
+    MpvDvChoices("MPV 杜比视界 · Profile 7", profileHint, MpvDvProfiles, profile, panel) {
+        KinoMpvBridge.setDolbyVisionProfile7(context, it)
+        profile = it
+    }
+}
+
+@Composable
+private fun MpvDvChoices(
+    title: String, hint: String, choices: List<Pair<Int, String>>, selected: Int,
+    panel: Boolean, onSelect: (Int) -> Unit,
+) {
+    if (panel) {
+        PanelSection(title)
+        choices.forEachIndexed { index, (mode, label) ->
+            if (index > 0) PanelDivider()
+            PanelRow(title = label, selected = selected == mode) { onSelect(mode) }
+        }
+        PanelSection(hint)
+    } else {
+        SettingsBlock(title = title, hint = hint) {
+            SettingsChoices(choices, selected, onSelect, columns = if (choices.size == 4) 2 else 3)
+        }
+    }
+}
 
 private fun mpvCapable(): Boolean {
     return try {
@@ -60,6 +109,7 @@ internal fun KinoMpvSettingsBlocks() {
             renderer = mode
         })
     }
+    MpvDolbyVisionSettings(decode)
     val confSummary = remember(confVersion) {
         if (KinoMpvBridge.readMpvConf(context).isBlank()) "未配置" else "已配置"
     }
@@ -110,6 +160,7 @@ internal fun KinoMpvPanelContent() {
         }
         if (index != MpvRendererChoices.lastIndex) PanelDivider()
     }
+    MpvDolbyVisionSettings(decode, panel = true)
     PanelSection("配置文件")
     val confSummary = remember(confVersion) {
         if (KinoMpvBridge.readMpvConf(context).isBlank()) "未配置" else "已配置"
