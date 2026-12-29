@@ -999,7 +999,7 @@ class PlayerSession(context: Context) : SeamlessQueueDriver {
         val info = when {
             ijkAvailable && player is IjkMediaPlayer -> player.trackInfo
             media3Available && player is ExoPlayer -> player.trackInfo
-            else -> null
+            else -> KinoMpvBridge.trackInfo(player)
         } ?: return emptyList()
         return when (kind) {
             TrackKind.Audio -> info.audio
@@ -1011,6 +1011,20 @@ class PlayerSession(context: Context) : SeamlessQueueDriver {
     /** 切轨道：ijk 切完会跳几秒，所以记进度再补一次 seek */
     fun selectTrack(kind: TrackKind, bean: TrackInfoBean) {
         val player = videoView.mediaPlayer ?: return
+        val mpvKind = when (kind) {
+            TrackKind.Audio -> 1
+            TrackKind.Video -> 2
+            TrackKind.Subtitle -> 3
+        }
+        if (KinoMpvBridge.selectTrack(player, mpvKind, bean.trackId)) {
+            if (kind == TrackKind.Subtitle) {
+                externalSubtitleUrl = ""
+                subtitleView.reset()
+                subtitleOn = true
+                updateSubtitleVisibility()
+            }
+            return
+        }
         val at = videoView.currentPosition
         val wasPlaying = videoView.isPlaying
         val key = MD5.string2MD5(request?.url.orEmpty())
@@ -2117,7 +2131,9 @@ class PlayerSession(context: Context) : SeamlessQueueDriver {
             "下集预载" to (preloadStatusProvider?.invoke()?.ifBlank { "未触发" } ?: "未触发"),
             "地址" to (request?.url.orEmpty()),
         ) + player.installedExo()?.playbackDiagnostics.orEmpty().map { it.key to it.value } +
-            KinoMpvBridge.decoderInfo(player)?.let { listOf("MPV 解码" to it) }.orEmpty()
+            KinoMpvBridge.decoderInfo(player)?.let { listOf("MPV 解码" to it) }.orEmpty() +
+            KinoMpvBridge.videoInfo(player)?.let { listOf("MPV 画面参数" to it) }.orEmpty() +
+            KinoMpvBridge.audioInfo(player)?.let { listOf("MPV 音频" to it) }.orEmpty()
     }
 
     /** 完整诊断报告：设备 + 设置 + 轨道 + 诊断快照 + 事件流水，用户复制/分享给开发者 */
@@ -2148,6 +2164,8 @@ class PlayerSession(context: Context) : SeamlessQueueDriver {
         }
         builder.append('\n')
         KinoMpvBridge.decoderInfo(player)?.let { builder.append("【MPV 解码】").append(it).append('\n') }
+        KinoMpvBridge.videoInfo(player)?.let { builder.append("【MPV 画面参数】").append(it).append('\n') }
+        KinoMpvBridge.audioInfo(player)?.let { builder.append("【MPV 音频】").append(it).append('\n') }
         builder.append("【影片】").append(title).append('\n')
         builder.append("【画面】")
         val size = videoView.videoSize

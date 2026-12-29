@@ -2,6 +2,9 @@ package com.koreplay.player.mpv;
 
 import org.junit.Test;
 
+import java.util.HashMap;
+import java.util.Map;
+
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
@@ -101,5 +104,22 @@ public class MpvDolbyVisionTest {
         assertEquals("；Vulkan", MpvDolbyVision.outputInfo("androidvk", "", ""));
         assertEquals("；OpenGL ES；P5 回退：init failed", MpvDolbyVision.outputInfo("android", "init failed", ""));
         assertEquals("；轨道已启用 HDR10+ 合成", MpvDolbyVision.outputInfo("", "", "yes"));
+    }
+
+    @Test public void sourceVideoInfoDoesNotClaimDisplayMode() {
+        assertEquals("", MpvDolbyVision.videoInfo(null));
+        Map<String, String> values = new HashMap<>();
+        assertEquals("", MpvDolbyVision.videoInfo(values));
+        values.put("video-params/pixelformat", "yuv420p10le");
+        values.put("video-params/primaries", "bt.2020");
+        values.put("video-params/gamma", "pq");
+        values.put("container-fps", "25");
+        String text = MpvDolbyVision.videoInfo(values);
+        assertTrue(text.contains("像素格式：yuv420p10le"));
+        assertTrue(text.contains("色域：bt.2020"));
+        assertTrue(text.contains("传递函数：pq"));
+        assertTrue(text.contains("色彩矩阵：未知"));
+        assertTrue(text.contains("帧率：25"));
+        assertTrue(!text.contains("HDR10+") && !text.contains("显示模式："));
     }
 }

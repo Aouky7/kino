@@ -2,6 +2,7 @@ package com.github.tvbox.osc.mobile.ui.player
 
 import android.content.Context
 import android.view.Display
+import com.github.tvbox.osc.player.TrackInfo
 import xyz.doikki.videoplayer.render.RenderViewFactory
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -205,6 +206,45 @@ internal object KinoMpvBridge {
             total += read
         }
         return String(out.toByteArray(), StandardCharsets.UTF_8)
+    }
+
+    private fun getterValue(playerOrVideoView: Any?, name: String): Any? {
+        if (playerOrVideoView == null) return null
+        val targets = listOfNotNull(playerOrVideoView, unwrapPlayer(playerOrVideoView))
+        for (target in targets) {
+            try {
+                val value = target.javaClass.getMethod(name).invoke(target)
+                if (value != null) return value
+            } catch (_: Throwable) {
+            }
+        }
+        return null
+    }
+
+    fun trackInfo(playerOrVideoView: Any?): TrackInfo? =
+        getterValue(playerOrVideoView, "getTrackInfo") as? TrackInfo
+
+    fun audioInfo(playerOrVideoView: Any?): String? =
+        (getterValue(playerOrVideoView, "getAudioInfo") as? String)?.takeIf { it.isNotBlank() }
+
+    fun videoInfo(playerOrVideoView: Any?): String? =
+        (getterValue(playerOrVideoView, "getVideoInfo") as? String)?.takeIf { it.isNotBlank() }
+
+    fun selectTrack(playerOrVideoView: Any?, kind: Int, mpvId: Int): Boolean {
+        if (playerOrVideoView == null || kind !in 1..3) return false
+        val targets = listOfNotNull(playerOrVideoView, unwrapPlayer(playerOrVideoView))
+        for (target in targets) {
+            try {
+                target.javaClass.getMethod(
+                    "selectTrack",
+                    Int::class.javaPrimitiveType!!,
+                    Int::class.javaPrimitiveType!!,
+                ).invoke(target, kind, mpvId)
+                return true
+            } catch (_: Throwable) {
+            }
+        }
+        return false
     }
 
     /**

@@ -222,6 +222,13 @@ def check_mpv_sources_and_native() -> None:
     assert mpv.index("MPVLib.create(") < mpv.index("applyConfig();") < mpv.index("MPVLib.init();")
     for marker in ("getRendererMode", "setRendererMode", "applyConfig", "audio-spdif", "renderer_mode"):
         contains(mpv, marker, f"main-repo MpvPlayer {marker}")
+    for marker in ("getTrackInfo", "getAudioInfo", "getVideoInfo", "selectTrack"):
+        contains(mpv, marker, f"MPV playback info {marker}")
+    assert 'fun trackInfo(playerOrVideoView: Any?): TrackInfo?' in bridge
+    assert 'KinoMpvBridge.trackInfo(player)' in session
+    assert 'KinoMpvBridge.audioInfo(player)' in session
+    assert 'KinoMpvBridge.videoInfo(player)' in session
+    assert '"【MPV 音频】"' in session and '"【MPV 画面参数】"' in session
     mpvlib_java = read(market_source("player-mpv/is/xyz/mpv/MPVLib.java", APP_JAVA / "is/xyz/mpv/MPVLib.java"))
 
     mpv_native.package()
