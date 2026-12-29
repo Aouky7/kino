@@ -1,0 +1,8 @@
+{
+  "bridge": "d66eb4de34faea04b3a01f877ea1d31d152dc4f9",
+  "mpv": "d3c63bb94111a07d3e8adca2b31945eb3a467a1b",
+  "ffmpeg": "8b9f70cf237e2e26908b5822cd6971bee68ba0fa",
+  "libplacebo": "8a00fc6119296dbfcacef88281d6a514e40fdf30",
+  "libass": "cd8fce77b7d7886cee431d8a8b168779df518596",
+  "dav1d": "5d6387559f488f5f5216b8d057a917979c768e2b"
+}

@@ -1,0 +1,102 @@
+name: Kino MPV native
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [mpv-native-ci]
+    paths:
+      - .github/workflows/mpv-native.yml
+      - third_party/kino-mpv-native/sources.json
+
+# No release credentials, writes, or automatic promotion of upstream binaries.
+permissions:
+  contents: read
+
+jobs:
+  arm64:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 110
+    env:
+      MPV_ANDROID_ARCHES: arm64
+      MPV_ANDROID_NATIVE_ONLY: '1'
+      CACHE_MODE: folder
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: third_party/kino-mpv-native
+      - name: Read the pinned native sources
+        id: pins
+        run: |
+          python3 - <<'PY'
+          import json, os, re
+          from pathlib import Path
+          pins = json.loads(Path('third_party/kino-mpv-native/sources.json').read_text())
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as out, open(os.environ['GITHUB_ENV'], 'a') as env:
+              for name in ('mpv', 'bridge', 'ffmpeg', 'libplacebo', 'libass', 'dav1d'):
+                  revision = pins[name]
+                  if not re.fullmatch('[0-9a-f]{40}', revision):
+                      raise ValueError(name)
+                  print(f'{name}={revision}')
+                  print(f'{name}={revision}', file=out)
+                  print(f'{name.upper()}_GIT_COMMIT={revision}', file=env)
+          PY
+      - uses: actions/checkout@v7
+        with:
+          repository: FongMi/mpv-android
+          ref: ${{ steps.pins.outputs.bridge }}
+          path: upstream
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: FongMi/mpv
+          ref: ${{ steps.pins.outputs.mpv }}
+          path: upstream/buildscripts/deps/mpv
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Check sources and derive dependency cache keys
+        working-directory: upstream
+        run: |
+          test "$(git rev-parse HEAD)" = "$BRIDGE_GIT_COMMIT"
+          test "$(git -C buildscripts/deps/mpv rev-parse HEAD)" = "$MPV_GIT_COMMIT"
+          buildscripts/include/ci.sh export >> "$GITHUB_ENV"
+          echo "CACHE_FOLDER=$RUNNER_TEMP/mpv-base" >> "$GITHUB_ENV"
+          echo "LIBPLACEBO_CACHE_FOLDER=$RUNNER_TEMP/mpv-placebo" >> "$GITHUB_ENV"
+      - uses: actions/cache@v6
+        with:
+          path: ${{ runner.temp }}/mpv-base
+          key: kino-${{ env.CACHE_IDENTIFIER }}
+      - uses: actions/cache@v6
+        with:
+          path: ${{ runner.temp }}/mpv-placebo
+          key: kino-${{ env.LIBPLACEBO_CACHE_IDENTIFIER }}
+      - name: Set up native toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y autoconf pkgconf libtool ninja-build cmake gperf nasm patch ant
+          python3 -m venv "$RUNNER_TEMP/meson"
+          "$RUNNER_TEMP/meson/bin/pip" install 'meson<1.13.0'
+          echo "$RUNNER_TEMP/meson/bin" >> "$GITHUB_PATH"
+      - name: Build FFmpeg, libplacebo and dependencies
+        working-directory: upstream
+        run: |
+          mkdir -p "$CACHE_FOLDER" "$LIBPLACEBO_CACHE_FOLDER"
+          buildscripts/include/ci.sh install
+      - name: Build mpv and Android JNI; verify upstream ELF package
+        working-directory: upstream
+        run: buildscripts/include/ci.sh build
+      - name: Collect only the upstream ARM64 inputs
+        run: |
+          mkdir -p inputs
+          cp third_party/kino-mpv-native/sources.json inputs/
+          cp upstream/app/src/main/libs/arm64-v8a/{libplayer,libmpv,libffmpeg,libc++_shared}.so inputs/
+          sha256sum inputs/*.so
+      - uses: actions/upload-artifact@v7
+        with:
+          name: mpv-upstream-arm64-${{ github.sha }}
+          path: inputs/
+          if-no-files-found: error
+          retention-days: 14
