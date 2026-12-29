@@ -50,4 +50,56 @@ public class MpvDolbyVisionTest {
         assertEquals("；杜比视界片源：P8", MpvDolbyVision.trackInfo("8", "8"));
         assertEquals("；杜比视界片源：P7 → P8", MpvDolbyVision.trackInfo("7", "8"));
     }
+
+    @Test public void normalVideoAndDolbyVisionAreSeparateOptIns() {
+        MpvDolbyVision.Screen dv = new MpvDolbyVision.Screen(true, true, 950);
+        assertEquals(0, MpvDolbyVision.routes(0, 0, 0, 0, 0, dv, true));
+        assertEquals(MpvDolbyVision.DV_DIRECT, MpvDolbyVision.routes(1, 0, 0, 0, 0, dv, true));
+        assertEquals(MpvDolbyVision.VIDEO_DIRECT, MpvDolbyVision.routes(0, 1, 1, 0, 0, dv, true));
+        assertEquals(MpvDolbyVision.DV_DIRECT | MpvDolbyVision.VIDEO_DIRECT,
+                MpvDolbyVision.routes(1, 0, 1, 3, 1, dv, true));
+        assertEquals(0, MpvDolbyVision.routes(1, 0, 0, 0, 0, MpvDolbyVision.Screen.UNKNOWN, true));
+        assertEquals(0, MpvDolbyVision.routes(2, 2, 1, 3, 1, dv, true));
+        assertEquals(0, MpvDolbyVision.routes(2, 0, 1, 3, 1, dv, false));
+    }
+
+    @Test public void conversionRequiresEveryCompatibilityCondition() {
+        MpvDolbyVision.Screen plus = new MpvDolbyVision.Screen(false, true, 800);
+        int video = MpvDolbyVision.VIDEO_DIRECT;
+        assertEquals(video | MpvDolbyVision.HDR10_PLUS, MpvDolbyVision.routes(1, 0, 1, 3, 1, plus, true));
+        assertEquals(video, MpvDolbyVision.routes(1, 0, 1, 3, 0, plus, true));
+        assertEquals(video, MpvDolbyVision.routes(1, 1, 1, 3, 1, plus, true));
+        assertEquals(video, MpvDolbyVision.routes(0, 0, 1, 3, 1, MpvDolbyVision.Screen.UNKNOWN, true));
+        assertEquals(video | MpvDolbyVision.DV_DIRECT, MpvDolbyVision.routes(2, 0, 1, 3, 1, plus, true));
+        for (int mode : new int[]{0, 1, 2, 99}) {
+            assertEquals(video, MpvDolbyVision.routes(1, 0, 1, mode, 1, plus, true));
+        }
+        assertEquals(0, MpvDolbyVision.routes(1, 0, 0, 3, 1, plus, true));
+        assertEquals(0, MpvDolbyVision.routes(1, 0, 1, 3, 1, plus, false));
+        assertEquals(0, MpvDolbyVision.routes(1, 2, 1, 3, 1, plus, true));
+    }
+
+    @Test public void displayPeakIsBoundedAndUnknownDoesNotOverrideTheRenderer() {
+        assertEquals(0, MpvDolbyVision.Screen.UNKNOWN.peak);
+        assertEquals(801, new MpvDolbyVision.Screen(true, false, 800.6f).peak);
+        assertEquals(10000, new MpvDolbyVision.Screen(false, true, 10000f).peak);
+        for (float value : new float[]{-1f, 0f, 10001f, Float.NaN, Float.POSITIVE_INFINITY}) {
+            assertEquals(0, new MpvDolbyVision.Screen(true, false, value).peak);
+        }
+    }
+
+    @Test public void audioDecoderIsIndependentOfVideoMode() {
+        assertEquals("auto", MpvDolbyVision.audioDecoder(0));
+        assertEquals("hardware", MpvDolbyVision.audioDecoder(1));
+        assertEquals("software", MpvDolbyVision.audioDecoder(2));
+        assertEquals("ffmpeg", MpvDolbyVision.audioDecoder(3));
+        assertEquals("auto", MpvDolbyVision.audioDecoder(99));
+    }
+
+    @Test public void outputReportsOnlyObservedBackendAndTrackConversion() {
+        assertEquals("", MpvDolbyVision.outputInfo("", "", "no"));
+        assertEquals("；Vulkan", MpvDolbyVision.outputInfo("androidvk", "", ""));
+        assertEquals("；OpenGL ES；P5 回退：init failed", MpvDolbyVision.outputInfo("android", "init failed", ""));
+        assertEquals("；轨道已启用 HDR10+ 合成", MpvDolbyVision.outputInfo("", "", "yes"));
+    }
 }

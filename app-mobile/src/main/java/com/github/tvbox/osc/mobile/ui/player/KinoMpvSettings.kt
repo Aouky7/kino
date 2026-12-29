@@ -29,13 +29,25 @@ import com.github.tvbox.osc.mobile.ui.settings.SettingsRow
 
 private val MpvDecodeChoices = listOf(0 to "自动", 1 to "硬件", 2 to "FFmpeg 软件")
 private val MpvRendererChoices = listOf(0 to "gpu", 1 to "gpu-next")
+private val MpvAudioChoices = listOf(0 to "自动", 1 to "系统硬解", 2 to "系统软解", 3 to "FFmpeg 软件")
+private val MpvDirectChoices = listOf(0 to "跟随渲染器", 1 to "优先直出")
+private val MpvHdrChoices = listOf(0 to "关闭", 1 to "按屏幕适配")
 private val MpvDvOutputs = listOf(0 to "跟随渲染器", 1 to "自动检测", 2 to "尝试直出")
 private val MpvDvProfiles = listOf(0 to "默认", 1 to "自动适配", 2 to "转为 8.1", 3 to "仅 HDR10")
 
 @Composable
-private fun MpvDolbyVisionSettings(decode: Int, panel: Boolean = false) {
-    if (!remember { KinoMpvBridge.supportsDolbyVisionSettings() }) return
+private fun MpvOutputSettings(decode: Int, panel: Boolean = false) {
     val context = LocalContext.current
+    val advanced = remember { KinoMpvBridge.supportsAdvancedOutput() }
+    var renderer by remember { mutableIntStateOf(KinoMpvBridge.getRendererMode(context)) }
+    val renderers = if (advanced) MpvRendererChoices + (2 to "Vulkan") else MpvRendererChoices
+    val rendererHint = if (renderer == 2) "gpu-next 优先使用 Vulkan，初始化失败时尝试 OpenGL ES。下次起播生效。"
+        else "gpu 兼容性更好；gpu-next 基于 libplacebo。下次起播生效。"
+    MpvChoices("MPV 渲染器", rendererHint, renderers, renderer, panel) {
+        KinoMpvBridge.setRendererMode(context, it)
+        renderer = it
+    }
+    if (!remember { KinoMpvBridge.supportsDolbyVisionSettings() }) return
     var output by remember { mutableIntStateOf(KinoMpvBridge.dolbyVisionOutput(context)) }
     var profile by remember { mutableIntStateOf(KinoMpvBridge.dolbyVisionProfile7(context)) }
     val outputHint = when {
@@ -50,18 +62,45 @@ private fun MpvDolbyVisionSettings(decode: Int, panel: Boolean = false) {
         3 -> "仅使用 HDR10 基础层，不输出杜比视界。"
         else -> "默认保留原流，允许 mpv.conf 指定处理方式。仅影响 Profile 7 片源。"
     }
-    MpvDvChoices("MPV 杜比视界输出", outputHint, MpvDvOutputs, output, panel) {
+    MpvChoices("MPV 杜比视界输出", outputHint, MpvDvOutputs, output, panel) {
         KinoMpvBridge.setDolbyVisionOutput(context, it)
         output = it
     }
-    MpvDvChoices("MPV 杜比视界 · Profile 7", profileHint, MpvDvProfiles, profile, panel) {
+    MpvChoices("MPV 杜比视界 · Profile 7", profileHint, MpvDvProfiles, profile, panel) {
         KinoMpvBridge.setDolbyVisionProfile7(context, it)
         profile = it
+    }
+    if (!advanced) return
+    var direct by remember { mutableIntStateOf(KinoMpvBridge.videoDirect(context)) }
+    var hdr by remember { mutableIntStateOf(KinoMpvBridge.hdr10Plus(context)) }
+    var audio by remember { mutableIntStateOf(KinoMpvBridge.audioMode(context)) }
+    val directHint = if (decode == 2) "FFmpeg 软件解码不支持直出。"
+        else "仅针对非杜比视界视频。直出会绕过 GPU 滤镜，不可用时回到渲染器。下次起播生效。"
+    MpvChoices("MPV 常规视频输出", directHint, MpvDirectChoices, direct, panel) {
+        KinoMpvBridge.setVideoDirect(context, it)
+        direct = it
+    }
+    val hdrHint = when {
+        decode != 0 -> "需要将视频解码设为“自动”。"
+        output == 2 -> "请先取消杜比视界“尝试直出”。"
+        direct != 1 -> "需要将常规视频输出设为“优先直出”。"
+        profile != 3 -> "需要将 Profile 7 设为“仅 HDR10”，也会影响兼容的 8.1 片源。"
+        else -> "仅在支持 HDR10+ 但不支持杜比视界的屏幕上尝试合成。优先保留片源自带的 HDR10+，失败时退回 HDR10。"
+    }
+    MpvChoices("MPV 杜比视界转 HDR10+", hdrHint, MpvHdrChoices, hdr, panel) {
+        KinoMpvBridge.setHdr10Plus(context, it)
+        hdr = it
+    }
+    val audioHint = if (audio == 0) "自动模式保留音频直通。下次起播生效。"
+        else "指定解码器会关闭音频直通。若没有声音，请改回自动。"
+    MpvChoices("MPV 音频解码", audioHint, MpvAudioChoices, audio, panel) {
+        KinoMpvBridge.setAudioMode(context, it)
+        audio = it
     }
 }
 
 @Composable
-private fun MpvDvChoices(
+private fun MpvChoices(
     title: String, hint: String, choices: List<Pair<Int, String>>, selected: Int,
     panel: Boolean, onSelect: (Int) -> Unit,
 ) {
@@ -74,7 +113,7 @@ private fun MpvDvChoices(
         PanelSection(hint)
     } else {
         SettingsBlock(title = title, hint = hint) {
-            SettingsChoices(choices, selected, onSelect, columns = if (choices.size == 4) 2 else 3)
+            SettingsChoices(choices, selected, onSelect, columns = if (choices.size == 3) 3 else 2)
         }
     }
 }
@@ -93,7 +132,6 @@ internal fun KinoMpvSettingsBlocks() {
     if (!mpvCapable()) return
     val context = LocalContext.current
     var decode by remember { mutableIntStateOf(KinoMpvBridge.getVideoDecodeMode(context)) }
-    var renderer by remember { mutableIntStateOf(KinoMpvBridge.getRendererMode(context)) }
     var confVersion by remember { mutableIntStateOf(0) }
     var showConf by remember { mutableStateOf(false) }
 
@@ -103,13 +141,7 @@ internal fun KinoMpvSettingsBlocks() {
             decode = mode
         })
     }
-    SettingsBlock(title = "MPV 渲染器", hint = "gpu 兼容性更好；gpu-next 基于 libplacebo，下次起播生效") {
-        SettingsChoices(MpvRendererChoices, renderer, { mode ->
-            KinoMpvBridge.setRendererMode(context, mode)
-            renderer = mode
-        })
-    }
-    MpvDolbyVisionSettings(decode)
+    MpvOutputSettings(decode)
     val confSummary = remember(confVersion) {
         if (KinoMpvBridge.readMpvConf(context).isBlank()) "未配置" else "已配置"
     }
@@ -140,7 +172,6 @@ internal fun KinoMpvPanelContent() {
     }
     val context = LocalContext.current
     var decode by remember { mutableIntStateOf(KinoMpvBridge.getVideoDecodeMode(context)) }
-    var renderer by remember { mutableIntStateOf(KinoMpvBridge.getRendererMode(context)) }
     var confVersion by remember { mutableIntStateOf(0) }
     var showConf by remember { mutableStateOf(false) }
 
@@ -152,15 +183,7 @@ internal fun KinoMpvPanelContent() {
         }
         if (index != MpvDecodeChoices.lastIndex) PanelDivider()
     }
-    PanelSection("MPV 渲染器")
-    MpvRendererChoices.forEachIndexed { index, (mode, label) ->
-        PanelRow(title = label, selected = renderer == mode) {
-            KinoMpvBridge.setRendererMode(context, mode)
-            renderer = mode
-        }
-        if (index != MpvRendererChoices.lastIndex) PanelDivider()
-    }
-    MpvDolbyVisionSettings(decode, panel = true)
+    MpvOutputSettings(decode, panel = true)
     PanelSection("配置文件")
     val confSummary = remember(confVersion) {
         if (KinoMpvBridge.readMpvConf(context).isBlank()) "未配置" else "已配置"

@@ -40,6 +40,19 @@ jobs:
         run: |
           pip install -r tools/kino/requirements-ci.txt
           bash tools/kino/build.sh
+      - name: Confirm MPV policy and startup tests ran
+        run: |
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+          results = Path('app-mobile/build/test-results/testUniversalDebugUnitTest')
+          for suite in ('MpvDolbyVisionTest', 'MpvStartupOptionsTest'):
+              report = ET.parse(results / f'TEST-com.koreplay.player.mpv.{suite}.xml').getroot()
+              count = int(report.attrib['tests'])
+              if not count or any(int(report.attrib[key]) for key in ('failures', 'errors', 'skipped')):
+                  raise SystemExit(f'Incomplete MPV test suite: {suite}')
+              print(f'{suite}: {count} passed')
+          PY
 
   apk:
     if: github.event_name != 'pull_request'
@@ -107,8 +120,8 @@ jobs:
         run: |
           pip install -r tools/kino/requirements-ci.txt
           bash tools/kino/build.sh
-      - name: Verify release signer and companion plugins before publication
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Verify signed host, MPV isolation and companion plugins
+        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
         run: |
           set -euo pipefail
           signer="$ANDROID_HOME/build-tools/36.0.0/apksigner"

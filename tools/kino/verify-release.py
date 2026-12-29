@@ -21,9 +21,19 @@ def verify(apk, packages, certificate):
         for abi, version in info['versions'].items()
     }
     hashes = {item['path']: item['sha256'] for item in host['files']}
+    mpv_libs = set(json.loads((TOOLS.parent / 'third_party/kino-mpv-native/bundled.json').read_text())['files'])
+    if any(Path(path).name in mpv_libs for path in hashes):
+        raise ValueError('MPV library in signed host APK')
     for path in sorted(packages.rglob('*.koreplugin')):
         plugin = checks['verify_plugin_package'](path, certificate)
         name, abi = plugin['pluginId'], plugin['abis'][0]
+        libs = {item['path'] for item in plugin['files'] if item['path'].startswith('lib/')}
+        if name == 'mpv':
+            if libs != {f'lib/{abi}/{lib}' for lib in mpv_libs}:
+                raise ValueError(f'Unexpected MPV native files: {libs}')
+            print(f'MPV isolated from host: {sorted(libs)}')
+        elif any(Path(lib).name in mpv_libs for lib in libs):
+            raise ValueError(f'MPV library in {path}')
         if path.name != f'{name}-{abi}.koreplugin' or expected.pop((name, abi), None) != plugin['pluginVersion']:
             raise ValueError(f'Unexpected plugin or version: {path}')
         if plugin['guardSha256'] != hashes[f'lib/{abi}/libmobile_guard.so']:

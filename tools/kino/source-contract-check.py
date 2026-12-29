@@ -199,11 +199,19 @@ def check_mpv_sources_and_native() -> None:
     settings = read(MOBILE / "ui/player/KinoMpvSettings.kt")
     session = read(MOBILE / "ui/player/PlayerSession.kt")
     view = read(mpv_pkg / "MpvDolbyVisionView.java")
-    for key in ('"kore_mpv_decoder"', '"dv_output"', '"dv_profile7"'):
+    for key in ('"kore_mpv_decoder"', '"dv_output"', '"dv_profile7"', '"dv_hdr10plus"', '"video_direct"', '"audio_mode"'):
         assert key in bridge and key in mpv, f"MPV preference mismatch: {key}"
     assert 'staticMethod("dolbyVisionRenderFactory", Context::class.java, Display::class.java)' in bridge
     assert 'public static RenderViewFactory dolbyVisionRenderFactory(Context context, Display display)' in mpv
     assert 'KinoMpvBridge.supportsDolbyVisionSettings()' in settings
+    assert 'staticMethod("getAudioDecodeMode", Context::class.java)' in bridge
+    assert 'public static int getAudioDecodeMode(Context context)' in mpv
+    assert 'KinoMpvBridge.supportsAdvancedOutput()' in settings
+    assert 'HDR_TYPE_HDR10_PLUS' in view and 'getDesiredMaxLuminance()' in view
+    assert 'android-dovi-fel' not in settings + bridge
+    assert mpv.count('"android-dovi-fel"') == 1
+    assert mpv.index('applyConfig();') < mpv.index('option("android-dovi-fel", "no")') < mpv.index('MPVLib.init();')
+    assert 'command("set", "android-prefer-direct-video-output", "no")' in mpv
     assert 'KinoMpvBridge.dolbyVisionRenderFactory(' in session
     assert 'setZOrderMediaOverlay(true)' in view and 'PixelFormat.TRANSLUCENT' in view
     for method in ('attachOsdSurface', 'replaceOsdSurface', 'detachOsdSurface'):
@@ -232,16 +240,24 @@ def check_mpv_sources_and_native() -> None:
             assert ('-g' + pins['mpv'][:9]).encode() in raw
             options = re.findall(r'option\.accept\("([\w-]+)"', startup)
             assert options, "missing MPV buffer options"
-            for option in ("android-dolby-vision-output", "demuxer-dovi-profile7", "android-osd-surface-size"):
-                contains(mpv, f'"{option}"', "MPV Dolby Vision option")
+            for option in ("android-dolby-vision-output", "demuxer-dovi-profile7", "android-osd-surface-size",
+                           "android-prefer-direct-video-output", "android-dovi-fel", "demuxer-dovi-hdr10plus",
+                           "android-dolby-vision-peak", "vd-mediacodec-mode", "video-software-only", "audio-decoder-mode",
+                           "current-gpu-context", "dolby-vision-p5-fallback-reason", "dolby-vision-hdr10plus-conversion"):
+                contains(mpv, option + '"', "MPV native option or observed property")
                 options.append(option)
-            for option in options:
+            for option in options + ["androidvk", "vulkan", "opengl"]:
                 assert option.encode() + b"\0" in raw, f"missing MPV option {option}"
 
     symbols = subprocess.check_output(["nm", "-D", "--defined-only", str(libs_dir / "libmpvjni.so")], text=True)
     jni = set(re.findall(r"Java_is_xyz_mpv_MPVLib_(\w+)", symbols))
     declared = set(re.findall(r"public static native \S+\s+(\w+)\s*\(", mpvlib_java))
-    assert declared and declared <= jni, f"MPV JNI bridge missing native methods: {sorted(declared - jni)}"
+    assert declared and declared == jni, f"MPV JNI export mismatch: {sorted(declared ^ jni)}"
+    for method in ('getBitmapSubtitleFrame', 'supportsAudioPcm', 'setAudioPcmCapture', 'readAudioPcm'):
+        assert method in declared, method
+    assert 'BitmapSubtitleFrame(long id, int trackId, double start, Bitmap[] images)' in mpvlib_java
+    assert b'(JID[Landroid/graphics/Bitmap;)V\0' in (libs_dir / 'libmpvjni.so').read_bytes()
+    print(f"MPV JNI: {len(jni)} exports match Java declarations")
 
 
 def main() -> None:

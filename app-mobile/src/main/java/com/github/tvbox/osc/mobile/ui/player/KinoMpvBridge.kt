@@ -19,6 +19,9 @@ internal object KinoMpvBridge {
     private const val KEY_RENDERER_MODE = "renderer_mode"
     private const val KEY_DV_OUTPUT = "dv_output"
     private const val KEY_DV_PROFILE7 = "dv_profile7"
+    private const val KEY_VIDEO_DIRECT = "video_direct"
+    private const val KEY_DV_HDR10PLUS = "dv_hdr10plus"
+    private const val KEY_AUDIO_MODE = "audio_mode"
     private const val CONF_LIMIT = 64 * 1024
 
     fun isPluginClassAvailable(): Boolean = mpvClass() != null
@@ -49,6 +52,7 @@ internal object KinoMpvBridge {
     private fun dolbyFactoryMethod() = staticMethod("dolbyVisionRenderFactory", Context::class.java, Display::class.java)
 
     fun supportsDolbyVisionSettings() = dolbyFactoryMethod() != null
+    fun supportsAdvancedOutput() = staticMethod("getAudioDecodeMode", Context::class.java) != null
 
     fun dolbyVisionRenderFactory(context: Context, display: Display?): RenderViewFactory? = runCatching {
         dolbyFactoryMethod()?.invoke(null, context, display) as? RenderViewFactory
@@ -60,6 +64,21 @@ internal object KinoMpvBridge {
 
     fun dolbyVisionOutput(context: Context) = dvMode(context, KEY_DV_OUTPUT, 0..2)
     fun dolbyVisionProfile7(context: Context) = dvMode(context, KEY_DV_PROFILE7, 0..3)
+    fun videoDirect(context: Context) = dvMode(context, KEY_VIDEO_DIRECT, 0..1)
+    fun hdr10Plus(context: Context) = dvMode(context, KEY_DV_HDR10PLUS, 0..1)
+    fun audioMode(context: Context) = dvMode(context, KEY_AUDIO_MODE, 0..3)
+
+    fun setVideoDirect(context: Context, mode: Int) {
+        if (mode in 0..1) prefs(context).edit().putInt(KEY_VIDEO_DIRECT, mode).apply()
+    }
+
+    fun setHdr10Plus(context: Context, mode: Int) {
+        if (mode in 0..1) prefs(context).edit().putInt(KEY_DV_HDR10PLUS, mode).apply()
+    }
+
+    fun setAudioMode(context: Context, mode: Int) {
+        if (mode in 0..3) prefs(context).edit().putInt(KEY_AUDIO_MODE, mode).apply()
+    }
 
     fun setDolbyVisionOutput(context: Context, mode: Int) {
         if (mode in 0..2) prefs(context).edit().putInt(KEY_DV_OUTPUT, mode).apply()
@@ -107,11 +126,11 @@ internal object KinoMpvBridge {
         } catch (_: Throwable) {
             0
         }
-        return mode.coerceIn(0, 1)
+        return mode.coerceIn(0, if (supportsAdvancedOutput()) 2 else 1)
     }
 
     fun setRendererMode(context: Context, mode: Int) {
-        val safeMode = mode.coerceIn(0, 1)
+        val safeMode = mode.coerceIn(0, if (supportsAdvancedOutput()) 2 else 1)
         try {
             staticMethod("setRendererMode", Context::class.java, Int::class.javaPrimitiveType!!)
                 ?.invoke(null, context, safeMode)
