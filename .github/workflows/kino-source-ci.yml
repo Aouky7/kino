@@ -36,11 +36,11 @@ jobs:
           PYTHON_EXE: python3
           RUN_UNIT_TESTS: '1'
           KINO_MARKET_PLUGINS_DIR: ${{ github.workspace }}/_market/plugins-src
-          BUILD_TASKS: ':app-mobile:compileUniversalDebugKotlin :app-mobile:compileUniversalDebugJavaWithJavac'
+          BUILD_TASKS: ':app-mobile:compileUniversalDebugKotlin :app-mobile:compileUniversalDebugJavaWithJavac :app-mobile:compileUniversalDebugAndroidTestKotlin'
         run: |
           pip install -r tools/kino/requirements-ci.txt
           bash tools/kino/build.sh
-      - name: Confirm MPV and settings regression tests ran
+      - name: Confirm player, settings and feature regression tests ran
         run: |
           python3 - <<'PY'
           import xml.etree.ElementTree as ET
@@ -51,6 +51,14 @@ jobs:
               'com.koreplay.player.mpv.MpvStartupOptionsTest',
               'com.github.tvbox.osc.mobile.ui.tmdb.TmdbEpisodeVisualMetadataTest',
               'com.github.tvbox.osc.mobile.ui.settings.SettingsSearchTest',
+              'com.github.tvbox.osc.mobile.ui.FavoriteTmdbRoutingTest',
+              'com.github.tvbox.osc.mobile.ui.tmdb.TmdbInlineSourceKeyTest',
+              'com.github.tvbox.osc.mobile.data.PlaybackHistoryInfoTest',
+              'com.github.tvbox.osc.mobile.ui.player.SubtitleImportPolicyTest',
+              'com.github.tvbox.osc.mobile.ui.player.KinoMpvSubtitleVisibilityTest',
+              'com.github.tvbox.osc.mobile.ext.zhuiju.recommend.AtomicShelfPagerTest',
+              'com.github.tvbox.osc.mobile.ext.zhuiju.recommend.RecommendFiltersTest',
+              'com.github.tvbox.osc.mobile.ext.zhuiju.recommend.ShelfRowsTest',
           )
           for suite in suites:
               report = ET.parse(results / f'TEST-{suite}.xml').getroot()

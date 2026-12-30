@@ -1,22 +1,22 @@
 {
   "hostApi": 1,
-  "hostVersion": "2.1.5",
+  "hostVersion": "2.1.6",
   "plugins": {
-    "ui": { "api": 1, "category": "ui", "title": "界面插件", "description": "首页、设置与播放界面", "displayOrder": 10, "versions": { "arm64-v8a": "1.0.43", "armeabi-v7a": "1.0.43" } },
-    "java": { "api": 1, "category": "runtime", "title": "Java 运行时", "description": "运行 Jar 爬虫与 Java 扩展", "displayOrder": 10, "versions": { "arm64-v8a": "1.0.10", "armeabi-v7a": "1.0.10" } },
-    "python": { "api": 1, "category": "runtime", "title": "Python 运行时", "description": "运行 Python 脚本", "displayOrder": 20, "versions": { "arm64-v8a": "1.0.10", "armeabi-v7a": "1.0.10" } },
-    "node": { "api": 1, "category": "runtime", "title": "Node.js 运行时", "description": "运行 Node.js 扩展与服务", "displayOrder": 30, "versions": { "arm64-v8a": "1.0.10", "armeabi-v7a": "1.0.10" } },
-    "quickjs": { "api": 1, "category": "runtime", "title": "QuickJS 运行时", "description": "运行 JavaScript 爬虫", "displayOrder": 40, "versions": { "arm64-v8a": "1.0.10", "armeabi-v7a": "1.0.10" } },
-    "media3": { "api": 1, "category": "player", "title": "EXO 播放器", "description": "Exo / Media3 播放引擎", "displayOrder": 10, "player": { "engineId": 2, "factoryClass": "com.github.tvbox.osc.player.ExoMediaPlayerFactory" }, "versions": { "arm64-v8a": "1.0.17", "armeabi-v7a": "1.0.17" } },
-    "ijk": { "api": 1, "category": "player", "title": "IJK 播放器", "description": "IJK 播放引擎", "displayOrder": 20, "player": { "engineId": 1, "factoryClass": "" }, "versions": { "arm64-v8a": "1.0.10", "armeabi-v7a": "1.0.10" } },
-    "mpv": { "api": 1, "category": "player", "title": "MPV 播放器", "description": "MPV 播放引擎（Kino 源码适配层）", "displayOrder": 30, "abis": ["arm64-v8a"], "player": { "engineId": 3, "factoryClass": "com.koreplay.player.mpv.MpvPlayerFactory" }, "versions": { "arm64-v8a": "1.1.17" } }
+    "ui": { "api": 1, "category": "ui", "title": "界面插件", "description": "首页、设置与播放界面", "displayOrder": 10, "versions": { "arm64-v8a": "1.0.44", "armeabi-v7a": "1.0.44" } },
+    "java": { "api": 1, "category": "runtime", "title": "Java 运行时", "description": "运行 Jar 爬虫与 Java 扩展", "displayOrder": 10, "versions": { "arm64-v8a": "1.0.11", "armeabi-v7a": "1.0.11" } },
+    "python": { "api": 1, "category": "runtime", "title": "Python 运行时", "description": "运行 Python 脚本", "displayOrder": 20, "versions": { "arm64-v8a": "1.0.11", "armeabi-v7a": "1.0.11" } },
+    "node": { "api": 1, "category": "runtime", "title": "Node.js 运行时", "description": "运行 Node.js 扩展与服务", "displayOrder": 30, "versions": { "arm64-v8a": "1.0.11", "armeabi-v7a": "1.0.11" } },
+    "quickjs": { "api": 1, "category": "runtime", "title": "QuickJS 运行时", "description": "运行 JavaScript 爬虫", "displayOrder": 40, "versions": { "arm64-v8a": "1.0.11", "armeabi-v7a": "1.0.11" } },
+    "media3": { "api": 1, "category": "player", "title": "EXO 播放器", "description": "Exo / Media3 播放引擎", "displayOrder": 10, "player": { "engineId": 2, "factoryClass": "com.github.tvbox.osc.player.ExoMediaPlayerFactory" }, "versions": { "arm64-v8a": "1.0.18", "armeabi-v7a": "1.0.18" } },
+    "ijk": { "api": 1, "category": "player", "title": "IJK 播放器", "description": "IJK 播放引擎", "displayOrder": 20, "player": { "engineId": 1, "factoryClass": "" }, "versions": { "arm64-v8a": "1.0.11", "armeabi-v7a": "1.0.11" } },
+    "mpv": { "api": 1, "category": "player", "title": "MPV 播放器", "description": "MPV 播放引擎（Kino 源码适配层）", "displayOrder": 30, "abis": ["arm64-v8a"], "player": { "engineId": 3, "factoryClass": "com.koreplay.player.mpv.MpvPlayerFactory" }, "versions": { "arm64-v8a": "1.1.18" } }
   },
   "categoryApis": { "ui": 1, "runtime": 1, "player": 1, "extension": 1 },
   "extensionApi": 1,
   "extensions": {
-    "zhuiju": { "versions": { "arm64-v8a": "1.0.20", "armeabi-v7a": "1.0.20" } },
-    "demo": { "versions": { "arm64-v8a": "1.0.6", "armeabi-v7a": "1.0.6" } },
-    "nodeprojects": { "versions": { "arm64-v8a": "1.0.10", "armeabi-v7a": "1.0.10" } },
-    "download": { "versions": { "arm64-v8a": "1.0.20", "armeabi-v7a": "1.0.20" } }
+    "zhuiju": { "versions": { "arm64-v8a": "1.0.21", "armeabi-v7a": "1.0.21" } },
+    "demo": { "versions": { "arm64-v8a": "1.0.7", "armeabi-v7a": "1.0.7" } },
+    "nodeprojects": { "versions": { "arm64-v8a": "1.0.11", "armeabi-v7a": "1.0.11" } },
+    "download": { "versions": { "arm64-v8a": "1.0.21", "armeabi-v7a": "1.0.21" } }
   }
 }
