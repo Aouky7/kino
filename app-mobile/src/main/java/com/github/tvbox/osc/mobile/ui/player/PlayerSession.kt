@@ -46,6 +46,7 @@ import com.github.tvbox.osc.player.danmu.DanmuLoadController
 import com.github.tvbox.osc.player.danmu.FrameDanmakuView
 import com.github.tvbox.osc.player.danmu.FrameDanmuController
 import com.github.tvbox.osc.player.danmu.DanmuStateListener
+import com.github.tvbox.osc.subtitle.SubtitleLoadSuccessResult
 import com.github.tvbox.osc.subtitle.widget.SimpleSubtitleView
 import com.github.tvbox.osc.event.RefreshEvent
 import com.github.tvbox.osc.util.DanmuHelper
@@ -108,6 +109,11 @@ class PlayerSession(context: Context) : SeamlessQueueDriver {
     private var subtitleGeneration = 0
     internal var externalSubtitleUrl by mutableStateOf("")
         private set
+    internal var subtitleMediaVersion by mutableLongStateOf(0L)
+        private set
+    internal var importedSubtitle by mutableStateOf<ExternalSubtitle?>(null)
+        private set
+    private var importedSubtitleResult: SubtitleLoadSuccessResult? = null
     internal val externalTextTracks: List<ExternalSubtitle>
         get() = request?.let { active ->
             active.externalSubtitles.ifEmpty {
@@ -569,6 +575,7 @@ class PlayerSession(context: Context) : SeamlessQueueDriver {
         discChapters = emptyList()
         discEditions = emptyList()
         val previous = this.request
+        if (previous?.title != request.title || previous.url != request.url) invalidateImportedSubtitle()
         val continuingLiveRecovery = pendingLiveRefresh?.title == request.title
         pendingLiveRefresh = null
         if (!continuingLiveRecovery) liveRecoveryAttempted = false
@@ -1633,6 +1640,7 @@ class PlayerSession(context: Context) : SeamlessQueueDriver {
         segmentResumeAt = if (!adopted.isLive && PlaybackPrefs.resumeProgress) {
             adopted.startPositionMs.coerceAtLeast(0L)
         } else 0L
+        invalidateImportedSubtitle()
         this.request = adopted
         parseFrom = adopted.parseFrom.trim()
         canReparse = adopted.origin != null
@@ -1708,6 +1716,7 @@ class PlayerSession(context: Context) : SeamlessQueueDriver {
         queuedSeamlessRequest = null
         adoptedSeamlessToken = null
         clearSubtitleOutput()
+        invalidateImportedSubtitle()
         discChapters = emptyList()
         discEditions = emptyList()
         releasePlayer()
@@ -1733,6 +1742,7 @@ class PlayerSession(context: Context) : SeamlessQueueDriver {
         queuedSeamlessRequest = null
         adoptedSeamlessToken = null
         clearSubtitleOutput()
+        invalidateImportedSubtitle()
         backgroundPlayback = false
         BackgroundPlaybackService.disable(appContext, this)
         runCatching { appContext.unregisterReceiver(noisyReceiver) }
@@ -1759,7 +1769,7 @@ class PlayerSession(context: Context) : SeamlessQueueDriver {
         boundSubtitlePlayer = player
         subtitleView.bindToMediaPlayer(player)
         if (firstBind) {
-            externalSubtitleUrl = request?.subtitle.orEmpty()
+            externalSubtitleUrl = importedSubtitle?.url ?: request?.subtitle.orEmpty()
             if (!audioModeOverridden && media3Available && player is ExoPlayer) {
                 val info = player.trackInfo
                 audioOnly = request?.audioOnly == true || isAudioUrl(request?.url.orEmpty()) ||
@@ -1771,9 +1781,11 @@ class PlayerSession(context: Context) : SeamlessQueueDriver {
         val externalPgs = media3Available && player is ExoPlayer && isPgsSubtitle(external)
         if (external.isNotBlank() && !externalPgs && firstBind) selectExternalSubtitle(external)
         if (ijkAvailable && player is IjkMediaPlayer) {
+            val generation = subtitleGeneration
             player.setOnTimedTextListener { _, text ->
                 val body = text?.text ?: return@setOnTimedTextListener
                 subtitleView.post {
+                    if (generation != subtitleGeneration || externalSubtitleUrl.isNotBlank()) return@post
                     val item = com.github.tvbox.osc.subtitle.model.Subtitle()
                     item.content = body
                     subtitleView.onSubtitleChanged(item)
@@ -1796,17 +1808,49 @@ class PlayerSession(context: Context) : SeamlessQueueDriver {
     }
 
     internal fun selectExternalSubtitle(url: String) {
+        selectExternalSubtitle(url, importedSubtitleResult?.takeIf { it.subtitlePath == url })
+    }
+
+    private fun selectExternalSubtitle(url: String, prepared: SubtitleLoadSuccessResult?) {
         externalSubtitleUrl = url
         subtitleView.text = ""
-        subtitleView.setSubtitlePath(url)
+        if (prepared == null) subtitleView.setSubtitlePath(url)
+        else subtitleView.setPreparedSubtitle(prepared)
         subtitleOn = true
         updateSubtitleVisibility()
+    }
+
+    /** Commit only a fully parsed result for this media; rejected results never replace output. */
+    internal fun applyImportedSubtitle(version: Long, result: SubtitleLoadSuccessResult): Boolean {
+        if (version != subtitleMediaVersion) {
+            SubtitleImport.discard(result)
+            return false
+        }
+        val previous = importedSubtitle
+        selectExternalSubtitle(result.subtitlePath, result)
+        importedSubtitleResult = result
+        importedSubtitle = ExternalSubtitle(result.subtitlePath, result.fileName)
+        previous?.takeIf { it.url != result.subtitlePath }?.let { SubtitleImport.discardPath(it.url) }
+        return true
+    }
+
+    private fun invalidateImportedSubtitle() {
+        subtitleMediaVersion++
+        importedSubtitle?.let { SubtitleImport.discardPath(it.url) }
+        importedSubtitle = null
+        importedSubtitleResult = null
     }
 
     private fun isPgsSubtitle(uri: String): Boolean =
         android.net.Uri.parse(uri).path?.endsWith(".sup", ignoreCase = true) == true
 
     private fun updateSubtitleVisibility() {
+        // MPV draws primary and secondary subtitles outside these host views. Visibility keeps
+        // both selected IDs so switching back to an internal track can restore native output.
+        val nativeEnabled = subtitleOn && externalSubtitleUrl.isBlank()
+        if (!KinoMpvBridge.setSubtitleEnabled(videoView.mediaPlayer, nativeEnabled) &&
+            externalSubtitleUrl.isNotBlank()
+        ) KinoMpvBridge.selectTrack(videoView.mediaPlayer, 3, -1) // Legacy MPV: primary slot only.
         val useExo = media3Available && videoView.mediaPlayer is ExoPlayer &&
             (externalSubtitleUrl.isBlank() || isPgsSubtitle(externalSubtitleUrl))
         exoSubtitleView.visibility = if (subtitleOn && useExo) View.VISIBLE else View.GONE

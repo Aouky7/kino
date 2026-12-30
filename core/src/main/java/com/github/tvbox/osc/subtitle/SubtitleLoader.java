@@ -24,7 +24,9 @@ import org.apache.commons.io.input.ReaderInputStream;
 import org.mozilla.universalchardet.UniversalDetector;
 
 import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -252,13 +254,33 @@ public class SubtitleLoader {
 
     private static SubtitleLoadSuccessResult loadFromLocal(final String localSubtitlePath)
             throws IOException, FatalParsingException {
+        return loadFromLocal(localSubtitlePath, false);
+    }
+
+    /** User-picked, privately copied text file; never call with an untrusted content URI. */
+    public static SubtitleLoadSuccessResult loadFromLocalForImport(final String localSubtitlePath)
+            throws IOException, FatalParsingException {
+        return loadFromLocal(localSubtitlePath, true);
+    }
+
+    private static SubtitleLoadSuccessResult loadFromLocal(final String localSubtitlePath, boolean imported)
+            throws IOException, FatalParsingException {
         Log.d(TAG, "parseLocal: localSubtitlePath = " + localSubtitlePath);
         File file = new File(localSubtitlePath);
         if (!file.exists()) {
             Log.d(TAG, "parseLocal: localSubtitlePath = " + localSubtitlePath + " file not exsits");
             return null;
         }
-        byte[] bytes = FileUtils.readSimple(file);
+        byte[] bytes;
+        if (imported) {
+            try (InputStream input = new FileInputStream(file);
+                 ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+                SubtitleImportPolicy.copy(input, output, file.length(), () -> { });
+                bytes = output.toByteArray();
+            }
+        } else {
+            bytes = FileUtils.readSimple(file);
+        }
         UniversalDetector detector = new UniversalDetector(null);
         detector.handleData(bytes, 0, bytes.length);
         detector.dataEnd();
@@ -267,8 +289,14 @@ public class SubtitleLoader {
         if (TextUtils.isEmpty(encoding)) encoding = "UTF-8";
         String content = new String(bytes, encoding);
         String filePath = file.getPath();
+        if (imported) {
+            String extension = SubtitleImportPolicy.extension(file.getName());
+            SubtitleImportPolicy.checkText(content, extension);
+            // The legacy SRT parser commits a cue at a blank line, including the final cue.
+            if (extension.equals("srt")) content += "\n\n";
+        }
         SubtitleLoadSuccessResult subtitleLoadSuccessResult = new SubtitleLoadSuccessResult();
-        subtitleLoadSuccessResult.timedTextObject = loadAndParse(content.getBytes(StandardCharsets.UTF_8), filePath);
+        subtitleLoadSuccessResult.timedTextObject = loadAndParse(content.getBytes(StandardCharsets.UTF_8), filePath, imported);
         String fileName = filePath.substring(filePath.lastIndexOf("/") + 1);
         subtitleLoadSuccessResult.fileName = fileName;
         subtitleLoadSuccessResult.subtitlePath = localSubtitlePath;
@@ -276,6 +304,11 @@ public class SubtitleLoader {
     }
 
     private static TimedTextObject loadAndParse(final byte[] bytes, final String filePath)
+            throws IOException, FatalParsingException {
+        return loadAndParse(bytes, filePath, false);
+    }
+
+    private static TimedTextObject loadAndParse(final byte[] bytes, final String filePath, boolean imported)
             throws IOException, FatalParsingException {
         String fileName = filePath.substring(filePath.lastIndexOf("/") + 1);
         String ext = "";
@@ -286,14 +319,23 @@ public class SubtitleLoader {
         String header = new String(bytes, 0, Math.min(bytes.length, 9), StandardCharsets.UTF_8);
         if (".vtt".equalsIgnoreCase(ext) || header.startsWith("WEBVTT") || header.startsWith("\uFEFFWEBVTT")) {
             TimedTextObject result = new TimedTextObject();
+            final long[] importedChars = {0};
             new WebvttParser().parse(bytes, SubtitleParser.OutputOptions.allCues(), group -> {
                 StringBuilder text = new StringBuilder();
                 for (androidx.media3.common.text.Cue cue : group.cues) {
                     if (TextUtils.isEmpty(cue.text)) continue;
                     if (text.length() > 0) text.append("<br />");
                     text.append(TextUtils.htmlEncode(cue.text.toString()));
+                    if (imported && text.length() > SubtitleImportPolicy.MAX_CUE_CHARS) {
+                        throw new IllegalArgumentException("Imported subtitle cue is too large");
+                    }
                 }
                 if (text.length() == 0) return;
+                importedChars[0] += text.length();
+                if (imported && (result.captions.size() >= SubtitleImportPolicy.MAX_CUES ||
+                        importedChars[0] > SubtitleImportPolicy.MAX_TEXT_CHARS)) {
+                    throw new IllegalArgumentException("Imported subtitle expansion exceeds limits");
+                }
                 Subtitle line = new Subtitle();
                 line.start = new Time((int) (group.startTimeUs / 1000));
                 line.end = new Time((int) (group.endTimeUs / 1000));
@@ -307,7 +349,7 @@ public class SubtitleLoader {
         InputStream newInputStream = new ReaderInputStream(reader, Charset.defaultCharset());
         if (".srt".equalsIgnoreCase(ext)) {
             return new FormatSRT().parseFile(fileName, newInputStream);
-        } else if (".ass".equalsIgnoreCase(ext)) {
+        } else if (".ass".equalsIgnoreCase(ext) || ".ssa".equalsIgnoreCase(ext)) {
             return new FormatASS().parseFile(fileName, newInputStream);
         } else if (".stl".equalsIgnoreCase(ext)) {
             return new FormatSTL().parseFile(fileName, newInputStream);

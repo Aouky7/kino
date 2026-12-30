@@ -44,6 +44,7 @@ import android.widget.TextView;
 
 import com.github.tvbox.osc.cache.CacheManager;
 import com.github.tvbox.osc.subtitle.DefaultSubtitleEngine;
+import com.github.tvbox.osc.subtitle.SubtitleLoadSuccessResult;
 import com.github.tvbox.osc.subtitle.SubtitleEngine;
 import com.github.tvbox.osc.subtitle.model.Subtitle;
 import com.github.tvbox.osc.util.MD5;
@@ -140,6 +141,11 @@ public class SimpleSubtitleView extends TextView
     public void setSubtitlePath(final String path) {
         isInternal = false;
         mSubtitleEngine.setSubtitlePath(path);
+    }
+
+    public void setPreparedSubtitle(SubtitleLoadSuccessResult result) {
+        isInternal = false;
+        ((DefaultSubtitleEngine) mSubtitleEngine).setSubtitlePath(result.subtitlePath, result);
     }
 
     @Override

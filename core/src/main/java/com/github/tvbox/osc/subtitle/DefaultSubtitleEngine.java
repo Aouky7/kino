@@ -77,6 +77,10 @@ public class DefaultSubtitleEngine implements SubtitleEngine {
 
     @Override
     public void setSubtitlePath(final String path) {
+        setSubtitlePath(path, null);
+    }
+
+    public void setSubtitlePath(final String path, final SubtitleLoadSuccessResult prepared) {
         initWorkThread();
         reset();
         if (TextUtils.isEmpty(path)) {
@@ -85,7 +89,7 @@ public class DefaultSubtitleEngine implements SubtitleEngine {
         }
 
         final int generation = loadGeneration;
-        SubtitleLoader.loadSubtitle(path, new SubtitleLoader.Callback() {
+        SubtitleLoader.Callback callback = new SubtitleLoader.Callback() {
             @Override
             public void onSuccess(final SubtitleLoadSuccessResult subtitleLoadSuccessResult) {
                 if (generation != loadGeneration) return;
@@ -102,10 +106,12 @@ public class DefaultSubtitleEngine implements SubtitleEngine {
                     Log.d(TAG, "onSuccess: captions is null.");
                     return;
                 }
-                mSubtitles = buildSubtitles(captions);
+                mSubtitles = buildSubtitles(captions, prepared != null);
                 setSubtitleDelay(SubtitleHelper.getTimeDelay());
                 notifyPrepared();
 
+                // Imported files belong to the playback session, not the persistent URL cache.
+                if (prepared != null) return;
                 String subtitlePath = subtitleLoadSuccessResult.subtitlePath;
                 if (subtitlePath.startsWith("http://") || subtitlePath.startsWith("https://")) {
                     String subtitleFileCacheDir = App.getInstance().getCacheDir().getAbsolutePath() + "/zimu/";
@@ -128,16 +134,30 @@ public class DefaultSubtitleEngine implements SubtitleEngine {
             public void onError(final Exception exception) {
                 Log.e(TAG, "onError: " + exception.getMessage());
             }
-        });
+        };
+        if (prepared != null) callback.onSuccess(prepared);
+        else SubtitleLoader.loadSubtitle(path, callback);
     }
 
     public void setMergeSameTime(boolean mergeSameTime) {
         this.mergeSameTime = mergeSameTime;
     }
 
-    private List<Subtitle> buildSubtitles(TreeMap<Integer, Subtitle> captions) {
+    private List<Subtitle> buildSubtitles(TreeMap<Integer, Subtitle> captions, boolean copyPrepared) {
         List<Subtitle> subtitles = new ArrayList<>();
-        for (Subtitle subtitle : captions.values()) {
+        for (Subtitle original : captions.values()) {
+            Subtitle subtitle = original;
+            if (copyPrepared) {
+                // Delay and lyric merging mutate playback cues. Keep the prepared import reusable
+                // when a user switches tracks or recreates the player for the same media.
+                subtitle = new Subtitle();
+                subtitle.start = new Time(original.start.mseconds);
+                subtitle.end = new Time(original.end.mseconds);
+                subtitle.content = original.content;
+                subtitle.style = original.style;
+                subtitle.region = original.region;
+                subtitle.lyricCurrent = original.lyricCurrent;
+            }
             if (mergeSameTime && !subtitles.isEmpty()) {
                 Subtitle previous = subtitles.get(subtitles.size() - 1);
                 if (previous.start.mseconds == subtitle.start.mseconds

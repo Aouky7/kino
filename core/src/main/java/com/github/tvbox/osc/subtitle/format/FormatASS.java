@@ -102,6 +102,8 @@ public class FormatASS implements TimedTextFileFormat {
 							lineCounter++;
 							line=br.readLine().trim();
 						}
+						// Without a styles section this header is already read; do not skip it.
+						if (line.equalsIgnoreCase("[Events]")) continue;
 
 					} else if (line.equalsIgnoreCase("[v4 Styles]")
 							|| line.equalsIgnoreCase("[v4 Styles+]")

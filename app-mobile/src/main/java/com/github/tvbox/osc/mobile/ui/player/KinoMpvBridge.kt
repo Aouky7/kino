@@ -247,6 +247,21 @@ internal object KinoMpvBridge {
         return false
     }
 
+    /** Hide both native subtitle slots without discarding either selected ID. */
+    fun setSubtitleEnabled(playerOrVideoView: Any?, enabled: Boolean): Boolean {
+        if (playerOrVideoView == null) return false
+        val targets = listOfNotNull(playerOrVideoView, unwrapPlayer(playerOrVideoView))
+        for (target in targets) {
+            try {
+                target.javaClass.getMethod("setSubtitleEnabled", Boolean::class.javaPrimitiveType!!)
+                    .invoke(target, enabled)
+                return true
+            } catch (_: Throwable) {
+            }
+        }
+        return false
+    }
+
     /**
      * 读取当前播放器解码信息（支持传 videoView 或 mediaPlayer 实例）：
      * 反射调用公开 getDecoderInfo()，非 MPV 或失败时安静返回 null。
