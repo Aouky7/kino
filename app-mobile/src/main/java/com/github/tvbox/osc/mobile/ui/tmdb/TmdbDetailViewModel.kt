@@ -1005,43 +1005,6 @@ class TmdbDetailViewModel : ViewModel() {
         }
     }
 
-    /** 解析结果里的外挂字幕地址，字段在不同源里叫法不一 */
-    private data class EpisodeVisualMeta(
-        val subtitle: String = "",
-        val desc: String = "",
-        val pic: String = "",
-        val cover: String = "",
-    )
-
-    private fun parseEpisodeVisualMetadata(raw: String): List<List<EpisodeVisualMeta>> {
-        if (raw.isBlank()) return emptyList()
-        return runCatching {
-            val root = if (raw.trimStart().startsWith("[")) JSONArray(raw) else JSONObject(raw)
-            val sources = when (root) {
-                is JSONArray -> root
-                is JSONObject -> root.optJSONArray("sources")
-                    ?: root.optJSONArray("playSources")
-                    ?: root.optJSONArray("vodFlags")
-                    ?: root.optJSONArray("vod_flags")
-                    ?: JSONArray().put(root)
-                else -> JSONArray()
-            }
-            List(sources.length()) { sourceIndex ->
-                val source = sources.optJSONObject(sourceIndex)
-                val episodes = source?.optJSONArray("episodes") ?: source?.optJSONArray("items") ?: JSONArray()
-                List(episodes.length()) { episodeIndex ->
-                    val item = episodes.optJSONObject(episodeIndex)
-                    EpisodeVisualMeta(
-                        subtitle = item?.optString("subtitle").orEmpty(),
-                        desc = item?.optString("desc").orEmpty(),
-                        pic = item?.optString("pic").orEmpty(),
-                        cover = item?.optString("cover").orEmpty(),
-                    )
-                }
-            }
-        }.getOrDefault(emptyList())
-    }
-
     private fun isAudioPlayback(result: JSONObject, url: String): Boolean {
         val format = result.optString("format").lowercase()
         if (format.startsWith("audio/") || format.contains("audio") || format.contains("mp3")) return true
@@ -1063,4 +1026,41 @@ class TmdbDetailViewModel : ViewModel() {
                 }
             }
         }
+}
+
+/** 可选的分集图文及外挂字幕元数据，保持独立于 ViewModel 生命周期以便回归解析行为。 */
+internal data class EpisodeVisualMeta(
+    val subtitle: String = "",
+    val desc: String = "",
+    val pic: String = "",
+    val cover: String = "",
+)
+
+internal fun parseEpisodeVisualMetadata(raw: String?): List<List<EpisodeVisualMeta>> {
+    if (raw.isNullOrBlank()) return emptyList()
+    return runCatching {
+        val root = if (raw.trimStart().startsWith("[")) JSONArray(raw) else JSONObject(raw)
+        val sources = when (root) {
+            is JSONArray -> root
+            is JSONObject -> root.optJSONArray("sources")
+                ?: root.optJSONArray("playSources")
+                ?: root.optJSONArray("vodFlags")
+                ?: root.optJSONArray("vod_flags")
+                ?: JSONArray().put(root)
+            else -> JSONArray()
+        }
+        List(sources.length()) { sourceIndex ->
+            val source = sources.optJSONObject(sourceIndex)
+            val episodes = source?.optJSONArray("episodes") ?: source?.optJSONArray("items") ?: JSONArray()
+            List(episodes.length()) { episodeIndex ->
+                val item = episodes.optJSONObject(episodeIndex)
+                EpisodeVisualMeta(
+                    subtitle = item?.optString("subtitle").orEmpty(),
+                    desc = item?.optString("desc").orEmpty(),
+                    pic = item?.optString("pic").orEmpty(),
+                    cover = item?.optString("cover").orEmpty(),
+                )
+            }
+        }
+    }.getOrDefault(emptyList())
 }
