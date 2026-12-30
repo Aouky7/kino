@@ -124,6 +124,19 @@ fun ApiConfigScreen(
     val lines by vm.lines.collectAsStateWithLifecycle()
     val activeUrl by vm.activeUrl.collectAsStateWithLifecycle()
     val status by vm.status.collectAsStateWithLifecycle()
+    val searchLocation = LocalSettingsSearchLocation.current
+    val searchingNodeCache = searchLocation?.anchor == "Node.js 缓存设置"
+    var cacheSearchOpened by remember(searchLocation) { mutableStateOf(false) }
+    LaunchedEffect(searchLocation, lines, activeUrl) {
+        if (searchingNodeCache && !cacheSearchOpened) {
+            val target = lines.firstOrNull { it.isNode && it.url == activeUrl }
+                ?: lines.firstOrNull { it.isNode }
+            if (target != null) {
+                cacheSearchOpened = true
+                cacheSettings = target
+            }
+        }
+    }
 
     var editing by remember { mutableStateOf<ApiLine?>(null) }
     var showEdit by remember { mutableStateOf(false) }
@@ -233,6 +246,14 @@ fun ApiConfigScreen(
                 editing = null
                 showEdit = true
             }
+        }
+
+        if (searchingNodeCache && lines.none { it.isNode }) {
+            Text(
+                "Node.js 缓存设置需要先添加 Node.js 接口；已有接口可在卡片的更多菜单中设置。",
+                color = scheme.onSurfaceVariant,
+                modifier = Modifier.fillMaxWidth().padding(16.dp).settingsSearchAnchor("Node.js 缓存设置"),
+            )
         }
 
         if (lines.isEmpty()) {
@@ -572,6 +593,7 @@ fun ApiConfigScreen(
                 Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
                     Text(
                         "Node.js 缓存",
+                        modifier = Modifier.settingsSearchAnchor("Node.js 缓存设置"),
                         fontSize = 18.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = scheme.onSurface,

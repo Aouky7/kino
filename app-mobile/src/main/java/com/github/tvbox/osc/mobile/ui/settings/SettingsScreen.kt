@@ -1,7 +1,8 @@
 package com.github.tvbox.osc.mobile.ui.settings
 
 import android.content.Context
-import android.widget.Toast
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,16 +15,11 @@ import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.Backup
 import androidx.compose.material.icons.rounded.Movie
 import androidx.compose.material.icons.rounded.VideoLibrary
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -39,35 +35,85 @@ import androidx.compose.material.icons.rounded.SmartDisplay
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Wallpaper
 import androidx.compose.material.icons.rounded.ViewWeek
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import com.github.tvbox.osc.mobile.ui.Page
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.github.tvbox.osc.mobile.ui.wallpaper.BaseThemeOverlay
 import com.github.tvbox.osc.mobile.ui.theme.ThemeState
 import com.github.tvbox.osc.mobile.ui.wallpaper.hasValidWallpaper
-import java.io.File
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** 设置页：大标题 + 分组列表（内容源 / 播放 / 个性化 / 服务与存储 / 其他） */
 @Composable
 fun SettingsScreen(
+    onEditApi: () -> Unit,
+    onLiveConfig: () -> Unit = {},
+    onAbout: () -> Unit,
+    onTmdbConfig: () -> Unit = {},
+    onExtensionEntry: (com.github.tvbox.osc.mobile.extension.SettingsEntry) -> Unit = {},
+    onWallpaperSetting: () -> Unit = {},
+    onShortDramaSources: () -> Unit = {},
+    onThemeSetting: () -> Unit = {},
+    onRfwTheme: () -> Unit = {},
+    onNavigationSetting: () -> Unit = {},
+    onDanmakuStyleSetting: () -> Unit = {},
+    onPlaybackSetting: () -> Unit = {},
+    onChangelog: () -> Unit = {},
+    onCacheCleared: () -> Unit = {},
+    onCacheManage: () -> Unit = {},
+    onLogSettings: () -> Unit = {},
+    onPluginManager: () -> Unit = {},
+    onBackupSync: () -> Unit = {},
+) {
+    // 保留已发布的 Composable 参数顺序及默认参数桥接，旧调用方仍可打开顶层设置。
+    SettingsScreenWithSearch(
+        onSearchPage = { destination, _ ->
+            when (destination) {
+                Page.ApiList -> onEditApi()
+                Page.LiveConfig -> onLiveConfig()
+                Page.TmdbConfig, Page.TmdbSourceMatch -> onTmdbConfig()
+                Page.ShortDramaSources -> onShortDramaSources()
+                Page.ThemeSetting -> onThemeSetting()
+                Page.RfwTheme -> onRfwTheme()
+                Page.NavigationSetting -> onNavigationSetting()
+                Page.DanmakuStyleSetting -> onDanmakuStyleSetting()
+                Page.PlaybackSetting, Page.EpisodeRuleSetting -> onPlaybackSetting()
+                Page.WallpaperSetting, Page.WallpaperLibrary -> onWallpaperSetting()
+                Page.Changelog -> onChangelog()
+                Page.CacheManage -> onCacheManage()
+                Page.LogSettings -> onLogSettings()
+                Page.BackupSync -> onBackupSync()
+                else -> Unit
+            }
+        },
+        onExtensionSearch = { entry, _ -> onExtensionEntry(entry) },
+        onEditApi = onEditApi, onLiveConfig = onLiveConfig, onAbout = onAbout, onTmdbConfig = onTmdbConfig,
+        onExtensionEntry = onExtensionEntry, onWallpaperSetting = onWallpaperSetting,
+        onShortDramaSources = onShortDramaSources, onThemeSetting = onThemeSetting, onRfwTheme = onRfwTheme,
+        onNavigationSetting = onNavigationSetting, onDanmakuStyleSetting = onDanmakuStyleSetting,
+        onPlaybackSetting = onPlaybackSetting, onChangelog = onChangelog, onCacheCleared = onCacheCleared,
+        onCacheManage = onCacheManage, onLogSettings = onLogSettings, onPluginManager = onPluginManager,
+        onBackupSync = onBackupSync,
+    )
+}
+
+@Composable
+internal fun SettingsScreenWithSearch(
+    onSearchPage: (Page, SettingsSearchLocation?) -> Unit,
+    onExtensionSearch: (com.github.tvbox.osc.mobile.extension.SettingsEntry, SettingsSearchLocation?) -> Unit,
     onEditApi: () -> Unit,
     onLiveConfig: () -> Unit = {},
     onAbout: () -> Unit,
@@ -93,9 +139,15 @@ fun SettingsScreen(
         kotlinx.coroutines.delay(600)
         com.github.tvbox.osc.mobile.ui.home.rfw.RfwThemeStore.prewarm(rfwPrewarmContext)
     }
-    val scheme = MaterialTheme.colorScheme
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
+    var searchQuery by rememberSaveable { mutableStateOf<String?>(null) }
+    val focusManager = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
+    val closeSearch: () -> Unit = {
+        focusManager.clearFocus()
+        keyboard?.hide()
+        searchQuery = null
+    }
     val themeConfig by ThemeState.config.collectAsStateWithLifecycle()
     // 从弹幕外观页返回时设置页重新组合，读一次当前快照版本刷新副标题
     val danmakuStyleVersion = com.github.tvbox.osc.player.danmu.DanmuStyle.current().version
@@ -119,6 +171,55 @@ fun SettingsScreen(
     // 扩展插件登记的设置项：order < 0 排在该组本体行前面，其余排在后面；
     // 不认识的分组标题各自成组，放在「其他」前面
     val extensionEntries = remember { com.github.tvbox.osc.mobile.extension.MobileExtensions.registry.settingsEntries }
+    // 只登记静态标题、说明和别名；不把 entry.value()、用户地址、账号或日志加入索引。
+    val mpvAvailable = remember { com.github.tvbox.osc.mobile.bootstrap.CapabilityBootstrap.hasCapability("mpv") }
+    val mpvDolbyAvailable = remember(mpvAvailable) {
+        mpvAvailable && com.github.tvbox.osc.mobile.ui.player.KinoMpvBridge.supportsDolbyVisionSettings()
+    }
+    val mpvAdvancedAvailable = remember(mpvAvailable) {
+        mpvAvailable && com.github.tvbox.osc.mobile.ui.player.KinoMpvBridge.supportsAdvancedOutput()
+    }
+    val searchEntries = buildList {
+        fun page(title: String, group: String, icon: ImageVector, tint: Color, destination: Page, keywords: String = "") {
+            add(SettingsSearchResult(title, group, keywords, icon, tint) { onSearchPage(destination, SettingsSearchLocation(title)) })
+            settingsSearchLinks[destination].orEmpty().filter { link ->
+                (mpvAvailable || link.title !in mpvOptionTitles) &&
+                    (mpvDolbyAvailable || link.title !in mpvDolbyOptionTitles + mpvAdvancedOptionTitles) &&
+                    (mpvAdvancedAvailable || link.title !in mpvAdvancedOptionTitles)
+            }.forEach { link ->
+                val path = "$group › $title" + (link.path?.let { " › $it" } ?: "")
+                add(SettingsSearchResult(link.title, path, link.keywords, icon, tint) {
+                    onSearchPage(link.page ?: destination, link.location)
+                })
+            }
+        }
+        page("接口配置", "内容源", Icons.Rounded.Link, SettingsTint.Blue, Page.ApiList, "接口 站源 API 订阅")
+        page("直播配置", "内容源", Icons.Rounded.LiveTv, SettingsTint.Red, Page.LiveConfig, "直播源 IPTV m3u")
+        page("短剧源归类", "内容源", Icons.Rounded.VideoLibrary, SettingsTint.Orange, Page.ShortDramaSources, "短剧 分类 手动归类")
+        page("TMDB 配置", "内容源", Icons.Rounded.Movie, SettingsTint.Teal, Page.TmdbConfig, "电影 电视剧 元数据 刮削")
+        page("播放设置", "播放", Icons.Rounded.SmartDisplay, SettingsTint.Green, Page.PlaybackSetting, "播放器 解码 缓冲")
+        page("弹幕外观", "播放", Icons.Rounded.Subtitles, SettingsTint.Pink, Page.DanmakuStyleSetting, "弹幕 字体 颜色 特效")
+        page("主题与外观", "个性化", Icons.Rounded.Palette, SettingsTint.Purple, Page.ThemeSetting, "界面 皮肤 主题")
+        page("首页DIY", "个性化", Icons.Rounded.DashboardCustomize, SettingsTint.Pink, Page.RfwTheme, "首页布局 首页主题")
+        page("底部导航栏", "个性化", Icons.Rounded.ViewWeek, SettingsTint.Teal, Page.NavigationSetting, "底栏 侧栏 标签栏 tab")
+        page("壁纸背景", "个性化", Icons.Rounded.Wallpaper, SettingsTint.Indigo, Page.WallpaperSetting, "背景图片 渐变")
+        page("备份与同步", "服务与存储", Icons.Rounded.Backup, SettingsTint.Blue, Page.BackupSync, "本地备份 WebDAV 恢复")
+        page("存储与缓存", "服务与存储", Icons.Rounded.CleaningServices, SettingsTint.Teal, Page.CacheManage, "空间 清理 缓存")
+        page("日志与诊断", "服务与存储", Icons.Rounded.BugReport, SettingsTint.Red, Page.LogSettings, "崩溃日志 问题排查")
+        page("更新日志", "其他", Icons.Rounded.History, SettingsTint.Cyan, Page.Changelog, "版本记录 版本历史")
+        add(SettingsSearchResult("插件管理", "其他", "安装插件 更新插件 卸载插件 插件市场", Icons.Rounded.Tune, SettingsTint.Green, onPluginManager))
+        add(SettingsSearchResult("免责声明", "其他", icon = Icons.Rounded.Gavel, iconColor = SettingsTint.Brown) { showDisclaimer = true })
+        add(SettingsSearchResult("关于 Kino", "其他", "Koreplay 版本号 官网 反馈 许可 开源协议", Icons.Rounded.Info, SettingsTint.Blue, onAbout))
+        extensionEntries.forEach { entry ->
+            val aliases = entry.searchLinks.filter { it.title == entry.title }.joinToString(" ") { it.keywords }
+            add(SettingsSearchResult(entry.title, entry.group, aliases, entry.icon, entry.iconColor) { onExtensionEntry(entry) })
+            entry.searchLinks.filter { it.title != entry.title }.forEach { link ->
+                add(SettingsSearchResult(link.title, "${entry.group} › ${entry.title}", link.keywords, entry.icon, entry.iconColor) {
+                    onExtensionSearch(entry, SettingsSearchLocation(link.anchor, link.section))
+                })
+            }
+        }
+    }
     val knownGroups = setOf("内容源", "播放", "个性化", "服务与存储", "其他")
     fun extensionRows(group: String, before: Boolean) = extensionEntries.filter { it.group == group && (it.order < 0) == before }
     /** 本体最后一行后面还有扩展行时，它要画分隔线 */
@@ -143,11 +244,27 @@ fun SettingsScreen(
     val twoColumns = layout.widthDp >= 720
     val settingsScroll = rememberScrollState()
     com.github.tvbox.osc.mobile.ui.adaptive.NavigationScrollToTop(settingsScroll)
+    BackHandler(enabled = searchQuery != null && !showDisclaimer, onBack = closeSearch)
     Column(
         Modifier
             .fillMaxSize()
             .statusBarsPadding()
             .tabContentPadding()
+            .imePadding()
+            .then(if (twoColumns) Modifier else Modifier.readableWidth()),
+    ) {
+        SettingsSearchHeader(searchQuery, onQueryChange = { searchQuery = it }, onClose = closeSearch)
+        val query = searchQuery.orEmpty()
+        if (query.isNotBlank()) {
+            SettingsSearchResults(
+                query, searchEntries,
+                Modifier.weight(1f).readableWidth().padding(horizontal = 16.dp),
+                bottomPadding = com.github.tvbox.osc.mobile.ui.adaptive.bottomNavClearance(
+                    132.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
+                ),
+            )
+        } else Column(
+            Modifier.weight(1f)
             .verticalScroll(settingsScroll)
             .padding(
                 start = 16.dp,
@@ -156,16 +273,8 @@ fun SettingsScreen(
                 bottom = com.github.tvbox.osc.mobile.ui.adaptive.bottomNavClearance(
                     132.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
                 ),
-            )
-            .then(if (twoColumns) Modifier else Modifier.readableWidth()),
+            ),
     ) {
-        Text(
-            "设置",
-            fontSize = 30.sp,
-            fontWeight = FontWeight.Bold,
-            color = scheme.onSurface,
-            modifier = Modifier.padding(start = 4.dp, top = 12.dp),
-        )
 
         val contentGroups: @Composable () -> Unit = {
             SettingsGroup("内容源") {
@@ -257,7 +366,7 @@ fun SettingsScreen(
                     onClick = onChangelog,
                 )
                 SettingsRow(icon = Icons.Rounded.Gavel, iconColor = SettingsTint.Brown, title = "免责声明", onClick = { showDisclaimer = true })
-                SettingsRow(icon = Icons.Rounded.Info, iconColor = SettingsTint.Blue, title = "关于 Koreplay",
+                SettingsRow(icon = Icons.Rounded.Info, iconColor = SettingsTint.Blue, title = "关于 Kino",
                     value = "v${versionName(context)}",
                     onClick = onAbout,
                     divider = hasTrailing("其他"),
@@ -280,6 +389,7 @@ fun SettingsScreen(
             otherGroups()
             tailGroups()
         }
+    }
     }
 
     if (showDisclaimer) {

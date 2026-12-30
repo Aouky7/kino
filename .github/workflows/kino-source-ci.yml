@@ -40,17 +40,23 @@ jobs:
         run: |
           pip install -r tools/kino/requirements-ci.txt
           bash tools/kino/build.sh
-      - name: Confirm MPV policy and startup tests ran
+      - name: Confirm MPV and settings regression tests ran
         run: |
           python3 - <<'PY'
           import xml.etree.ElementTree as ET
           from pathlib import Path
           results = Path('app-mobile/build/test-results/testUniversalDebugUnitTest')
-          for suite in ('MpvDolbyVisionTest', 'MpvStartupOptionsTest'):
-              report = ET.parse(results / f'TEST-com.koreplay.player.mpv.{suite}.xml').getroot()
+          suites = (
+              'com.koreplay.player.mpv.MpvDolbyVisionTest',
+              'com.koreplay.player.mpv.MpvStartupOptionsTest',
+              'com.github.tvbox.osc.mobile.ui.tmdb.TmdbEpisodeVisualMetadataTest',
+              'com.github.tvbox.osc.mobile.ui.settings.SettingsSearchTest',
+          )
+          for suite in suites:
+              report = ET.parse(results / f'TEST-{suite}.xml').getroot()
               count = int(report.attrib['tests'])
               if not count or any(int(report.attrib[key]) for key in ('failures', 'errors', 'skipped')):
-                  raise SystemExit(f'Incomplete MPV test suite: {suite}')
+                  raise SystemExit(f'Incomplete regression test suite: {suite}')
               print(f'{suite}: {count} passed')
           PY
 

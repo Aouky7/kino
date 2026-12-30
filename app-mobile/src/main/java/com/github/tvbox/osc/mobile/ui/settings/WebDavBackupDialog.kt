@@ -310,7 +310,10 @@ fun WebDavBackupDialog(onDismiss: () -> Unit) {
                 )
             }
 
-            SettingsFormChips { SettingsFormChip(Icons.Rounded.CloudSync, "测试连接", onClick = model::test) }
+            SettingsFormChips {
+                SettingsFormChip(Icons.Rounded.CloudSync, "测试连接", onClick = model::test,
+                    modifier = Modifier.settingsSearchAnchor("测试连接"))
+            }
 
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 SettingsSecondaryButton(
@@ -334,6 +337,8 @@ fun WebDavBackupDialog(onDismiss: () -> Unit) {
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
             SettingsSwitchRow(
                 title = "自动备份",
+                modifier = Modifier.settingsSearchAnchor(null,
+                    if (model.automaticBackup) emptySet() else setOf("备份间隔", "保存自动备份设置")),
                 checked = model.automaticBackup,
                 onCheckedChange = { model.automaticBackup = it },
                 subtitle = "按间隔将本机数据上传到此目录",

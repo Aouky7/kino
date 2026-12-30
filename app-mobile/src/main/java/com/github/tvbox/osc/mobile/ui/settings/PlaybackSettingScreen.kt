@@ -230,7 +230,18 @@ fun PlaybackSettingScreen(onBack: () -> Unit, onOpenEpisodeRules: () -> Unit = {
                     )
                 }
             }
-            SettingsBlock(title = "点播默认内核", hint = "播放器里临时切换的内核也会记在这里") {
+            val hiddenEngineOptions = buildSet {
+                if (engine.value != 1) add("IJK 解码方式")
+                if (engine.value != 2) addAll(setOf("EXO 视频解码", "Dolby Vision 输出", "FFmpeg 音频解码优先"))
+                if (engine.value != 3) addAll(mpvOptionTitles)
+            }
+            SettingsBlock(
+                title = "点播默认内核",
+                hint = if (LocalSettingsSearchLocation.current?.anchor in hiddenEngineOptions) {
+                    "此选项属于对应内核；请先在这里选择该内核，再调整下方选项。搜索不会修改默认内核。"
+                } else "播放器里临时切换的内核也会记在这里",
+                modifier = Modifier.settingsSearchAnchor(null, hiddenEngineOptions),
+            ) {
                 val choices = remember { OpenPlayers.choices().ifEmpty { listOf(2 to "EXO", 1 to "IJK") } }
                 val options = if (choices.any { it.first == engine.value }) choices else choices + (engine.value to OpenPlayers.name(engine.value))
                 SettingsChoices(options, engine.value, { engine.set(it) }, columns = options.size.coerceIn(1, 3))
@@ -354,6 +365,9 @@ fun PlaybackSettingScreen(onBack: () -> Unit, onOpenEpisodeRules: () -> Unit = {
             )
             SettingsSwitchRow(
                 title = "下一集预加载",
+                modifier = Modifier.settingsSearchAnchor(
+                    null, if (nextPreload.value) emptySet() else playbackPrecacheOptions + "下一集预缓存",
+                ),
                 icon = Icons.Rounded.Bolt,
                 iconColor = SettingsTint.Teal,
                 subtitle = "本集快播完时提前静默解析下一集播放地址，减少切集等待",
@@ -364,6 +378,9 @@ fun PlaybackSettingScreen(onBack: () -> Unit, onOpenEpisodeRules: () -> Unit = {
                 val exoPrecacheReady = engine.value == 2 && media3Installed
                 SettingsSwitchRow(
                     title = "下一集预缓存",
+                    modifier = Modifier.settingsSearchAnchor(
+                        null, if (nextPrecache.value && exoPrecacheReady) emptySet() else playbackPrecacheOptions,
+                    ),
                     subtitle = if (exoPrecacheReady) {
                         "提前缓冲下一集开头片段实现切集秒开，播完或退页后自动清理"
                     } else {

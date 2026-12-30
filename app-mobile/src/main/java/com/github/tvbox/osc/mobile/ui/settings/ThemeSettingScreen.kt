@@ -139,7 +139,8 @@ fun ThemeSettingScreen(onBack: () -> Unit) {
             }
         }
 
-        SettingsGroup("外观模式") {
+        SettingsGroup("外观模式", modifier = Modifier.settingsSearchAnchor(null,
+            if (config.mode == ThemeMode.LIGHT) setOf("深色底色") else emptySet())) {
             SettingsBlock(divider = config.mode != ThemeMode.LIGHT) {
                 SettingsChoices(ThemeMode.entries.map { it to it.label }, config.mode, { mode ->
                     ThemeState.update { it.copy(mode = mode) }
@@ -154,7 +155,10 @@ fun ThemeSettingScreen(onBack: () -> Unit) {
             }
         }
 
-        SettingsGroup("强调色") {
+        SettingsGroup("强调色", modifier = Modifier.settingsSearchAnchor(null, buildSet {
+            if (!dynamicSupported) add("跟随系统壁纸取色")
+            if (config.customColors.isEmpty()) add("最近自定义")
+        })) {
             if (dynamicSupported) {
                 SettingsSwitchRow(
                     title = "跟随系统壁纸取色",

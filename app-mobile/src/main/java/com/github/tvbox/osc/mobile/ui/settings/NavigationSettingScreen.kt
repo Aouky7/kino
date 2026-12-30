@@ -111,6 +111,11 @@ import com.github.tvbox.osc.mobile.ui.navigation.SharedNavigationBar
 import com.github.tvbox.osc.mobile.ui.theme.LocalAccentTones
 import com.github.tvbox.osc.mobile.ui.theme.LocalThemeConfig
 import com.github.tvbox.osc.mobile.ui.theme.NavLayout
+import com.github.tvbox.osc.mobile.ui.theme.NavPosition
+import com.github.tvbox.osc.mobile.ui.theme.NavLabels
+import com.github.tvbox.osc.mobile.ui.theme.NavIndicator
+import com.github.tvbox.osc.mobile.ui.theme.NavMaterial
+import com.github.tvbox.osc.mobile.ui.theme.NavMotion
 import com.github.tvbox.osc.mobile.ui.theme.NavigationConfig
 import com.github.tvbox.osc.mobile.ui.theme.NavigationCodec
 import com.github.tvbox.osc.mobile.ui.theme.NavigationPreset
@@ -126,7 +131,7 @@ import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
 
 /** 底栏参数分区，主页面只列入口，具体参数在分区页里调 */
-private enum class NavSection(
+internal enum class NavSection(
     val label: String,
     val desc: String,
     val icon: ImageVector,
@@ -167,6 +172,10 @@ fun NavigationSettingScreen(items: List<NavigationItem>, onBack: () -> Unit) {
     val clipboard = LocalClipboardManager.current
     val scheme = MaterialTheme.colorScheme
     var section by rememberSaveable { mutableStateOf<NavSection?>(null) }
+    val searchLocation = LocalSettingsSearchLocation.current
+    LaunchedEffect(searchLocation) {
+        if (searchLocation != null) section = NavSection.entries.find { it.name == searchLocation.section }
+    }
     var showMenu by remember { mutableStateOf(false) }
     var saveDialog by remember { mutableStateOf(false) }
     var importDialog by remember { mutableStateOf(false) }
@@ -213,6 +222,14 @@ fun NavigationSettingScreen(items: List<NavigationItem>, onBack: () -> Unit) {
             }
         }
         val panel: @Composable () -> Unit = {
+            val targetAnchor = navigationSearchAnchor(searchLocation?.anchor, current, c, LocalConfiguration.current.screenWidthDp)
+            val panelLocation = remember(searchLocation, targetAnchor) {
+                searchLocation?.let { if (targetAnchor == it.anchor) it else SettingsSearchLocation(targetAnchor, it.section) }
+            }
+            CompositionLocalProvider(LocalSettingsSearchLocation provides panelLocation) {
+            if (searchLocation?.anchor != null && targetAnchor != searchLocation.anchor && current != NavSection.SAVED) {
+                SettingsFootnote("此选项受当前外形、材质或显示方式影响，已定位到前置选项；搜索不会修改设置。")
+            }
             when (current) {
                 null -> NavigationRoot(c, theme, items, onOpen = { section = it })
                 NavSection.ITEMS -> NavigationItemsPanel(c, items)
@@ -229,6 +246,7 @@ fun NavigationSettingScreen(items: List<NavigationItem>, onBack: () -> Unit) {
                     onUndo = { undoDialog = true },
                     onReset = { resetDialog = true },
                 )
+            }
             }
         }
         if (settingsWide()) {
@@ -325,6 +343,53 @@ fun NavigationSettingScreen(items: List<NavigationItem>, onBack: () -> Unit) {
         confirm = "恢复", onDismiss = { resetDialog = false }, onConfirm = { ThemeState.resetNavigation(); resetDialog = false })
     if (undoDialog) NavigationConfirmDialog("撤销本次导航修改", "恢复进入本页时的导航配置。已保存的个人预设不受影响。",
         confirm = "撤销", onDismiss = { undoDialog = false }, onConfirm = { ThemeState.updateNavigation { initial }; undoDialog = false })
+}
+
+/** 隐藏参数定位到可见的前置选项，而不是为了搜索自动修改用户配置。 */
+private fun navigationSearchAnchor(anchor: String?, section: NavSection?, c: NavigationConfig, width: Int): String? {
+    if (anchor == null) return null
+    val bottom = c.position != NavPosition.SIDE
+    val rail = c.position != NavPosition.BOTTOM
+    val floating = bottom && c.layout != NavLayout.DOCKED
+    val labels = c.labels != NavLabels.NEVER
+    val areaIndicator = c.indicator in setOf(NavIndicator.LENS, NavIndicator.PILL, NavIndicator.CIRCLE)
+    return when (section) {
+        NavSection.LAYOUT -> when {
+            anchor == "对齐方式" && !(floating && (c.widthPercent < 100 || c.maxWidthDp < width || c.alignment != com.github.tvbox.osc.mobile.ui.theme.NavAlignment.CENTER)) -> "导航外形"
+            anchor in setOf("侧栏放在右侧", "侧栏宽度") && !rail -> "导航位置"
+            anchor in setOf("左右留白", "底部悬浮距离", "可用宽度占比", "大屏最大宽度") && !floating -> "导航外形"
+            anchor == "圆角" && !(c.layout in setOf(NavLayout.FLOATING, NavLayout.ISLANDS) || c.layout == NavLayout.DOCKED && bottom) -> "导航外形"
+            anchor == "快捷操作" && c.layout != NavLayout.SPLIT -> "导航外形"
+            else -> anchor
+        }
+        NavSection.ICONS -> when {
+            anchor in setOf("文字大小", "图文间距", "图标与文字横排", "选中项展开", "选中文字加粗") && !labels -> "文字显示"
+            anchor in setOf("选中背景浓度", "选中背景内缩", "选中背景描边") && !areaIndicator -> "选中效果"
+            else -> anchor
+        }
+        NavSection.COLORS -> when {
+            anchor in setOf("渐变结束色", "渐变方向") && c.material != NavMaterial.GRADIENT -> "配色方式"
+            anchor in setOf("选中文字", "普通文字") && !labels -> "配色方式"
+            anchor == "选中背景" && c.indicator == NavIndicator.NONE -> "配色方式"
+            else -> anchor
+        }
+        NavSection.GLASS -> when {
+            anchor == "背景材质" -> anchor
+            c.material in setOf(NavMaterial.SOLID, NavMaterial.GRADIENT) &&
+                !(c.layout != NavLayout.DOCKED && anchor in setOf("悬浮阴影", "深色沿用浅色参数")) -> "背景材质"
+            c.material == NavMaterial.TRANSLUCENT && anchor !in setOf("深色沿用浅色参数", "通透度", "染色强度", "悬浮阴影") -> "背景材质"
+            anchor in setOf("折射强度", "边缘厚度感", "边缘折射范围", "色散程度") && c.material != NavMaterial.LIQUID -> "背景材质"
+            anchor == "悬浮阴影" && c.layout == NavLayout.DOCKED -> "背景材质"
+            else -> anchor
+        }
+        NavSection.ACTIONS -> when {
+            anchor == "图标轻微缩放" && c.motion == NavMotion.OFF -> "切换动画"
+            anchor == "滚动时自动收起" && !bottom -> "操作习惯"
+            else -> anchor
+        }
+        NavSection.SAVED -> if (anchor == "保存为我的预设") "保存当前" else anchor
+        else -> anchor
+    }
 }
 
 @Composable
