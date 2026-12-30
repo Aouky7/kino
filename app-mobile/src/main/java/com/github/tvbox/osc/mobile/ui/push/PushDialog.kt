@@ -16,7 +16,9 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Clear
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -40,6 +42,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -49,6 +52,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.github.tvbox.osc.mobile.ui.wallpaper.BaseThemeOverlay
 
+/** Retain the single-argument callback used by existing UI callers. */
 @Composable
 fun PushDialog(
     onDismiss: () -> Unit,
@@ -56,7 +60,18 @@ fun PushDialog(
     onLocalVideo: () -> Unit,
     openingLocalVideo: Boolean = false,
 ) {
+    PushDialog(onDismiss, { content, _ -> onConfirm(content) }, onLocalVideo, openingLocalVideo)
+}
+
+@Composable
+fun PushDialog(
+    onDismiss: () -> Unit,
+    onConfirm: (content: String, customName: String) -> Unit,
+    onLocalVideo: () -> Unit,
+    openingLocalVideo: Boolean = false,
+) {
     var content by rememberSaveable { mutableStateOf("") }
+    var customName by rememberSaveable { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
     val clipboard = LocalClipboardManager.current
     val keyboard = LocalSoftwareKeyboardController.current
@@ -67,7 +82,7 @@ fun PushDialog(
             error = "请输入链接"
         } else {
             keyboard?.hide()
-            onConfirm(text)
+            onConfirm(text, customName.trim())
         }
     }
 
@@ -122,7 +137,29 @@ fun PushDialog(
                         shape = RoundedCornerShape(14.dp),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
                         keyboardActions = KeyboardActions(onDone = { confirm() }),
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().testTag("push-link-input"),
+                    )
+                    OutlinedTextField(
+                        value = customName,
+                        onValueChange = { customName = it.take(80) },
+                        label = { Text("名称（可选）") },
+                        placeholder = { Text("自定义名称（可选，默认推送播放）", style = MaterialTheme.typography.bodyMedium) },
+                        leadingIcon = { Icon(Icons.Rounded.Edit, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                        trailingIcon = if (customName.isNotEmpty()) {
+                            {
+                                IconButton(onClick = { customName = "" }) {
+                                    Icon(Icons.Rounded.Clear, contentDescription = "清空名称", modifier = Modifier.size(18.dp))
+                                }
+                            }
+                        } else {
+                            null
+                        },
+                        textStyle = MaterialTheme.typography.bodyMedium,
+                        singleLine = true,
+                        shape = RoundedCornerShape(14.dp),
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                        keyboardActions = KeyboardActions(onDone = { confirm() }),
+                        modifier = Modifier.fillMaxWidth().testTag("push-name-input"),
                     )
                     Row(
                         modifier = Modifier.fillMaxWidth(),
