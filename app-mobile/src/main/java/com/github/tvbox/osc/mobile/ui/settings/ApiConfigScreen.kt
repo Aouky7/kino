@@ -128,6 +128,7 @@ fun ApiConfigScreen(
     var editing by remember { mutableStateOf<ApiLine?>(null) }
     var showEdit by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf<ApiLine?>(null) }
+    var deletingCustomSources by remember { mutableStateOf<List<LocalScriptSourceStore.Record>?>(null) }
     var failMessage by remember { mutableStateOf<String?>(null) }
     var failedUrl by remember { mutableStateOf<String?>(null) }
     val nodeState by com.github.tvbox.osc.mobile.node.NodeJsSpiderService.state
@@ -288,9 +289,11 @@ fun ApiConfigScreen(
                         },
                         onDelete = {
                             if (LocalScriptSourceStore.isAggregate(line.url)) {
-                                vm.removeCustomSources(activity) {
-                                    onApplied()
-                                    Toast.makeText(context, "已清除自定义站源", Toast.LENGTH_SHORT).show()
+                                val records = LocalScriptSourceStore.records()
+                                if (records.isNotEmpty()) {
+                                    deletingCustomSources = records
+                                } else {
+                                    Toast.makeText(context, "暂无可删除的自定义站源", Toast.LENGTH_SHORT).show()
                                 }
                             } else {
                                 deleting = line
@@ -459,6 +462,55 @@ fun ApiConfigScreen(
                         showScriptStoragePermission = false
                         pendingScriptSyncCallback = null
                     }) { Text("取消") }
+                },
+            )
+        }
+    }
+
+    deletingCustomSources?.let { records ->
+        BaseThemeOverlay {
+            val scheme = MaterialTheme.colorScheme
+            AlertDialog(
+                onDismissRequest = { deletingCustomSources = null },
+                containerColor = scheme.surface,
+                title = { Text("删除全部自定义站源", color = scheme.onSurface) },
+                text = {
+                    Column(
+                        Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Text("将删除全部 ${records.size} 个自定义站源：", color = scheme.onSurfaceVariant)
+                        Text(
+                            "同时清空本地脚本目录 ${LocalScriptSourceStore.managedDirectory().absolutePath} 及其全部内容，并移除自定义站源聚合接口。此操作不可撤销。",
+                            color = scheme.onSurfaceVariant,
+                        )
+                        Text(
+                            records.joinToString("\n") { "• ${it.name.ifBlank { it.key.ifBlank { "未命名站源" } }}" },
+                            color = scheme.onSurfaceVariant,
+                        )
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        val pending = deletingCustomSources?.takeIf { it == records } ?: return@TextButton
+                        val current = LocalScriptSourceStore.records()
+                        if (current.isEmpty()) {
+                            deletingCustomSources = null
+                            Toast.makeText(context, "暂无可删除的自定义站源", Toast.LENGTH_SHORT).show()
+                        } else if (current != pending) {
+                            deletingCustomSources = current
+                            Toast.makeText(context, "站源列表已变化，请重新确认", Toast.LENGTH_SHORT).show()
+                        } else {
+                            deletingCustomSources = null
+                            vm.removeCustomSources(activity) {
+                                onApplied()
+                                Toast.makeText(context, "已清除自定义站源", Toast.LENGTH_SHORT).show()
+                            }
+                        }
+                    }) { Text("全部删除", color = scheme.error) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { deletingCustomSources = null }) { Text("取消") }
                 },
             )
         }
@@ -973,11 +1025,18 @@ private fun CustomSourcesManagerDialog(
                 onDismissRequest = { deleting = null },
                 containerColor = scheme.surface,
                 title = { Text("删除自定义站源", color = scheme.onSurface) },
-                text = { Text("确定删除“${record.name}”吗？", color = scheme.onSurfaceVariant) },
+                text = {
+                    Text(
+                        "确定删除 1 个自定义站源“${record.name.ifBlank { record.key.ifBlank { "未命名站源" } }}”吗？\n\n本地脚本目录中不再被其他站源使用的对应脚本文件也会删除；若删除后没有站源，将清空该目录及其全部内容，并移除自定义站源聚合接口。此操作不可撤销。",
+                        color = scheme.onSurfaceVariant,
+                        modifier = Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState()),
+                    )
+                },
                 confirmButton = {
                     TextButton(onClick = {
-                        onDelete(record) { ok ->
-                            deleting = null
+                        val target = deleting ?: return@TextButton
+                        deleting = null
+                        onDelete(target) { ok ->
                             if (ok) {
                                 records = LocalScriptSourceStore.records()
                                 Toast.makeText(context, "已删除自定义站源", Toast.LENGTH_SHORT).show()
