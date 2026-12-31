@@ -35,13 +35,22 @@ def digest(data):
 
 
 def verify_inputs(paths):
-    expected = {item['name']: item['sha256'] for item in json.loads(MANIFEST.read_text())['inputs']}
-    files = {path.name: path for path in paths}
-    if files.keys() != expected.keys() or len(files) != len(paths):
-        raise ValueError('Unexpected or duplicate XML inputs')
-    for name, path in files.items():
-        if digest(path.read_bytes()) != expected[name]:
-            raise ValueError(f'SHA-256 mismatch: {name}')
+    entries = json.loads(MANIFEST.read_text())['inputs']
+    expected = {item['sha256']: item['name'] for item in entries}
+    if len(expected) != len(entries) or len(set(expected.values())) != len(entries):
+        raise ValueError('Duplicate XML manifest name or SHA-256')
+    if len(paths) != len(expected):
+        raise ValueError(f'Unexpected or duplicate XML inputs: {[path.name for path in paths]}')
+    files = {}
+    for path in paths:
+        # Ivy caches add the module revision to filenames. Pinned bytes, not a cache
+        # basename, identify the canonical source/wheel used by the build recipe.
+        name = expected.get(digest(path.read_bytes()))
+        if name is None:
+            raise ValueError(f'SHA-256 mismatch: {path.name}')
+        if name in files:
+            raise ValueError(f'Unexpected or duplicate XML inputs: {name}')
+        files[name] = path
     return files
 
 

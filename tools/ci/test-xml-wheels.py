@@ -81,6 +81,34 @@ class XmlWheelTests(unittest.TestCase):
                 xml.build(self.root / 'out', self.root / 'ndk', [path])
             compile_abi.assert_not_called()
 
+    def test_input_identity_survives_gradle_cache_renaming(self):
+        # Gradle adds the module revision even when the Ivy URL pattern omits it.
+        names = ('libxml2-2.9.8.tar.xz', 'chaquopy_libxml2-2.9.8-2-py3-none-android_21_arm64_v8a.whl')
+        paths = [self.root / (Path(name).stem + '-1' + Path(name).suffix) for name in names]
+        for name, path in zip(names, paths):
+            path.write_bytes(name.encode())
+        manifest = self.root / 'manifest.json'
+        manifest.write_text(json.dumps({'inputs': [
+            {'name': name, 'sha256': xml.digest(name.encode())} for name in names
+        ]}))
+        with patch.object(xml, 'MANIFEST', manifest):
+            self.assertEqual(xml.verify_inputs(paths), dict(zip(names, paths)))
+            with self.assertRaisesRegex(ValueError, 'duplicate'):
+                xml.verify_inputs([paths[0], paths[0]])
+            same_names = [self.root / str(index) / 'download' for index in range(2)]
+            for source, target in zip(paths, same_names):
+                target.parent.mkdir()
+                target.write_bytes(source.read_bytes())
+            self.assertEqual(xml.verify_inputs(same_names), dict(zip(names, same_names)))
+            paths[1].write_bytes(b'corrupt renamed artifact')
+            with self.assertRaisesRegex(ValueError, 'SHA-256'):
+                xml.verify_inputs(paths)
+            manifest.write_text(json.dumps({'inputs': [
+                {'name': name, 'sha256': xml.digest(b'duplicate digest')} for name in names
+            ]}))
+            with self.assertRaisesRegex(ValueError, 'manifest'):
+                xml.verify_inputs(paths)
+
     def test_archive_traversal_and_links_rejected(self):
         for name in ('../escape', '/absolute', 'nested/../../escape', 'windows\\escape'):
             with self.subTest(name=name), self.assertRaises(ValueError):
