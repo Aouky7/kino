@@ -35,7 +35,9 @@ class Media3MigrationTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
 
     @Test fun mobileUsesCurrentMedia3WithoutPackagingTheLegacyEngine() {
-        assertEquals("1.11.1", MediaLibraryInfo.VERSION)
+        assertEquals("1.11.2", MediaLibraryInfo.VERSION)
+        assertEquals("AndroidXMedia3/1.11.2", MediaLibraryInfo.VERSION_SLASHY)
+        assertEquals(1_011_002_3_00, MediaLibraryInfo.VERSION_INT)
         try {
             Class.forName("com.google.android.exoplayer2.ExoPlayer")
             fail("The mobile APK still contains the legacy playback engine")

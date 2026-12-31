@@ -1584,8 +1584,8 @@ new file mode 100644
 @@ -0,0 +1,25 @@
 +Mobile Media3 fork in Koreplay
 +
-+Official source base: AndroidX Media3 1.11.1 (Apache License 2.0).
-+https://github.com/androidx/media/tree/1.11.1
++Official source base: AndroidX Media3 1.11.2 (Apache License 2.0).
++https://github.com/androidx/media/tree/1.11.2
 +Selected customized sources and ARM native dependencies:
 +https://github.com/FongMi/media/tree/3c2cbe8ac742c2fe15eff52f03eeb3b1b648848d
 +
@@ -1660,7 +1660,7 @@ diff --git a/libraries/exoplayer/src/main/java/androidx/media3/exoplayer/audio/M
        return true;
      }
  
--<<<<<<< Media3-1.11.1
+-<<<<<<< Media3-1.11.2
 +    long audioPresentationTimeUs = getAudioPresentationTimeUs(bufferPresentationTimeUs);
      try {
        ThrowingRunnable<Exception> handleBufferOperation =
@@ -3124,3 +3124,17 @@ new file mode 100644
 +LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 +OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 +SOFTWARE.
+diff --git a/libraries/ui/src/main/java/androidx/media3/ui/SubtitlePainter.java b/libraries/ui/src/main/java/androidx/media3/ui/SubtitlePainter.java
+--- a/libraries/ui/src/main/java/androidx/media3/ui/SubtitlePainter.java
++++ b/libraries/ui/src/main/java/androidx/media3/ui/SubtitlePainter.java
+@@ -405,6 +405,10 @@
+     }
+
+     textTop = textTop - (int) (bottomPositionReferenceHeight * bottomPosition);
++    // 上移后不能出画面
++    if (bottomPosition != 0 && textTop < parentTop) {
++      textTop = parentTop;
++    }
+
+     // Update the derived drawing variables.
+     this.textLayout =

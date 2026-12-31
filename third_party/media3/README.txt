@@ -6,7 +6,7 @@ ExoPlayer 2.19.1，不引用这些模块。移动端最低 Android 8.0 保持不
 
 来源
 ----
-官方源码基线：AndroidX Media3 1.11.1。
+官方源码基线：AndroidX Media3 1.11.2（c2ad13e8f34b72c4b4bf63bfa0af811e0f129e14）。
 FongMi/media：3c2cbe8ac742c2fe15eff52f03eeb3b1b648848d。
 对比参照 FongMi/TV：305dff233cde512e2c83f71529b7c3ecfd61fefc。
 upstream-manifest.json 记录下载源码及二进制的 SHA-256。
@@ -33,7 +33,8 @@ tools/media3-import/adapted-sources.sha256.json 记录应用本地适配后的�
 
 本地适配
 --------
-保留官方 1.11.1 的修复，通过 1.11.0 共同祖先合并 FongMi 改动。
+以 1.11.0 为共同祖先合并 FongMi 改动，保留官方修复。1.11.2 在连续音频
+硬件卸载切换时加快时间戳轮询，未改变是否开启音频硬件卸载的默认策略。
 MediaCodecAudioRenderer 的唯一冲突保留官方 codec.useBuffer 保护，同时合入
 上游音频时间偏移。没有为了兼容 fork 而整体降级官方基线。
 
@@ -64,7 +65,8 @@ python tools/vendor_mobile_media3.py --output .local/media3-staging
 
 脚本使用 tools/media3-import 中固定的比较输入、源码清单和适配补丁，先导入
 官方源码包和上游差异，再应用本地补丁，逐文件核验最终快照，最后复制构建脚本。
-从空 staging 目录重建的源码和当前快照逐文件哈希一致，冲突数为零。
+1.11.1 到 1.11.2 仅涉及三份生产源码，与 FongMi 改动无重叠，沿用
+official.patch.gz 中的三方合并交集；新基线源码由 Maven 的 VERSION 决定。
 升级时必须重新审查双方改动、原生 ABI/许可证、补丁和快照；不能只改版本字符串。
 导入需要 Python 3、Git、网络和 Maven/Gradle 缓存。构建需要对应 SDK/NDK。
 

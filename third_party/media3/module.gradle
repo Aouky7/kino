@@ -3,7 +3,7 @@ apply plugin: 'com.android.library'
 
 def module = projectDir.name
 group = 'com.koreplay.media3'
-version = '1.11.1-koreplay.1'
+version = '1.11.2-koreplay.1'
 
 android {
     namespace 'androidx.media3.' + module.replace('_', '.')

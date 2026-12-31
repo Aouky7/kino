@@ -1,7 +1,7 @@
 Mobile Media3 fork in Koreplay
 
-Official source base: AndroidX Media3 1.11.1 (Apache License 2.0).
-https://github.com/androidx/media/tree/1.11.1
+Official source base: AndroidX Media3 1.11.2 (Apache License 2.0).
+https://github.com/androidx/media/tree/1.11.2
 Selected customized sources and ARM native dependencies:
 https://github.com/FongMi/media/tree/3c2cbe8ac742c2fe15eff52f03eeb3b1b648848d
 

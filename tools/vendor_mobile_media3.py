@@ -1,4 +1,4 @@
-"""Import the pinned FongMi changes onto official Media3 1.11.1 sources.
+"""Import the pinned FongMi changes onto official Media3 sources.
 
 This maintenance tool is not invoked by Gradle. Imported sources and native
 dependencies are committed so normal Android builds do not contact GitHub.
@@ -19,7 +19,7 @@ import urllib.request
 import zipfile
 
 FONGMI_COMMIT = "3c2cbe8ac742c2fe15eff52f03eeb3b1b648848d"
-VERSION = "1.11.1"
+VERSION = "1.11.2"
 MODULES = ("common", "container", "datasource", "database", "decoder",
            "extractor", "exoplayer", "ui", "datasource_rtmp",
            "exoplayer_dash", "exoplayer_hls", "exoplayer_rtsp", "decoder_ffmpeg")
@@ -136,7 +136,7 @@ def main():
                     ancestor = download_cache / "1.11.0" / path
                     ours.parent.mkdir(parents=True, exist_ok=True)
                     ours.write_bytes(official)
-                    merge = subprocess.run(["git", "merge-file", "-p", "-L", "Media3-1.11.1", "-L", "Media3-1.11.0", "-L", "FongMi", str(ours), str(ancestor), str(theirs)], capture_output=True)
+                    merge = subprocess.run(["git", "merge-file", "-p", "-L", f"Media3-{VERSION}", "-L", "Media3-1.11.0", "-L", "FongMi", str(ours), str(ancestor), str(theirs)], capture_output=True)
                     if merge.returncode > 0:
                         conflicts.append(path)
                     elif merge.returncode < 0:
@@ -151,7 +151,7 @@ def main():
         # A neutral directory prefix makes git apply independent of the enclosing checkout.
         subprocess.run(['git', '-c', 'core.autocrlf=false', 'apply', '--no-index', '--whitespace=nowarn', str(inputs / 'local-adaptations.patch')],
                        cwd=root, env={**os.environ, 'GIT_CEILING_DIRECTORIES': str(root.parent)}, check=True)
-        conflicts = [path for path in conflicts if b'<<<<<<< Media3-1.11.1' in (root / path).read_bytes()]
+        conflicts = [path for path in conflicts if f'<<<<<<< Media3-{VERSION}'.encode() in (root / path).read_bytes()]
         expected = json.loads((inputs / 'adapted-sources.sha256.json').read_text(encoding='utf-8'))
         for path, digest in expected.items():
             target = root / path

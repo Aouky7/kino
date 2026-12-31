@@ -5,6 +5,7 @@ import android.os.SystemClock;
 import androidx.annotation.Nullable;
 import androidx.media3.common.C;
 import androidx.media3.common.Format;
+import androidx.media3.common.MediaLibraryInfo;
 import androidx.media3.common.MimeTypes;
 import androidx.media3.common.PlaybackException;
 import androidx.media3.common.Player;
@@ -203,7 +204,7 @@ public final class MobilePlaybackDiagnostics implements AnalyticsListener {
 
     public Map<String, String> snapshot(@Nullable Player player) {
         Map<String, String> info = new LinkedHashMap<>();
-        info.put("播放内核", "Media3 1.11.1 / FongMi 3c2cbe8 / Koreplay 1");
+        info.put("播放内核", "Media3 " + MediaLibraryInfo.VERSION + " / FongMi 3c2cbe8 / Koreplay 1");
         info.put("视频解码器", videoDecoder);
         info.put("音频解码器", audioDecoder);
         info.put("音轨信息", audioTrackInfo);

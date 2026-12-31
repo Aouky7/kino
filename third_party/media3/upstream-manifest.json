@@ -1,7 +1,7 @@
 {
   "repository": "FongMi/media",
   "commit": "3c2cbe8ac742c2fe15eff52f03eeb3b1b648848d",
-  "officialBase": "1.11.1",
+  "officialBase": "1.11.2",
   "sha256": {
     "libraries/extractor/src/main/java/androidx/media3/extractor/dsd/SacdSectorSeekMap.java": "c71af6c986d8f694a24c1176bf5b338a016e249112d43a180ae1d3532c6d7825",
     "libraries/decoder_ffmpeg/src/main/renderer-sdk/armeabi-v7a/include/libplacebo/gamut_mapping.h": "a75332f7d17b2cb55e7b16a9bcb6a88b639ec957809a7913876cab1acfe0bf69",
