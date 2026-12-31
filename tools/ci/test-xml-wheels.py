@@ -53,6 +53,10 @@ class XmlWheelTests(unittest.TestCase):
         self.assertNotIn('inputs.dirs(', requirements)  # TaskInputs has dir(), not dirs().
         for directory in ('ujsonWheelDir', 'xmlWheelDir'):
             self.assertIn(f'inputs.dir({directory})', requirements)
+        # verify-release.py checks this late in release CI; fail locally on version skew.
+        versions = json.loads((SCRIPT.parents[1] / 'tools/plugin-api/versions.json').read_text())
+        gradle_app = (SCRIPT.parents[1] / 'app-mobile/build.gradle').read_text()
+        self.assertEqual(versions['hostVersion'], xml.re.search(r"versionName '([^']+)'", gradle_app)[1])
 
     def template(self, package):
         path = self.root / f'{package}-template.whl'
