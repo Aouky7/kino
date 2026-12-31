@@ -204,24 +204,37 @@ class XmlWheelTests(unittest.TestCase):
         def unpack(archive, work):
             source = work / archive.name
             source.mkdir()
-            if archive.name == 'xz-5.2.4':
-                (work / 'stage/chaquopy/lib').mkdir(parents=True)
-            elif archive.name == 'libxml2-2.9.8':
+            if archive.name == 'libxml2-2.9.8':
                 (source / '.libs').mkdir()
                 (source / '.libs/libxml2.so').write_bytes(b'target library')
                 (source / 'include/libxml').mkdir(parents=True)
-                (source / 'xml2-config').write_text('prefix=/chaquopy\n')
+
+        def run_command(command, *, cwd, env, check):
+            prefix = self.root / abi / 'stage/chaquopy'
+            if command[:2] == ['sh', 'configure']:
+                # libtool records this libdir in .la files and propagates it to
+                # dependent links (libexslt -> libxslt). DESTDIR cannot fix it.
+                configured = Path(next(arg.split('=', 1)[1] for arg in command if arg.startswith('--prefix=')))
+                xml.check_search_paths(['-L' + str(configured / 'lib')], [self.root / abi])
+                self.assertEqual(configured, prefix)
+                if cwd.name == 'libxml2-2.9.8':
+                    (cwd / 'xml2-config').write_text(f'prefix={configured}\n')
+            elif command[:2] == ['make', 'install']:
+                self.assertEqual(command, ['make', 'install'])
+                (prefix / 'lib').mkdir(parents=True)
 
         for abi in xml.ABIS:
             with patch.object(xml, 'unpack', side_effect=unpack), \
                     patch.object(xml, 'compiler_wrapper', return_value='target-clang'), \
-                    patch.object(xml.subprocess, 'run') as run:
+                    patch.object(xml.subprocess, 'run', side_effect=run_command) as run:
                 libraries = xml.compile_abi(self.root / 'tools', self.root / abi, abi, files)
             builds = {call.kwargs['cwd'].name: call.args[0] for call in run.call_args_list
                       if call.args[0][:2] == ['make', '-j4']}
             self.assertEqual(builds['libxml2-2.9.8'], ['make', '-j4', 'libxml2.la'])
             self.assertEqual(builds['libxslt-1.1.32'], ['make', '-j4', 'SUBDIRS=libxslt libexslt'])
             self.assertEqual(set(libraries), {'libxml2.so', 'libxslt.so', 'libexslt.so'})
+            prefix = self.root / abi / 'stage/chaquopy'
+            self.assertEqual((prefix / 'bin/xml2-config').read_text(), f'prefix={prefix}\n')
 
     def test_public_symbol_versions_are_not_erased(self):
         previous = {'xmlTest@@LIBXML2_2.4.30': ['FUNC', 16]}

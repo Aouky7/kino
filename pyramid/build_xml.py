@@ -235,11 +235,13 @@ def compile_abi(tools, work, abi, files):
 
     def make(source, options, install=False, targets=()):
         cwd = work / source
+        # Android libtool propagates libdir as -L when linking dependent .la
+        # libraries. Use the real staging prefix, not an unstaged install path.
         subprocess.run(['sh', 'configure', '--build=x86_64-pc-linux-gnu', f'--host={host}',
-                        '--prefix=/chaquopy', '--disable-dependency-tracking', *options], cwd=cwd, env=env, check=True)
+                        f'--prefix={prefix}', '--disable-dependency-tracking', *options], cwd=cwd, env=env, check=True)
         subprocess.run(['make', '-j4', *targets], cwd=cwd, env=env, check=True)
         if install:
-            subprocess.run(['make', 'install', f'DESTDIR={stage}'], cwd=cwd, env=env, check=True)
+            subprocess.run(['make', 'install'], cwd=cwd, env=env, check=True)
 
     # Original target/build-xz.sh: 5.2.4, static PIC. No libiconv or host pkg-config.
     make('xz-5.2.4', ['--disable-shared', '--with-pic', '--disable-xz', '--disable-xzdec',
@@ -248,7 +250,7 @@ def compile_abi(tools, work, abi, files):
     # against unstaged /chaquopy paths. Keep the compiler's path guard strict.
     make('libxml2-2.9.8', ['--without-python', '--without-iconv', '--without-icu',
                           f'--with-lzma={prefix}', '--with-zlib', '--disable-static'], targets=('libxml2.la',))
-    # Stage only required host artifacts, avoiding .la files with DESTDIR-unaware paths.
+    # Stage only required target artifacts for the next library's configure/link.
     xml = work / 'libxml2-2.9.8'
     (prefix / 'lib/libxml2.so').write_bytes((xml / '.libs/libxml2.so').read_bytes())
     includes = prefix / 'include/libxml2/libxml'
@@ -257,7 +259,7 @@ def compile_abi(tools, work, abi, files):
         (includes / path.name).write_bytes(path.read_bytes())
     config = prefix / 'bin/xml2-config'
     config.parent.mkdir(exist_ok=True)
-    config.write_text((xml / 'xml2-config').read_text().replace('prefix=/chaquopy', f'prefix={prefix}'))
+    config.write_bytes((xml / 'xml2-config').read_bytes())
     config.chmod(0o755)
     env['XML_CONFIG'] = str(config)
     make('libxslt-1.1.32', ['--without-crypto', '--without-python', '--disable-static',
