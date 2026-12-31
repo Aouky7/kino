@@ -17,6 +17,9 @@ import java.security.cert.CertificateFactory
 import java.security.cert.X509Certificate
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
+import java.nio.file.attribute.BasicFileAttributes
+import java.nio.file.attribute.FileTime
+import java.util.concurrent.ConcurrentHashMap
 import java.util.zip.ZipFile
 
 object PluginPackageInstaller {
@@ -38,20 +41,44 @@ object PluginPackageInstaller {
     /** 验证通过的插件：清单来自官方签名，[payloadKey] 只能由 native 解出。 */
     class Validated(val manifest: JSONObject, val payloadKey: ByteArray, val manifestBytes: ByteArray, val signature: ByteArray)
 
+    // Display metadata only. Never keep payload keys or use a listing for installation or loading.
+    internal class Listings {
+        data class Stamp(val key: Any, val size: Long, val modified: FileTime)
+        private val entries = ConcurrentHashMap<File, Pair<Stamp, InstalledPlugin>>()
+
+        fun stamp(file: File): Stamp? = runCatching {
+            val attributes = Files.readAttributes(file.toPath(), BasicFileAttributes::class.java)
+            Stamp(attributes.fileKey() ?: return null, attributes.size(), attributes.lastModifiedTime())
+        }.getOrNull()
+
+        fun get(file: File): InstalledPlugin? = entries[file]?.takeIf { it.first == stamp(file) }?.second
+
+        fun remember(before: Stamp?, plugin: InstalledPlugin) {
+            if (before != null && before == stamp(plugin.file)) entries[plugin.file] = before to plugin
+        }
+
+        fun forget(file: File) { entries.remove(file) }
+    }
+
+    private val listings = Listings()
+
+    private fun listing(file: File, manifest: JSONObject): InstalledPlugin {
+        val id = manifest.getString("pluginId")
+        val abi = manifest.getJSONArray("abis").getString(0)
+        require(file.name == "$id-$abi.koreplugin")
+        return InstalledPlugin(
+            id, abi, manifest.optString("pluginVersion", "未知"), file,
+            extension = manifest.optString("kind") == "extension",
+            title = manifest.optString("title").ifBlank { id },
+            description = manifest.optString("description"),
+        )
+    }
+
     fun installedPlugins(context: Context): List<InstalledPlugin> = File(context.noBackupFilesDir, "plugins")
         .listFiles { file -> file.isFile && file.name.endsWith(".koreplugin") }
         ?.mapNotNull { file ->
             runCatching {
-                val manifest = validate(context, file).manifest
-                val id = manifest.getString("pluginId")
-                val abi = manifest.getJSONArray("abis").getString(0)
-                require(file.name == "$id-$abi.koreplugin")
-                InstalledPlugin(
-                    id, abi, manifest.optString("pluginVersion", "未知"), file,
-                    extension = manifest.optString("kind") == "extension",
-                    title = manifest.optString("title").ifBlank { id },
-                    description = manifest.optString("description"),
-                )
+                listings.get(file) ?: listing(file, validate(context, file).manifest)
             }.getOrNull()
         }
         ?.sortedBy { it.id } ?: emptyList()
@@ -64,7 +91,7 @@ object PluginPackageInstaller {
         val files = File(context.noBackupFilesDir, "plugins").listFiles { file ->
             file.isFile && file.name.startsWith("$id-") && file.name.endsWith(".koreplugin")
         } ?: return true
-        return files.all { it.delete() }
+        return files.all { listings.forget(it); it.delete() }
     }
 
     @Synchronized
@@ -110,14 +137,10 @@ object PluginPackageInstaller {
             val id = manifest.getString("pluginId")
             val abi = manifest.getJSONArray("abis").getString(0)
             val destination = File(root, "$id-$abi.koreplugin")
+            listings.forget(destination)
             Files.move(temporary.toPath(), destination.toPath(), StandardCopyOption.REPLACE_EXISTING)
             android.util.Log.i("PluginInstaller", "Installed $id ($abi)")
-            return InstalledPlugin(
-                id, abi, manifest.optString("pluginVersion", "未知"), destination,
-                extension = manifest.optString("kind") == "extension",
-                title = manifest.optString("title").ifBlank { id },
-                description = manifest.optString("description"),
-            )
+            return listing(destination, manifest)
         } finally {
             if (temporary.exists()) temporary.delete()
         }
@@ -139,6 +162,7 @@ object PluginPackageInstaller {
 
     @JvmStatic
     fun validate(context: Context, file: File): Validated {
+        val before = if (file.parentFile == File(context.noBackupFilesDir, "plugins")) listings.stamp(file) else null
         ZipFile(file).use { zip ->
             val entries = zip.entries().asSequence().filterNot { it.isDirectory }.toList()
             val names = entries.map { it.name }
@@ -175,11 +199,6 @@ object PluginPackageInstaller {
             val certificateHash = hex(sha(encodedCertificate))
             require(certificateHash == BuildConfig.RELEASE_CERTIFICATE_SHA256) { "插件不是官方发行版本" }
             require(manifest.getString("signerSha256") == certificateHash) { "插件签发者信息无效" }
-            val certificate = CertificateFactory.getInstance("X.509")
-                .generateCertificate(encodedCertificate.inputStream()) as X509Certificate
-            val verifier = Signature.getInstance(if (certificate.publicKey.algorithm == "EC") "SHA256withECDSA" else "SHA256withRSA")
-            verifier.initVerify(certificate)
-            verifier.update(manifestBytes)
             val signature = zip.getInputStream(zip.getEntry("plugin.sig")).use { it.readBytes() }
             val sealedAbi = manifest.getJSONArray("abis").getString(0)
             val manifestDigest = hex(sha(manifestBytes))
@@ -191,6 +210,11 @@ object PluginPackageInstaller {
             val trusted = cachedToken != null && expectedToken != null &&
                 cachedToken == hex(expectedToken)
             if (!trusted) {
+                val certificate = CertificateFactory.getInstance("X.509")
+                    .generateCertificate(encodedCertificate.inputStream()) as X509Certificate
+                val verifier = Signature.getInstance(if (certificate.publicKey.algorithm == "EC") "SHA256withECDSA" else "SHA256withRSA")
+                verifier.initVerify(certificate)
+                verifier.update(manifestBytes)
                 require(verifier.verify(signature)) { "插件签名无效" }
                 if (expectedToken != null) {
                     runCatching { tokenFile.writeText(hex(expectedToken)) }
@@ -224,6 +248,10 @@ object PluginPackageInstaller {
                 require(file.getLong("size") >= 0 && file.getString("sha256").matches(sha256Pattern)) { "插件文件摘要无效" }
             }
             PluginCompatibility.check(manifest, catalog)
+            // Bootstrap has already done the work needed by the first market/manager listing.
+            if (before != null && file.name == "$id-$sealedAbi.koreplugin") {
+                listings.remember(before, listing(file, manifest))
+            }
             return Validated(manifest, payloadKey, manifestBytes, signature)
         }
     }
