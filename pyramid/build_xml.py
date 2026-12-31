@@ -28,6 +28,7 @@ NEEDED = {'libxml2.so': SYSTEM,
           'libxslt.so': {'libc.so', 'libm.so', 'libdl.so', 'libxml2.so'},
           'libexslt.so': {'libc.so', 'libm.so', 'libdl.so', 'libxml2.so', 'libxslt.so'}}
 LXML = ('_elementpath.so', 'builder.so', 'etree.so', 'objectify.so', 'sax.so', 'html/diff.so')
+GNU_BOUNDARIES = {'_edata', '__bss_start', '_end', '__bss_start__', '__bss_end__', '__end__', '_bss_end__'}
 
 
 def digest(data):
@@ -122,11 +123,14 @@ def compiler_wrapper(tools, work, name):
     wrapper = work / 'wrappers' / name
     wrapper.parent.mkdir(exist_ok=True)
     roots = [str(work.resolve()), str(tools.parents[4].resolve())]
+    # Old configure scripts probe -lpthread, but Bionic provides pthread in
+    # libc. Translate to Clang's Android-aware flag, keeping the real probe.
     wrapper.write_text(f'#!{sys.executable} -B\nimport os, sys\nfrom pathlib import Path\n'
                        f'sys.path.insert(0, {str(HERE)!r})\n'
                        'from build_xml import check_search_paths\n'
-                       f'check_search_paths(sys.argv[1:], [Path(p) for p in {roots!r}])\n'
-                       f'os.execv({str(tools / name)!r}, [{str(tools / name)!r}, *sys.argv[1:]])\n')
+                       "args = ['-pthread' if arg == '-lpthread' else arg for arg in sys.argv[1:]]\n"
+                       f'check_search_paths(args, [Path(p) for p in {roots!r}])\n'
+                       f'os.execv({str(tools / name)!r}, [{str(tools / name)!r}, *args])\n')
     wrapper.chmod(0o755)
     return str(wrapper)
 
@@ -142,6 +146,10 @@ def symbols(report):
         if fields[6] == 'UND':
             imports.add(name)
         elif fields[4] in ('GLOBAL', 'WEAK') and fields[5] in ('DEFAULT', 'PROTECTED'):
+            # GNU ld's zero-sized absolute section-boundary markers are linker
+            # implementation details, not XML API. Do not fabricate them in LLD.
+            if name in GNU_BOUNDARIES and fields[6] == 'ABS' and fields[3] == 'NOTYPE' and int(fields[2], 0) == 0:
+                continue
             exports[name] = [fields[3], int(fields[2], 0)]
     return exports, imports
 

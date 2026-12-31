@@ -187,6 +187,26 @@ class XmlWheelTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'Host include/library'):
                 xml.check_search_paths(flags, [self.root])
 
+    def test_android_pthread_mapping_keeps_real_probes_and_path_guard(self):
+        tools = self.root / 'ndk/toolchains/llvm/prebuilt/linux-x86_64/bin'
+        tools.mkdir(parents=True)
+        for abi, (clang, _, _, _) in xml.ABIS.items():
+            work = self.root / abi
+            work.mkdir()
+            name = f'{clang}24-clang'
+            compiler = tools / name
+            # A lightweight argv recorder, not a native compiler. The wrapper
+            # must still invoke it, so configure's actual link probe is kept.
+            compiler.write_text(f'#!{xml.sys.executable}\nimport json, sys\nprint(json.dumps(sys.argv[1:]))\n')
+            compiler.chmod(0o755)
+            wrapper = xml.compiler_wrapper(tools, work, name)
+            args = ['conftest.c', '-lpthread', '-lm', '-Wl,--no-undefined']
+            result = xml.subprocess.run([wrapper, *args], text=True, capture_output=True, check=True)
+            self.assertEqual(json.loads(result.stdout), ['conftest.c', '-pthread', '-lm', '-Wl,--no-undefined'])
+            result = xml.subprocess.run([wrapper, '-lpthread', '-L/chaquopy/lib'], text=True, capture_output=True)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn('Host include/library path is forbidden', result.stderr)
+
     def test_legacy_version_script_flags_keep_link_and_alignment_guards(self):
         files = {f'{name}.tar.xz': self.root / name for name in ('xz-5.2.4', *xml.PACKAGES)}
         for abi in xml.ABIS:
@@ -242,6 +262,24 @@ class XmlWheelTests(unittest.TestCase):
         xml.check_elf('arm64-v8a', elf('arm64-v8a'), good, 'libxml2.so', previous)
         with self.assertRaisesRegex(ValueError, 'symbol'):
             xml.check_elf('arm64-v8a', elf('arm64-v8a'), good.replace('LIBXML2_2.4.30', 'LIBXML2_2.6.0'), 'libxml2.so', previous)
+
+    def test_gnu_linker_boundary_markers_are_not_library_api(self):
+        markers = ('_edata', '__bss_start', '_end', '__bss_start__', '__bss_end__', '__end__', '_bss_end__')
+        old = report() + ''.join(f'{i + 20}: 00001000 0 NOTYPE GLOBAL DEFAULT ABS {name}\n'
+                                 for i, name in enumerate(markers))
+        baseline, _ = xml.symbols(old)
+        self.assertFalse(set(markers) & baseline.keys())
+        xml.check_elf('arm64-v8a', elf('arm64-v8a'), report(), 'libxml2.so', baseline)
+        # Exclude only the exact GNU marker shape, never same-name source API,
+        # versioned names, or unrelated absolute symbols.
+        for name, kind, size, section in [('_end', 'FUNC', 0, 'ABS'), ('_end', 'OBJECT', 8, 'ABS'),
+                                           ('_end', 'TLS', 4, 'ABS'), ('_end', 'NOTYPE', 1, 'ABS'),
+                                           ('_end', 'NOTYPE', 0, '7'), ('_end@@XML_1', 'NOTYPE', 0, 'ABS'),
+                                           ('xmlAbsolute', 'NOTYPE', 0, 'ABS')]:
+            exports, _ = xml.symbols(f'1: 00001000 {size} {kind} GLOBAL DEFAULT {section} {name}\n')
+            self.assertIn(name, exports)
+            with self.assertRaisesRegex(ValueError, 'public symbol'):
+                xml.check_elf('arm64-v8a', elf('arm64-v8a'), report(), 'libxml2.so', exports)
 
     def installed_fixture(self):
         installed, out = self.root / 'installed', self.root / 'out'
