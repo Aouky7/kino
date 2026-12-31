@@ -225,27 +225,29 @@ def compile_abi(tools, work, abi, files):
            'CC': compiler_wrapper(tools, work, f'{clang}24-clang'),
            'CXX': compiler_wrapper(tools, work, f'{clang}24-clang++'),
            'AR': str(tools / 'llvm-ar'), 'RANLIB': str(tools / 'llvm-ranlib'),
-            'NM': str(tools / 'llvm-nm'), 'STRIP': str(tools / 'llvm-strip'),
-            'CFLAGS': flags, 'CPPFLAGS': f'-I{prefix}/include', 'CXXFLAGS': flags,
-            # Old version scripts list disabled/platform-only symbols. Keep actual
-            # undefined references fatal, while allowing unused version entries.
-            'LDFLAGS': f'-L{prefix}/lib -Wl,--no-undefined,--undefined-version,--build-id=sha1,--no-rosegment '
-                       '-Wl,-z,max-page-size=16384,-z,common-page-size=16384',
+           'NM': str(tools / 'llvm-nm'), 'STRIP': str(tools / 'llvm-strip'),
+           'CFLAGS': flags, 'CPPFLAGS': f'-I{prefix}/include', 'CXXFLAGS': flags,
+           # Old version scripts list disabled/platform-only symbols. Keep actual
+           # undefined references fatal, while allowing unused version entries.
+           'LDFLAGS': f'-L{prefix}/lib -Wl,--no-undefined,--undefined-version,--build-id=sha1,--no-rosegment '
+                      '-Wl,-z,max-page-size=16384,-z,common-page-size=16384',
            'LIBS': '-lm -ldl', 'PKG_CONFIG': 'false', 'PKG_CONFIG_LIBDIR': str(prefix / 'lib/pkgconfig')}
 
-    def make(source, options, install=False):
+    def make(source, options, install=False, targets=()):
         cwd = work / source
         subprocess.run(['sh', 'configure', '--build=x86_64-pc-linux-gnu', f'--host={host}',
                         '--prefix=/chaquopy', '--disable-dependency-tracking', *options], cwd=cwd, env=env, check=True)
-        subprocess.run(['make', '-j4'], cwd=cwd, env=env, check=True)
+        subprocess.run(['make', '-j4', *targets], cwd=cwd, env=env, check=True)
         if install:
             subprocess.run(['make', 'install', f'DESTDIR={stage}'], cwd=cwd, env=env, check=True)
 
     # Original target/build-xz.sh: 5.2.4, static PIC. No libiconv or host pkg-config.
     make('xz-5.2.4', ['--disable-shared', '--with-pic', '--disable-xz', '--disable-xzdec',
                      '--disable-lzmadec', '--disable-lzmainfo', '--disable-scripts', '--disable-doc'], True)
+    # Wheels contain libraries, not CLI tools which cause libtool to relink
+    # against unstaged /chaquopy paths. Keep the compiler's path guard strict.
     make('libxml2-2.9.8', ['--without-python', '--without-iconv', '--without-icu',
-                          f'--with-lzma={prefix}', '--with-zlib', '--disable-static'])
+                          f'--with-lzma={prefix}', '--with-zlib', '--disable-static'], targets=('libxml2.la',))
     # Stage only required host artifacts, avoiding .la files with DESTDIR-unaware paths.
     xml = work / 'libxml2-2.9.8'
     (prefix / 'lib/libxml2.so').write_bytes((xml / '.libs/libxml2.so').read_bytes())
@@ -259,7 +261,7 @@ def compile_abi(tools, work, abi, files):
     config.chmod(0o755)
     env['XML_CONFIG'] = str(config)
     make('libxslt-1.1.32', ['--without-crypto', '--without-python', '--disable-static',
-                           f'--with-libxml-prefix={prefix}'])
+                           f'--with-libxml-prefix={prefix}'], targets=('SUBDIRS=libxslt libexslt',))
     return {'libxml2.so': xml / '.libs/libxml2.so',
             'libxslt.so': work / 'libxslt-1.1.32/libxslt/.libs/libxslt.so',
             'libexslt.so': work / 'libxslt-1.1.32/libexslt/.libs/libexslt.so'}

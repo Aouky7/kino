@@ -198,6 +198,31 @@ class XmlWheelTests(unittest.TestCase):
             for flag in ('--undefined-version', '--no-undefined', 'max-page-size=16384', 'common-page-size=16384'):
                 self.assertIn(flag, flags)
 
+    def test_build_selects_all_packaged_libraries_without_unshipped_cli(self):
+        files = {f'{name}.tar.xz': self.root / name for name in ('xz-5.2.4', *xml.PACKAGES)}
+
+        def unpack(archive, work):
+            source = work / archive.name
+            source.mkdir()
+            if archive.name == 'xz-5.2.4':
+                (work / 'stage/chaquopy/lib').mkdir(parents=True)
+            elif archive.name == 'libxml2-2.9.8':
+                (source / '.libs').mkdir()
+                (source / '.libs/libxml2.so').write_bytes(b'target library')
+                (source / 'include/libxml').mkdir(parents=True)
+                (source / 'xml2-config').write_text('prefix=/chaquopy\n')
+
+        for abi in xml.ABIS:
+            with patch.object(xml, 'unpack', side_effect=unpack), \
+                    patch.object(xml, 'compiler_wrapper', return_value='target-clang'), \
+                    patch.object(xml.subprocess, 'run') as run:
+                libraries = xml.compile_abi(self.root / 'tools', self.root / abi, abi, files)
+            builds = {call.kwargs['cwd'].name: call.args[0] for call in run.call_args_list
+                      if call.args[0][:2] == ['make', '-j4']}
+            self.assertEqual(builds['libxml2-2.9.8'], ['make', '-j4', 'libxml2.la'])
+            self.assertEqual(builds['libxslt-1.1.32'], ['make', '-j4', 'SUBDIRS=libxslt libexslt'])
+            self.assertEqual(set(libraries), {'libxml2.so', 'libxslt.so', 'libexslt.so'})
+
     def test_public_symbol_versions_are_not_erased(self):
         previous = {'xmlTest@@LIBXML2_2.4.30': ['FUNC', 16]}
         good = report().replace('xmlTest', 'xmlTest@@LIBXML2_2.4.30')
