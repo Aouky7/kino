@@ -179,7 +179,7 @@ object ShortDramaRepository {
             val resolved = MobilePlayResolver.resolve(json, sourceKey, flag, play.url, play.headers)
             play.copy(url = normalizeUrl(resolved.url, source), headers = resolved.headers,
                 qualities = if (resolved.parsed) emptyList() else play.qualities.map {
-                    it.copy(url = normalizeUrl(json.optString("playUrl") + it.url, source))
+                    it.copy(url = normalizeUrl(MobilePlayResolver.directUrl(json.optString("playUrl"), it.url), source))
                 })
         }
         currentCoroutineContext().ensureActive()

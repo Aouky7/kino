@@ -57,6 +57,16 @@ class MobilePlayResolverTest {
         }
     }
 
+    @Test fun allDirectQualitiesUseTheSameRoutingAsInitialPlayback() = runBlocking {
+        val backend = Backend().apply { port = 9979 }
+        val raw = listOf("http://127.0.0.1:9978/proxy?do=hi", "proxy://do=lo")
+        val choices = raw.map { MobilePlayResolver.directUrl("", it, backend) }
+        assertEquals(listOf("http://127.0.0.1:9979/proxy?do=hi", "http://127.0.0.1:9979/proxy?do=lo"), choices)
+        assertEquals(choices.first(), resolve(JSONObject().put("parse", 0).put("url", raw.first()), backend).url)
+        val prefix = "https://example.org/?url="
+        assertEquals(prefix + raw.first(), MobilePlayResolver.directUrl(prefix, raw.first(), backend))
+    }
+
     @Test fun otherPortsHostsAndNestedProxyAddressesStayUntouched() = runBlocking {
         val backend = Backend().apply { port = 9979 }
         val local = "http://127.0.0.1:9978/proxy?do=custom"

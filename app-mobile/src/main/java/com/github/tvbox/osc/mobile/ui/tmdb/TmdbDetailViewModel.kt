@@ -931,7 +931,7 @@ class TmdbDetailViewModel : ViewModel() {
             if (!isCurrentInlineRequest(owner, generation)) return null
             val url = resolved.url
             val qualities = if (resolved.parsed) emptyList() else initialQualities.map {
-                it.copy(url = result.optString("playUrl") + it.url)
+                it.copy(url = com.github.tvbox.osc.mobile.data.push.MobilePlayResolver.directUrl(result.optString("playUrl"), it.url))
             }
             val extra = result.optJSONObject("extra")
             val responseLrc = result.optString("lrc").ifBlank {

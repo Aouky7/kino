@@ -8,6 +8,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import okhttp3.CacheControl;
 import okhttp3.Call;
 import okhttp3.Headers;
 import okhttp3.HttpUrl;
@@ -32,6 +33,7 @@ final class LocalProxyCalls implements Call.Factory {
     private Request proxyKey;
     private Request target;
     private long resolvedAt;
+    private long lifetimeNs;
 
     LocalProxyCalls(Call.Factory base, Clock clock) {
         this.base = base;
@@ -74,7 +76,7 @@ final class LocalProxyCalls implements Call.Factory {
         boolean reuse = cached != null && range != null && RANGE.matcher(range).matches()
                 && proxy.headers("Range").size() == 1 && proxy.headers("If-Range").size() <= 1
                 && key.url().equals(proxyKey.url()) && key.headers().equals(proxyKey.headers())
-                && clock.nanoTime() - resolvedAt < MAX_AGE_NS;
+                && clock.nanoTime() - resolvedAt < lifetimeNs;
         invalidate();
         if (reuse) {
             Request.Builder seek = cached.newBuilder().header("Range", range).removeHeader("If-Range");
@@ -84,6 +86,7 @@ final class LocalProxyCalls implements Call.Factory {
                 Response direct = chain.proceed(seek.build());
                 if (cached.url().equals(direct.request().url()) && validPartial(direct, range, validator)) {
                     // A successful seek must not extend the lifetime of a signed URL.
+                    lifetimeNs = Math.min(lifetimeNs, reuseLifetime(direct));
                     remember(key, direct);
                     return direct;
                 }
@@ -99,20 +102,20 @@ final class LocalProxyCalls implements Call.Factory {
 
         OkHttpClient original = (OkHttpClient) base;
         Request request = proxy;
-        boolean cacheable = !proxy.cacheControl().noStore();
+        resolvedAt = clock.nanoTime();
+        lifetimeNs = maxAge(proxy.cacheControl());
         for (int redirects = 0; ; redirects++) {
             Interceptor.Chain hop = isLocalProxy(request) ? chain.withReadTimeout(25, TimeUnit.SECONDS) : chain;
             Response response = hop.proceed(request);
             Request sent = response.request();
-            cacheable &= !response.cacheControl().noStore();
+            lifetimeNs = Math.min(lifetimeNs, reuseLifetime(response));
             String location = response.isRedirect() ? response.header("Location") : null;
             HttpUrl next = location == null ? null : sent.url().resolve(location);
             if (next == null || !original.followRedirects() || !"GET".equals(sent.method())
                     || (!original.followSslRedirects() && !sent.url().scheme().equals(next.scheme()))) {
-                if (cacheable && redirects > 0 && !proxy.url().host().equals(sent.url().host())
+                if (lifetimeNs > 0 && redirects > 0 && !proxy.url().host().equals(sent.url().host())
                         && ((range == null && response.code() == 200 && "bytes".equalsIgnoreCase(response.header("Accept-Ranges")))
                         || validPartial(response, range == null ? "bytes=0-" : range, proxy.header("If-Range")))) {
-                    resolvedAt = clock.nanoTime();
                     remember(key, response);
                 }
                 return response;
@@ -123,9 +126,27 @@ final class LocalProxyCalls implements Call.Factory {
         }
     }
 
+    private static long maxAge(CacheControl control) {
+        if (control.noCache() || control.noStore()) return 0;
+        int seconds = control.maxAgeSeconds();
+        return seconds < 0 ? MAX_AGE_NS : Math.min(MAX_AGE_NS, TimeUnit.SECONDS.toNanos(seconds));
+    }
+
+    private static long reuseLifetime(Response response) {
+        // The lookup key deliberately omits the range; never reuse a redirect varying on it.
+        for (String line : response.headers("Vary")) {
+            for (String value : line.split(",")) {
+                String name = value.trim();
+                if ("*".equals(name) || "Range".equalsIgnoreCase(name) || "If-Range".equalsIgnoreCase(name)) return 0;
+            }
+        }
+        if (response.header("Expires") != null || response.header("Age") != null) return 0;
+        return maxAge(response.cacheControl());
+    }
+
     private void remember(Request key, Response response) {
         Request sent = response.request();
-        if (!"GET".equals(sent.method()) || response.cacheControl().noStore()) return;
+        if (!"GET".equals(sent.method()) || lifetimeNs <= 0) return;
         proxyKey = key;
         target = playbackRequest(sent, sent.url());
     }
@@ -144,6 +165,7 @@ final class LocalProxyCalls implements Call.Factory {
             if ("Range".equalsIgnoreCase(name) || "If-Range".equalsIgnoreCase(name)
                     || "User-Agent".equalsIgnoreCase(name) || "Referer".equalsIgnoreCase(name)
                     || "Origin".equalsIgnoreCase(name) || "Icy-MetaData".equalsIgnoreCase(name)
+                    || "X-Requested-With".equalsIgnoreCase(name)
                     || "Accept".equalsIgnoreCase(name) || "Accept-Encoding".equalsIgnoreCase(name)
                     || "Accept-Language".equalsIgnoreCase(name) || "Cache-Control".equalsIgnoreCase(name)
                     || "Pragma".equalsIgnoreCase(name)) builder.addHeader(name, headers.value(i));
@@ -159,10 +181,13 @@ final class LocalProxyCalls implements Call.Factory {
         Matcher actual = CONTENT_RANGE.matcher(response.header("Content-Range", ""));
         if (!wanted.matches() || !actual.matches() || !wanted.group(1).equals(actual.group(1))) return false;
         try {
+            long first = Long.parseLong(actual.group(1));
             long last = Long.parseLong(actual.group(2));
-            return last >= Long.parseLong(actual.group(1))
-                    && (wanted.group(2).isEmpty() || wanted.group(2).equals(actual.group(2)))
-                    && ("*".equals(actual.group(3)) || last < Long.parseLong(actual.group(3)));
+            long total = "*".equals(actual.group(3)) ? -1 : Long.parseLong(actual.group(3));
+            long expectedLast = wanted.group(2).isEmpty() ? total - 1 : Long.parseLong(wanted.group(2));
+            if (last != expectedLast || last < first || (total >= 0 && last >= total)) return false;
+            long length = response.body() == null ? -1 : response.body().contentLength();
+            return length < 0 || length == last - first + 1;
         } catch (NumberFormatException invalidRange) {
             return false;
         }

@@ -72,6 +72,7 @@ public final class LocalProxyCallsTest {
 
     @Test public void crossOriginFiltersCredentialsOnFirstHopAndEverySeek() throws IOException {
         Request start = START.newBuilder().header("User-Agent", "fixture").header("Referer", "https://source.invalid/")
+                .header("X-Requested-With", "XMLHttpRequest")
                 .header("Origin", "https://source.invalid").header("Icy-MetaData", "1").header("Accept-Encoding", "identity")
                 .header("Cookie", "private").header("AuThOrIzAtIoN", "private").header("X-Api-Key", "private")
                 .header("Proxy-Authorization", "private").header("Host", "127.0.0.1:18321").build();
@@ -93,6 +94,7 @@ public final class LocalProxyCallsTest {
                 assertNull(name, request.header(name));
             }
             assertEquals("fixture", request.header("User-Agent"));
+            assertEquals("XMLHttpRequest", request.header("X-Requested-With"));
             assertEquals("https://source.invalid/", request.header("Referer"));
             assertEquals("identity", request.header("Accept-Encoding"));
             assertEquals("1", request.header("Icy-MetaData"));
@@ -198,6 +200,36 @@ public final class LocalProxyCallsTest {
         for (int index : new int[] {0, 2, 4, 6}) assertEquals(PROXY, url(index));
     }
 
+    @Test public void shortOrInconsistentSeekMustResolveThroughTheProxy() throws IOException {
+        for (String contentRange : Arrays.asList("bytes 7-8/10", "bytes 7-9/10")) {
+            seed();
+            replies.add(chain -> reply(chain.request(), 206, "Content-Range", contentRange).newBuilder()
+                    .body(ResponseBody.create(null, new byte[2])).build());
+            enqueue(403);
+            open(SEEK, 403);
+            assertEquals(PROXY, url(requests.size() - 1));
+        }
+    }
+
+    @Test public void everyRedirectMustPermitReuseAcrossRanges() throws IOException {
+        for (String[] policy : new String[][] {{"Cache-Control", "no-cache"}, {"Cache-Control", "max-age=0"},
+                {"Vary", "Accept, Range"}, {"Vary", "if-range"}, {"Vary", "*"}}) {
+            enqueue(302, "Location", MEDIA, policy[0], policy[1]);
+            enqueue(200, "Accept-Ranges", "bytes");
+            open(START, 200);
+            enqueue(403);
+            open(SEEK, 403);
+            assertEquals(PROXY, url(requests.size() - 1));
+        }
+        enqueue(302, "Location", MEDIA, "Cache-Control", "max-age=2");
+        enqueue(200, "Accept-Ranges", "bytes");
+        open(START, 200);
+        nanos = TimeUnit.SECONDS.toNanos(2);
+        enqueue(403);
+        open(SEEK, 403);
+        assertEquals(PROXY, url(requests.size() - 1));
+    }
+
     @Test public void clientRedirectPolicyIsRespected() throws IOException {
         for (OkHttpClient client : Arrays.asList(injected.newBuilder().followRedirects(false).build(),
                 injected.newBuilder().followSslRedirects(false).build())) {
@@ -225,7 +257,7 @@ public final class LocalProxyCallsTest {
 
     private static Response reply(Request request, int code, String... headers) {
         return new Response.Builder().request(request).protocol(Protocol.HTTP_1_1).code(code).message("fixture")
-                .headers(Headers.of(headers)).body(ResponseBody.create(null, new byte[0])).build();
+                .headers(Headers.of(headers)).body(ResponseBody.create(null, new byte[code == 206 ? 3 : 0])).build();
     }
 
     private void open(Request request, int code) throws IOException {

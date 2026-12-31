@@ -116,7 +116,7 @@ object MobilePlayResolver {
         // 接口要的是解析列表（jx / VIP flag）；只有这种才给播放器换解析，和 TV 端解析条一致
         val userJxList = jx || (playUrl.isEmpty() && effectiveFlag in configuration.vipFlags)
         val resolved = if (!parse && !jx && !url.startsWith("video://") && !playUrl.startsWith("json:") && !playUrl.startsWith("parse:")) {
-            Result(normalizeUrl(playUrl + input, backend), playbackHeaders, false)
+            Result(directUrl(playUrl, url, backend), playbackHeaders, false)
         } else {
             val parser = when {
                 playUrl.startsWith("json:") -> Parser(url = playUrl.removePrefix("json:"), type = 1)
@@ -262,8 +262,7 @@ object MobilePlayResolver {
         val payload = if (response.optString("url").isNotBlank()) response else data
         val rawUrl = payload.optString("url")
         if (rawUrl.isBlank()) throw IOException(data.optString("msg").ifBlank { response.optString("msg").ifBlank { "解析器未返回播放地址" } })
-        val input = normalizeUrl(rawUrl, backend, rewritePort = false)
-        val url = normalizeUrl(payload.optString("playUrl", response.optString("playUrl")) + input, backend)
+        val url = directUrl(payload.optString("playUrl", response.optString("playUrl")), rawUrl, backend)
         val headers = headersOrFallback(mergeHeaders(resultHeaders(response), resultHeaders(payload)), fallbackHeaders)
         return if (rawUrl.startsWith("video://") || payload.optInt("parse", response.optInt("parse", 0)) == 1 ||
             payload.optInt("jx", response.optInt("jx", 0)) == 1) {
@@ -304,6 +303,10 @@ object MobilePlayResolver {
             put(name, value)
         } }
     }
+
+    /** Initial playback and all direct quality choices must use the same active loopback port. */
+    internal fun directUrl(playUrl: String, raw: String, backend: Backend = RuntimeBackend): String =
+        normalizeUrl(playUrl.trim() + normalizeUrl(raw, backend, rewritePort = false), backend)
 
     private fun normalizeUrl(raw: String, backend: Backend, rewritePort: Boolean = true): String {
         var url = raw.trim().removePrefix("video://")

@@ -1837,7 +1837,14 @@ public class ApiConfig {
         return api.contains(".py") || api.contains(".js");
     }
 
+    static boolean isRemoteScriptRequest(SourceBean source, String siteKey, String action) {
+        return source.getType() == 4 && siteKey != null && !siteKey.isEmpty()
+                && siteKey.equals(source.getKey()) && ("py".equals(action) || "js".equals(action));
+    }
+
     public Object[] proxyLocal(Map<String, String> param) {
+        // getCurrentProxySource can supply a missing key. Only block an explicitly addressed T4.
+        String requestedSite = param.get("siteKey");
         SourceBean source = getCurrentProxySource(param);
         String api = source.getSpiderApi();
 
@@ -1847,6 +1854,8 @@ public class ApiConfig {
         // 带 siteKey 的 py/js 请求按该站点自己的爬虫处理，直播的 do=py&siteKey=xx 不能落到点播爬虫上
         Object[] byKey = proxyBySiteKey(source, siteKey, param);
         if (byKey != null) return byKey;
+        // A separate live script could handle the request above. Never dispatch it to the previous site.
+        if (isRemoteScriptRequest(source, requestedSite, action)) return null;
 
         boolean isJs = "js".equals(action);
         boolean isPy = "py".equals(action);
