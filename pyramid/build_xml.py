@@ -105,8 +105,8 @@ def tools_for(ndk):
 
 def report_elf(tools, path):
     return subprocess.check_output([tools / 'llvm-readelf', '--wide', '--program-headers',
-                                    '--dynamic', '--dyn-syms', path], text=True,
-                                   env={**os.environ, 'LC_ALL': 'C'})
+                                    '--dynamic', '--dyn-syms', '--version-info', path], text=True,
+                                    env={**os.environ, 'LC_ALL': 'C'})
 
 
 def check_search_paths(args, roots):
@@ -137,6 +137,8 @@ def compiler_wrapper(tools, work, name):
 
 def symbols(report):
     exports, imports = {}, set()
+    definitions = re.search(r'Version definition section[^\n]*\n(.*?)(?=\nVersion |\Z)', report, re.S)
+    version_nodes = set(re.findall(r'\bName:\s+(\S+)', definitions[1])) if definitions else set()
     for line in report.splitlines():
         fields = line.split()
         if len(fields) < 8 or not fields[0].rstrip(':').isdigit():
@@ -149,6 +151,12 @@ def symbols(report):
             # GNU ld's zero-sized absolute section-boundary markers are linker
             # implementation details, not XML API. Do not fabricate them in LLD.
             if name in GNU_BOUNDARIES and fields[6] == 'ABS' and fields[3] == 'NOTYPE' and int(fields[2], 0) == 0:
+                continue
+            # GNU ld also exports VERDEF nodes as zero-valued absolute OBJECTs;
+            # LLD keeps the version definitions without these redundant dynsyms.
+            node = name.split('@@')[0]
+            if (node in version_nodes and name in (node, f'{node}@@{node}') and fields[6] == 'ABS' and
+                    fields[3] == 'OBJECT' and int(fields[1], 16) == 0 and int(fields[2], 0) == 0):
                 continue
             exports[name] = [fields[3], int(fields[2], 0)]
     return exports, imports

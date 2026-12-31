@@ -281,6 +281,38 @@ class XmlWheelTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'public symbol'):
                 xml.check_elf('arm64-v8a', elf('arm64-v8a'), report(), 'libxml2.so', exports)
 
+    def test_version_definition_nodes_are_metadata_not_data_api(self):
+        version = 'LIBXML2_2.5.0'
+        definitions = ("Version definition section '.gnu.version_d' contains 2 entries:\n"
+                       '  0x0000: Rev: 1 Flags: BASE Index: 1 Cnt: 1 Name: libxml2.so\n'
+                       f'  0x001c: Rev: 1 Flags: none Index: 2 Cnt: 1 Name: {version}\n')
+        api = report().replace('xmlTest', f'xmlTest@@{version}')
+        for node in (version, f'{version}@@{version}'):
+            old = api + f'3: 00000000 0 OBJECT GLOBAL DEFAULT ABS {node}\n' + definitions
+            baseline, _ = xml.symbols(old)
+            self.assertNotIn(node, baseline)
+            self.assertIn(f'xmlTest@@{version}', baseline)
+            xml.check_elf('arm64-v8a', elf('arm64-v8a'), api + definitions, 'libxml2.so', baseline)
+            with self.assertRaisesRegex(ValueError, 'public symbol'):
+                xml.check_elf('arm64-v8a', elf('arm64-v8a'), api.replace(version, 'WRONG') + definitions,
+                              'libxml2.so', baseline)
+        for value, size, kind, section, node in [('1', 0, 'OBJECT', 'ABS', version),
+                                                ('0', 8, 'OBJECT', 'ABS', version),
+                                                ('0', 0, 'FUNC', 'ABS', version),
+                                                ('0', 0, 'OBJECT', '7', version),
+                                                ('0', 0, 'OBJECT', 'ABS', version + '@@OTHER'),
+                                                ('0', 0, 'OBJECT', 'ABS', 'xmlConstant')]:
+            exports, _ = xml.symbols(f'3: {value} {size} {kind} GLOBAL DEFAULT {section} {node}\n' + definitions)
+            self.assertIn(node, exports)
+        # A required version from another library is not one of our definitions.
+        needs = f"Version needs section '.gnu.version_r' contains 1 entry:\n Name: {version}\n"
+        self.assertIn(version, xml.symbols(f'3: 0 0 OBJECT GLOBAL DEFAULT ABS {version}\n' + needs)[0])
+        combined = f'3: 0 0 OBJECT GLOBAL DEFAULT ABS {version}\n' + definitions.replace(version, 'OUR_VERSION') + '\n' + needs
+        self.assertIn(version, xml.symbols(combined)[0])
+        with patch.object(xml.subprocess, 'check_output', return_value='') as readelf:
+            xml.report_elf(self.root, self.root / 'library.so')
+        self.assertIn('--version-info', readelf.call_args.args[0])
+
     def installed_fixture(self):
         installed, out = self.root / 'installed', self.root / 'out'
         out.mkdir()
