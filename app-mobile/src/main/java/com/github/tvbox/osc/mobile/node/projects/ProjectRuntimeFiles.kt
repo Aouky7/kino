@@ -3,6 +3,7 @@ package com.github.tvbox.osc.mobile.node.projects
 import android.content.Context
 import android.system.Os
 import com.github.tvbox.osc.mobile.bootstrap.CapabilityBootstrap
+import com.github.tvbox.osc.mobile.node.NodeIcuData
 import com.github.tvbox.osc.mobile.security.ReleaseIntegrity
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -16,6 +17,7 @@ internal data class PreparedProjectRuntime(
     val root: File,
     val runner: File,
     val nodeLibrary: File,
+    val icuDirectory: File,
     val bin: File,
     val npmCli: File,
     val npmVersion: String,
@@ -92,7 +94,7 @@ internal object ProjectRuntimeFiles {
             check(it.setExecutable(true, true) || it.canExecute()) { "无法设置内置 npx 的执行权限" }
         }
         val version = JSONObject(File(npm, "package/package.json").readText()).getString("version")
-        PreparedProjectRuntime(root, runner, library, bin, cli, version, monitor, shell, shellAdapter).also { prepared = it }
+        PreparedProjectRuntime(root, runner, library, NodeIcuData.prepare(context), bin, cli, version, monitor, shell, shellAdapter).also { prepared = it }
     }
 
     private fun nativeFile(context: Context, name: String): File {

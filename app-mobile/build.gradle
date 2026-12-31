@@ -368,10 +368,26 @@ def syncChangelog = tasks.register('syncChangelog') {
 def verifyArm64Node = tasks.register('verifyArm64Node') {
     def reference = file('prebuilt/libnode/arm64-v8a/libnode.so')
     def packaged = file('src/main/jniLibs/arm64-v8a/libnode.so')
-    inputs.files(reference, packaged)
+    def nodeInputs = [
+        (packaged): 'e10ce5c1c6f1fdf47c28a7bb0aa60175fa0961163cb01611e8579e80bd3177a3',
+        (file('src/main/jniLibs/armeabi-v7a/libnode.so')): '7a0cf92b9fc8d3e9fac89fe0742820f12b1454691a082750f06952a167e564b5',
+        (file('src/main/assets/nodejs/icu-78.3.zip')): '982619632b78887f1895b063e96e8c3cc7f99283337c8abbd05aa71635de613c',
+    ]
+    inputs.files(reference, nodeInputs.keySet())
     doLast {
         if (java.nio.file.Files.mismatch(reference.toPath(), packaged.toPath()) != -1L) {
-            throw new GradleException('ARM64 Node 运行库与完整 ICU 版本不一致，请按 prebuilt/libnode/README.md 恢复。')
+            throw new GradleException('ARM64 Node 运行库与参考文件不一致，请按 prebuilt/libnode/README.md 恢复。')
+        }
+        nodeInputs.each { input, expected ->
+            def digest = java.security.MessageDigest.getInstance('SHA-256')
+            input.withInputStream { stream ->
+                byte[] buffer = new byte[65536]
+                int n
+                while ((n = stream.read(buffer)) != -1) digest.update(buffer, 0, n)
+            }
+            if (digest.digest().encodeHex().toString() != expected) {
+                throw new GradleException("Node 运行库或 ICU 数据与发行摘要不符：$input")
+            }
         }
     }
 }

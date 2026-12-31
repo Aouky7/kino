@@ -11,7 +11,7 @@ Copyright (C) 2026 劈卡
   引入，文件头标注作者 asdfgh、FongMi，基于 https://github.com/FongMi/TV。
 
 移动端 Media3 播放内核（third_party/media3）不属于本项目原创，由以下来源组成：
-  AndroidX Media3 1.11.1  https://github.com/androidx/media/tree/1.11.1
+  AndroidX Media3 1.11.2  https://github.com/androidx/media/tree/1.11.2
     版权归 The Android Open Source Project 所有，以 Apache License 2.0 授权。
   FongMi/media  https://github.com/FongMi/media
     固定于提交 3c2cbe8ac742c2fe15eff52f03eeb3b1b648848d。androidx/media 的分支，
@@ -34,13 +34,14 @@ PeekPro 为本项目作者的 Flutter 客户端，
   app-mobile/src/main/assets/nodejs/service_manager.cjs、worker_entry.cjs
     参考 PeekPro 同名脚本重写，保留部分相同代码段
 
-Node.js 运行时（libnode.so，v24.22.1）以 MIT 许可授权，https://nodejs.org 。
-ARM64 版本使用带完整 ICU 的预编译库，构建前与 app-mobile/prebuilt/libnode/
-中的参考文件校验一致。ARM32 版本为 nodejs-mobile 项目的预编译产物。
+Node.js 运行时（libnode.so，v24.24.0）以 MIT 许可授权，https://nodejs.org 。
+两个 ARM 版本取自 https://github.com/digidem/nodejs-mobile/releases/tag/v24.24.0-0 。
+Node 及相关第三方许可见 assets/nodejs/LICENSE-node.txt；Unicode ICU 78.3 完整数据
+取自 https://github.com/unicode-org/icu/releases/tag/release-78.3 ，许可见 assets/nodejs/icu-78.3.zip 内 LICENSE。
 
-Node.js 项目管理运行时包含未经修改的 npm 10.9.2 官方发布包，采用 Artistic-2.0 许可。
+Node.js 项目管理运行时包含未经修改的 npm 10.9.11 官方发布包，采用 Artistic-2.0 许可。
 npm 及其随包依赖的完整许可证保留在 assets/nodejs/npm.tgz 内；来源和校验值记录于
-assets/nodejs/npm-package.json。来源：https://registry.npmjs.org/npm/-/npm-10.9.2.tgz 。
+assets/nodejs/npm-package.json。来源：https://registry.npmjs.org/npm/-/npm-10.9.11.tgz 。
 
 Node 配置中心前端库原样存放于 app-mobile/src/main/assets/nodejs/web-libs，
 版本与哈希见 manifest.json：React / ReactDOM 18.2.0、antd 5.25.0、

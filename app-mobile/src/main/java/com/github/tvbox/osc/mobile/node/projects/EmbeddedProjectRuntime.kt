@@ -313,6 +313,7 @@ object EmbeddedProjectRuntime : ProjectRuntime {
         val launchers = File(home, "launchers").apply { check(mkdirs() || isDirectory) }
         env["KOREPLAY_NODE_RUNNER"] = files.runner.absolutePath
         env["KOREPLAY_NODE_LIBRARY"] = files.nodeLibrary.absolutePath
+        env["NODE_ICU_DATA"] = files.icuDirectory.absolutePath
         env["KOREPLAY_OWNER_PID"] = android.os.Process.myPid().toString()
         env["KOREPLAY_PROJECT_DIRECTORY"] = projectDirectory.canonicalPath
         env["KOREPLAY_TOOL_CACHE"] = tools.absolutePath

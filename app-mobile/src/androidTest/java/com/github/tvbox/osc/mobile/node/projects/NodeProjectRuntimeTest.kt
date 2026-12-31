@@ -87,6 +87,21 @@ class NodeProjectRuntimeTest {
         }
     }
 
+    @Test fun fullIcuWorksForTheRunnerAndItsChildProcess() = runBlocking {
+        val probe = """
+            const assert = require('node:assert/strict');
+            assert.equal(process.version, 'v24.24.0');
+            assert.equal(process.versions.icu, '78.3');
+            assert.deepEqual(Intl.DateTimeFormat.supportedLocalesOf(['zh-CN', 'fr', 'ja']), ['zh-CN', 'fr', 'ja']);
+            assert.equal(new Intl.DateTimeFormat('es', {month:'long',timeZone:'UTC'}).format(0), 'enero');
+            assert.ok(/^\p{Script=Han}+$/u.test('中文'));
+        """.trimIndent()
+        val script = probe + "\nrequire('node:child_process').execFileSync(process.env.NODE, ['-e', " +
+            org.json.JSONObject.quote(probe) + "]);"
+        val result = runtime.execute(context, request("intl", args = listOf("-e", script))) {}
+        assertEquals(result.error, 0, result.exitCode)
+    }
+
     @Test fun npmUsesBundledCliAndRunsLifecycleAndBinCommandsThroughAndroidShell() = runBlocking {
         File(directory, "package.json").writeText("""{
           "name":"android-npm-test", "version":"1.0.0",
@@ -98,7 +113,7 @@ class NodeProjectRuntimeTest {
         File(dependency, "cli.js").writeText("#!/usr/bin/env node\nconsole.log('BIN_OK')\n")
         val capabilities = runtime.inspect(context)
         assertTrue(capabilities.message, capabilities.available)
-        assertTrue(capabilities.nodeVersion.startsWith("v"))
+        assertEquals("v24.24.0", capabilities.nodeVersion)
         assertEquals("10.9.11", capabilities.npmVersion)
         val log = Collections.synchronizedList(mutableListOf<RuntimeEvent>())
         val install = runtime.execute(context, request("npm", "npm", listOf("install", "--ignore-scripts", "--offline", "--no-audit", "--no-fund")), log::add)

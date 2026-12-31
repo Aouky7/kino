@@ -6,7 +6,8 @@ set -euo pipefail
 
 ARCH=${1:-arm64}
 OUT_DIR=${2:-}
-NODE_VERSION=24.22.1
+NODE_VERSION=24.24.0
+NODE_SHA256=8ee4652b61182ed3770d20d2d2e3ac9cdab571328ebd3f0289359ae2392fbbdd
 NDK_VERSION=r27d
 WORK=${WORK:-$HOME/.cache/tvbox-libnode}
 SRC=$WORK/node-v$NODE_VERSION
@@ -24,9 +25,10 @@ fi
 mkdir -p "$WORK"
 
 if [ ! -d "$SRC" ]; then
-  [ -f "$WORK/node.tar.xz" ] || curl -fsSL -o "$WORK/node.tar.xz" \
+  [ -f "$SRC.tar.xz" ] || curl -fsSL -o "$SRC.tar.xz" \
     "https://nodejs.org/dist/v$NODE_VERSION/node-v$NODE_VERSION.tar.xz"
-  tar -C "$WORK" -xf "$WORK/node.tar.xz"
+  printf '%s  %s\n' "$NODE_SHA256" "$SRC.tar.xz" | sha256sum -c -
+  tar -C "$WORK" -xf "$SRC.tar.xz"
 fi
 
 if [ ! -d "$NDK" ]; then

@@ -104,7 +104,10 @@ object NodeServiceManager {
             append("catch (error) { console.error('service manager load failed:', error.message); }\n")
         }
         Log.i(TAG, "starting embedded node runtime")
-        val rc = if (alreadyRunning) 0 else NodeRuntime.start(listOf("node", "-e", code))
+        val rc = if (alreadyRunning) 0 else {
+            val icu = NodeIcuData.prepare(context).absolutePath
+            NodeRuntime.start(listOf("node", "--icu-data-dir=$icu", "-e", code))
+        }
         if (rc != 0) {
             throw NodeServiceException(NodeRuntime.describeCode(rc))
         }
