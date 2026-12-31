@@ -95,7 +95,7 @@ public final class OkHttpDataSource extends BaseDataSource implements HttpDataSo
         }
     }
 
-    private final Call.Factory callFactory;
+    private final LocalProxyCalls callFactory;
     private final RequestProperties requestProperties;
     @Nullable
     private final String userAgent;
@@ -128,7 +128,7 @@ public final class OkHttpDataSource extends BaseDataSource implements HttpDataSo
 
     private OkHttpDataSource(Call.Factory callFactory, @Nullable String userAgent, @Nullable CacheControl cacheControl, @Nullable HttpDataSource.RequestProperties defaultRequestProperties, @Nullable Predicate<String> contentTypePredicate) {
         super(true);
-        this.callFactory = Assertions.checkNotNull(callFactory);
+        this.callFactory = new LocalProxyCalls(Assertions.checkNotNull(callFactory), System::nanoTime);
         this.userAgent = userAgent;
         this.cacheControl = cacheControl;
         this.defaultRequestProperties = defaultRequestProperties == null
@@ -193,6 +193,7 @@ public final class OkHttpDataSource extends BaseDataSource implements HttpDataSo
             responseBody = Assertions.checkNotNull(response.body());
             responseByteStream = responseBody.byteStream();
         } catch (IOException e) {
+            callFactory.invalidate();
             throw HttpDataSourceException.createForIOException(e, dataSpec, HttpDataSourceException.TYPE_OPEN);
         }
 
@@ -222,6 +223,7 @@ public final class OkHttpDataSource extends BaseDataSource implements HttpDataSo
         MediaType mediaType = responseBody.contentType();
         String contentType = mediaType != null ? mediaType.toString() : "";
         if (contentTypePredicate != null && !contentTypePredicate.apply(contentType)) {
+            callFactory.invalidate();
             closeConnectionQuietly();
             throw new InvalidContentTypeException(contentType, dataSpec);
         }
@@ -240,6 +242,7 @@ public final class OkHttpDataSource extends BaseDataSource implements HttpDataSo
         try {
             skipFully(bytesToSkip, dataSpec);
         } catch (HttpDataSourceException e) {
+            callFactory.invalidate();
             closeConnectionQuietly();
             throw e;
         }
@@ -251,6 +254,7 @@ public final class OkHttpDataSource extends BaseDataSource implements HttpDataSo
         try {
             return readInternal(buffer, offset, length);
         } catch (IOException e) {
+            callFactory.invalidate();
             throw HttpDataSourceException.createForIOException(e, Assertions.checkNotNull(dataSpec), HttpDataSourceException.TYPE_READ);
         }
     }
@@ -270,6 +274,7 @@ public final class OkHttpDataSource extends BaseDataSource implements HttpDataSo
 
         HttpUrl url = HttpUrl.parse(dataSpec.uri.toString());
         if (url == null) {
+            callFactory.invalidate();
             throw new HttpDataSourceException("Malformed URL", dataSpec, PlaybackException.ERROR_CODE_FAILED_RUNTIME_CHECK, HttpDataSourceException.TYPE_OPEN);
         }
 
@@ -336,6 +341,7 @@ public final class OkHttpDataSource extends BaseDataSource implements HttpDataSo
             }
         }
         if (interrupted) {
+            if (responseHolder[0] != null) responseHolder[0].close();
             throw new InterruptedIOException();
         }
         if (errorHolder[0] != null) {

@@ -698,7 +698,7 @@
   "libraries/exoplayer/src/main/java/androidx/media3/exoplayer/source/preload/RankingDataComparator.java": "3be192e32e94f07e40668757c59434b9002fe155cffc2e6a8607df4d91fef608",
   "libraries/exoplayer/src/main/java/androidx/media3/exoplayer/source/preload/TargetPreloadStatusControl.java": "6045367c4d3b48b243fe941b0f617eb35e87c7885adaa9382df2b8744d60e207",
   "libraries/exoplayer/src/main/java/androidx/media3/exoplayer/source/ProgressiveMediaExtractor.java": "0e37a90876362ad5bf6ce2a87064e056cc4e40539e5e7056e27837453d0ce76c",
-  "libraries/exoplayer/src/main/java/androidx/media3/exoplayer/source/ProgressiveMediaPeriod.java": "7badbb7611143cae92346286ebfb3d26a2e814fd7ad99b2dd1952bc9aae312d7",
+  "libraries/exoplayer/src/main/java/androidx/media3/exoplayer/source/ProgressiveMediaPeriod.java": "74770d3de2089795be3bb517c58a3226bb5ff24bc9b4e555af61921f9da97939",
   "libraries/exoplayer/src/main/java/androidx/media3/exoplayer/source/ProgressiveMediaSource.java": "f60b736b681a8427ebced4182b3e1ed84f883b7a615612ba9718c1efadd2c076",
   "libraries/exoplayer/src/main/java/androidx/media3/exoplayer/source/SampleDataQueue.java": "fd897a9a49cf7e02a3db0e02ccd712663dc4222bafd7ab81b8442e9bb0436a35",
   "libraries/exoplayer/src/main/java/androidx/media3/exoplayer/source/SampleQueue.java": "1ccd8508facc459cb08e8c74c63111abbb7081281cad8752f01126bf7bf5ec66",
