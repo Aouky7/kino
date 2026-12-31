@@ -1,0 +1,43 @@
+{
+  "recipe_commit": "8ee76a94ad9afa54ec6efbe9e18b6e6a8aacd57e",
+  "recipe_url": "https://github.com/chaquo/chaquopy/tree/8ee76a94ad9afa54ec6efbe9e18b6e6a8aacd57e/server/pypi/packages",
+  "xz_recipe_url": "https://github.com/chaquo/chaquopy/blob/b015144e914282f455197a17575701fe6d9dd235/target/build-xz.sh",
+  "xz_checksums_url": "https://raw.githubusercontent.com/tukaani-project/xz/master/doc/SHA256SUMS",
+  "inputs": [
+    {
+      "name": "libxml2-2.9.8.tar.xz",
+      "url": "https://download.gnome.org/sources/libxml2/2.9/libxml2-2.9.8.tar.xz",
+      "sha256": "dcca21d624bbbe094fcc104e1f15f2eacfb65aecd0e38ed220aeca56b62c81e2"
+    },
+    {
+      "name": "libxslt-1.1.32.tar.xz",
+      "url": "https://download.gnome.org/sources/libxslt/1.1/libxslt-1.1.32.tar.xz",
+      "sha256": "b7da90eaa6b0dae9e9a3769e29a757342eef0edb9a7b431424814375414422af"
+    },
+    {
+      "name": "xz-5.2.4.tar.xz",
+      "url": "https://downloads.sourceforge.net/project/lzmautils/xz-5.2.4.tar.xz",
+      "sha256": "9717ae363760dedf573dad241420c5fea86256b65bc21d2cf71b2b12f0544f4b"
+    },
+    {
+      "name": "chaquopy_libxml2-2.9.8-2-py3-none-android_16_armeabi_v7a.whl",
+      "url": "https://chaquo.com/pypi-13.1/chaquopy-libxml2/chaquopy_libxml2-2.9.8-2-py3-none-android_16_armeabi_v7a.whl",
+      "sha256": "d4134ea2c0f632372a436ee54467f30d5f7744c2e9ea83ffc3edb9080ddff6c1"
+    },
+    {
+      "name": "chaquopy_libxml2-2.9.8-2-py3-none-android_21_arm64_v8a.whl",
+      "url": "https://chaquo.com/pypi-13.1/chaquopy-libxml2/chaquopy_libxml2-2.9.8-2-py3-none-android_21_arm64_v8a.whl",
+      "sha256": "f8a7adf4f565e4cec6add811a9886be2191e8214913987dce24a3bb522dcb4e3"
+    },
+    {
+      "name": "chaquopy_libxslt-1.1.32-2-py3-none-android_16_armeabi_v7a.whl",
+      "url": "https://chaquo.com/pypi-13.1/chaquopy-libxslt/chaquopy_libxslt-1.1.32-2-py3-none-android_16_armeabi_v7a.whl",
+      "sha256": "a7b58f9627c68555a592d6295e8f79542035e358d0b35b14da7b0dc599ef1962"
+    },
+    {
+      "name": "chaquopy_libxslt-1.1.32-2-py3-none-android_21_arm64_v8a.whl",
+      "url": "https://chaquo.com/pypi-13.1/chaquopy-libxslt/chaquopy_libxslt-1.1.32-2-py3-none-android_21_arm64_v8a.whl",
+      "sha256": "0526c414fc0af6f02b9e922042c79e3aa0e3c28fe093de3a38d834755ffc2a27"
+    }
+  ]
+}

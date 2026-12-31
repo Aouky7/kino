@@ -31,7 +31,7 @@ jobs:
           java-version: '21.0.13'
       - name: Install Python verification dependencies
         run: pip install cryptography
-      - name: Install NDK for the two CPython 3.11 ujson wheels
+      - name: Install NDK for dual-ARM Python native wheels
         run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;29.0.14206865"'
       - name: Kino source contracts, CI tests, compile and unit tests
         env:

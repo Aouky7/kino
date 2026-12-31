@@ -1,0 +1,215 @@
+"""Offline XML-wheel safety contracts; never compiles or loads native code."""
+
+import base64
+import csv
+import hashlib
+import importlib.util
+import io
+import json
+import tarfile
+import tempfile
+import unittest
+import zipfile
+from pathlib import Path
+from unittest.mock import patch
+
+
+SCRIPT = Path(__file__).resolve().parents[2] / 'pyramid/build_xml.py'
+spec = importlib.util.spec_from_file_location('build_xml', SCRIPT)
+xml = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(xml)
+
+
+def elf(abi):
+    data = bytearray(256)
+    data[:6] = b'\x7fELF' + bytes([xml.ABIS[abi][2], 1])
+    data[16:18] = (3).to_bytes(2, 'little')
+    data[18:20] = xml.ABIS[abi][3].to_bytes(2, 'little')
+    return bytes(data)
+
+
+def report(name='libxml2.so', imports=()):
+    needed = xml.NEEDED.get(name, {'libpython3.11.so', 'libxml2.so'})
+    result = 'LOAD 0x000000 0x000000 0x000000 0x000040 0x000080 R E 0x4000\n'
+    result += ''.join(f' 0x01 (NEEDED) Shared library: [{item}]\n' for item in sorted(needed))
+    if name in xml.NEEDED:
+        result += f' 0x0e (SONAME) Library soname: [{name}]\n'
+    result += '1: 00000100 8 OBJECT GLOBAL DEFAULT 7 xmlMemory\n'
+    result += '2: 00000108 16 FUNC GLOBAL DEFAULT 7 xmlTest\n'
+    result += ''.join(f'{i + 3}: 00000000 0 NOTYPE GLOBAL DEFAULT UND {item}\n' for i, item in enumerate(imports))
+    return result
+
+
+class XmlWheelTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+
+    def template(self, package):
+        path = self.root / f'{package}-template.whl'
+        info = f'chaquopy_{package}.dist-info'
+        contents = {f'{info}/METADATA': b'Metadata-Version: 1.2\nVersion: unchanged\n',
+                    f'{info}/COPYING': b'original license\n', f'{info}/WHEEL': b'Build: 2\n',
+                    f'{info}/RECORD': b'old record', 'chaquopy/include/test.h': b'old header'}
+        contents.update({f'chaquopy/lib/{name}': b'old 4K library' for name in xml.PACKAGES[package]})
+        with zipfile.ZipFile(path, 'w') as archive:
+            for name, data in contents.items():
+                archive.writestr(name, data)
+        return path, contents
+
+    def test_inputs_reject_bad_hash_duplicate_and_missing_before_build(self):
+        path = self.root / 'source.tar.xz'
+        path.write_bytes(b'pinned')
+        manifest = self.root / 'manifest.json'
+        manifest.write_text(json.dumps({'inputs': [{'name': path.name, 'sha256': xml.digest(b'pinned')}]}))
+        with patch.object(xml, 'MANIFEST', manifest), patch.object(xml, 'compile_abi') as compile_abi:
+            self.assertEqual(xml.verify_inputs([path]), {path.name: path})
+            for files in ([], [path, path]):
+                with self.assertRaisesRegex(ValueError, 'inputs'):
+                    xml.verify_inputs(files)
+            path.write_bytes(b'corrupt')
+            with self.assertRaisesRegex(ValueError, 'SHA-256'):
+                xml.build(self.root / 'out', self.root / 'ndk', [path])
+            compile_abi.assert_not_called()
+
+    def test_archive_traversal_and_links_rejected(self):
+        for name in ('../escape', '/absolute', 'nested/../../escape', 'windows\\escape'):
+            with self.subTest(name=name), self.assertRaises(ValueError):
+                xml.safe_name(name)
+        path = self.root / 'bad.tar'
+        with tarfile.open(path, 'w') as archive:
+            item = tarfile.TarInfo('source/link')
+            item.type = tarfile.SYMTYPE
+            item.linkname = '/etc/passwd'
+            archive.addfile(item)
+        with self.assertRaisesRegex(ValueError, 'Unsupported'):
+            xml.unpack(path, self.root / 'unpacked')
+        self.assertFalse((self.root / 'unpacked').exists())
+        with zipfile.ZipFile(self.root / 'bad.whl', 'w') as archive:
+            archive.writestr('../escape', b'bad')
+        with self.assertRaisesRegex(ValueError, 'Unsafe'):
+            xml.wheel_files(self.root / 'bad.whl')
+        with tarfile.open(self.root / 'safe.tar', 'w') as archive:
+            item = tarfile.TarInfo('source/configure')
+            item.size, item.mode, item.mtime = 2, 0o755, 1512345678
+            archive.addfile(item, io.BytesIO(b'#!'))
+        xml.unpack(self.root / 'safe.tar', self.root / 'source')
+        configure = self.root / 'source/source/configure'
+        self.assertEqual(configure.stat().st_mtime, item.mtime)
+        self.assertEqual(configure.stat().st_mode & 0o777, item.mode)
+
+    def test_elf_abi_alignment_layout_soname_dependency_and_symbols(self):
+        for abi in xml.ABIS:
+            good = report()
+            baseline = {'xmlMemory': ['OBJECT', 8], 'xmlTest': ['FUNC', 16]}
+            xml.check_elf(abi, elf(abi), good, 'libxml2.so', baseline)
+            other = next(item for item in xml.ABIS if item != abi)
+            with self.assertRaisesRegex(ValueError, 'ABI'):
+                xml.check_elf(abi, elf(other), good, 'libxml2.so')
+            cases = [(good.replace('0x4000', '0x1000'), 'alignment'),
+                     (good.replace('0x000000 0x000000 0x000000', '0x000001 0x000000 0x000000'), 'layout'),
+                     (good.replace('0x000040 0x000080', '0x001000 0x002000'), 'layout'),
+                     (good.replace('(SONAME) Library soname: [libxml2.so]', '(SONAME) Library soname: [libxml2.so.2]'), 'SONAME'),
+                     (good + '1 (NEEDED) [libhost.so]\n', 'dependencies'),
+                     (good + '1 (RUNPATH) [/tmp/build]\n', 'search path'),
+                     (good.replace('xmlTest', 'removed'), 'symbol'),
+                     (good.replace('8 OBJECT', '4 OBJECT'), 'symbol')]
+            for broken, message in cases:
+                with self.subTest(abi=abi, message=message), self.assertRaisesRegex(ValueError, message):
+                    xml.check_elf(abi, elf(abi), broken, 'libxml2.so', baseline)
+
+    def test_repack_preserves_metadata_license_layout_and_complete_record(self):
+        package = 'libxslt-1.1.32'
+        template, original = self.template(package)
+        libraries = {name: elf('armeabi-v7a') for name in xml.PACKAGES[package]}
+        licenses = {'COPYING': b'liblzma public domain', 'AUTHORS': b'XZ authors'}
+        path = xml.write_wheel(self.root, template, package, 'armeabi-v7a', libraries, licenses)
+        first = path.read_bytes()
+        contents = xml.wheel_files(path)
+        for name, data in original.items():
+            if not name.endswith(('.so', '/WHEEL', '/RECORD')):
+                self.assertEqual(contents[name], data)
+        self.assertIn(b'Build: 3kino1', contents[f'chaquopy_{package}.dist-info/WHEEL'])
+        self.assertIn(b'android_24_armeabi_v7a', contents[f'chaquopy_{package}.dist-info/WHEEL'])
+        self.assertEqual(contents[f'chaquopy_{package}.dist-info/licenses/xz-5.2.4/COPYING'], licenses['COPYING'])
+        record = f'chaquopy_{package}.dist-info/RECORD'
+        rows = list(csv.reader(io.StringIO(contents[record].decode())))
+        self.assertEqual({row[0] for row in rows}, set(contents))
+        for name, hashed, size in rows:
+            if name == record:
+                self.assertEqual((hashed, size), ('', ''))
+            else:
+                expected = base64.urlsafe_b64encode(hashlib.sha256(contents[name]).digest()).decode().rstrip('=')
+                self.assertEqual((hashed, size), ('sha256=' + expected, str(len(contents[name]))))
+        xml.write_wheel(self.root, template, package, 'armeabi-v7a', libraries, licenses)
+        self.assertEqual(first, path.read_bytes())
+
+    def test_compiler_forbids_host_include_and_library_paths(self):
+        xml.check_search_paths(['-I', str(self.root / 'include'), '-L' + str(self.root / 'lib')], [self.root])
+        for flags in (['-I/usr/include'], ['-L', '/usr/lib'], ['-isystem', '/opt/host/include']):
+            with self.assertRaisesRegex(ValueError, 'Host include/library'):
+                xml.check_search_paths(flags, [self.root])
+
+    def test_public_symbol_versions_are_not_erased(self):
+        previous = {'xmlTest@@LIBXML2_2.4.30': ['FUNC', 16]}
+        good = report().replace('xmlTest', 'xmlTest@@LIBXML2_2.4.30')
+        xml.check_elf('arm64-v8a', elf('arm64-v8a'), good, 'libxml2.so', previous)
+        with self.assertRaisesRegex(ValueError, 'symbol'):
+            xml.check_elf('arm64-v8a', elf('arm64-v8a'), good.replace('LIBXML2_2.4.30', 'LIBXML2_2.6.0'), 'libxml2.so', previous)
+
+    def installed_fixture(self):
+        installed, out = self.root / 'installed', self.root / 'out'
+        out.mkdir()
+        proof = {'script': xml.digest(SCRIPT.read_bytes()), 'manifest': xml.digest(xml.MANIFEST.read_bytes()), 'abis': {}}
+        for abi in xml.ABIS:
+            baseline, wheels = {}, {}
+            for package, names in xml.PACKAGES.items():
+                template, _ = self.template(package)
+                libraries = {name: elf(abi) for name in names}
+                wheel = xml.write_wheel(out, template, package, abi, libraries)
+                wheels[package] = xml.digest(wheel.read_bytes())
+                for name in names:
+                    path = installed / abi / 'chaquopy/lib' / name
+                    path.parent.mkdir(parents=True, exist_ok=True)
+                    path.write_bytes(elf(abi))
+                    baseline[name] = xml.symbols(report(name))[0]
+            for name in xml.LXML:
+                path = installed / abi / 'lxml' / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(elf(abi))
+            proof['abis'][abi] = {'exports': baseline, 'wheels': wheels}
+        (out / 'xml-verified.json').write_text(json.dumps(proof))
+        return installed, out
+
+    def test_installed_fallback_tampering_and_lxml_alignment_rejected(self):
+        installed, out = self.installed_fixture()
+        def good_report(tools, path):
+            return report(path.name, () if path.name in xml.NEEDED else ('xmlTest',))
+        with patch.object(xml, 'tools_for', return_value=self.root), patch.object(xml, 'report_elf', side_effect=good_report):
+            xml.verify(installed, out, self.root)
+            path = installed / 'arm64-v8a/chaquopy/lib/libxml2.so'
+            path.write_bytes(b'old official 4K wheel fallback')
+            with self.assertRaisesRegex(ValueError, 'fell back'):
+                xml.verify(installed, out, self.root)
+            path.write_bytes(elf('arm64-v8a'))
+            with patch.object(xml, 'report_elf', side_effect=lambda tools, path: good_report(tools, path).replace('0x4000', '0x1000') if path.name == 'etree.so' else good_report(tools, path)):
+                with self.assertRaisesRegex(ValueError, 'alignment'):
+                    xml.verify(installed, out, self.root)
+            with patch.object(xml, 'report_elf', side_effect=lambda tools, path: report(path.name, ('xmlMissing',))):
+                with self.assertRaisesRegex(ValueError, 'Unresolved'):
+                    xml.verify(installed, out, self.root)
+            wheel = out / xml.wheel_name('libxml2-2.9.8', 'arm64-v8a')
+            wheel.write_bytes(b'changed')
+            with self.assertRaisesRegex(ValueError, 'differs'):
+                xml.verify(installed, out, self.root)
+
+    def test_ndk_version_must_match(self):
+        (self.root / 'source.properties').write_text('Pkg.Revision = 28.0.0\n')
+        with patch.object(xml.platform, 'system', return_value='Linux'), patch.object(xml.platform, 'machine', return_value='x86_64'):
+            with self.assertRaisesRegex(ValueError, 'NDK'):
+                xml.tools_for(self.root)
+
+
+if __name__ == '__main__':
+    unittest.main()

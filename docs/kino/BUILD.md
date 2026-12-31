@@ -7,7 +7,9 @@
 - JDK 21（上游正式发布脚本指定 Temurin 21.0.13+9；本机 OpenJDK 21.0.13 验证可编译）
 - Android SDK Platform 37、build-tools 36.0.0 / 37.0.0、NDK 28.2.13676358 与 29.0.14206865、CMake 3.22.1
 - **Python 3.11 解释器**：Chaquopy 17.2.0 的 Android 目标是 CPython 3.11.17，保留 ARMv7。构建机主副版本须匹配，可用 `uv python install 3.11` 安装独立解释器后把路径传给 `PYTHON_EXE` 或 `-PpythonExe=`。
-- `:pyramid:prepareUjsonWheels` 自动用 NDK 29 为两个 ARM 架构编译 ujson 5.11.0，首次构建需要访问 PyPI 源包与 Maven Central 目标包。构建脚本在解包前核对三个 SHA-256，再检查架构、Python 链接、模块入口和 16 KiB 对齐；这不表示所有第三方模块都支持 16 KiB 页。现用 libxml2/libxslt 仍有 4 KiB 对齐限制。
+- `:pyramid:prepareUjsonWheels` 自动用 NDK 29 为两个 ARM 架构编译 ujson 5.11.0，首次构建需要访问 PyPI 源包与 Maven Central 目标包。构建脚本在解包前核对三个 SHA-256，再检查架构、Python 链接、模块入口和 16 KiB 对齐。
+- `:pyramid:prepareXmlWheels` 在标准 Linux x86_64 构建机上，使用 NDK 29 和 `make` 从固定源码重建双 ARM 的 libxml2 2.9.8、libxslt/libexslt 1.1.32，保留 Python 3.11 与现有 `lxml`。同版 XZ 5.2.4 静态构建以保留原库的 LZMA 支持，不增加运行时共享库。首次需要 GNOME/XZ 源码和 Chaquopy 原轮子，URL/SHA-256 见 [`xml-sources.json`](../../pyramid/xml-sources.json)，后续可复用 Gradle 缓存。原轮子仅用作接口、元数据和许可证模板，三份旧 4 KiB 原生库全部替换；本地轮子使用 build `3kino1`，不改变依赖版本号。
+- XML 构建与安装后校验会检查双 ABI、16 KiB 加载段、SONAME、动态依赖、旧公共符号及实际安装库摘要，拒绝静默回退旧轮子，并检查已安装 `lxml` 的原生扩展。构建成功不等于真实 16 KiB 设备验收；设备回归包含中文 XML/XPath、HTML/CSS 选择器和 XSLT，不要求连接站源。这次重建是页对齐修复，不宣称升级了 XML 库版本或修复其全部安全问题。
 - `jsonpath==0.82.2` 源码包需先做成 wheel 放进 `build/pywheels`（`tools/kino/build.sh` 会自动处理）。
 - Gradle 9.6.0（仓库 `gradlew`；`gradlew` 已带执行权限）。
 

@@ -8,6 +8,9 @@ def buildPythonExe = project.findProperty('pythonExe') ?: 'python3'
 def pythonRequirements = file('requirements-lock.txt')
 def pythonAbis = ['armeabi-v7a', 'arm64-v8a']
 def ujsonWheelDir = layout.buildDirectory.dir('ujson/cp311-5.11.0').get().asFile
+def xmlManifest = file('xml-sources.json')
+def xmlInputs = new groovy.json.JsonSlurper().parse(xmlManifest).inputs
+def xmlWheelDir = layout.buildDirectory.dir('xml/16k-v1').get().asFile
 
 // Chaquopy 仅提供 ujson 5.11.0 的 cp310 轮子。交给 Gradle 缓存源包和两套
 // CPython 头文件/链接库，供 --offline 复用；编译脚本本身不联网、不运行 setup.py。
@@ -23,10 +26,27 @@ repositories {
         }
         filter { includeModule 'kino.pypi', 'ujson' }
     }
+    xmlInputs.eachWithIndex { input, index ->
+        exclusiveContent {
+            forRepository {
+                ivy {
+                    name = "xmlInput${index}"
+                    url = uri(input.url.substring(0, input.url.lastIndexOf('/') + 1))
+                    patternLayout { artifact '[artifact].[ext]' }
+                    metadataSources { artifact() }
+                }
+            }
+            filter { includeModule 'kino.xml', "input${index}" }
+        }
+    }
 }
 
 configurations {
     kinoUjson {
+        canBeConsumed = false
+        transitive = false
+    }
+    kinoXml {
         canBeConsumed = false
         transitive = false
     }
@@ -45,6 +65,18 @@ def prepareUjsonWheels = tasks.register('prepareUjsonWheels', Exec) {
         args ujsonArchives.files
     }
 }
+def xmlArchives = configurations.kinoXml.incoming.files
+def prepareXmlWheels = tasks.register('prepareXmlWheels', Exec) {
+    def script = file('build_xml.py')
+    inputs.files(script, xmlManifest, xmlArchives)
+    inputs.file(androidNdk.map { it.file('source.properties') })
+    outputs.dir(xmlWheelDir)
+    commandLine buildPythonExe, '-B', script, 'build', xmlWheelDir
+    doFirst {
+        args androidNdk.get().asFile
+        args xmlArchives.files
+    }
+}
 
 // Chaquopy's bytecode tasks don't track these environment variables themselves.
 // Include them so existing local outputs are rebuilt when reproducibility settings change.
@@ -54,9 +86,9 @@ tasks.configureEach { task ->
         inputs.property('pythonHashSeed', providers.environmentVariable('PYTHONHASHSEED').orElse('random'))
     }
     if (task.name.endsWith('PythonRequirements')) {
-        dependsOn(prepareUjsonWheels)
-        inputs.dir(ujsonWheelDir)
-        inputs.file(pythonRequirements)
+        dependsOn(prepareUjsonWheels, prepareXmlWheels)
+        inputs.dirs(ujsonWheelDir, xmlWheelDir)
+        inputs.files(pythonRequirements, xmlManifest, file('build_xml.py'))
         doLast {
             // Chaquopy 将各 ABI 共有的 .dist-info 移到 common；原生扩展必须按 ABI 分开。
             def installed = task.outputDir.get().asFile
@@ -75,7 +107,18 @@ tasks.configureEach { task ->
                     }
                 }
             }
-            logger.lifecycle("Verified ${actual.size()} Python dependencies and ujson for ${pythonAbis}")
+            def verification = providers.exec {
+                commandLine buildPythonExe, '-B', file('build_xml.py'), 'verify', installed,
+                    xmlWheelDir, androidNdk.get().asFile
+                ignoreExitValue = true
+            }
+            def result = verification.result.get()
+            logger.lifecycle(verification.standardOutput.asText.get().trim())
+            if (result.exitValue != 0) {
+                throw new GradleException('Python XML native verification failed:\n' +
+                    verification.standardError.asText.get())
+            }
+            logger.lifecycle("Verified ${actual.size()} Python dependencies, ujson and XML for ${pythonAbis}")
         }
     }
 }
@@ -98,11 +141,15 @@ android {
             }
             pip {
                 options '--find-links', ujsonWheelDir.absolutePath
+                options '--find-links', xmlWheelDir.absolutePath
                 // jsonpath 只有源码包，Chaquopy 不能现编，用 build/pywheels 里的本地 wheel
                 def wheelDir = project.findProperty('pyWheelDir') ?: "${rootProject.projectDir}/build/pywheels"
                 if (file(wheelDir).isDirectory()) options "--find-links", file(wheelDir).absolutePath
                 // 直接和传递依赖统一锁定，避免重复发布时自动升级插件内容。
                 options "--constraint", pythonRequirements.absolutePath
+                // 本地 build 3kino1 优先于上游 build 2；安装后逐字节核对，回退旧库即失败。
+                install 'chaquopy-libxml2==2.9.8'
+                install 'chaquopy-libxslt==1.1.32'
                 install "lxml"
                 install "ujson"
                 // 原 cp310 ujson 的传递依赖；自编扩展静态链接后仍保留此库供其他脚本使用。
@@ -153,4 +200,13 @@ android {
 dependencies {
     kinoUjson 'kino.pypi:ujson:5.11.0@tar.gz'
     pythonAbis.each { abi -> kinoUjson "com.chaquo.python:target:3.11.17-0:${abi}@zip" }
+    xmlInputs.eachWithIndex { input, index ->
+        add('kinoXml', "kino.xml:input${index}:1") {
+            artifact {
+                name = input.name.substring(0, input.name.lastIndexOf('.'))
+                extension = input.name.substring(input.name.lastIndexOf('.') + 1)
+                type = extension
+            }
+        }
+    }
 }
