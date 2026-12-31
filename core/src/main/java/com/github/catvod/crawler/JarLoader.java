@@ -280,8 +280,9 @@ public class JarLoader {
 
     public Object[] proxyInvoke(Map<String, String> params) {
         String siteKey = params == null ? null : params.get("siteKey");
-        if (!TextUtils.isEmpty(siteKey)) {
-            Object[] result = proxyInvoke(proxyMethods.get(siteJarKeys.get(siteKey)), params);
+        String jarKey = siteKey == null || siteKey.isEmpty() ? null : siteJarKeys.get(siteKey);
+        if (jarKey != null) {
+            Object[] result = proxyInvoke(proxyMethods.get(jarKey), params);
             if (result != null) return result;
         }
         Object[] result = proxyInvoke(proxyMethods.get(recent), params);

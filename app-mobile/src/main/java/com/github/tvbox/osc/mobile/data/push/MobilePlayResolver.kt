@@ -21,6 +21,8 @@ import org.json.JSONObject
 
 /** 点播、TMDB 与短剧共用的播放结果解析；每次请求独立取消，不取消其他播放器的任务。 */
 object MobilePlayResolver {
+    private const val DEFAULT_PROXY = "http://127.0.0.1:9978/proxy?"
+
     data class Result(
         val url: String,
         val headers: Map<String, String>,
@@ -104,7 +106,7 @@ object MobilePlayResolver {
     ): Result {
         require(timeoutMs > 0)
         val configuration = backend.configuration()
-        val input = normalizeUrl(url, backend)
+        val input = normalizeUrl(url, backend, rewritePort = false)
         if (input.isBlank()) throw IOException(response.optString("msg").ifBlank { "没有拿到播放地址" })
         val playUrl = response.optString("playUrl").trim()
         val parse = response.optInt("parse", if (playUrl.isEmpty() && (MobileWebSniffRules.hasMediaExtension(input) || url.startsWith("proxy://"))) 0 else 1) == 1
@@ -153,7 +155,7 @@ object MobilePlayResolver {
     ): Result {
         require(timeoutMs > 0)
         val configuration = backend.configuration()
-        val input = normalizeUrl(pageUrl, backend)
+        val input = normalizeUrl(pageUrl, backend, rewritePort = target == ParseTarget.Direct)
         if (input.isBlank()) throw IOException("没有可解析的地址")
         if (target == ParseTarget.Direct) return Result(input, headers, false, switchable = true)
         val parser = when (target) {
@@ -260,7 +262,8 @@ object MobilePlayResolver {
         val payload = if (response.optString("url").isNotBlank()) response else data
         val rawUrl = payload.optString("url")
         if (rawUrl.isBlank()) throw IOException(data.optString("msg").ifBlank { response.optString("msg").ifBlank { "解析器未返回播放地址" } })
-        val url = normalizeUrl(payload.optString("playUrl", response.optString("playUrl")) + normalizeUrl(rawUrl, backend), backend)
+        val input = normalizeUrl(rawUrl, backend, rewritePort = false)
+        val url = normalizeUrl(payload.optString("playUrl", response.optString("playUrl")) + input, backend)
         val headers = headersOrFallback(mergeHeaders(resultHeaders(response), resultHeaders(payload)), fallbackHeaders)
         return if (rawUrl.startsWith("video://") || payload.optInt("parse", response.optInt("parse", 0)) == 1 ||
             payload.optInt("jx", response.optInt("jx", 0)) == 1) {
@@ -302,11 +305,16 @@ object MobilePlayResolver {
         } }
     }
 
-    private fun normalizeUrl(raw: String, backend: Backend): String {
+    private fun normalizeUrl(raw: String, backend: Backend, rewritePort: Boolean = true): String {
         var url = raw.trim().removePrefix("video://")
         if (url.startsWith("//")) url = "https:$url"
-        if (url.startsWith("proxy://")) url = backend.proxyUrl(url)
-        return url
+        // 拼好解析器前缀后才替换外层默认端口；查询串里的嵌套地址和签名原样保留。
+        val prefix = when {
+            url.startsWith("proxy://") -> "proxy://"
+            rewritePort && url.startsWith(DEFAULT_PROXY) -> DEFAULT_PROXY
+            else -> return url
+        }
+        return backend.proxyUrl("proxy://") + url.removePrefix(prefix)
     }
 
     private fun jsonObject(value: String): JSONObject? = runCatching { JSONObject(value) }.getOrNull()

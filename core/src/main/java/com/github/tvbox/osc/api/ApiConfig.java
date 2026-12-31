@@ -1203,16 +1203,19 @@ public class ApiConfig {
         }
     }
 
+    // 直播配置可能复用点播的 sites；排除显式 T4，仍兼容没写 type 的旧直播脚本。
+    static String liveSiteSpiderApi(JsonObject site) {
+        return DefaultConfig.safeJsonInt(site, "type", 3) == 4 ? "" : DefaultConfig.safeJsonString(site, "api", "");
+    }
+
     /** 直播配置里的 py 站点 key（含点播接口里已有的 py 站点），按出现顺序去重 */
     public List<String> getPySiteKeys() {
         LinkedHashSet<String> keys = new LinkedHashSet<>();
         for (SourceBean bean : getSourceBeanList()) {
-            String api = bean.getApi();
-            if (api != null && api.contains(".py")) keys.add(bean.getKey());
+            if (bean.getSpiderApi().contains(".py")) keys.add(bean.getKey());
         }
         for (Map.Entry<String, JsonObject> entry : liveSiteMap.entrySet()) {
-            String api = DefaultConfig.safeJsonString(entry.getValue(), "api", "");
-            if (api.contains(".py")) keys.add(entry.getKey());
+            if (liveSiteSpiderApi(entry.getValue()).contains(".py")) keys.add(entry.getKey());
         }
         return new ArrayList<>(keys);
     }
@@ -1562,18 +1565,19 @@ public class ApiConfig {
             currentPyKey = "";
             return nodeSpiderFactory.create(sourceBean);
         }
-        if (sourceBean.getApi().endsWith(".js") || sourceBean.getApi().contains(".js?")){
+        String spiderApi = sourceBean.getSpiderApi();
+        if (spiderApi.endsWith(".js") || spiderApi.contains(".js?")) {
             currentPyKey = "";
-            return jsLoader().getSpider(sourceBean.getKey(), sourceBean.getApi(), sourceBean.getExt(), sourceBean.getJar());
+            return jsLoader().getSpider(sourceBean.getKey(), spiderApi, sourceBean.getExt(), sourceBean.getJar());
         }
-        else if (sourceBean.getApi().contains(".py")) {
+        else if (spiderApi.contains(".py")) {
             currentPyKey = sourceBean.getKey();
             pyLoader().setRecentPyKey(currentPyKey);
-            return pyLoader().getSpider(sourceBean.getKey(), sourceBean.getApi(), sourceBean.getExt());
+            return pyLoader().getSpider(sourceBean.getKey(), spiderApi, sourceBean.getExt());
         }
         else {
             currentPyKey = "";
-            return jarLoader().getSpider(sourceBean.getKey(), sourceBean.getApi(), sourceBean.getExt(), sourceBean.getJar());
+            return jarLoader().getSpider(sourceBean.getKey(), spiderApi, sourceBean.getExt(), sourceBean.getJar());
         }
     }
 
@@ -1835,7 +1839,7 @@ public class ApiConfig {
 
     public Object[] proxyLocal(Map<String, String> param) {
         SourceBean source = getCurrentProxySource(param);
-        String api = source.getApi();
+        String api = source.getSpiderApi();
 
         String siteKey = param.get("siteKey");
         String action = param.get("do");
@@ -1907,14 +1911,14 @@ public class ApiConfig {
 
     private Object[] proxyBySiteKey(SourceBean source, String siteKey, Map<String, String> param) {
         if (TextUtils.isEmpty(siteKey)) return null;
-        String api = source != null && siteKey.equals(source.getKey()) && source.getApi() != null ? source.getApi() : "";
+        String api = source != null && siteKey.equals(source.getKey()) ? source.getSpiderApi() : "";
         String ext = source != null ? source.getExt() : "";
         String jar = source != null ? source.getJar() : "";
         if (!isLiveSpiderApi(api)) {
             // 点播接口不是这份直播配置时，py/js 爬虫只在直播配置的站点里
             JsonObject live = liveSite(siteKey);
             if (live == null) return null;
-            api = DefaultConfig.safeJsonString(live, "api", "");
+            api = liveSiteSpiderApi(live);
             ext = DefaultConfig.safeJsonString(live, "ext", "");
             jar = DefaultConfig.safeJsonString(live, "jar", "");
         }
@@ -1972,10 +1976,11 @@ public class ApiConfig {
 
     private String getCurrentPyKey() {
         SourceBean sourceBean = getCurrentProxySource(new HashMap<String, String>());
-        if (sourceBean.getApi().contains(".py")) {
+        String spiderApi = sourceBean.getSpiderApi();
+        if (spiderApi.contains(".py")) {
             if (!sourceBean.getKey().equals(currentPyKey)) {
                 currentPyKey = sourceBean.getKey();
-                pyLoader().getSpider(currentPyKey, sourceBean.getApi(), sourceBean.getExt());
+                pyLoader().getSpider(currentPyKey, spiderApi, sourceBean.getExt());
                 pyLoader().setRecentPyKey(currentPyKey);
             }
             return currentPyKey;
