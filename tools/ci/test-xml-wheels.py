@@ -46,6 +46,14 @@ class XmlWheelTests(unittest.TestCase):
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
 
+    def test_gradle_tracks_both_wheel_directories_with_supported_api(self):
+        # Source contract only: the full Gradle/Chaquopy configuration runs in CI.
+        gradle = SCRIPT.with_name('build.gradle').read_text()
+        requirements = gradle.split("if (task.name.endsWith('PythonRequirements')) {", 1)[1].split('doLast {', 1)[0]
+        self.assertNotIn('inputs.dirs(', requirements)  # TaskInputs has dir(), not dirs().
+        for directory in ('ujsonWheelDir', 'xmlWheelDir'):
+            self.assertIn(f'inputs.dir({directory})', requirements)
+
     def template(self, package):
         path = self.root / f'{package}-template.whl'
         info = f'chaquopy_{package}.dist-info'

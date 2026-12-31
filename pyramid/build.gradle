@@ -87,7 +87,8 @@ tasks.configureEach { task ->
     }
     if (task.name.endsWith('PythonRequirements')) {
         dependsOn(prepareUjsonWheels, prepareXmlWheels)
-        inputs.dirs(ujsonWheelDir, xmlWheelDir)
+        inputs.dir(ujsonWheelDir)
+        inputs.dir(xmlWheelDir)
         inputs.files(pythonRequirements, xmlManifest, file('build_xml.py'))
         doLast {
             // Chaquopy 将各 ABI 共有的 .dist-info 移到 common；原生扩展必须按 ABI 分开。
