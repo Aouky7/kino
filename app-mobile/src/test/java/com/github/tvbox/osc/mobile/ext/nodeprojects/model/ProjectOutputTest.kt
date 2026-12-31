@@ -6,7 +6,7 @@ import org.junit.Test
 
 class ProjectOutputTest {
     @Test fun npmDownloadProgressOnStderrIsNotAnError() {
-        listOf("npm info using npm@10.9.2", "npm http fetch GET 200 https://registry.npmjs.org/dotenv 769ms", "npm warn deprecated old-package")
+        listOf("npm info using npm@10.9.11", "npm http fetch GET 200 https://registry.npmjs.org/dotenv 769ms", "npm warn deprecated old-package")
             .forEach { assertFalse(it, ProjectOutput.isError("npm", RuntimeEventKind.STDERR, it)) }
     }
 

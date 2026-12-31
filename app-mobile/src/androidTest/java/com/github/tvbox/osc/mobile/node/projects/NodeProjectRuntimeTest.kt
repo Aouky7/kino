@@ -99,7 +99,7 @@ class NodeProjectRuntimeTest {
         val capabilities = runtime.inspect(context)
         assertTrue(capabilities.message, capabilities.available)
         assertTrue(capabilities.nodeVersion.startsWith("v"))
-        assertEquals("10.9.2", capabilities.npmVersion)
+        assertEquals("10.9.11", capabilities.npmVersion)
         val log = Collections.synchronizedList(mutableListOf<RuntimeEvent>())
         val install = runtime.execute(context, request("npm", "npm", listOf("install", "--ignore-scripts", "--offline", "--no-audit", "--no-fund")), log::add)
         assertEquals(log.joinToString("\n") { it.message }, 0, install.exitCode)
