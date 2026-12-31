@@ -13,6 +13,7 @@ import com.whl.quickjs.wrapper.Function;
 import com.whl.quickjs.wrapper.JSArray;
 
 import com.whl.quickjs.wrapper.JSCallFunction;
+import com.whl.quickjs.wrapper.JSFunction;
 import com.whl.quickjs.wrapper.JSMethod;
 import com.whl.quickjs.wrapper.JSObject;
 import com.whl.quickjs.wrapper.JSUtils;
@@ -26,12 +27,15 @@ import org.json.JSONObject;
 import java.io.ByteArrayInputStream;
 import java.lang.reflect.Method;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.Callable;
-import java.util.concurrent.ExecutionException;
+import java.util.concurrent.CancellationException;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
@@ -70,13 +74,20 @@ public class JsSpider extends Spider {
     private volatile boolean loaded;
     private byte[] emptyModuleBytecode;
     private final AtomicBoolean destroyed = new AtomicBoolean(false);
+    private final Set<Async.Result> pending = Collections.newSetFromMap(new ConcurrentHashMap<>());
 
     public JsSpider(String key, String api, Class<?> cls) throws Exception {
         this.key = "J" + MD5.encode(key);
         this.executor = Executors.newSingleThreadExecutor();
         this.api = api;
         this.dex = cls;
-        initializeJS();
+        try {
+            initializeJS();
+            if (!loaded) throw new IllegalStateException("JS 源未能加载");
+        } catch (Exception | Error failure) {
+            destroy();
+            throw failure;
+        }
     }
     public void cancelByTag() {
         Connect.cancelByTag(key);
@@ -143,34 +154,43 @@ public class JsSpider extends Spider {
         return method.getName();
     }
 
-    private void submit(Runnable runnable) {
-        if (!destroyed.get()) executor.submit(runnable);
-    }
-
     private <T> Future<T> submit(Callable<T> callable) {
-        return executor.submit(callable);
+        return executor.submit(() -> {
+            if (destroyed.get()) throw new CancellationException();
+            return callable.call();
+        });
     }
 
     private Object call(String func, Object... args) {
-        if (destroyed.get() || jsObject == null) {
+        if (!isLoaded()) {
             JsSpiderDiag.report(api, func, "源未加载完成");
             return null;
         }
         try {
-            return submit(() -> {
+            Async.Result result = submit(() -> {
                 JsSpiderDiag.enter(api);
                 if (global != null) global.setFunc(func);
                 try {
-                    Async.Result result = Async.run(jsObject, func, args);
-                    Object value = result.get();
-                    if (result.isMissing()) JsSpiderDiag.report(api, func, "源没有实现 " + func);
-                    return value;
+                    return Async.run(jsObject, func, args);
                 } finally {
+                    for (Object arg : args) {
+                        if (arg instanceof JSObject) ((JSObject) arg).release();
+                    }
                     if (global != null) global.clearFunc();
                     JsSpiderDiag.leave();
                 }
             }).get();
-        } catch (InterruptedException | ExecutionException e) {
+            // Promise callbacks and destroy() both need the JS thread. Wait on the caller only.
+            pending.add(result);
+            try {
+                if (destroyed.get()) return null;
+                if (result.isMissing()) JsSpiderDiag.report(api, func, "源没有实现 " + func);
+                return result.get();
+            } finally {
+                pending.remove(result);
+            }
+        } catch (Exception e) {
+            if (e instanceof InterruptedException) Thread.currentThread().interrupt();
             JsSpiderDiag.report(api, func, e);
             return null;
         }
@@ -178,7 +198,7 @@ public class JsSpider extends Spider {
 
     /** 源脚本是否加载成功 */
     public boolean isLoaded() {
-        return loaded && jsObject != null;
+        return loaded && !destroyed.get();
     }
 
     private JSObject cfg(String ext) {
@@ -186,7 +206,14 @@ public class JsSpider extends Spider {
         set(cfg, "stype", 3);
         set(cfg, "skey", TextUtils.isEmpty(siteKey) ? key : siteKey);
         if (Json.invalid(ext)) set(cfg, "ext", ext);
-        else set(cfg, "ext", (JSObject) ctx.parse(ext));
+        else {
+            JSObject parsed = (JSObject) ctx.parse(ext);
+            try {
+                set(cfg, "ext", parsed);
+            } finally {
+                parsed.release();
+            }
+        }
         return cfg;
     }
 
@@ -194,7 +221,7 @@ public class JsSpider extends Spider {
     public void init(Context context, String extend) {
         try {
             if (cat) call("init", submit(() -> cfg(extend)).get());
-            else call("init", Json.valid(extend) ? ctx.parse(extend) : extend);
+            else call("init", Json.valid(extend) ? submit(() -> ctx.parse(extend)).get() : extend);
         }catch (Exception e){
 
         }
@@ -317,7 +344,13 @@ public class JsSpider extends Spider {
         }
         if (result instanceof JSObject) {
             JSObject object = (JSObject) result;
-            return submit(object::stringify).get();
+            return submit(() -> {
+                try {
+                    return object.stringify();
+                } finally {
+                    object.release();
+                }
+            }).get();
         }
         return result == null ? null : result.toString();
     }
@@ -328,16 +361,23 @@ public class JsSpider extends Spider {
         try {
             executor.submit(() -> {
                 try {
-                    jsObject = null;
-                    if (ctx != null) ctx.destroy();
+                    for (Async.Result result : pending) result.completeExceptionally(new CancellationException());
+                    if (global != null) global.close();
+                    try {
+                        if (jsObject != null) jsObject.release();
+                    } finally {
+                        if (ctx != null) ctx.destroy();
+                    }
                 } catch (Throwable th) {
                     LOG.i("echo-js-destroy-error " + th.getMessage());
                 } finally {
-                    executor.shutdown();
+                    jsObject = null;
+                    global = null;
+                    ctx = null;
                 }
             });
-        } catch (Throwable th) {
-            executor.shutdownNow();
+        } finally {
+            executor.shutdown();
         }
     }
 
@@ -395,7 +435,6 @@ public class JsSpider extends Spider {
             }
             jsObject = (JSObject) get(ctx.getGlobalObject(), key);
             if (jsObject != null) {
-                jsObject.hold();
                 loaded = true;
             } else {
                 JsSpiderDiag.report(api, "load", "源没有导出爬虫对象");
@@ -602,7 +641,19 @@ public class JsSpider extends Spider {
 
     private Object[] proxy1(Map<String, String> params) {
         JSObject object = new JSUtils<String>().toObj(ctx, params);
-        JSONArray array = toJsonArray((JSArray) jsObject.getJSFunction("proxy").call(object));
+        JSFunction proxy = null;
+        Object response = null;
+        JSONArray array;
+        try {
+            proxy = jsObject.getJSFunction("proxy");
+            if (proxy == null) return new Object[0];
+            response = proxy.call(object);
+            array = toJsonArray((JSArray) response);
+        } finally {
+            if (response instanceof JSObject) ((JSObject) response).release();
+            if (proxy != null) proxy.release();
+            object.release();
+        }
         boolean headerAvailable = array.length() > 3 && array.opt(3) != null;
         Object[] result = new Object[4];
         result[0] = array.opt(0);

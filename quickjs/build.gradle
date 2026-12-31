@@ -10,7 +10,7 @@ android {
     }
 
     defaultConfig {
-        minSdk 19
+        minSdk 21
         targetSdk 28
     }
 
@@ -29,6 +29,6 @@ android {
 }
 
 dependencies {
-    api 'wang.harlon.quickjs:wrapper-android:2.1.0'
-    api 'wang.harlon.quickjs:wrapper-java:2.1.0'
+    // The AAR exports the matching wrapper-java API; keep the JNI pair together.
+    api 'wang.harlon.quickjs:wrapper-android:3.2.3'
 }

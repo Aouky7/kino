@@ -22,6 +22,7 @@ import java.net.URLEncoder;
 import java.util.Timer;
 import java.util.TimerTask;
 import java.util.concurrent.ExecutorService;
+import java.util.concurrent.RejectedExecutionException;
 
 import okhttp3.Call;
 import okhttp3.Callback;
@@ -334,10 +335,23 @@ public class Global {
     @Function
     public JSObject _http(String url, JSObject options) {
         JSFunction complete = options.getJSFunction("complete");
-        if (complete == null) return req(url, options);
-        Req req = Req.objectFrom(JSUtils.toJsonObject(options).toString());
-        Connect.to(url, req, httpTag()).enqueue(getCallback(complete, req));
-        return null;
+        if (complete == null) {
+            try {
+                return req(url, options);
+            } finally {
+                options.release();
+            }
+        }
+        try {
+            Req req = Req.objectFrom(JSUtils.toJsonObject(options).toString());
+            // The callback's JS `this` is the options object. Retain both until it runs.
+            Connect.to(url, req, httpTag()).enqueue(getCallback(options, complete, req));
+            return null;
+        } catch (RuntimeException failure) {
+            complete.release();
+            options.release();
+            throw failure;
+        }
     }
 
     @Keep
@@ -375,31 +389,66 @@ public class Global {
     @Keep
     @Function
     public void setTimeout(JSFunction func, Integer delay) {
-        func.hold();
         timer.schedule(new TimerTask() {
             @Override
             public void run() {
-                if (!executor.isShutdown()) executor.submit(() -> {func.call();});
+                post(() -> {
+                    try {
+                        func.callVoid();
+                    } finally {
+                        func.release();
+                    }
+                }, null);
             }
-        }, delay);
+        }, delay == null ? 0 : Math.max(0, delay));
     }
 
-    private Callback getCallback(JSFunction complete, Req req) {
+    void close() {
+        timer.cancel();
+        runtime = null;
+    }
+
+    private void post(Runnable callback, Response response) {
+        try {
+            executor.submit(() -> {
+                try {
+                    if (runtime != null) callback.run();
+                } finally {
+                    if (response != null) response.close();
+                }
+            });
+        } catch (RejectedExecutionException closed) {
+            // The owner thread releases outstanding JS references in context.destroy().
+            if (response != null) response.close();
+        }
+    }
+
+    private Callback getCallback(JSObject options, JSFunction complete, Req req) {
         return new Callback() {
+            private void finish(Response response) {
+                post(() -> {
+                    JSObject result = null;
+                    try {
+                        result = response == null ? Connect.error(runtime) : Connect.success(runtime, req, response);
+                        complete.callVoid(result);
+                    } finally {
+                        if (result != null) result.release();
+                        complete.release();
+                        options.release();
+                    }
+                }, response);
+            }
+
             @Override
             public void onResponse(@NonNull Call call, @NonNull Response res) {
                 Connect.check(call.request().url().toString(), res);
-                executor.submit(() -> {
-                    complete.call(Connect.success(runtime, req, res));
-                });
+                finish(res);
             }
 
             @Override
             public void onFailure(@NonNull Call call, @NonNull IOException e) {
                 JsSpiderDiag.http(call.request().url().toString(), "请求异常 " + e);
-                executor.submit(() -> {
-                    complete.call(Connect.error(runtime));
-                });
+                finish(null);
             }
         };
     }

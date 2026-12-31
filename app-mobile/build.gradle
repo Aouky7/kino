@@ -247,6 +247,11 @@ android {
         }
     }
 
+    androidResources {
+        // Upstream QuickJS AAR ships its own test fixtures at the root of assets/.
+        ignoreAssetsPatterns.addAll(['test_assert_define.js', 'test_base_module1.mjs',
+                'test_base_module2.mjs', 'test_module_import_dynamic.js', 'test_polyfill_date.js'])
+    }
     sourceSets {
         main.java.srcDir marketExtDir
         main.java.srcDir marketMpvJavaDir

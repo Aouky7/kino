@@ -5,6 +5,8 @@ import com.whl.quickjs.wrapper.JSFunction;
 import com.whl.quickjs.wrapper.JSObject;
 
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 public class Async {
 
@@ -60,18 +62,14 @@ public class Async {
         JSFunction then = promise.getJSFunction("then");
         if (then == null) {
             future.complete(promise);
-        } else {
-            consume(then, success);
-            consume(promise.getJSFunction("catch"), error);
+            return;
         }
-    }
-
-    private void consume(JSFunction function, JSCallFunction callback) {
-        if (function == null) return;
         try {
-            function.call(callback);
+            // Register both handlers on the same chain and discard its returned promise.
+            then.callVoid(success, error);
         } finally {
-            function.release();
+            then.release();
+            promise.release();
         }
     }
 
@@ -96,12 +94,17 @@ public class Async {
         }
 
         void completeExceptionally(Throwable error) {
+            if (latch.getCount() == 0) return;
             this.error = error;
             latch.countDown();
         }
 
         public Object get() throws Exception {
-            latch.await();
+            return get(60, TimeUnit.SECONDS);
+        }
+
+        Object get(long timeout, TimeUnit unit) throws Exception {
+            if (!latch.await(timeout, unit)) throw new TimeoutException("QuickJS Promise timed out");
             if (error != null) {
                 if (error instanceof Exception) throw (Exception) error;
                 throw new Exception(error);

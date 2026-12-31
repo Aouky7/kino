@@ -158,8 +158,10 @@ public class JsFile {
         }
     }
 
-    private static byte[] toBytes(Object data) {
+    static byte[] toBytes(Object data) {
         if (data == null) return null;
+        // Wrapper 3.2.3 maps an ArrayBuffer to a deep-copied byte[].
+        if (data instanceof byte[]) return (byte[]) data;
         if (data instanceof String) return ((String) data).getBytes(java.nio.charset.StandardCharsets.UTF_8);
         if (data instanceof JSArray) {
             JSArray array = (JSArray) data;
@@ -171,6 +173,19 @@ public class JsFile {
         if (data instanceof JSObject) {
             JSObject object = (JSObject) data;
             Object buffer = object.getProperty("buffer");
+            if (buffer instanceof byte[]) {
+                // A typed array may expose only a slice of the underlying ArrayBuffer.
+                Object offset = object.getProperty("byteOffset");
+                Object length = object.getProperty("byteLength");
+                if (offset instanceof Number && length instanceof Number) {
+                    byte[] bytes = (byte[]) buffer;
+                    int start = ((Number) offset).intValue();
+                    int count = ((Number) length).intValue();
+                    if (start < 0 || count < 0 || start > bytes.length - count) return null;
+                    if (start != 0 || count != bytes.length) return java.util.Arrays.copyOfRange(bytes, start, start + count);
+                }
+                return (byte[]) buffer;
+            }
             if (buffer != null) return toBytes(buffer);
         }
         return String.valueOf(data).getBytes(java.nio.charset.StandardCharsets.UTF_8);
