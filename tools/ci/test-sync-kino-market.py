@@ -105,6 +105,25 @@ class SyncMarketTests(unittest.TestCase):
         self.assertIn("already up to date", second.stdout)
         self.assertEqual(before, (self.market / "catalog.json").read_text(encoding="utf-8"))
 
+    def test_python_311_requires_new_host_without_restricting_other_plugins(self):
+        path = self.market / "catalog.json"
+        catalog = json.loads(path.read_text(encoding="utf-8"))
+        versions = []
+        for abi in ("arm64-v8a", "armeabi-v7a"):
+            versions.append({"abi": abi})
+            with zipfile.ZipFile(self.assets / f"python-{abi}.koreplugin", "w") as archive:
+                archive.writestr("plugin.json", json.dumps({
+                    "pluginId": "python", "pluginVersion": "1.0.12", "guardSha256": "a" * 64,
+                    "compatibility": {"hostApiMin": 1, "hostApiMax": 1, "pluginApi": 2},
+                }))
+        catalog["entries"].append({"id": "python", "kind": "plugin", "versions": versions})
+        path.write_text(json.dumps(catalog), encoding="utf-8")
+        self.run_sync("2.1.7")
+        entries = json.loads(path.read_text(encoding="utf-8"))["entries"]
+        self.assertNotIn("minHostVersion", entries[1]["versions"][0])
+        self.assertEqual([v["minHostVersion"] for v in entries[2]["versions"]], ["2.1.7", "2.1.7"])
+        self.assertIn("already up to date", self.run_sync("2.1.7").stdout)
+
     def test_rejects_package_missing_from_catalog(self):
         write_plugin(self.assets / "extra-arm64-v8a.koreplugin", "extra", "1.0.0")
         failed = subprocess.run(

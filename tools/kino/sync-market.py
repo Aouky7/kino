@@ -134,6 +134,11 @@ def main() -> None:
                 fields["minHostApi"] = compatibility["hostApiMin"]
             if "hostApiMax" in compatibility:
                 fields["maxHostApi"] = compatibility["hostApiMax"]
+            # The generic runtime API is still 1. Let older clients filter out CPython
+            # 3.11 packages before downloading; the signed plugin API remains authoritative.
+            if pair[0] == "python" and compatibility.get("pluginApi") == 2:
+                minimum = entry_version.get("minHostVersion") or "2.1.7"
+                fields["minHostVersion"] = max(minimum, "2.1.7", key=version_code)
             changed |= update(entry_version, fields)
 
     extra = sorted(set(found) - used)
