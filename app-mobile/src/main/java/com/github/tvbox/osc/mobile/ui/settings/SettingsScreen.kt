@@ -49,7 +49,10 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import com.github.tvbox.osc.mobile.bootstrap.CapabilityBootstrap
+import com.github.tvbox.osc.mobile.extension.SettingsEntry
 import com.github.tvbox.osc.mobile.ui.Page
+import com.github.tvbox.osc.mobile.ui.player.KinoMpvBridge
 import androidx.compose.ui.unit.dp
 import com.github.tvbox.osc.mobile.ui.theme.ThemeState
 import com.github.tvbox.osc.mobile.ui.wallpaper.hasValidWallpaper
@@ -140,14 +143,6 @@ internal fun SettingsScreenWithSearch(
         com.github.tvbox.osc.mobile.ui.home.rfw.RfwThemeStore.prewarm(rfwPrewarmContext)
     }
     val context = LocalContext.current
-    var searchQuery by rememberSaveable { mutableStateOf<String?>(null) }
-    val focusManager = LocalFocusManager.current
-    val keyboard = LocalSoftwareKeyboardController.current
-    val closeSearch: () -> Unit = {
-        focusManager.clearFocus()
-        keyboard?.hide()
-        searchQuery = null
-    }
     val themeConfig by ThemeState.config.collectAsStateWithLifecycle()
     // 从弹幕外观页返回时设置页重新组合，读一次当前快照版本刷新副标题
     val danmakuStyleVersion = com.github.tvbox.osc.player.danmu.DanmuStyle.current().version
@@ -171,55 +166,6 @@ internal fun SettingsScreenWithSearch(
     // 扩展插件登记的设置项：order < 0 排在该组本体行前面，其余排在后面；
     // 不认识的分组标题各自成组，放在「其他」前面
     val extensionEntries = remember { com.github.tvbox.osc.mobile.extension.MobileExtensions.registry.settingsEntries }
-    // 只登记静态标题、说明和别名；不把 entry.value()、用户地址、账号或日志加入索引。
-    val mpvAvailable = remember { com.github.tvbox.osc.mobile.bootstrap.CapabilityBootstrap.hasCapability("mpv") }
-    val mpvDolbyAvailable = remember(mpvAvailable) {
-        mpvAvailable && com.github.tvbox.osc.mobile.ui.player.KinoMpvBridge.supportsDolbyVisionSettings()
-    }
-    val mpvAdvancedAvailable = remember(mpvAvailable) {
-        mpvAvailable && com.github.tvbox.osc.mobile.ui.player.KinoMpvBridge.supportsAdvancedOutput()
-    }
-    val searchEntries = buildList {
-        fun page(title: String, group: String, icon: ImageVector, tint: Color, destination: Page, keywords: String = "") {
-            add(SettingsSearchResult(title, group, keywords, icon, tint) { onSearchPage(destination, SettingsSearchLocation(title)) })
-            settingsSearchLinks[destination].orEmpty().filter { link ->
-                (mpvAvailable || link.title !in mpvOptionTitles) &&
-                    (mpvDolbyAvailable || link.title !in mpvDolbyOptionTitles + mpvAdvancedOptionTitles) &&
-                    (mpvAdvancedAvailable || link.title !in mpvAdvancedOptionTitles)
-            }.forEach { link ->
-                val path = "$group › $title" + (link.path?.let { " › $it" } ?: "")
-                add(SettingsSearchResult(link.title, path, link.keywords, icon, tint) {
-                    onSearchPage(link.page ?: destination, link.location)
-                })
-            }
-        }
-        page("接口配置", "内容源", Icons.Rounded.Link, SettingsTint.Blue, Page.ApiList, "接口 站源 API 订阅")
-        page("直播配置", "内容源", Icons.Rounded.LiveTv, SettingsTint.Red, Page.LiveConfig, "直播源 IPTV m3u")
-        page("短剧源归类", "内容源", Icons.Rounded.VideoLibrary, SettingsTint.Orange, Page.ShortDramaSources, "短剧 分类 手动归类")
-        page("TMDB 配置", "内容源", Icons.Rounded.Movie, SettingsTint.Teal, Page.TmdbConfig, "电影 电视剧 元数据 刮削")
-        page("播放设置", "播放", Icons.Rounded.SmartDisplay, SettingsTint.Green, Page.PlaybackSetting, "播放器 解码 缓冲")
-        page("弹幕外观", "播放", Icons.Rounded.Subtitles, SettingsTint.Pink, Page.DanmakuStyleSetting, "弹幕 字体 颜色 特效")
-        page("主题与外观", "个性化", Icons.Rounded.Palette, SettingsTint.Purple, Page.ThemeSetting, "界面 皮肤 主题")
-        page("首页DIY", "个性化", Icons.Rounded.DashboardCustomize, SettingsTint.Pink, Page.RfwTheme, "首页布局 首页主题")
-        page("底部导航栏", "个性化", Icons.Rounded.ViewWeek, SettingsTint.Teal, Page.NavigationSetting, "底栏 侧栏 标签栏 tab")
-        page("壁纸背景", "个性化", Icons.Rounded.Wallpaper, SettingsTint.Indigo, Page.WallpaperSetting, "背景图片 渐变")
-        page("备份与同步", "服务与存储", Icons.Rounded.Backup, SettingsTint.Blue, Page.BackupSync, "本地备份 WebDAV 恢复")
-        page("存储与缓存", "服务与存储", Icons.Rounded.CleaningServices, SettingsTint.Teal, Page.CacheManage, "空间 清理 缓存")
-        page("日志与诊断", "服务与存储", Icons.Rounded.BugReport, SettingsTint.Red, Page.LogSettings, "崩溃日志 问题排查")
-        page("更新日志", "其他", Icons.Rounded.History, SettingsTint.Cyan, Page.Changelog, "版本记录 版本历史")
-        add(SettingsSearchResult("插件管理", "其他", "安装插件 更新插件 卸载插件 插件市场", Icons.Rounded.Tune, SettingsTint.Green, onPluginManager))
-        add(SettingsSearchResult("免责声明", "其他", icon = Icons.Rounded.Gavel, iconColor = SettingsTint.Brown) { showDisclaimer = true })
-        add(SettingsSearchResult("关于 Kino", "其他", "Koreplay 版本号 官网 反馈 许可 开源协议", Icons.Rounded.Info, SettingsTint.Blue, onAbout))
-        extensionEntries.forEach { entry ->
-            val aliases = entry.searchLinks.filter { it.title == entry.title }.joinToString(" ") { it.keywords }
-            add(SettingsSearchResult(entry.title, entry.group, aliases, entry.icon, entry.iconColor) { onExtensionEntry(entry) })
-            entry.searchLinks.filter { it.title != entry.title }.forEach { link ->
-                add(SettingsSearchResult(link.title, "${entry.group} › ${entry.title}", link.keywords, entry.icon, entry.iconColor) {
-                    onExtensionSearch(entry, SettingsSearchLocation(link.anchor, link.section))
-                })
-            }
-        }
-    }
     val knownGroups = setOf("内容源", "播放", "个性化", "服务与存储", "其他")
     fun extensionRows(group: String, before: Boolean) = extensionEntries.filter { it.group == group && (it.order < 0) == before }
     /** 本体最后一行后面还有扩展行时，它要画分隔线 */
@@ -239,43 +185,14 @@ internal fun SettingsScreenWithSearch(
         }
     }
 
-    val layout = com.github.tvbox.osc.mobile.ui.adaptive.windowLayout()
-    // 宽屏（横屏/平板/折叠屏展开）分组排成左右两栏，竖屏保持单列
-    val twoColumns = layout.widthDp >= 720
-    val settingsScroll = rememberScrollState()
-    com.github.tvbox.osc.mobile.ui.adaptive.NavigationScrollToTop(settingsScroll)
-    BackHandler(enabled = searchQuery != null && !showDisclaimer, onBack = closeSearch)
-    Column(
-        Modifier
-            .fillMaxSize()
-            .statusBarsPadding()
-            .tabContentPadding()
-            .imePadding()
-            .then(if (twoColumns) Modifier else Modifier.readableWidth()),
-    ) {
-        SettingsSearchHeader(searchQuery, onQueryChange = { searchQuery = it }, onClose = closeSearch)
-        val query = searchQuery.orEmpty()
-        if (query.isNotBlank()) {
-            SettingsSearchResults(
-                query, searchEntries,
-                Modifier.weight(1f).readableWidth().padding(horizontal = 16.dp),
-                bottomPadding = com.github.tvbox.osc.mobile.ui.adaptive.bottomNavClearance(
-                    132.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
-                ),
-            )
-        } else Column(
-            Modifier.weight(1f)
-            .verticalScroll(settingsScroll)
-            .padding(
-                start = 16.dp,
-                top = 8.dp,
-                end = 16.dp,
-                bottom = com.github.tvbox.osc.mobile.ui.adaptive.bottomNavClearance(
-                    132.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
-                ),
-            ),
-    ) {
-
+    SettingsMenuContent(
+        showDisclaimer = showDisclaimer,
+        extensionEntries = extensionEntries,
+        actions = SettingsSearchActions(
+            onSearchPage, onExtensionSearch, onExtensionEntry, onPluginManager, onAbout,
+            onDisclaimer = { showDisclaimer = true },
+        ),
+    ) { twoColumns ->
         val contentGroups: @Composable () -> Unit = {
             SettingsGroup("内容源") {
                 ExtensionRows("内容源", before = true)
@@ -390,10 +307,134 @@ internal fun SettingsScreenWithSearch(
             tailGroups()
         }
     }
-    }
 
     if (showDisclaimer) {
         DisclaimerDialog(onDismiss = { showDisclaimer = false })
+    }
+}
+
+@Composable
+private fun SettingsMenuContent(
+    showDisclaimer: Boolean,
+    extensionEntries: List<SettingsEntry>,
+    actions: SettingsSearchActions,
+    menu: @Composable (twoColumns: Boolean) -> Unit,
+) {
+    var searchQuery by rememberSaveable { mutableStateOf<String?>(null) }
+    val focusManager = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
+    val closeSearch: () -> Unit = {
+        focusManager.clearFocus()
+        keyboard?.hide()
+        searchQuery = null
+    }
+    val twoColumns = com.github.tvbox.osc.mobile.ui.adaptive.windowLayout().widthDp >= 720
+    val settingsScroll = rememberScrollState()
+    com.github.tvbox.osc.mobile.ui.adaptive.NavigationScrollToTop(settingsScroll)
+    BackHandler(enabled = searchQuery != null && !showDisclaimer, onBack = closeSearch)
+    val bottomPadding = com.github.tvbox.osc.mobile.ui.adaptive.bottomNavClearance(
+        132.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
+    )
+    Column(
+        Modifier
+            .fillMaxSize()
+            .statusBarsPadding()
+            .tabContentPadding()
+            .imePadding()
+            .then(if (twoColumns) Modifier else Modifier.readableWidth()),
+    ) {
+        SettingsSearchHeader(searchQuery, onQueryChange = { searchQuery = it }, onClose = closeSearch)
+        val query = searchQuery.orEmpty()
+        val entries = rememberSettingsSearchEntries(query, extensionEntries, actions)
+        if (entries != null) {
+            SettingsSearchResults(
+                query, entries,
+                Modifier.weight(1f).readableWidth().padding(horizontal = 16.dp),
+                bottomPadding = bottomPadding,
+            )
+        } else {
+            Column(
+                Modifier.weight(1f)
+                    .verticalScroll(settingsScroll)
+                    .padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = bottomPadding),
+            ) { menu(twoColumns) }
+        }
+    }
+}
+
+@Composable
+internal fun rememberSettingsSearchEntries(
+    query: String,
+    extensionEntries: List<SettingsEntry>,
+    actions: SettingsSearchActions,
+): List<SettingsSearchResult>? {
+    if (query.isBlank()) return null
+    val mpvAvailable = remember { CapabilityBootstrap.hasCapability("mpv") }
+    val mpvDolbyAvailable = remember(mpvAvailable) { mpvAvailable && KinoMpvBridge.supportsDolbyVisionSettings() }
+    val mpvAdvancedAvailable = remember(mpvAvailable) { mpvAvailable && KinoMpvBridge.supportsAdvancedOutput() }
+    // 扩展可在同一个入口上更新搜索链接。快照只含静态元数据，不读取右侧动态值。
+    val links = extensionEntries.map { it.searchLinks.toList() }
+    return remember(extensionEntries, links, mpvAvailable, mpvDolbyAvailable, mpvAdvancedAvailable, actions) {
+        actions.buildEntries(extensionEntries, mpvAvailable, mpvDolbyAvailable, mpvAdvancedAvailable)
+    }
+}
+
+internal data class SettingsSearchActions(
+    val onSearchPage: (Page, SettingsSearchLocation?) -> Unit,
+    val onExtensionSearch: (SettingsEntry, SettingsSearchLocation?) -> Unit,
+    val onExtensionEntry: (SettingsEntry) -> Unit,
+    val onPluginManager: () -> Unit,
+    val onAbout: () -> Unit,
+    val onDisclaimer: () -> Unit,
+) {
+    fun buildEntries(
+        extensionEntries: List<SettingsEntry>,
+        mpvAvailable: Boolean,
+        mpvDolbyAvailable: Boolean,
+        mpvAdvancedAvailable: Boolean,
+    ): List<SettingsSearchResult> = buildList {
+        val hiddenOptions = when {
+            !mpvAvailable -> mpvOptionTitles
+            !mpvDolbyAvailable -> mpvDolbyOptionTitles + mpvAdvancedOptionTitles
+            !mpvAdvancedAvailable -> mpvAdvancedOptionTitles
+            else -> emptySet()
+        }
+        fun page(title: String, group: String, icon: ImageVector, tint: Color, destination: Page, keywords: String = "") {
+            add(SettingsSearchResult(title, group, keywords, icon, tint) { onSearchPage(destination, SettingsSearchLocation(title)) })
+            settingsSearchLinks[destination].orEmpty().forEach { link ->
+                if (link.title in hiddenOptions) return@forEach
+                val path = "$group › $title" + (link.path?.let { " › $it" } ?: "")
+                add(SettingsSearchResult(link.title, path, link.keywords, icon, tint) {
+                    onSearchPage(link.page ?: destination, link.location)
+                })
+            }
+        }
+        page("接口配置", "内容源", Icons.Rounded.Link, SettingsTint.Blue, Page.ApiList, "接口 站源 API 订阅")
+        page("直播配置", "内容源", Icons.Rounded.LiveTv, SettingsTint.Red, Page.LiveConfig, "直播源 IPTV m3u")
+        page("短剧源归类", "内容源", Icons.Rounded.VideoLibrary, SettingsTint.Orange, Page.ShortDramaSources, "短剧 分类 手动归类")
+        page("TMDB 配置", "内容源", Icons.Rounded.Movie, SettingsTint.Teal, Page.TmdbConfig, "电影 电视剧 元数据 刮削")
+        page("播放设置", "播放", Icons.Rounded.SmartDisplay, SettingsTint.Green, Page.PlaybackSetting, "播放器 解码 缓冲")
+        page("弹幕外观", "播放", Icons.Rounded.Subtitles, SettingsTint.Pink, Page.DanmakuStyleSetting, "弹幕 字体 颜色 特效")
+        page("主题与外观", "个性化", Icons.Rounded.Palette, SettingsTint.Purple, Page.ThemeSetting, "界面 皮肤 主题")
+        page("首页DIY", "个性化", Icons.Rounded.DashboardCustomize, SettingsTint.Pink, Page.RfwTheme, "首页布局 首页主题")
+        page("底部导航栏", "个性化", Icons.Rounded.ViewWeek, SettingsTint.Teal, Page.NavigationSetting, "底栏 侧栏 标签栏 tab")
+        page("壁纸背景", "个性化", Icons.Rounded.Wallpaper, SettingsTint.Indigo, Page.WallpaperSetting, "背景图片 渐变")
+        page("备份与同步", "服务与存储", Icons.Rounded.Backup, SettingsTint.Blue, Page.BackupSync, "本地备份 WebDAV 恢复")
+        page("存储与缓存", "服务与存储", Icons.Rounded.CleaningServices, SettingsTint.Teal, Page.CacheManage, "空间 清理 缓存")
+        page("日志与诊断", "服务与存储", Icons.Rounded.BugReport, SettingsTint.Red, Page.LogSettings, "崩溃日志 问题排查")
+        page("更新日志", "其他", Icons.Rounded.History, SettingsTint.Cyan, Page.Changelog, "版本记录 版本历史")
+        add(SettingsSearchResult("插件管理", "其他", "安装插件 更新插件 卸载插件 插件市场", Icons.Rounded.Tune, SettingsTint.Green, onPluginManager))
+        add(SettingsSearchResult("免责声明", "其他", icon = Icons.Rounded.Gavel, iconColor = SettingsTint.Brown, open = onDisclaimer))
+        add(SettingsSearchResult("关于 Kino", "其他", "Koreplay 版本号 官网 反馈 许可 开源协议", Icons.Rounded.Info, SettingsTint.Blue, onAbout))
+        extensionEntries.forEach { entry ->
+            val aliases = entry.searchLinks.filter { it.title == entry.title }.joinToString(" ") { it.keywords }
+            add(SettingsSearchResult(entry.title, entry.group, aliases, entry.icon, entry.iconColor) { onExtensionEntry(entry) })
+            entry.searchLinks.filter { it.title != entry.title }.forEach { link ->
+                add(SettingsSearchResult(link.title, "${entry.group} › ${entry.title}", link.keywords, entry.icon, entry.iconColor) {
+                    onExtensionSearch(entry, SettingsSearchLocation(link.anchor, link.section))
+                })
+            }
+        }
     }
 }
 

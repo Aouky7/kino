@@ -51,7 +51,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -369,7 +368,6 @@ internal fun SettingsSearchResults(
     entries: List<SettingsSearchResult>,
     modifier: Modifier = Modifier,
     bottomPadding: Dp = 0.dp,
-    onScrolledChange: (Boolean) -> Unit = {},
 ) {
     val results = remember(query, entries) { searchSettings(query, entries) }
     val listState = rememberLazyListState()
@@ -378,10 +376,6 @@ internal fun SettingsSearchResults(
     val keyboard = LocalSoftwareKeyboardController.current
     val scheme = MaterialTheme.colorScheme
     val accent = settingsAccent()
-    val scrolled by remember {
-        derivedStateOf { listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 0 }
-    }
-    LaunchedEffect(scrolled) { onScrolledChange(scrolled) }
     LaunchedEffect(query) {
         if (lastQuery != query) {
             listState.scrollToItem(0)

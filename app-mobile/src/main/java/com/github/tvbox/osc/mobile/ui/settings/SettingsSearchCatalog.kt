@@ -57,8 +57,11 @@ internal val mpvOptionTitles = mpvSearchLinks.map { it.title }.toSet()
 internal val mpvDolbyOptionTitles = setOf("MPV 杜比视界输出", "MPV 杜比视界 · Profile 7")
 internal val mpvAdvancedOptionTitles = setOf("MPV 常规视频输出", "MPV 杜比视界转 HDR10+", "MPV 音频解码")
 
+// 二级页面也会读取上面的定位集合，不应因此提前创建整份搜索目录。
+internal val settingsSearchLinks by lazy { buildSettingsSearchLinks() }
+
 // 索引使用界面上的功能名称和常用关键词，不读取用户填写的地址、凭据或日志。
-internal val settingsSearchLinks = mapOf(
+private fun buildSettingsSearchLinks() = mapOf(
     Page.ApiList to (
         links("新增接口", "添加自定义站源", "批量导入 py/js 站源", "刷新本地 py/js 站源") +
             at("编辑或删除接口", "新增接口") +
