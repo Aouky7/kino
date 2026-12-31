@@ -67,6 +67,7 @@ def verify_apk_contents(apk, flavor):
                     raise SystemExit(f"Missing Python plugin for {abi}")
                 python_files = {file["path"]: file for file in matches[0]["files"]}
                 required = {build_json, "assets/chaquopy/bootstrap.imy", "assets/chaquopy/stdlib-common.imy",
+                    "assets/chaquopy/requirements-common.imy", f"assets/chaquopy/requirements-{abi}.imy",
                     f"assets/chaquopy/stdlib-{abi}.imy",
                     f"assets/chaquopy/bootstrap-native/{abi}/java/chaquopy.so",
                     f"lib/{abi}/libchaquopy_java.so",

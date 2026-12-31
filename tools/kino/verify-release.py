@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Check the exact signed host and plugin set before a Kino market release."""
-import json
 import hashlib
+import json
 import runpy
 import sys
 from pathlib import Path
@@ -10,10 +10,28 @@ from pathlib import Path
 TOOLS = Path(__file__).resolve().parents[1]
 
 
-def verify(apk, packages, certificate):
+def verify_python_migration(checks, current, host, previous, market, certificate):
+    if previous['pythonVersion'] == host['pythonVersion']:
+        return
+    abi = current['abis'][0]
+    installed = checks['verify_plugin_package'](market / f'python-{abi}.koreplugin', certificate)
+    checks['match_plugin_catalog'](installed, previous)
+    for candidate, target in ((installed, host), (current, previous)):
+        try:
+            checks['check_plugin_compatibility'](candidate, target)
+        except ValueError as error:
+            if str(error) != 'Incompatible plugin API':
+                raise
+        else:
+            raise ValueError(f'Python plugin accepted across incompatible interpreter versions: {abi}')
+    print(f"Verified Python {previous['pythonVersion']} and {host['pythonVersion']} reject cross-installation ({abi})")
+
+
+def verify(apk, packages, certificate, market=None):
     checks = runpy.run_path(str(TOOLS / 'ci/verify-protection.py'))
     versions = json.loads((TOOLS / 'plugin-api/versions.json').read_text(encoding='utf-8'))
     host = checks['verify_protection'](apk, certificate)
+    previous = checks['verify_protection'](market / 'Koreplay_Mobile_release-universal.apk', certificate) if market else None
     runpy.run_path(str(TOOLS / 'ci/package-apk.py'))['verify_apk_contents'](apk, 'universal')
     if host['releaseVersion'] != versions['hostVersion'] or host['versionName'] != versions['hostVersion']:
         raise ValueError('Host package and release versions do not match')
@@ -56,6 +74,8 @@ def verify(apk, packages, certificate):
             raise ValueError(f'Plugin does not match the host native library: {path}')
         if name in versions['plugins']:
             checks['match_plugin_catalog'](plugin, host)
+            if name == 'python' and previous:
+                verify_python_migration(checks, plugin, host, previous, market, certificate)
         else:
             checks['check_plugin_compatibility'](plugin, host)
         print(f"Verified {name} {plugin['pluginVersion']} ({abi})")
@@ -66,4 +86,4 @@ def verify(apk, packages, certificate):
 
 
 if __name__ == '__main__':
-    verify(Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3])
+    verify(Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3], Path(sys.argv[4]) if len(sys.argv) > 4 else None)

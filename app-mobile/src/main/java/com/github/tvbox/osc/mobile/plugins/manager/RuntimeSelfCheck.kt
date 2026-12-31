@@ -4,6 +4,8 @@ import android.content.Context
 import android.os.Build
 import android.os.Process
 import com.github.tvbox.osc.mobile.bootstrap.CapabilityBootstrap
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -15,7 +17,8 @@ import java.util.Locale
  */
 internal object RuntimeSelfCheck {
 
-    private val pythonModules = listOf("jsonpath", "requests", "lxml", "ujson", "Crypto", "bs4", "pyquery", "cachetools", "urllib3")
+    private val pythonModules = listOf("jsonpath", "requests", "lxml", "lxml.etree", "ujson", "Crypto",
+        "Crypto.Protocol.DH", "bs4", "pyquery", "cachetools", "urllib3")
 
     suspend fun collect(context: Context): String {
         val lines = mutableListOf<String>()
@@ -72,13 +75,13 @@ internal object RuntimeSelfCheck {
         lines += "[Python]"
         val imy = runCatching { app.assets.list("chaquopy")?.filter { it.endsWith(".imy") }.orEmpty() }.getOrDefault(emptyList())
         lines += "chaquopy 资源 ${if (imy.isEmpty()) "缺失" else imy.joinToString(",")}"
-        lines += pythonReport()
+        lines += withContext(Dispatchers.IO) { pythonReport() }
 
         return lines.joinToString("\n")
     }
 
     /** 全部走反射：python 运行时只装在 python 插件里，宿主编译期不能直接引用。 */
-    private fun pythonReport(): String {
+    internal fun pythonReport(): String {
         val pythonClass = runCatching { Class.forName("com.chaquo.python.Python") }.getOrNull()
             ?: return "运行时 未安装 python 插件"
         val started = runCatching { pythonClass.getMethod("isStarted").invoke(null) as Boolean }.getOrDefault(false)
@@ -87,18 +90,17 @@ internal object RuntimeSelfCheck {
             ?: return "运行时 启动异常"
         val getModule = runCatching { pythonClass.getMethod("getModule", String::class.java) }.getOrNull()
             ?: return "运行时 接口不匹配"
-        val version = runCatching {
-            val sys = getModule.invoke(instance, "sys")
-            sys.javaClass.getMethod("toString").invoke(sys).toString()
-        }.getOrNull()
         val builtins = runCatching { getModule.invoke(instance, "builtins") }.getOrNull()
             ?: return "运行时 无 builtins"
         val callAttr = runCatching {
             builtins.javaClass.getMethod("callAttr", String::class.java, Array<Any>::class.java)
         }.getOrNull() ?: return "运行时 无 callAttr"
 
-        val lines = mutableListOf<String>()
-        if (version != null) lines += "运行时 已启动"
+        val version = runCatching {
+            val sys = getModule.invoke(instance, "sys")
+            callAttr.invoke(builtins, "getattr", arrayOf<Any>(sys, "version")).toString().substringBefore(' ')
+        }.getOrNull()
+        val lines = mutableListOf("运行时 已启动 · Python ${version ?: "版本未知"}")
         pythonModules.forEach { name ->
             val result = runCatching { callAttr.invoke(builtins, "__import__", arrayOf<Any>(name)) }
             lines += if (result.isSuccess) "  import $name ok" else "  import $name 失败：${result.exceptionOrNull()?.cause?.message ?: result.exceptionOrNull()?.message}"

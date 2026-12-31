@@ -170,7 +170,7 @@ jobs:
             echo '::error::APK 签名与当前市场本体不符，不能覆盖安装'
             exit 1
           fi
-          python3 tools/kino/verify-release.py "$apk" app-mobile/build/outputs/mobile-plugins/universalRelease "$previous"
+          python3 tools/kino/verify-release.py "$apk" app-mobile/build/outputs/mobile-plugins/universalRelease "$previous" _market/packages
       - name: Upload APK and plugins
         uses: actions/upload-artifact@v7
         with:
