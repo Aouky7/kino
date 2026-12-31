@@ -187,6 +187,17 @@ class XmlWheelTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'Host include/library'):
                 xml.check_search_paths(flags, [self.root])
 
+    def test_legacy_version_script_flags_keep_link_and_alignment_guards(self):
+        files = {f'{name}.tar.xz': self.root / name for name in ('xz-5.2.4', *xml.PACKAGES)}
+        for abi in xml.ABIS:
+            with patch.object(xml, 'unpack'), patch.object(xml, 'compiler_wrapper', return_value='target-clang'), \
+                    patch.object(xml.subprocess, 'run', side_effect=RuntimeError('configure probe')) as run:
+                with self.assertRaisesRegex(RuntimeError, 'configure probe'):
+                    xml.compile_abi(self.root / 'tools', self.root / abi, abi, files)
+            flags = run.call_args.kwargs['env']['LDFLAGS']
+            for flag in ('--undefined-version', '--no-undefined', 'max-page-size=16384', 'common-page-size=16384'):
+                self.assertIn(flag, flags)
+
     def test_public_symbol_versions_are_not_erased(self):
         previous = {'xmlTest@@LIBXML2_2.4.30': ['FUNC', 16]}
         good = report().replace('xmlTest', 'xmlTest@@LIBXML2_2.4.30')

@@ -225,10 +225,12 @@ def compile_abi(tools, work, abi, files):
            'CC': compiler_wrapper(tools, work, f'{clang}24-clang'),
            'CXX': compiler_wrapper(tools, work, f'{clang}24-clang++'),
            'AR': str(tools / 'llvm-ar'), 'RANLIB': str(tools / 'llvm-ranlib'),
-           'NM': str(tools / 'llvm-nm'), 'STRIP': str(tools / 'llvm-strip'),
-           'CFLAGS': flags, 'CPPFLAGS': f'-I{prefix}/include', 'CXXFLAGS': flags,
-           'LDFLAGS': f'-L{prefix}/lib -Wl,--no-undefined,--build-id=sha1,--no-rosegment '
-                      '-Wl,-z,max-page-size=16384,-z,common-page-size=16384',
+            'NM': str(tools / 'llvm-nm'), 'STRIP': str(tools / 'llvm-strip'),
+            'CFLAGS': flags, 'CPPFLAGS': f'-I{prefix}/include', 'CXXFLAGS': flags,
+            # Old version scripts list disabled/platform-only symbols. Keep actual
+            # undefined references fatal, while allowing unused version entries.
+            'LDFLAGS': f'-L{prefix}/lib -Wl,--no-undefined,--undefined-version,--build-id=sha1,--no-rosegment '
+                       '-Wl,-z,max-page-size=16384,-z,common-page-size=16384',
            'LIBS': '-lm -ldl', 'PKG_CONFIG': 'false', 'PKG_CONFIG_LIBDIR': str(prefix / 'lib/pkgconfig')}
 
     def make(source, options, install=False):
