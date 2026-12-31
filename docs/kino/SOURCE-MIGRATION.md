@@ -42,7 +42,7 @@
 
 - `tools/kino/source-contract-check.py` 与 `tools/kino/open-player-contract-check.py`；
 - 上游 8 个 Python CI 测试（`tools/ci/test-*.py`）；
-- Chaquopy Python 3.10 依赖安装任务（需 Python 3.10 解释器和预建 `jsonpath` wheel）；
+- 迁移当时的 Chaquopy Python 3.10 依赖安装任务（现行版本及要求见 [BUILD.md](BUILD.md)）；
 - `:app-mobile:compileUniversalDebugKotlin`（BUILD SUCCESSFUL）；
 - `:app-mobile:compileUniversalDebugJavaWithJavac`（补齐 `stop()` 后通过）及 JVM 单元测试全量共 301 项，其中 300 项通过（0 失败 0 错误，`BUILD SUCCESSFUL`）；唯一未计入的 `FrameEngineTest.clockHoldsWhileBufferingAndResumesWithoutJump` 在未修改的官方 `main`（`f39b168`）干净源码上单独运行同样失败（8 项中 1 失败、exit=1），属于上游基线缺陷。仅排除这一项的透明过滤器保存在 `tools/kino/baseline-test-filter.init.gradle`，可通过 `RUN_UPSTREAM_BASELINE_TEST=1` 运行全量。
 

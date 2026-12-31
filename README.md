@@ -33,8 +33,8 @@ Kino 是基于 Koreplay 官方开源源码独立维护的 Android 二改媒体�
 python3 -B tools/kino/source-contract-check.py
 python3 -B tools/kino/open-player-contract-check.py
 
-# 一键编译（自动准备 jsonpath wheel；PYTHON_EXE 指向 Python 3.10）
-PYTHON_EXE=/path/to/python3.10 bash tools/kino/build.sh
+# 一键编译（Python 3.11；自动准备 jsonpath 和两个 ARM 架构的 ujson wheel）
+PYTHON_EXE=/path/to/python3.11 bash tools/kino/build.sh
 ```
 
 正式打包需要 RSA 私钥配置的 `keystore.properties`（参考 `keystore.properties.example`）。私钥、密码和本地路径绝不提交 Git。

@@ -6,7 +6,8 @@
 
 - JDK 21（上游正式发布脚本指定 Temurin 21.0.13+9；本机 OpenJDK 21.0.13 验证可编译）
 - Android SDK Platform 37、build-tools 36.0.0 / 37.0.0、NDK 28.2.13676358 与 29.0.14206865、CMake 3.22.1
-- **Python 3.10 解释器**：Chaquopy 17 对 Python 3.10 目标强制检查宿主解释器主副版本，即使关闭 `.pyc` 编译也必须是 3.10。若系统默认是 Python 3.12，可用 `uv python install 3.10` 安装独立解释器后把路径传给 `PYTHON_EXE` 或 `-PpythonExe=`。
+- **Python 3.11 解释器**：Chaquopy 17.2.0 的 Android 目标是 CPython 3.11.17，保留 ARMv7。构建机主副版本须匹配，可用 `uv python install 3.11` 安装独立解释器后把路径传给 `PYTHON_EXE` 或 `-PpythonExe=`。
+- `:pyramid:prepareUjsonWheels` 自动用 NDK 29 为两个 ARM 架构编译 ujson 5.11.0，首次构建需要访问 PyPI 源包与 Maven Central 目标包。构建脚本在解包前核对三个 SHA-256，再检查架构、Python 链接、模块入口和 16 KiB 对齐；这不表示所有第三方模块都支持 16 KiB 页。现用 libxml2/libxslt 仍有 4 KiB 对齐限制。
 - `jsonpath==0.82.2` 源码包需先做成 wheel 放进 `build/pywheels`（`tools/kino/build.sh` 会自动处理）。
 - Gradle 9.6.0（仓库 `gradlew`；`gradlew` 已带执行权限）。
 
@@ -14,17 +15,17 @@
 
 ```bash
 # 默认：契约检查 + Python CI 测试 + compileUniversalDebugKotlin + compileUniversalDebugJavaWithJavac
-PYTHON_EXE=/path/to/python3.10 bash tools/kino/build.sh
+PYTHON_EXE=/path/to/python3.11 bash tools/kino/build.sh
 
 # 同时跑 JVM 单元测试（默认用 `tools/kino/baseline-test-filter.init.gradle` 仅排除一项已在干净上游 main 上同样失败的弹幕计时测试；设 RUN_UPSTREAM_BASELINE_TEST=1 可跑全部 301 项）
-PYTHON_EXE=/path/to/python3.10 RUN_UNIT_TESTS=1 bash tools/kino/build.sh
+PYTHON_EXE=/path/to/python3.11 RUN_UNIT_TESTS=1 bash tools/kino/build.sh
 
 # 只构建正式签名包（需先放置 keystore.properties；RSA 证书）
-PYTHON_EXE=/path/to/python3.10 BUILD_TASKS=":app-mobile:assembleUniversalRelease" bash tools/kino/build.sh
+PYTHON_EXE=/path/to/python3.11 BUILD_TASKS=":app-mobile:assembleUniversalRelease" bash tools/kino/build.sh
 ```
 
 脚本环境变量：
-- `PYTHON_EXE`：传给 Gradle 的 Python 3.10 解释器路径（默认 `python3`，要求确为 3.10）。
+- `PYTHON_EXE`：传给 Gradle 和 jsonpath 构建的 Python 3.11 解释器路径（默认 `python3`）。
 - `AAPT2_OVERRIDE`：非默认 aapt2 可执行文件路径（对应 `-Pandroid.aapt2FromMavenOverride=`，仅特殊宿主需要）。
 - `BUILD_TASKS`：覆盖默认 Gradle 任务列表。
 - `SDK_DIR`：若仓库没有 `local.properties`，写入 `sdk.dir`；否则使用环境变量 `ANDROID_HOME` / `ANDROID_SDK_ROOT` 或已有 `local.properties`。
@@ -50,6 +51,12 @@ PYTHON_EXE=/path/to/python3.10 BUILD_TASKS=":app-mobile:assembleUniversalRelease
 | `mobile.ext.zhuiju.*` / `nodeprojects.*` | 对应扩展插件 |
 | `mobile.download.DownloadService`（前台服务） | `host`（留在宿主可读 DEX，不进加密 core 载荷） |
 | `com.koreplay.plugins.open.*` | `host` |
+| `libpython3.11.so`、`libpython3.so` | `host`（两个架构均保留；解释器在 Android 原生库命名空间中） |
+| `com.chaquo.*`、`libchaquopy_java.so`、`assets/chaquopy/` | `python`（3.11 使用插件 API 2，不能与原 3.10 插件 API 1 混装） |
+| `libnode.so`、`assets/nodejs/`，包括完整 ICU 数据、npm 与许可 | `node`（不是 `nodeprojects`） |
+| `com.whl.quickjs.*`、`libquickjs-android-wrapper.so`、`assets/js/` | `quickjs` |
+
+**从 3.10 迁移**：先升级宿主，再更新同架构 Python 插件。旧插件与 3.11 解释器不匹配时会被拒绝加载，不得只替换插件或只检查通用运行时分类 API。其他运行时仍使用分类 API 1。
 
 ## 4. 正式签名
 
