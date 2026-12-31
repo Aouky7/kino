@@ -264,7 +264,7 @@ def compile_abi(tools, work, abi, files):
            'CFLAGS': flags, 'CPPFLAGS': f'-I{prefix}/include', 'CXXFLAGS': flags,
            # Old version scripts list disabled/platform-only symbols. Keep actual
            # undefined references fatal, while allowing unused version entries.
-            'LDFLAGS': f'-L{prefix}/lib -Wl,--as-needed,--no-undefined,--undefined-version,--build-id=sha1,--no-rosegment '
+            'LDFLAGS': f'-L{prefix}/lib -Wl,--no-undefined,--undefined-version,--build-id=sha1,--no-rosegment '
                        '-Wl,-z,max-page-size=16384,-z,common-page-size=16384',
            'LIBS': '-lm -ldl', 'PKG_CONFIG': 'false', 'PKG_CONFIG_LIBDIR': str(prefix / 'lib/pkgconfig')}
 
@@ -297,6 +297,12 @@ def compile_abi(tools, work, abi, files):
     config.write_bytes((xml / 'xml2-config').read_bytes())
     config.chmod(0o755)
     env['XML_CONFIG'] = str(config)
+    # libxslt and libexslt use no zlib symbols directly. xml2-config --libs adds
+    # transitive -lz (and this libtool puts -Wl flags after -l in compiler_flags),
+    # which LLD records as an extra libz.so DT_NEEDED entry on libxslt. Supply the
+    # direct link flags explicitly; libxslt.la then propagates clean flags to libexslt.
+    env['LIBXML_CFLAGS'] = f'-I{prefix}/include/libxml2'
+    env['LIBXML_LIBS'] = f'-L{prefix}/lib -lxml2'
     make('libxslt-1.1.32', ['--without-crypto', '--without-python', '--disable-static',
                            f'--with-libxml-prefix={prefix}'], targets=('SUBDIRS=libxslt libexslt',))
     return {'libxml2.so': xml / '.libs/libxml2.so',

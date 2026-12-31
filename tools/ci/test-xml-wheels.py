@@ -215,7 +215,7 @@ class XmlWheelTests(unittest.TestCase):
                 with self.assertRaisesRegex(RuntimeError, 'configure probe'):
                     xml.compile_abi(self.root / 'tools', self.root / abi, abi, files)
             flags = run.call_args.kwargs['env']['LDFLAGS']
-            for flag in ('--as-needed', '--undefined-version', '--no-undefined', 'max-page-size=16384', 'common-page-size=16384'):
+            for flag in ('--undefined-version', '--no-undefined', 'max-page-size=16384', 'common-page-size=16384'):
                 self.assertIn(flag, flags)
 
     def test_build_selects_all_packaged_libraries_without_unshipped_cli(self):
@@ -239,6 +239,11 @@ class XmlWheelTests(unittest.TestCase):
                 self.assertEqual(configured, prefix)
                 if cwd.name == 'libxml2-2.9.8':
                     (cwd / 'xml2-config').write_text(f'prefix={configured}\n')
+                if cwd.name == 'libxslt-1.1.32':
+                    # Direct libxml2 flags only: transitive -lz must not enter libxslt or
+                    # propagate via libxslt.la to libexslt under LLD's default no-as-needed.
+                    self.assertEqual(env['LIBXML_LIBS'], f'-L{prefix}/lib -lxml2')
+                    self.assertEqual(env['LIBXML_CFLAGS'], f'-I{prefix}/include/libxml2')
             elif command[:2] == ['make', 'install']:
                 self.assertEqual(command, ['make', 'install'])
                 (prefix / 'lib').mkdir(parents=True)
