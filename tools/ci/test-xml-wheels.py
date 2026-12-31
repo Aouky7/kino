@@ -215,7 +215,7 @@ class XmlWheelTests(unittest.TestCase):
                 with self.assertRaisesRegex(RuntimeError, 'configure probe'):
                     xml.compile_abi(self.root / 'tools', self.root / abi, abi, files)
             flags = run.call_args.kwargs['env']['LDFLAGS']
-            for flag in ('--undefined-version', '--no-undefined', 'max-page-size=16384', 'common-page-size=16384'):
+            for flag in ('--as-needed', '--undefined-version', '--no-undefined', 'max-page-size=16384', 'common-page-size=16384'):
                 self.assertIn(flag, flags)
 
     def test_build_selects_all_packaged_libraries_without_unshipped_cli(self):
@@ -313,12 +313,41 @@ class XmlWheelTests(unittest.TestCase):
             xml.report_elf(self.root, self.root / 'library.so')
         self.assertIn('--version-info', readelf.call_args.args[0])
 
+    def test_named_version_definitions_gate_ignores_optional_base_only(self):
+        version = 'LIBXML2_2.6.29'
+        old = ("Version definition section '.gnu.version_d' contains 3 entries:\n"
+               '  0x0000: Rev: 1 Flags: BASE Index: 1 Cnt: 1 Name: libxml2.so\n'
+               f'  0x001c: Rev: 1 Flags: none Index: 2 Cnt: 2 Name: {version}\n')
+        baseline = xml.version_definitions(old)
+        self.assertEqual(baseline, {version})
+        self.assertEqual(xml.version_definitions(old, include_base=True), {version, 'libxml2.so'})
+        # An empty named version node (no non-ABS API bound to it) is still ABI surface.
+        xml.check_elf('arm64-v8a', elf('arm64-v8a'), report() + old, 'libxml2.so', previous_versions=baseline)
+        for broken in (report(), report() + old + '  0x0038: Rev: 1 Flags: none Index: 3 Cnt: 1 Name: EXTRA_1\n',
+                       report() + old.replace(version, 'LIBXML2_2.6.28')):
+            with self.assertRaisesRegex(ValueError, 'version definitions'):
+                xml.check_elf('arm64-v8a', elf('arm64-v8a'), broken, 'libxml2.so', previous_versions=baseline)
+        # Empty baseline (exslt) must still reject newly added named version nodes.
+        with self.assertRaisesRegex(ValueError, 'version definitions'):
+            xml.check_elf('arm64-v8a', elf('arm64-v8a'), report() + old, 'libxml2.so', previous_versions=[])
+        # BASE-only VERDEF in GNU ld vs absent VERDEF section in LLD are equivalent.
+        base_only = ("Version definition section '.gnu.version_d' contains 1 entry:\n"
+                     '  0x0000: Rev: 1 Flags: BASE Index: 1 Cnt: 1 Name: libexslt.so\n')
+        self.assertEqual(xml.version_definitions(base_only), set())
+        xml.check_elf('armeabi-v7a', elf('armeabi-v7a'), report('libexslt.so'),
+                      'libexslt.so', previous_versions=xml.version_definitions(base_only))
+        for bad_base in (base_only.replace('libexslt.so', 'wrong.so'),
+                         base_only + '  0x001c: Rev: 1 Flags: BASE Index: 2 Cnt: 1 Name: libexslt.so\n'):
+            with self.assertRaisesRegex(ValueError, 'BASE version'):
+                xml.check_elf('armeabi-v7a', elf('armeabi-v7a'), report('libexslt.so') + bad_base, 'libexslt.so')
+
     def installed_fixture(self):
         installed, out = self.root / 'installed', self.root / 'out'
         out.mkdir()
         proof = {'script': xml.digest(SCRIPT.read_bytes()), 'manifest': xml.digest(xml.MANIFEST.read_bytes()), 'abis': {}}
         for abi in xml.ABIS:
             baseline, wheels = {}, {}
+            versions = {}
             for package, names in xml.PACKAGES.items():
                 template, _ = self.template(package)
                 libraries = {name: elf(abi) for name in names}
@@ -329,11 +358,12 @@ class XmlWheelTests(unittest.TestCase):
                     path.parent.mkdir(parents=True, exist_ok=True)
                     path.write_bytes(elf(abi))
                     baseline[name] = xml.symbols(report(name))[0]
+                    versions[name] = sorted(xml.version_definitions(report(name)))
             for name in xml.LXML:
                 path = installed / abi / 'lxml' / name
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_bytes(elf(abi))
-            proof['abis'][abi] = {'exports': baseline, 'wheels': wheels}
+            proof['abis'][abi] = {'exports': baseline, 'version_definitions': versions, 'wheels': wheels}
         (out / 'xml-verified.json').write_text(json.dumps(proof))
         return installed, out
 
@@ -353,6 +383,13 @@ class XmlWheelTests(unittest.TestCase):
                     xml.verify(installed, out, self.root)
             with patch.object(xml, 'report_elf', side_effect=lambda tools, path: report(path.name, ('xmlMissing',))):
                 with self.assertRaisesRegex(ValueError, 'Unresolved'):
+                    xml.verify(installed, out, self.root)
+            extra_node = ("Version definition section '.gnu.version_d' contains 2 entries:\n"
+                          '  0x0000: Rev: 1 Flags: BASE Index: 1 Cnt: 1 Name: libxml2.so\n'
+                          '  0x001c: Rev: 1 Flags: none Index: 2 Cnt: 1 Name: LIBXML2_EXTRA\n')
+            with patch.object(xml, 'report_elf', side_effect=lambda tools, path:
+                              good_report(tools, path) + (extra_node if path.name == 'libxml2.so' else '')):
+                with self.assertRaisesRegex(ValueError, 'version definitions'):
                     xml.verify(installed, out, self.root)
             wheel = out / xml.wheel_name('libxml2-2.9.8', 'arm64-v8a')
             wheel.write_bytes(b'changed')

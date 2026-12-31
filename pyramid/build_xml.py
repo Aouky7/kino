@@ -137,8 +137,7 @@ def compiler_wrapper(tools, work, name):
 
 def symbols(report):
     exports, imports = {}, set()
-    definitions = re.search(r'Version definition section[^\n]*\n(.*?)(?=\nVersion |\Z)', report, re.S)
-    version_nodes = set(re.findall(r'\bName:\s+(\S+)', definitions[1])) if definitions else set()
+    version_nodes = version_definitions(report, include_base=True)
     for line in report.splitlines():
         fields = line.split()
         if len(fields) < 8 or not fields[0].rstrip(':').isdigit():
@@ -162,7 +161,22 @@ def symbols(report):
     return exports, imports
 
 
-def check_elf(abi, data, report, soname=None, previous=None, aligned=True):
+def _version_entries(report):
+    section = re.search(r'Version definition section[^\n]*\n(.*?)(?=\nVersion |\Z)', report, re.S)
+    entries = []
+    for line in section[1].splitlines() if section else ():
+        entry = re.search(r'\bFlags:\s+(\S+).*?\bName:\s+(\S+)', line)
+        if entry:
+            entries.append(entry.groups())
+    return entries
+
+
+def version_definitions(report, *, include_base=False):
+    """Named VERDEF nodes; BASE is linker metadata whose presence LLD makes optional."""
+    return {name for flags, name in _version_entries(report) if include_base or flags != 'BASE'}
+
+
+def check_elf(abi, data, report, soname=None, previous=None, aligned=True, *, previous_versions=None):
     _, _, elf_class, machine = ABIS[abi]
     if (data[:6] != b'\x7fELF' + bytes([elf_class, 1]) or
             int.from_bytes(data[16:18], 'little') != 3 or
@@ -185,12 +199,17 @@ def check_elf(abi, data, report, soname=None, previous=None, aligned=True):
             raise ValueError(f'Wrong SONAME: {soname}')
         if needed != NEEDED[soname]:
             raise ValueError(f'Unexpected dependencies for {soname}: {sorted(needed)}')
+        bases = [name for flags, name in _version_entries(report) if flags == 'BASE']
+        if bases and bases != [soname]:
+            raise ValueError(f'Wrong ELF BASE version definition: {soname}')
     elif needed - (SYSTEM | set(NEEDED) | {'libpython3.11.so'}):
         raise ValueError(f'Unexpected lxml dependencies: {sorted(needed)}')
     exports, imports = symbols(report)
     for name, (kind, size) in (previous or {}).items():
         if name not in exports or exports[name][0] != kind or (kind in ('OBJECT', 'TLS') and exports[name][1] != size):
             raise ValueError(f'Missing/changed public symbol: {name}')
+    if previous_versions is not None and version_definitions(report) != set(previous_versions):
+        raise ValueError(f'Changed ELF version definitions: {soname}')
     return exports, imports
 
 
@@ -245,8 +264,8 @@ def compile_abi(tools, work, abi, files):
            'CFLAGS': flags, 'CPPFLAGS': f'-I{prefix}/include', 'CXXFLAGS': flags,
            # Old version scripts list disabled/platform-only symbols. Keep actual
            # undefined references fatal, while allowing unused version entries.
-           'LDFLAGS': f'-L{prefix}/lib -Wl,--no-undefined,--undefined-version,--build-id=sha1,--no-rosegment '
-                      '-Wl,-z,max-page-size=16384,-z,common-page-size=16384',
+            'LDFLAGS': f'-L{prefix}/lib -Wl,--as-needed,--no-undefined,--undefined-version,--build-id=sha1,--no-rosegment '
+                       '-Wl,-z,max-page-size=16384,-z,common-page-size=16384',
            'LIBS': '-lm -ldl', 'PKG_CONFIG': 'false', 'PKG_CONFIG_LIBDIR': str(prefix / 'lib/pkgconfig')}
 
     def make(source, options, install=False, targets=()):
@@ -294,7 +313,7 @@ def build(out, ndk, archives):
         root = Path(temp)
         for abi in ABIS:
             paths = compile_abi(tools, root / abi, abi, files)
-            libraries, baseline = {}, {}
+            libraries, baseline, versions = {}, {}, {}
             for package, names in PACKAGES.items():
                 template = next(path for name, path in files.items() if name.startswith(f'chaquopy_{package}-')
                                 and name.endswith(abi.replace('-', '_') + '.whl'))
@@ -302,11 +321,15 @@ def build(out, ndk, archives):
                 for name in names:
                     old = root / ('old-' + name)
                     old.write_bytes(original[f'chaquopy/lib/{name}'])
-                    previous, _ = check_elf(abi, old.read_bytes(), report_elf(tools, old), name, aligned=False)
+                    old_report = report_elf(tools, old)
+                    previous, _ = check_elf(abi, old.read_bytes(), old_report, name, aligned=False)
+                    old_versions = version_definitions(old_report)
                     subprocess.run([tools / 'llvm-strip', '--strip-unneeded', paths[name]], check=True)
                     libraries[name] = paths[name].read_bytes()
-                    check_elf(abi, libraries[name], report_elf(tools, paths[name]), name, previous)
+                    check_elf(abi, libraries[name], report_elf(tools, paths[name]), name, previous,
+                              previous_versions=old_versions)
                     baseline[name] = previous
+                    versions[name] = sorted(old_versions)
                 if package.startswith('libxml2'):
                     header = 'chaquopy/include/libxml2/libxml/xmlversion.h'
                     if original[header] != (root / abi / 'stage' / header).read_bytes():
@@ -316,7 +339,7 @@ def build(out, ndk, archives):
                             for name in ('COPYING', 'AUTHORS')} if package.startswith('libxml2') else {}
                 wheel = write_wheel(out, template, package, abi, libraries, licenses)
                 print(f'Built and verified {wheel.name}: {digest(wheel.read_bytes())}', flush=True)
-            proof['abis'][abi] = {'exports': baseline,
+            proof['abis'][abi] = {'exports': baseline, 'version_definitions': versions,
                                  'wheels': {package: digest((out / wheel_name(package, abi)).read_bytes()) for package in PACKAGES}}
     (out / 'xml-verified.json').write_text(json.dumps(proof, sort_keys=True) + '\n')
 
@@ -338,7 +361,8 @@ def verify(installed, out, ndk):
                 data = path.read_bytes()
                 if data != contents[f'chaquopy/lib/{name}']:
                     raise ValueError(f'Installed XML library fell back or changed: {abi}/{name}')
-                exports, _ = check_elf(abi, data, report_elf(tools, path), name, proof['abis'][abi]['exports'][name])
+                exports, _ = check_elf(abi, data, report_elf(tools, path), name, proof['abis'][abi]['exports'][name],
+                                       previous_versions=proof['abis'][abi]['version_definitions'][name])
                 available.update(name.replace('@@', '@') for name in exports)
                 available.update(name.split('@@')[0] for name in exports if '@' not in name or '@@' in name)
         for name in LXML:
