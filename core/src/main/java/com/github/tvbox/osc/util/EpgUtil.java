@@ -34,8 +34,9 @@ public class EpgUtil {
     }
 
     static Map<String, String[]> parseIndex(Reader input) {
-        JsonObject root = new Gson().fromJson(input, JsonObject.class);
-        JsonElement entries = root == null ? null : root.get("epgs");
+        JsonElement root = new Gson().fromJson(input, JsonElement.class);
+        if (root == null || !root.isJsonObject()) return Collections.emptyMap();
+        JsonElement entries = root.getAsJsonObject().get("epgs");
         if (entries == null || !entries.isJsonArray()) return Collections.emptyMap();
         Map<String, String[]> result = new HashMap<>();
         for (JsonElement entry : entries.getAsJsonArray()) {

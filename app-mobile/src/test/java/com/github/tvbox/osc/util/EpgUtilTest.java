@@ -20,7 +20,7 @@ public class EpgUtilTest {
     }
 
     @Test public void missingOrMalformedRecordsDoNotHideValidChannels() {
-        for (String data : new String[]{"", "null", "{}", "{\"epgs\":null}", "{\"epgs\":{}}"}) {
+        for (String data : new String[]{"", "null", "[]", "42", "{}", "{\"epgs\":null}", "{\"epgs\":{}}"}) {
             assertTrue(EpgUtil.parseIndex(new StringReader(data)).isEmpty());
         }
         Map<String, String[]> index = EpgUtil.parseIndex(new StringReader("{\"epgs\":[null,{},[] ,"

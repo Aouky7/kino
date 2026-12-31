@@ -85,7 +85,7 @@ class MainActivity : ComponentActivity(), MediaInfoProvider, me.jessyan.autosize
     private val pluginMarket by viewModels<MarketViewModel>()
     private val fileBrowser by viewModels<FileBrowserViewModel>()
     private var showingHostManager = false
-    private var firstResume = true
+    private var skipInitialRefresh = false
     private var observingPluginChanges = false
     private var homeUpdateUiRegistered = false
     private var legacyHomeUpdateDialog: android.app.AlertDialog? = null
@@ -223,6 +223,14 @@ class MainActivity : ComponentActivity(), MediaInfoProvider, me.jessyan.autosize
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // The theme lives in the sealed core, which may not have been attached on failure.
+        val failure = ReleaseIntegrity.startupFailure
+        if (failure != null) {
+            super.onCreate(savedInstanceState)
+            showStartupFailure(failure)
+            return
+        }
+        skipInitialRefresh = savedInstanceState == null && lastNonConfigurationInstance == null
         val themeConfig = runCatching { ThemeState.config.value }.getOrNull()
         val initialDark = ThemeState.isDarkInContext(this, themeConfig)
         val initialBarStyle = if (initialDark) {
@@ -237,10 +245,6 @@ class MainActivity : ComponentActivity(), MediaInfoProvider, me.jessyan.autosize
         super.onCreate(savedInstanceState)
         window.setBackgroundDrawable(ColorDrawable(ThemeState.launchBackgroundArgb(initialDark, themeConfig?.darkStyle)))
         themeConfig?.let { ThemeState.syncAppNightMode(this, it.mode) }
-        ReleaseIntegrity.startupFailure?.let {
-            showStartupFailure(it)
-            return
-        }
         val officialDistribution = BuildConfig.APPLICATION_ID.startsWith("com.koreplay.mobile")
         // A self-signed Kino build must not auto-refresh official market packages (different signer) or nag for upstream stars.
         if (officialDistribution) com.github.tvbox.osc.mobile.plugins.OpenSourceStarRepository.init(this)
@@ -290,6 +294,7 @@ class MainActivity : ComponentActivity(), MediaInfoProvider, me.jessyan.autosize
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        if (ReleaseIntegrity.startupFailure != null) return
         setIntent(intent)
         if (dispatchDeepLink(intent)) return
         val importsScript = publishExternalScriptIntent(intent)
@@ -652,9 +657,9 @@ class MainActivity : ComponentActivity(), MediaInfoProvider, me.jessyan.autosize
 
     override fun onResume() {
         super.onResume()
-        // Each ViewModel loads its own inventory on creation; don't create the manager on home.
-        if (firstResume) {
-            firstResume = false
+        // A retained market ViewModel doesn't re-run init on Activity recreation.
+        if (skipInitialRefresh) {
+            skipInitialRefresh = false
             return
         }
         if (ReleaseIntegrity.startupFailure == null) {

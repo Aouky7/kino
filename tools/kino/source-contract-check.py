@@ -111,6 +111,9 @@ def check_host_and_plugin_split() -> None:
 def check_player_ui() -> None:
     main_activity = read(MOBILE / "MainActivity.kt")
     on_create = main_activity.split("override fun onCreate(", 1)[1].split("override fun onSaveInstanceState(", 1)[0]
+    recovery = on_create.split("ThemeState.", 1)[0]
+    assert recovery.index("ReleaseIntegrity.startupFailure") < recovery.index("super.onCreate(") < recovery.index("showStartupFailure("), "recovery must not depend on the sealed theme"
+    assert "return" in recovery.split("showStartupFailure(", 1)[1], "recovery must finish before theme access"
     assert on_create.count("showPluginManager(false)") == 2, on_create.count("showPluginManager(false)")
     assert "showFileBrowser()" not in on_create, "no-UI path still falls back to file browser"
     assert "officialDistribution" in on_create, "official star/market auto prompts still run on Kino"
