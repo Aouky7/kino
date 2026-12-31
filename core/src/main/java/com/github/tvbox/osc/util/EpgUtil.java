@@ -1,66 +1,61 @@
 package com.github.tvbox.osc.util;
 
-import android.content.res.AssetManager;
-
 import com.github.tvbox.osc.base.App;
 import com.google.gson.Gson;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
-import java.lang.reflect.Type;
+import java.io.Reader;
+import java.nio.charset.StandardCharsets;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.Map;
 
 public class EpgUtil {
 
-    private static JsonObject epgDoc = null;
-    private static HashMap<String, JsonObject> epgHashMap = new HashMap<>();
+    private static Map<String, String[]> channels;
 
     public static void init() {
-        if(epgDoc != null)
-            return;
-        try {
-            AssetManager assetManager = App.getInstance().getAssets(); //获得assets资源管理器（assets中的文件无法直接访问，可以使用AssetManager访问）
-            InputStreamReader inputStreamReader = new InputStreamReader(assetManager.open("epg_data.json"),"UTF-8"); //使用IO流读取json文件内容
-            BufferedReader br = new BufferedReader(inputStreamReader);//使用字符高效流
-            String line;
-            StringBuilder builder = new StringBuilder();
-            while ((line = br.readLine())!=null){
-                builder.append(line);
-            }
-            br.close();
-            inputStreamReader.close();
-            if(!builder.toString().isEmpty()){
-                epgDoc =  new Gson().fromJson(builder.toString(), (Type)JsonObject.class);// 从builder中读取了json中的数据。
-                for (JsonElement opt : epgDoc.get("epgs").getAsJsonArray()) {
-                    JsonObject obj = (JsonObject) opt;
-                    String name = obj.get("name").getAsString().trim();
-                    String[] names  = name.split(",");
-                    for (String string : names) {
-                        epgHashMap.put(string,obj);
-                    }
-                }
-                return;
-            }
+        index();
+    }
 
-        } catch (IOException e) {
-            e.printStackTrace();
+    // 首次直播查询才解析；完整构建后再发布，资源缺失时不要每次换台都重读。
+    private static synchronized Map<String, String[]> index() {
+        if (channels != null) return channels;
+        App app = App.getInstance();
+        if (app == null) return Collections.emptyMap();
+        try (Reader input = new InputStreamReader(app.getAssets().open("epg_data.json"), StandardCharsets.UTF_8)) {
+            channels = parseIndex(input);
+        } catch (IOException | RuntimeException e) {
+            channels = Collections.emptyMap();
         }
+        return channels;
+    }
+
+    static Map<String, String[]> parseIndex(Reader input) {
+        JsonObject root = new Gson().fromJson(input, JsonObject.class);
+        JsonElement entries = root == null ? null : root.get("epgs");
+        if (entries == null || !entries.isJsonArray()) return Collections.emptyMap();
+        Map<String, String[]> result = new HashMap<>();
+        for (JsonElement entry : entries.getAsJsonArray()) {
+            if (!entry.isJsonObject()) continue;
+            JsonObject obj = entry.getAsJsonObject();
+            JsonElement name = obj.get("name"), logo = obj.get("logo"), id = obj.get("epgid");
+            if (name == null || !name.isJsonPrimitive() || logo == null || !logo.isJsonPrimitive()
+                    || id == null || !id.isJsonPrimitive()) continue;
+            String[] info = {logo.getAsString(), id.getAsString()};
+            for (String alias : name.getAsString().split(",")) {
+                String key = alias.trim();
+                if (!key.isEmpty()) result.put(key, info);
+            }
+        }
+        return result;
     }
 
     public static String[] getEpgInfo(String channelName) {
-        try {
-            if(epgHashMap.containsKey(channelName)){
-                JsonObject obj = epgHashMap.get(channelName);
-                return new String[] {
-                        obj.get("logo").getAsString(),
-                        obj.get("epgid").getAsString()
-                };
-            }
-        }catch (Exception ex) {
-            ex.printStackTrace();
-        }
-        return null;
+        if (channelName == null || channelName.isEmpty()) return null;
+        String[] info = index().get(channelName);
+        return info == null ? null : info.clone();
     }
 }

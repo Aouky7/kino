@@ -16,6 +16,7 @@ import java.net.ConnectException
 import java.net.SocketTimeoutException
 import java.net.UnknownHostException
 import java.security.MessageDigest
+import java.util.Collections
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.zip.ZipException
@@ -43,7 +44,7 @@ internal class MarketRepository(private val context: Context) {
     private val preferences = context.getSharedPreferences("plugin-market", Context.MODE_PRIVATE)
     private val cache = File(context.noBackupFilesDir, "market/catalog.json")
     private val cacheLock = Any()
-    private val network = MarketNetwork()
+    private val network by lazy { MarketNetwork() }
     val sourceUrl: String get() = preferences.getString("source", DEFAULT_MARKET_SOURCE).orEmpty()
     val proxyPrefix: String get() = preferences.getString("proxy", "").orEmpty()
     val checkedAt: Long get() = preferences.getLong("checkedAt", 0)
@@ -103,40 +104,30 @@ internal class MarketRepository(private val context: Context) {
     }
 
     fun installedState(current: PluginMarketState): PluginMarketState {
-        val packageInfo = context.packageManager.getPackageInfo(context.packageName, 0)
-        val host = readMarketProtection(context)
-        val packageCode = if (Build.VERSION.SDK_INT >= 28) packageInfo.longVersionCode else @Suppress("DEPRECATION") packageInfo.versionCode.toLong()
-        val identity = resolveMarketHostIdentity(host, packageCode, BuildConfig.DEBUG,
-            BuildConfig.HOST_COMPONENT_VERSION, BuildConfig.HOST_COMPONENT_VERSION_CODE.toLong())
-        val guards = linkedMapOf<String, String>()
-        host?.optJSONArray("files")?.let { files ->
-            for (index in 0 until files.length()) {
-                val item = files.getJSONObject(index)
-                val match = Regex("lib/([^/]+)/libmobile_guard\\.so").matchEntire(item.optString("path"))
-                if (match != null) guards[match.groupValues[1]] = item.getString("sha256")
-            }
-        }
+        val host = readMarketHost(context)
+        val identity = host.identity
+        val installed = PluginPackageInstaller.installedPlugins(context)
         return current.copy(
-            installedVersions = installedVersionHints() + PluginPackageInstaller.installedPlugins(context).associate { it.id to it.version },
+            installedVersions = installedVersionHints(installed.mapTo(hashSetOf()) { it.file }) + installed.associate { it.id to it.version },
             hostVersion = identity.version,
             hostVersionCode = identity.versionCode,
             hostVersionKnown = identity.versionKnown,
             hostVersionLabel = identity.label,
             releaseInstallSupported = identity.installSupported,
             installationUnsupportedReason = identity.unsupportedReason,
-            hostApi = host?.optJSONObject("pluginSystem")?.optInt("hostApi"),
+            hostApi = host.hostApi,
             supportedAbis = (if (Process.is64Bit()) Build.SUPPORTED_64_BIT_ABIS else Build.SUPPORTED_32_BIT_ABIS).toList(),
             deviceAbis = Build.SUPPORTED_ABIS.toList(),
             sdkInt = Build.VERSION.SDK_INT,
-            guardDigests = guards,
+            guardDigests = host.guardDigests,
         )
     }
 
     /** Retain update hints when a host upgrade makes an installed plugin's old ABI contract unusable.
      * These local manifest values are display metadata only; every installation still validates its signature and contracts. */
-    private fun installedVersionHints(): Map<String, String> {
+    private fun installedVersionHints(known: Set<File>): Map<String, String> {
         val versions = linkedMapOf<String, String>()
-        File(context.noBackupFilesDir, "plugins").listFiles { file -> file.isFile && file.name.endsWith(".koreplugin") }
+        File(context.noBackupFilesDir, "plugins").listFiles { file -> file !in known && file.isFile && file.name.endsWith(".koreplugin") }
             ?.forEach { file -> runCatching {
                 ZipFile(file).use { zip ->
                     val item = zip.getEntry("plugin.json") ?: return@use
@@ -429,20 +420,49 @@ internal fun parseMarketCatalog(raw: String, source: String): MarketCatalog {
 private fun JSONObject.optionalString(key: String): String? = if (isNull(key)) null else optString(key).takeIf { it.isNotBlank() }
 private fun JSONObject.optionalLong(key: String): Long? = if (isNull(key)) null else getLong(key)
 
-internal fun readMarketHostIdentity(context: Context): MarketHostIdentity {
+internal fun readMarketHostIdentity(context: Context): MarketHostIdentity = readMarketHost(context).identity
+
+private fun readMarketHost(context: Context): MarketHostSnapshot {
     val info = context.packageManager.getPackageInfo(context.packageName, 0)
     val code = if (Build.VERSION.SDK_INT >= 28) info.longVersionCode else @Suppress("DEPRECATION") info.versionCode.toLong()
-    return resolveMarketHostIdentity(readMarketProtection(context), code, BuildConfig.DEBUG,
-        BuildConfig.HOST_COMPONENT_VERSION, BuildConfig.HOST_COMPONENT_VERSION_CODE.toLong())
+    return readMarketHostSnapshot(File(context.applicationInfo.sourceDir), code)
 }
 
-private fun readMarketProtection(context: Context): JSONObject? = runCatching {
-    ZipFile(context.applicationInfo.sourceDir).use { apk ->
-        val entry = apk.getEntry("assets/koreplay/protection.json") ?: return@use null
-        require(entry.size in 1..4L * 1024 * 1024)
-        apk.getInputStream(entry).use { JSONObject(it.reader(Charsets.UTF_8).readText()) }
+internal data class MarketHostSnapshot(
+    val identity: MarketHostIdentity,
+    val hostApi: Int?,
+    val guardDigests: Map<String, String>,
+)
+
+// Only share the immutable market fields, not the integrity verifier's mutable JSON tree.
+private var cachedMarketHost: Pair<String, MarketHostSnapshot>? = null
+private val guardPath = Regex("lib/([^/]+)/libmobile_guard\\.so")
+
+@Synchronized
+internal fun readMarketHostSnapshot(apk: File, code: Long): MarketHostSnapshot {
+    val key = "${apk.path}:${apk.length()}:${apk.lastModified()}:$code"
+    cachedMarketHost?.let { if (it.first == key) return it.second }
+    val host = runCatching {
+        ZipFile(apk).use { zip ->
+            val entry = zip.getEntry("assets/koreplay/protection.json") ?: return@use null
+            require(entry.size in 1..4L * 1024 * 1024)
+            zip.getInputStream(entry).use { JSONObject(it.reader(Charsets.UTF_8).readText()) }
+        }
+    }.getOrNull()
+    val identity = resolveMarketHostIdentity(host, code, BuildConfig.DEBUG,
+        BuildConfig.HOST_COMPONENT_VERSION, BuildConfig.HOST_COMPONENT_VERSION_CODE.toLong())
+    val guards = linkedMapOf<String, String>()
+    host?.optJSONArray("files")?.let { files ->
+        for (index in 0 until files.length()) {
+            val item = files.getJSONObject(index)
+            val match = guardPath.matchEntire(item.optString("path"))
+            if (match != null) guards[match.groupValues[1]] = item.getString("sha256")
+        }
     }
-}.getOrNull()
+    val snapshot = MarketHostSnapshot(identity, host?.optJSONObject("pluginSystem")?.optInt("hostApi"), Collections.unmodifiableMap(guards))
+    if (host != null) cachedMarketHost = key to snapshot
+    return snapshot
+}
 
 /** The product versionName (for example 1.6.0) never identifies the separately released host component. */
 internal fun resolveMarketHostIdentity(protection: JSONObject?, packageVersionCode: Long, debug: Boolean,

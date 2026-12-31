@@ -56,11 +56,15 @@ object LiveEpg {
         return DEFAULT_EPG_ADDRESS
     }
 
+    // 缓存只由主线程读取、提交；已取消的阻塞请求不能写回旧节目单。
     fun cached(channel: LiveChannel): List<LiveEpgProgram>? = cache[cacheKey(channel)]
+
+    internal fun rememberPrograms(channel: LiveChannel, programs: List<LiveEpgProgram>) {
+        cache[cacheKey(channel)] = programs
+    }
 
     /** 阻塞调用，放 IO 线程。加载今天及过去 6 天，供节目单七天回看。 */
     fun fetch(channel: LiveChannel, tagName: String, configEpg: String): List<LiveEpgProgram> {
-        cache[cacheKey(channel)]?.let { return it }
         val address = address(configEpg)
         val names = queryNames(channel.name, tagName)
         // 自定义 EPG 只给了最近一段时（如 m3u 的 x-tvg-url 回看单）靠内置源补齐
@@ -79,9 +83,7 @@ object LiveEpg {
                 if (seen.add(key)) all.add(program)
             }
         }
-        val result = all.sortedBy { it.start }
-        cache[cacheKey(channel)] = result
-        return result
+        return all.sortedBy { it.start }
     }
 
     /** 一天里取条数最多的那份节目单，够 [MIN_DAY_PROGRAMS] 条就不再问下一个源 */

@@ -38,7 +38,7 @@ internal class MarketViewModel(application: Application) : AndroidViewModel(appl
     private var resultSequence = 0L
 
     init {
-        viewModelScope.launch {
+        installedJob = viewModelScope.launch {
             val originalSource = mutableState.value.sourceUrl
             val originalGeneration = sourceGeneration
             val cache = withContext(Dispatchers.IO) { repository.cachedCatalog() }
@@ -53,6 +53,11 @@ internal class MarketViewModel(application: Application) : AndroidViewModel(appl
 
     fun refreshInstalled() {
         if (installedJob?.isActive == true) return
+        refreshAfterPluginChange()
+    }
+
+    // A scan started before a local install/removal cannot stand in for the post-change scan.
+    fun refreshAfterPluginChange() {
         installedJob = viewModelScope.launch { refreshInstalledNow() }
     }
 

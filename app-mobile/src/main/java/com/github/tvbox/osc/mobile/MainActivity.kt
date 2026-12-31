@@ -24,6 +24,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import java.io.File
 import androidx.activity.ComponentActivity
@@ -82,6 +85,8 @@ class MainActivity : ComponentActivity(), MediaInfoProvider, me.jessyan.autosize
     private val pluginMarket by viewModels<MarketViewModel>()
     private val fileBrowser by viewModels<FileBrowserViewModel>()
     private var showingHostManager = false
+    private var firstResume = true
+    private var observingPluginChanges = false
     private var homeUpdateUiRegistered = false
     private var legacyHomeUpdateDialog: android.app.AlertDialog? = null
     /**
@@ -327,9 +332,11 @@ class MainActivity : ComponentActivity(), MediaInfoProvider, me.jessyan.autosize
         legacyHomeUpdateDialog = null
         showingHostManager = true
         marketVisible.value = openMarket
-        pluginManager.refresh()
+        // A newly created manager is already loading its inventory.
+        if (!openMarket && !pluginManager.state.value.loading) pluginManager.refresh()
         pluginMarket.refreshInstalled()
         pluginMarket.refreshIfStale()
+        observePluginChanges()
         if (uiPlugin != null) {
             _pluginManagerVisible.value = true
             return
@@ -475,18 +482,29 @@ class MainActivity : ComponentActivity(), MediaInfoProvider, me.jessyan.autosize
         }
     }
 
+    // Observe actual changes, not initial inventory reads. A local install can finish after
+    // the user closes the overlay, in which case the home notice still needs an update.
+    private fun observePluginChanges() {
+        if (observingPluginChanges) return
+        observingPluginChanges = true
+        lifecycleScope.launch {
+            pluginManager.state.map { it.result }.distinctUntilChanged().drop(1).collect { result ->
+                if (result?.restartRequired == true) pluginMarket.refreshAfterPluginChange()
+            }
+        }
+        lifecycleScope.launch {
+            pluginMarket.state.map { it.installResult }.distinctUntilChanged().drop(1).collect { result ->
+                if (result?.restartRequired == true && showingHostManager && !marketVisible.value) pluginManager.refresh()
+            }
+        }
+    }
+
     /** Owned by the host so the market also works before a UI plugin is installed. */
     @Composable
     internal fun PluginToolsContent() {
         val market by pluginMarket.state.collectAsStateWithLifecycle()
         val manager by pluginManager.state.collectAsStateWithLifecycle()
         val showMarket by marketVisible.collectAsStateWithLifecycle()
-        LaunchedEffect(market.operation, market.installedVersions) {
-            if (!market.busy) pluginManager.refresh()
-        }
-        LaunchedEffect(manager.operation, manager.installed) {
-            if (!manager.busy) pluginMarket.refreshInstalled()
-        }
         if (showMarket) {
             PluginMarketScreen(
                 state = market,
@@ -634,10 +652,15 @@ class MainActivity : ComponentActivity(), MediaInfoProvider, me.jessyan.autosize
 
     override fun onResume() {
         super.onResume()
+        // Each ViewModel loads its own inventory on creation; don't create the manager on home.
+        if (firstResume) {
+            firstResume = false
+            return
+        }
         if (ReleaseIntegrity.startupFailure == null) {
             pluginMarket.refreshInstalled()
             pluginMarket.refreshIfStale()
-            pluginManager.refresh()
+            if (showingHostManager && !marketVisible.value) pluginManager.refresh()
         }
     }
 

@@ -131,6 +131,7 @@ class LiveViewModel : ViewModel() {
     fun ensureLoaded() {
         val current = LiveConfigStore.current
         if (current == null) {
+            epgJob?.cancel()
             loadedRevision = LiveConfigStore.revision.value
             _state.update { LiveUiState(hasConfig = false, revision = loadedRevision) }
             return
@@ -141,13 +142,13 @@ class LiveViewModel : ViewModel() {
 
     fun load(force: Boolean) {
         loadedRevision = LiveConfigStore.revision.value
+        epgJob?.cancel()
         val entry = LiveConfigStore.current
         if (entry == null) {
             _state.update { LiveUiState(hasConfig = false, revision = loadedRevision) }
             return
         }
         loadJob?.cancel()
-        epgJob?.cancel()
         // 换了源就清掉上一个源的画面和频道，加载失败也不会残留
         val switching = entry.name != _state.value.configName || !_state.value.hasData
         val darkLogo = savedDarkLogo(entry.url, LiveConfigStore.variantIndex(entry))
@@ -330,7 +331,7 @@ class LiveViewModel : ViewModel() {
         decoderSwitchedForLine = false
         reconnectedForLine = false
         Hawk.put(HawkConfig.LIVE_CHANNEL, channel.name)
-        val resolved = LiveEpg.resolve(channel, logoTemplate)
+        val cached = LiveEpg.cached(channel)
         _state.update {
             it.copy(
                 playGroup = groupIndex,
@@ -339,12 +340,13 @@ class LiveViewModel : ViewModel() {
                 replay = null,
                 epgDay = "",
                 notice = "",
-                logo = resolved.logo,
-                programs = LiveEpg.cached(channel).orEmpty(),
+                logo = channel.logo,
+                programs = cached.orEmpty(),
+                epgLoading = cached == null,
             )
         }
         playLine(line.coerceIn(0, (channel.urls.size - 1).coerceAtLeast(0)))
-        loadEpg(channel, resolved.tagName)
+        loadEpg(channel, cached != null)
     }
 
     private fun playLine(line: Int) {
@@ -503,20 +505,23 @@ class LiveViewModel : ViewModel() {
         _state.update { it.copy(epgDay = key) }
     }
 
-    private fun loadEpg(channel: LiveChannel, tagName: String) {
+    private fun loadEpg(channel: LiveChannel, cached: Boolean) {
         epgJob?.cancel()
-        if (LiveEpg.cached(channel) != null) {
-            _state.update { it.copy(epgLoading = false) }
-            return
-        }
-        _state.update { it.copy(epgLoading = true, programs = emptyList()) }
+        val template = logoTemplate
+        val address = LiveConfigStore.current?.epg.orEmpty()
         epgJob = viewModelScope.launch {
+            // 内置台标首次查询要读资源；命中节目单缓存时也要解析台标。
+            val resolved = withContext(Dispatchers.IO) { LiveEpg.resolve(channel, template) }
+            if (_state.value.channel !== channel) return@launch
+            _state.update { it.copy(logo = resolved.logo) }
+            if (cached) return@launch
             // 快速连续换台时不为每一台都发 EPG 请求
             delay(800)
             val programs = withContext(Dispatchers.IO) {
-                LiveEpg.fetch(channel, tagName, LiveConfigStore.current?.epg.orEmpty())
+                LiveEpg.fetch(channel, resolved.tagName, address)
             }
-            if (_state.value.channel?.name != channel.name) return@launch
+            if (_state.value.channel !== channel) return@launch
+            LiveEpg.rememberPrograms(channel, programs)
             _state.update { it.copy(epgLoading = false, programs = programs) }
         }
     }
