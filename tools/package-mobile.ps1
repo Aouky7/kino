@@ -33,7 +33,7 @@ if ($javaVersion -notmatch 'version "21\.0\.13(?:\+|"|\s)') {
     throw "Release builds require Temurin-compatible Java 21.0.13 to match GitHub Actions. Found: $javaVersion"
 }
 if (-not $PythonExe) {
-    $candidate = Join-Path $env:LOCALAPPDATA "Programs\Python\Python310\python.exe"
+    $candidate = Join-Path $env:LOCALAPPDATA "Programs\Python\Python311\python.exe"
     if (Test-Path -LiteralPath $candidate) { $PythonExe = $candidate }
 }
 $sdk = $env:ANDROID_HOME

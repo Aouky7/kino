@@ -775,7 +775,15 @@ name.startsWith('com.github.tvbox.osc.mobile.MobileApp') ||
                 def replacements = [:]
                 def removed = new HashSet<String>()
                 def bundleEntries = [:].withDefault { [:] }
-                def hasPythonRuntime = zip.getEntry('assets/chaquopy/build.json') != null
+                def pythonBuild = zip.getEntry('assets/chaquopy/build.json')
+                def hasPythonRuntime = pythonBuild != null
+                def pythonVersion = hasPythonRuntime ? zip.getInputStream(pythonBuild).withCloseable {
+                    new JsonSlurper().parse(it).python_version
+                } : null
+                if (hasPythonRuntime && (pythonVersion != '3.11' || versions.plugins.python.api != 2)) {
+                    throw new GradleException('Python 3.11 requires the matching Kino Python plugin API 2')
+                }
+                def interpreters = ['libpython3.so', "libpython${pythonVersion}.so".toString()]
                 def types = [:], scopes = [:], dexTypes = [:]
                 zip.entries().each { entry ->
                     if (entry.name ==~ /classes\d*\.dex/) {
@@ -837,7 +845,8 @@ name.startsWith('com.github.tvbox.osc.mobile.MobileApp') ||
                         // Chaquopy's Java bridge links libpython by SONAME. Keep the interpreter
                         // in the APK's native library directory so Android includes it in the app
                         // linker namespace; plugin-private extraction cannot satisfy DT_NEEDED.
-                        def keepPythonInterpreter = hasPythonRuntime && entry.name ==~ /lib\/[^\/]+\/libpython3\.10\.so/
+                        def keepPythonInterpreter = hasPythonRuntime && entry.name.startsWith('lib/') &&
+                            interpreters.contains(entry.name.substring(entry.name.lastIndexOf('/') + 1))
                         if (!entry.directory && !keepPythonInterpreter && ((entry.name.startsWith('assets/') && scope != 'host') || entry.name.startsWith('lib/')) &&
                             !(entry.name ==~ /lib\/[^\/]+\/(libmobile_guard|libc\+\+_shared|libconceal)\.so/)) {
                             if (scope == 'host') {
@@ -900,6 +909,11 @@ name.startsWith('com.github.tvbox.osc.mobile.MobileApp') ||
                     }
                 }
                 if (pluginAbis.isEmpty()) throw new GradleException('No supported plugin ABIs were found')
+                if (hasPythonRuntime) pluginAbis.each { abi ->
+                    interpreters.each { lib ->
+                        if (!zip.getEntry("lib/${abi}/${lib}")?.size) throw new GradleException("Missing ${abi}/${lib}")
+                    }
+                }
                 // The guard library is the only component allowed to derive keys, so plugins are
                 // sealed against its exact bytes; swapping the guard makes every plugin unreadable.
                 def guardDigests = pluginAbis.collectEntries { abiName ->
@@ -1051,7 +1065,7 @@ name.startsWith('com.github.tvbox.osc.mobile.MobileApp') ||
                         categoryApis: (versions.categoryApis ?: [ui: 1, runtime: 1, player: 1, extension: 1]),
                         openPlugins: 1,
                         exports: contracts.exports.host, imports: (contracts.imports.host ?: [:]).findAll { !extensions.containsKey(it.key) }],
-                    pythonVersion: hasPythonRuntime ? new JsonSlurper().parse(zip.getInputStream(zip.getEntry('assets/chaquopy/build.json'))).python_version : null,
+                    pythonVersion: pythonVersion,
 
                     files: files.sort { it.path }]
                 manifest.pluginSystem.resources = packSymbols(resourceSymbols)

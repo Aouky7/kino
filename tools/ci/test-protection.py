@@ -37,7 +37,7 @@ class ProtectionTests(unittest.TestCase):
 
     def fixture(self, changes=None, resign_manifest=False, manifest_changes=None):
         entries = {"classes.dex": b"original-dex", "assets/nodejs/worker.cjs": b"official-worker",
-                   "assets/chaquopy/build.json": b'{"python_version":"3.10"}'}
+                   "assets/chaquopy/build.json": b'{"python_version":"3.11"}'}
         scopes = {"classes.dex": "host", "assets/nodejs/worker.cjs": "node", "assets/chaquopy/build.json": "python"}
         manifest = {"schema": 1, "applicationId": "com.koreplay.ownapp", "signerSha256": self.pin,
                     "abis": ["arm64-v8a", "armeabi-v7a"], "versionCode": 10, "variant": "universalRelease",
@@ -137,7 +137,8 @@ class ProtectionTests(unittest.TestCase):
             verification.verify_plugin_package(self.plugin_fixture(changes={"abis": ["armeabi-v7a", "arm64-v8a"]}), self.pin)
 
     def test_foreign_abi_runtime_file_rejected(self):
-        for path in ("lib/armeabi-v7a/libpython3.10.so", "assets/chaquopy/stdlib-armeabi-v7a.imy"):
+        for path in ("lib/armeabi-v7a/libpython3.10.so", "lib/armeabi-v7a/libpython3.11.so",
+                     "lib/armeabi-v7a/libpython3.so", "assets/chaquopy/stdlib-armeabi-v7a.imy"):
             with self.subTest(path=path), self.assertRaises(ValueError):
                 verification.verify_plugin_package(self.plugin_fixture(changes={"files": [{"path": path, "size": 1, "sha256": "1" * 64}]}), self.pin)
 
@@ -187,6 +188,18 @@ class ProtectionTests(unittest.TestCase):
         plugin, catalog = self.independent_pair()
         verification.check_plugin_compatibility(plugin, catalog)
         self.assertEqual(plugin["pluginVersion"], "1.0.0")
+
+    def test_python_310_and_311_are_not_interchangeable(self):
+        plugin, catalog = self.independent_pair()
+        plugin['category'] = 'runtime'
+        catalog['pluginSystem']['categoryApis'] = {'runtime': 1}
+        for api in (1, 2):
+            plugin['compatibility']['pluginApi'] = api
+            catalog['pluginSystem']['apis']['python'] = api
+            verification.check_plugin_compatibility(plugin, catalog)
+            catalog['pluginSystem']['apis']['python'] = 3 - api
+            with self.assertRaisesRegex(ValueError, 'Incompatible plugin API'):
+                verification.check_plugin_compatibility(plugin, catalog)
 
     def test_additive_host_interface_change_is_compatible(self):
         plugin, catalog = self.independent_pair()

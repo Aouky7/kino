@@ -59,7 +59,7 @@ def verify_apk_contents(apk, flavor):
             # Chaquopy 17's Common.java and PythonTasks.kt define these runtime paths.
             build_json = "assets/chaquopy/build.json"
             python_version = protection.get("pythonVersion")
-            if not isinstance(python_version, str) or not re.fullmatch(r"3\.\d+", python_version):
+            if python_version != '3.11' or protection['pluginSystem']['apis']['python'] != 2:
                 raise SystemExit("Python APK has an invalid runtime version")
             for abi in expected_abis:
                 matches = [plugin for plugin in protection["plugins"] if (plugin["id"], plugin["abi"]) == ("python", abi)]
@@ -74,11 +74,12 @@ def verify_apk_contents(apk, flavor):
                 missing = sorted(name for name in required if name not in python_files or python_files[name]["size"] == 0)
                 if missing:
                     raise SystemExit(f"Python {abi} plugin is missing runtime files: {', '.join(missing)}")
-                interpreter = f"lib/{abi}/libpython{python_version}.so"
-                if interpreter not in files or files[interpreter].file_size == 0:
-                    raise SystemExit(f"Python interpreter is missing from the APK native library directory: {interpreter}")
-                if interpreter in python_files:
-                    raise SystemExit(f"Python interpreter must remain in the APK native library directory: {interpreter}")
+                for name in (f'libpython{python_version}.so', 'libpython3.so'):
+                    interpreter = f'lib/{abi}/{name}'
+                    if interpreter not in files or files[interpreter].file_size == 0:
+                        raise SystemExit(f"Python interpreter is missing from the APK native library directory: {interpreter}")
+                    if interpreter in python_files:
+                        raise SystemExit(f"Python interpreter must remain in the APK native library directory: {interpreter}")
         if any(name.startswith(("assets/chaquopy/", "assets/nodejs/")) for name in files):
             raise SystemExit("Runtime assets leaked outside encrypted capability packs")
         clear_app_assets = [

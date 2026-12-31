@@ -45,6 +45,22 @@ class KinoOpenPluginCompatibilityTest {
         assertThrows(IllegalArgumentException::class.java) { PluginCompatibility.check(candidate, badCatalog) }
     }
 
+    @Test fun pythonInterpreterAbiCannotMixEvenWhenTheRuntimeCategoryMatches() {
+        fun host(api: Int) = catalog().apply {
+            getJSONObject("pluginSystem").getJSONObject("apis").put("python", api)
+        }
+        fun runtime(id: String, api: Int) = playerPlugin(id).put("category", "runtime").apply {
+            getJSONObject("compatibility").put("pluginApi", api)
+        }
+        for (api in 1..2) {
+            val candidate = runtime("python", api)
+            PluginCompatibility.check(candidate, host(api))
+            assertThrows(IllegalArgumentException::class.java) { PluginCompatibility.check(candidate, host(3 - api)) }
+            assertThrows(IllegalArgumentException::class.java) { PluginCompatibility.check(candidate.put("category", "ui"), host(api)) }
+            PluginCompatibility.check(runtime("node", 1), host(api))
+        }
+    }
+
     @Test fun unsupportedCategoryAndInvalidDependencyAreRejected() {
         val badCategory = playerPlugin().put("category", "unknown")
         assertThrows(IllegalArgumentException::class.java) { PluginCompatibility.check(badCategory, catalog()) }

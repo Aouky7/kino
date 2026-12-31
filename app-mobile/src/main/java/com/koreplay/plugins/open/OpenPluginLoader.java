@@ -32,6 +32,12 @@ public final class OpenPluginLoader {
             JSONObject categories = system.optJSONObject("categoryApis");
             expected = categories == null ? -1 : categories.optInt(category, -1);
             if (category.equals("extension") && expected < 1) expected = system.optInt("extensionApi", -1);
+            // Chaquopy's extension modules link the CPython minor ABI in the APK, not the
+            // generic runtime API. Old hosts reject API 2 via their runtime category check.
+            if ("python".equals(id)) {
+                if (!"runtime".equals(category) || expected < 1) fail("Python 运行时分类不匹配");
+                expected = system.getJSONObject("apis").optInt(id, -1);
+            }
         } else if ("extension".equals(plugin.optString("kind"))) {
             // Existing extension packages did not have a category field.
             category = "extension";
@@ -40,6 +46,7 @@ public final class OpenPluginLoader {
             expected = system.getJSONObject("apis").optInt(id, -1);
         }
         int api = plugin.getJSONObject("compatibility").getInt("pluginApi");
+        if ("python".equals(id) && api != expected) fail("Python 解释器版本不匹配，请先更新本体再安装配套 Python 插件");
         if (expected < 1 || api != expected) fail("此插件分类接口版本不受本体支持");
         if (plugin.has("displayOrder")) integer(plugin.get("displayOrder"), "displayOrder");
         if (isExtension(plugin) && !id.matches("[a-z][a-z0-9]{0,39}")) fail("扩展入口编号无效");
