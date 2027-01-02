@@ -456,8 +456,9 @@ class LiveViewModel : ViewModel() {
         if (wasPlaying && !reconnectedForLine) {
             reconnectedForLine = true
             startedAt = 0L
-            if (needUrlRefresh && st.channel != null) {
-                refreshUrlsAndReplay(st.playLine, st.channel.name, st.playingGroup?.name.orEmpty(), LiveNotice.STALL)
+            val stallChannel = st.channel
+            if (needUrlRefresh && stallChannel != null) {
+                refreshUrlsAndReplay(st.playLine, stallChannel.name, st.playingGroup?.name.orEmpty(), LiveNotice.STALL)
                 return true
             }
             _state.update { it.copy(notice = LiveNotice.STALL, playback = it.playback?.copy(token = ++token)) }
