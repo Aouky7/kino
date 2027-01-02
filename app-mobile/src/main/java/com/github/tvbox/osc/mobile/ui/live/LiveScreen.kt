@@ -155,8 +155,9 @@ fun LiveScreen(
             player.release()
         }
     }
-    // 每次重新加载配置后 playerType / 比例可能变了，先套内核，套完把正在播的地址接回去
-    LaunchedEffect(state.groups) {
+    // 每次重新加载配置后 playerType / 比例可能变了，先套内核，套完把正在播的地址接回去；
+    // 仅频道 URL 热刷新（configGeneration 不变）走 playback 收集器换地址，避免重建内核。
+    LaunchedEffect(state.configGeneration) {
         if (state.groups.isEmpty()) return@LaunchedEffect
         val pb = state.playback
         player.applyConfig()

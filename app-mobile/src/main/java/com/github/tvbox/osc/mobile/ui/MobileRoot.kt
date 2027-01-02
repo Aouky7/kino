@@ -101,6 +101,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -119,6 +120,10 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.tvbox.osc.mobile.MainActivity
+import com.github.tvbox.osc.mobile.DetailResumeData
+import com.github.tvbox.osc.mobile.PlaybackRestoreCodec
+import com.github.tvbox.osc.mobile.TmdbRouteData
+import com.github.tvbox.osc.mobile.VodHolder
 import com.github.tvbox.osc.mobile.extension.ExtensionPage
 import com.github.tvbox.osc.cache.RoomDataManger
 import com.github.tvbox.osc.mobile.data.HistoryItem
@@ -250,6 +255,50 @@ internal sealed interface TmdbRoute {
     data class Season(val tvId: Int, val seasonNumber: Int, val tvName: String?) : TmdbRoute
 }
 
+private val pageStateSaver = Saver<Page, String>(
+    save = { it.name },
+    restore = { name -> Page.entries.firstOrNull { it.name == name } ?: Page.Tabs },
+)
+
+private val vodHolderSaver = Saver<VodHolder, String>(
+    save = { PlaybackRestoreCodec.encodeVodHolder(it) },
+    restore = { PlaybackRestoreCodec.decodeVodHolder(it) ?: VodHolder() },
+)
+
+private val detailResumeSaver = Saver<DetailResumeData, String>(
+    save = { PlaybackRestoreCodec.encodeDetailResume(it) },
+    restore = { PlaybackRestoreCodec.decodeDetailResume(it) ?: DetailResumeData() },
+)
+
+private fun TmdbRoute.toRestoreData(): TmdbRouteData = when (this) {
+    is TmdbRoute.Detail -> TmdbRouteData(
+        type = "detail",
+        id = tmdbId,
+        isMovie = isMovie,
+        sourceKey = vodRef?.sourceKey,
+        vodId = vodRef?.vodId.orEmpty(),
+        vodName = vodRef?.vodName,
+        pic = vodRef?.pic,
+    )
+    is TmdbRoute.Person -> TmdbRouteData(type = "person", id = personId)
+    is TmdbRoute.Season -> TmdbRouteData(type = "season", id = tvId, seasonNumber = seasonNumber, text = tvName)
+}
+
+private fun TmdbRouteData.toRouteOrNull(): TmdbRoute? = when (type) {
+    "detail" -> TmdbRoute.Detail(
+        id, isMovie,
+        if (sourceKey != null || vodId.isNotEmpty()) TmdbVodRef(sourceKey, vodId, vodName, pic) else null,
+    )
+    "person" -> TmdbRoute.Person(id)
+    "season" -> TmdbRoute.Season(id, seasonNumber, text)
+    else -> null
+}
+
+private val tmdbStackSaver = Saver<List<TmdbRoute>, String>(
+    save = { stack -> PlaybackRestoreCodec.encodeTmdbRoutes(stack.map { it.toRestoreData() }) },
+    restore = { raw -> PlaybackRestoreCodec.decodeTmdbRoutes(raw)?.mapNotNull { it.toRouteOrNull() } ?: emptyList() },
+)
+
 internal enum class FavoriteTmdbRoute {
     /** 直接进入普通 VOD 详情页 */
     OpenVod,
@@ -317,7 +366,7 @@ fun MobileRoot() {
     val backupActions = com.github.tvbox.osc.mobile.ui.settings.rememberBackupActions()
     val navigationConfig = LocalThemeConfig.current.navigation
 
-    var page by remember { mutableStateOf(Page.Tabs) }
+    var page by rememberSaveable(stateSaver = pageStateSaver) { mutableStateOf(Page.Tabs) }
     var settingsSearchNavigation by remember { mutableStateOf<SettingsSearchNavigation?>(null) }
     // 每页的 rememberSaveable 状态（列表滚动位置等）：切换 page 后是否保留记忆。
     // 页面用 when(page) 手写栈，返回上一级时 composable 会离开组合再重建，
@@ -374,9 +423,9 @@ fun MobileRoot() {
     // NodeJS：配置页 + 内置 WebView（配置中心）
     var nodeWebviewUrl by remember { mutableStateOf<String?>(null) }
     var nodeWebviewTitle by remember { mutableStateOf<String?>(null) }
-    var detailItem by remember { mutableStateOf<VodItem?>(null) }
+    var detailHolder by rememberSaveable(stateSaver = vodHolderSaver) { mutableStateOf(VodHolder()) }
     // 详情页的来路：从搜索结果/收藏/历史点进去的，返回时回那一页
-    var detailOrigin by remember { mutableStateOf(Page.Tabs) }
+    var detailOrigin by rememberSaveable(stateSaver = pageStateSaver) { mutableStateOf(Page.Tabs) }
     // 配置中心 WebView 的来路
     var webviewOrigin by remember { mutableStateOf(Page.Tabs) }
     // 页面切换方向：TMDB↔详情等跳转的进/退场与 Page 序号无关，显式记录
@@ -384,7 +433,7 @@ fun MobileRoot() {
 
     // TMDB 导航栈与弹窗：栈非空时作为全屏覆盖层盖在当前页上面，
     // 不切换 page —— 播放详情页的 PlayerSession 不会被销毁，返回继续播
-    var tmdbStack by remember { mutableStateOf<List<TmdbRoute>>(emptyList()) }
+    var tmdbStack by rememberSaveable(stateSaver = tmdbStackSaver) { mutableStateOf<List<TmdbRoute>>(emptyList()) }
     // 播放器「剧情」侧边面板（tmdbId, isMovie, title）+ 两段式关闭动画
     var tmdbPlotPanel by remember { mutableStateOf<Triple<Int, Boolean, String>?>(null) }
     var tmdbPlotVisible by remember { mutableStateOf(false) }
@@ -447,7 +496,17 @@ fun MobileRoot() {
     val shortDramaAvailable = remember(homeState.sites, homeState.phase, activeApiUrl, nodeState, dramaSourceRevision, sourceCatalogRevision) {
         com.github.tvbox.osc.mobile.data.shortdrama.ShortDramaRepository.sources().isNotEmpty()
     }
-    val searchVm: com.github.tvbox.osc.mobile.data.SearchViewModel = viewModel()
+    // 首页不实例化 SearchViewModel（其 init 会立即拉热榜）；只有切到搜索页或触发搜索动作时才首次取值创建。
+    val searchStoreOwner = activity as? androidx.lifecycle.ViewModelStoreOwner
+    val fallbackSearchVm: com.github.tvbox.osc.mobile.data.SearchViewModel? =
+        if (searchStoreOwner == null) viewModel() else null
+    val searchVmLazy = remember(searchStoreOwner, fallbackSearchVm) {
+        lazy(LazyThreadSafetyMode.NONE) {
+            fallbackSearchVm ?: androidx.lifecycle.ViewModelProvider(searchStoreOwner!!)[
+                com.github.tvbox.osc.mobile.data.SearchViewModel::class.java,
+            ]
+        }
+    }
     val libraryVm: com.github.tvbox.osc.mobile.data.LibraryViewModel = viewModel()
     LaunchedEffect(activeApiUrl) { libraryVm.loadHistory(activeApiUrl.trim()) }
     val vodLinkVm: com.github.tvbox.osc.mobile.data.VodLinkCategoryViewModel = viewModel()
@@ -479,7 +538,10 @@ fun MobileRoot() {
 
     // 扩展插件的开机回调（比如 Node.js 项目的「开软件自启」）
     LaunchedEffect(Unit) {
-        runCatching { com.github.tvbox.osc.mobile.extension.MobileExtensions.registry.runAppStart(context) }
+        // 各扩展 onAppStart 均为 IO/协程调度，不在调用线程直接操作 View；放 IO 避免读盘/解析阻塞主线程。
+        withContext(Dispatchers.IO) {
+            runCatching { com.github.tvbox.osc.mobile.extension.MobileExtensions.registry.runAppStart(context.applicationContext) }
+        }
     }
 
     // 其它应用通过“打开方式”把 .py/.js 交给 Koreplay 时，直接进入
@@ -552,7 +614,47 @@ fun MobileRoot() {
 
     // 搜索只在搜索页跑：进详情/离开就暂停，回来续跑
     LaunchedEffect(page) {
-        if (page == Page.Search) searchVm.resumeSearch() else searchVm.pauseSearch()
+        if (page == Page.Search) searchVmLazy.value.resumeSearch()
+        else if (searchVmLazy.isInitialized()) searchVmLazy.value.pauseSearch()
+    }
+
+    // 记录线路 flag / 集号 / 自动播放意图（只在值变化时写入小 state），供 rememberSaveable 落进 Bundle。
+    var detailResumeHint by rememberSaveable(stateSaver = detailResumeSaver) { mutableStateOf(DetailResumeData()) }
+    LaunchedEffect(
+        detailState.playingSourceIndex,
+        detailState.playingEpisodeIndex,
+        detailState.sourceIndex,
+        detailState.episodeIndex,
+        detailState.inlinePlay?.autoplay,
+    ) {
+        val st = detailVm.state.value
+        val flag = st.sources.getOrNull(st.playingSourceIndex)?.flag
+            ?: st.sources.getOrNull(st.sourceIndex)?.flag.orEmpty()
+        val index = if (st.playingEpisodeIndex >= 0) st.playingEpisodeIndex else st.episodeIndex
+        val next = DetailResumeData(flag, index, st.inlinePlay?.autoplay ?: (st.playingEpisodeIndex >= 0))
+        if (next != detailResumeHint) detailResumeHint = next
+    }
+
+    // 恢复路由只来自系统 rememberSaveable（savedInstanceState 非空才回填）；桌面全新冷启动 page 初始为 Tabs，不弹上次详情。
+    var detailRouteRestoreTried by remember { mutableStateOf(false) }
+    LaunchedEffect(detailVm, page, detailHolder.item) {
+        if (page != Page.Detail) return@LaunchedEffect
+        val item = detailHolder.item
+        if (item == null) {
+            if (detailState.info == null && !detailState.detailLoading && !detailRouteRestoreTried) page = Page.Tabs
+            return@LaunchedEffect
+        }
+        if (!PlaybackRestoreCodec.shouldAttemptDetailRestore(true, true, detailState.info != null, detailRouteRestoreTried)) {
+            return@LaunchedEffect
+        }
+        detailRouteRestoreTried = true
+        detailVm.restorePlaybackRoute(
+            item = item,
+            resumeFlag = detailResumeHint.playFlag,
+            resumeIndex = detailResumeHint.episodeIndex,
+            autoplay = detailResumeHint.autoplay,
+            onError = { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() },
+        )
     }
 
     // 自动刮削：列表数据到齐后后台匹配（并发 2、间隔 300ms，见 TmdbAutoScraper）
@@ -578,9 +680,9 @@ fun MobileRoot() {
 
     val openVodDetail: (VodItem) -> Unit = { item ->
         // 进详情先让搜索让路，详情才有车道
-        searchVm.pauseSearch()
+        searchVmLazy.value.pauseSearch()
         // 秒进：立刻进详情页（页面自身显示加载态），数据到了再填
-        detailItem = item
+        detailHolder = VodHolder(item)
         enterDetail()
         detailVm.open(
             item,
@@ -595,8 +697,8 @@ fun MobileRoot() {
         tmdbPlotPanel = null
         vodLinkCategory = null
         showApiPicker = false
-        searchVm.pauseSearch()
-        detailItem = item
+        searchVmLazy.value.pauseSearch()
+        detailHolder = VodHolder(item)
         enterDetail()
         detailVm.open(
             item, detailVm.sourceNameOf(item.sourceKey), onReady = {},
@@ -669,7 +771,7 @@ fun MobileRoot() {
     }
 
     fun openLibraryDetail(item: VodItem, resume: HistoryResume?) {
-        detailItem = item
+        detailHolder = VodHolder(item)
         enterDetail()
         detailVm.open(
             item, detailVm.sourceNameOf(item.sourceKey), onReady = {},
@@ -688,8 +790,8 @@ fun MobileRoot() {
         if (item.sourceKey.isNotEmpty() && source == null) {
             libraryRequest = null
             navForward = true
-            searchVm.onInput(item.name)
-            searchVm.search(item.name)
+            searchVmLazy.value.onInput(item.name)
+            searchVmLazy.value.search(item.name)
             page = Page.Search
             return
         }
@@ -703,7 +805,7 @@ fun MobileRoot() {
         if (stillOnEntry()) {
             val fixed = if (item.id.isBlank() && item.name.isNotBlank()) {
                 val id = kotlinx.coroutines.withTimeoutOrNull(15_000) {
-                    searchVm.quickSearch(item.name, item.sourceKey).firstOrNull()?.id
+                    searchVmLazy.value.quickSearch(item.name, item.sourceKey).firstOrNull()?.id
                 }
                 if (id.isNullOrBlank()) item else item.copy(id = id)
             } else item
@@ -798,7 +900,7 @@ fun MobileRoot() {
 
     /** 播放选中的绑定源结果：跳该源 VOD 详情页 */
     val playBoundResult: (VodItem, TmdbPlayMeta) -> Unit = { item, meta ->
-        detailItem = item
+        detailHolder = VodHolder(item)
         tmdbStack = emptyList()
         enterDetail()
         detailVm.openWithTmdb(
@@ -819,8 +921,8 @@ fun MobileRoot() {
     /** 长按卡片快搜：带片名直接进搜索页开搜 */
     val openQuickSearch: (VodItem) -> Unit = { item ->
         if (item.name.isNotBlank()) {
-            searchVm.onInput(item.name)
-            searchVm.search(item.name)
+            searchVmLazy.value.onInput(item.name)
+            searchVmLazy.value.search(item.name)
             navForward = true
             page = Page.Search
         }
@@ -844,8 +946,8 @@ fun MobileRoot() {
             }
 
             override fun openSearch(keyword: String) {
-                searchVm.onInput(keyword)
-                searchVm.search(keyword)
+                searchVmLazy.value.onInput(keyword)
+                searchVmLazy.value.search(keyword)
                 navForward = true
                 tmdbStack = emptyList()
                 page = Page.Search
@@ -869,8 +971,8 @@ fun MobileRoot() {
                     tag = "",
                     action = null,
                 )
-                searchVm.pauseSearch()
-                detailItem = item
+                searchVmLazy.value.pauseSearch()
+                detailHolder = VodHolder(item)
                 tmdbStack = emptyList()
                 if (page != Page.Detail) detailOrigin = page
                 navForward = true
@@ -939,8 +1041,8 @@ fun MobileRoot() {
                             openVodDetail(item.copy(id = ids, name = ids, sourceKey = key, action = null, tag = ""))
                         },
                         onNavigateSearch = { keyword, _ ->
-                            searchVm.onInput(keyword)
-                            searchVm.search(keyword)
+                            searchVmLazy.value.onInput(keyword)
+                            searchVmLazy.value.search(keyword)
                             navForward = true
                             page = Page.Search
                         },
@@ -1007,8 +1109,8 @@ fun MobileRoot() {
         // 简介面板是独立弹窗窗口，点链接先收起来，不然列表页被压在它下面
         if (detailVm.state.value.summaryExpanded) detailVm.toggleSummary()
         if (span.categoryId.isBlank()) {
-            searchVm.onInput(span.categoryName)
-            searchVm.search(span.categoryName)
+            searchVmLazy.value.onInput(span.categoryName)
+            searchVmLazy.value.search(span.categoryName)
             navForward = true
             tmdbStack = emptyList()
             page = Page.Search
@@ -1257,7 +1359,7 @@ fun MobileRoot() {
                                 onPush = { showPush = true },
                                 onSearch = {
                                     // 每次进入搜索页时，清掉上一次的关键词，回到热搜视图
-                                    searchVm.clearInput()
+                                    searchVmLazy.value.clearInput()
                                     navForward = true
                                     page = Page.Search
                                 },
@@ -1435,7 +1537,7 @@ fun MobileRoot() {
                         onQuickAction = { action ->
                             navForward = true
                             when (action) {
-                                NavQuickAction.SEARCH -> { searchVm.clearInput(); page = Page.Search }
+                                NavQuickAction.SEARCH -> { searchVmLazy.value.clearInput(); page = Page.Search }
                                 NavQuickAction.HISTORY -> { libraryVm.loadHistory(); page = Page.History }
                                 NavQuickAction.FAVORITES -> { libraryVm.loadFavorites(); page = Page.Favorite }
                                 NavQuickAction.PUSH -> showPush = true
@@ -1543,7 +1645,7 @@ fun MobileRoot() {
                 DetailScreen(
                     state = detailState,
                     playbackState = detailVm.state,
-                    showKey = detailItem?.let { "${it.sourceKey}#${it.id}" }.orEmpty(),
+                    showKey = detailHolder.item?.let { "${it.sourceKey}#${it.id}" }.orEmpty(),
                     onBack = {
                         navForward = false
                         detailVm.close()
@@ -1777,7 +1879,7 @@ fun MobileRoot() {
 
             Page.Search -> WallpaperBackground(Modifier.fillMaxSize()) {
                 com.github.tvbox.osc.mobile.ui.search.SearchScreen(
-                    vm = searchVm,
+                    vm = searchVmLazy.value,
                     onBack = {
                         navForward = false
                         page = Page.Tabs
@@ -1922,7 +2024,7 @@ fun MobileRoot() {
                             onReady = {},
                             onError = { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() },
                         )
-                        detailItem = item
+                        detailHolder = VodHolder(item)
                         tmdbStack = emptyList()
                         enterDetail()
                     }
@@ -1936,8 +2038,8 @@ fun MobileRoot() {
                     val boundKey = preferred?.sourceKey.orEmpty()
                     val boundName = preferred?.sourceName.orEmpty()
                     fun goSearch() {
-                        searchVm.onInput(meta.title)
-                        searchVm.search(meta.title)
+                        searchVmLazy.value.onInput(meta.title)
+                        searchVmLazy.value.search(meta.title)
                         navForward = true
                         tmdbStack = emptyList()
                         page = Page.Search
@@ -1945,7 +2047,7 @@ fun MobileRoot() {
                     if (boundKey.isNotEmpty() && com.github.tvbox.osc.api.ApiConfig.get().getSource(boundKey) != null) {
                         Toast.makeText(context, "在 $boundName 搜索中…", Toast.LENGTH_SHORT).show()
                         scope.launch {
-                            val results = searchVm.quickSearch(meta.title, boundKey)
+                            val results = searchVmLazy.value.quickSearch(meta.title, boundKey)
                             when {
                                 results.isEmpty() -> {
                                     Toast.makeText(context, "$boundName 未找到“${meta.title}”，跳转搜索", Toast.LENGTH_SHORT).show()
@@ -2269,8 +2371,8 @@ fun MobileRoot() {
             },
             onMultiSearch = {
                 boundSearchResults = null
-                searchVm.onInput(boundSearchTitle)
-                searchVm.search(boundSearchTitle)
+                searchVmLazy.value.onInput(boundSearchTitle)
+                searchVmLazy.value.search(boundSearchTitle)
                 navForward = true
                 tmdbStack = emptyList()
                 page = Page.Search

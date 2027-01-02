@@ -73,6 +73,7 @@ class LivePlayer(context: Context) {
     private var pausedByBackground = false
     private var backgroundBlocked = false
     private var mutedByBackground = false
+    private var lifecycleInForeground = true
 
     val hasSource: Boolean get() = url.isNotBlank()
 
@@ -94,11 +95,15 @@ class LivePlayer(context: Context) {
     private val stall = Runnable { onStall?.invoke(started) }
     private val ticker = object : Runnable {
         override fun run() {
-            position = videoView.currentPosition.coerceAtLeast(0L)
-            duration = videoView.duration.coerceAtLeast(0L)
-            tcpSpeed = videoView.tcpSpeed.coerceAtLeast(0L)
-            syncSize()
-            if (!released) main.postDelayed(this, 1000)
+            if (released) return
+            if (lifecycleInForeground) {
+                position = videoView.currentPosition.coerceAtLeast(0L)
+                duration = videoView.duration.coerceAtLeast(0L)
+                tcpSpeed = videoView.tcpSpeed.coerceAtLeast(0L)
+                syncSize()
+            }
+            // UI ticker 与 stall 看门狗（独立的 stall Runnable）分离：后台不写 UI state，10s 一次轻量心跳即可。
+            main.postDelayed(this, if (lifecycleInForeground) 1_000L else BACKGROUND_UI_TICK_MS)
         }
     }
 
@@ -218,6 +223,7 @@ class LivePlayer(context: Context) {
 
     /** 只恢复由生命周期暂停的播放，保留用户手动暂停的意图。 */
     fun onBackground(keepPlaying: Boolean) {
+        lifecycleInForeground = false
         backgroundBlocked = !keepPlaying
         if (!backgroundBlocked) return
         if (videoView.isPlaying || playState in listOf(VideoView.STATE_PREPARING, VideoView.STATE_PREPARED, VideoView.STATE_BUFFERING)) {
@@ -227,12 +233,24 @@ class LivePlayer(context: Context) {
     }
 
     fun onForeground() {
+        lifecycleInForeground = true
         backgroundBlocked = false
         if (mutedByBackground) {
             mutedByBackground = false
             videoView.setMute(false)
         }
-        if (pausedByBackground) resume()
+        main.removeCallbacks(ticker)
+        main.post(ticker)
+        if (pausedByBackground) {
+            resume()
+        } else if (url.isNotBlank() && playState == VideoView.STATE_ERROR) {
+            // 后台期间断流（backgroundBlocked 时状态回调跳过了 stall 排程）：回前台后交给页面重连/换线策略。
+            main.post {
+                if (!backgroundBlocked && !released && playState == VideoView.STATE_ERROR) {
+                    onStall?.invoke(started)
+                }
+            }
+        }
     }
 
     private fun enforceBackgroundPause() {
@@ -305,5 +323,9 @@ class LivePlayer(context: Context) {
             videoSize = "${size[0]}×${size[1]}"
             videoAspect = size[0].toFloat() / size[1]
         }
+    }
+
+    private companion object {
+        const val BACKGROUND_UI_TICK_MS = 10_000L
     }
 }

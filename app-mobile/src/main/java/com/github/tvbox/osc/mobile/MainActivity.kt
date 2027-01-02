@@ -271,6 +271,8 @@ class MainActivity : ComponentActivity(), MediaInfoProvider, me.jessyan.autosize
         // /media 等本地代理回调靠 AppManager.currentActivity() 找到宿主 Activity
         AppManager.getInstance().addActivity(this)
         registeredWithAppManager = true
+        // 在界面插件 mount 触发 MobileRoot 组合前，后台预加载扩展类字节码与注册表（同一把初始化锁保证不重复 register）
+        com.github.tvbox.osc.mobile.extension.MobileExtensions.warmup()
         // 界面插件加载或挂载失败只退到插件管理页，不让宿主界面跟着崩
         uiPlugin = runCatching { MobileUiPlugins.load()?.also { it.mount(this) } }
             .onFailure { android.util.Log.e("MainActivity", "ui plugin unavailable", it) }

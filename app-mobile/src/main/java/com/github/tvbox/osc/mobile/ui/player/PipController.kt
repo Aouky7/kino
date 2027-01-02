@@ -102,6 +102,7 @@ object PipController {
 
     fun attach(activity: Activity) {
         activityRef = WeakReference(activity)
+        inPip = activity.isInPictureInPictureMode
         if (receiver != null) return
         val control = object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) {
@@ -132,6 +133,7 @@ object PipController {
         receiver = null
         activityRef = null
         target = null
+        inPip = false
     }
 
     fun register(t: Target) {

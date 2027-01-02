@@ -44,6 +44,8 @@ data class LiveUiState(
     val darkLogo: Boolean = false,
     val supportsCatchup: Boolean = false,
     val revision: Int = -1,
+    /** 仅完整直播配置重载时递增；频道 URL 热刷新不递增，避免触发整页内核重置 */
+    val configGeneration: Int = 0,
 ) {
     val channel: LiveChannel? get() = groups.getOrNull(playGroup)?.channels?.getOrNull(playChannel)
     val playingGroup: LiveGroup? get() = groups.getOrNull(playGroup)
@@ -99,6 +101,29 @@ private const val KEY_LINE_PREFIX = "mobile_live_line_"
 private const val MAX_STALL_ROUNDS = 1
 /** 出画面撑过这么久才算这一轮稳了，自愈阶梯重新计 */
 private const val STABLE_PLAY_MS = 60_000L
+private const val URL_REFRESH_STALL_THRESHOLD = 3
+private const val URL_REFRESH_TTL_MS = 18 * 60_000L
+private const val URL_REFRESH_MIN_INTERVAL_MS = 60_000L
+
+internal fun liveUrlHasExpiryParam(url: String): Boolean {
+    if (url.isBlank()) return false
+    val query = url.substringAfter('?', "")
+    if (query.isEmpty()) return false
+    return Regex("(?:^|[&;])(t|token|expires|expires_at|expire|auth_key)=([^&#;\\s]+)", RegexOption.IGNORE_CASE)
+        .containsMatchIn(query)
+}
+
+internal fun shouldRefreshLiveUrls(
+    consecutiveStalls: Int,
+    elapsedSinceLoadMs: Long,
+    currentUrl: String,
+    stallThreshold: Int = URL_REFRESH_STALL_THRESHOLD,
+    ttlMs: Long = URL_REFRESH_TTL_MS,
+): Boolean {
+    if (currentUrl.isBlank() || consecutiveStalls <= 0) return false
+    if (consecutiveStalls >= stallThreshold) return true
+    return elapsedSinceLoadMs >= ttlMs && liveUrlHasExpiryParam(currentUrl)
+}
 
 /**
  * 频道页状态机：浏览分组 / 播放分组分离、按频道记线路、失败依次换线、看门狗重连、回看。
@@ -121,6 +146,11 @@ class LiveViewModel : ViewModel() {
     private var loadJob: Job? = null
     private var epgJob: Job? = null
     private var loadedRevision = -1
+    private var channelUrlLoadedAt = 0L
+    private var consecutiveStalls = 0
+    private var lastUrlRefreshAt = 0L
+    private var urlRefreshJob: Job? = null
+    private var configGeneration = 0
 
     /** 台标底色按源存：每个直播源（含 JSON 子配置）各记一份 */
     private fun darkLogoKey(url: String, variant: Int) = KEY_DARK_LOGO + "_" + url + "_" + variant
@@ -230,6 +260,9 @@ class LiveViewModel : ViewModel() {
 
     private fun apply(entry: LiveConfigEntry, result: LiveLoadResult) {
         configCatchup = result.configCatchup
+        channelUrlLoadedAt = SystemClock.elapsedRealtime()
+        consecutiveStalls = 0
+        configGeneration += 1
         logoTemplate = entry.logo.ifBlank { null } ?: result.logoTemplate
         if (result.variants.isNotEmpty() && entry.variants != result.variants) {
             LiveConfigStore.updateMeta(entry.id, "JSON", result.variants)
@@ -264,6 +297,7 @@ class LiveViewModel : ViewModel() {
                 variantIndex = result.variantIndex,
                 darkLogo = savedDarkLogo(entry.url, result.variantIndex),
                 revision = loadedRevision,
+                configGeneration = configGeneration,
             )
         }
         playChannel(g, c, rememberedLine(groups[g].channels.getOrNull(c)))
@@ -305,6 +339,7 @@ class LiveViewModel : ViewModel() {
         if (index !in 0 until st.lineCount) return
         failedLines.clear()
         stallRounds = 0
+        consecutiveStalls = 0
         _state.update { it.copy(notice = "") }
         playLine(index)
     }
@@ -328,6 +363,7 @@ class LiveViewModel : ViewModel() {
         val channel = _state.value.groups.getOrNull(groupIndex)?.channels?.getOrNull(channelIndex) ?: return
         failedLines.clear()
         stallRounds = 0
+        consecutiveStalls = 0
         decoderSwitchedForLine = false
         reconnectedForLine = false
         Hawk.put(HawkConfig.LIVE_CHANNEL, channel.name)
@@ -396,17 +432,34 @@ class LiveViewModel : ViewModel() {
     fun onPlaybackStalled(wasPlaying: Boolean = false): Boolean {
         val st = _state.value
         if (st.replay != null) return false
+        // URL 配置刷新进行中：刷新完成后由回调起播，避免同时触发换解码/换线阶梯。
+        if (urlRefreshJob?.isActive == true) return true
         // 上次出画面撑够一分钟，之前攒的失败都作废
         val stable = startedAt > 0 && SystemClock.elapsedRealtime() - startedAt >= STABLE_PLAY_MS
         if (stable) {
             failedLines.clear()
             stallRounds = 0
+            consecutiveStalls = 0
             decoderSwitchedForLine = false
             reconnectedForLine = false
         }
+        consecutiveStalls++
+        val now = SystemClock.elapsedRealtime()
+        val currentUrl = st.channel?.urls?.getOrNull(st.playLine).orEmpty()
+        val needUrlRefresh = channelUrlLoadedAt > 0L &&
+            now - lastUrlRefreshAt >= URL_REFRESH_MIN_INTERVAL_MS &&
+            shouldRefreshLiveUrls(
+                consecutiveStalls = consecutiveStalls,
+                elapsedSinceLoadMs = now - channelUrlLoadedAt,
+                currentUrl = currentUrl,
+            )
         if (wasPlaying && !reconnectedForLine) {
             reconnectedForLine = true
             startedAt = 0L
+            if (needUrlRefresh && st.channel != null) {
+                refreshUrlsAndReplay(st.playLine, st.channel.name, st.playingGroup?.name.orEmpty(), LiveNotice.STALL)
+                return true
+            }
             _state.update { it.copy(notice = LiveNotice.STALL, playback = it.playback?.copy(token = ++token)) }
             return true
         }
@@ -423,6 +476,10 @@ class LiveViewModel : ViewModel() {
         val next = channel.urls.indices.firstOrNull { it != st.playLine && it !in failedLines && channel.urls[it].isNotBlank() }
         if (next != null) {
             val from = st.playLine + 1
+            if (needUrlRefresh) {
+                refreshUrlsAndReplay(next, channel.name, st.playingGroup?.name.orEmpty(), "线路 $from 无法播放，已切到线路 ${next + 1}")
+                return true
+            }
             playLine(next)
             _state.update { it.copy(notice = "线路 $from 无法播放，已切到线路 ${next + 1}") }
             return true
@@ -433,14 +490,57 @@ class LiveViewModel : ViewModel() {
             return false
         }
         failedLines.clear()
+        if (needUrlRefresh) {
+            refreshUrlsAndReplay(st.playLine, channel.name, st.playingGroup?.name.orEmpty(), LiveNotice.STALL)
+            return true
+        }
         playLine(st.playLine)
         _state.update { it.copy(notice = LiveNotice.STALL) }
         return true
     }
 
+    /**
+     * 时效 URL 过期导致重连失败时，后台强制刷新一次直播配置更新 urls；
+     * 成功用新地址起播，失败回退内存里旧 urls 列表兜底。只改当前频道播放，不重建整页内核。
+     */
+    private fun refreshUrlsAndReplay(preferredLine: Int, channelName: String, groupName: String, notice: String) {
+        urlRefreshJob?.cancel()
+        lastUrlRefreshAt = SystemClock.elapsedRealtime()
+        _state.update { it.copy(notice = notice) }
+        val configId = LiveConfigStore.current?.id
+        urlRefreshJob = viewModelScope.launch {
+            val result = LiveRepository.load(useCache = false)
+            // 刷新期间用户已换源或切台：放弃过期回包对当前播放的抢占。
+            if (LiveConfigStore.current?.id != configId || _state.value.channel?.name != channelName) return@launch
+            if (result.isSuccess) {
+                val loaded = result.getOrThrow()
+                configCatchup = loaded.configCatchup
+                channelUrlLoadedAt = SystemClock.elapsedRealtime()
+                _state.update { it.copy(groups = loaded.groups, loading = false, error = "") }
+            }
+            val st = _state.value
+            val gi = st.groups.indexOfFirst { it.name == groupName && it.channels.any { c -> c.name == channelName } }
+                .takeIf { it >= 0 }
+                ?: st.groups.indexOfFirst { g -> g.channels.any { c -> c.name == channelName } }
+            if (gi < 0) {
+                playLine(preferredLine)
+                return@launch
+            }
+            val chList = st.groups[gi].channels
+            val ci = chList.indexOfFirst { it.name == channelName }.coerceAtLeast(0)
+            if (gi != st.playGroup || ci != st.playChannel) {
+                _state.update { it.copy(playGroup = gi, playChannel = ci) }
+            }
+            val urls = chList.getOrNull(ci)?.urls.orEmpty()
+            val line = preferredLine.coerceIn(0, (urls.size - 1).coerceAtLeast(0))
+            playLine(line)
+        }
+    }
+
     fun retry() {
         failedLines.clear()
         stallRounds = 0
+        consecutiveStalls = 0
         decoderSwitchedForLine = false
         _state.update { it.copy(notice = "") }
         val replay = _state.value.replay

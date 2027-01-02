@@ -1,6 +1,7 @@
 package com.github.tvbox.osc.mobile.data
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.asFlow
 import com.github.tvbox.osc.data.AppDataManager
 import androidx.lifecycle.LiveData
@@ -33,8 +34,9 @@ import org.json.JSONObject
 import xyz.doikki.videoplayer.exo.ExoMediaSourceHelper
 
 /** 详情页：详情走 core 的 getDetail，播放地址走 core 的 getPlay */
-class DetailViewModel : ViewModel() {
+class DetailViewModel(private val savedStateHandle: SavedStateHandle? = null) : ViewModel() {
 
+    private var restoreConsumed = false
     private var detailJob: Job? = null
     private var recommendJob: Job? = null
     private var searchJob: Job? = null
@@ -280,6 +282,43 @@ class DetailViewModel : ViewModel() {
         quickJob?.cancel()
     }
 
+    /**
+     * 进程回收 / Activity 重建回到详情路由后调用一次：按锚点重新拉详情，
+     * 优先 PlaybackHistory 续播位置，缺失时回退保存的线路 flag 与集号。
+     * 页面已有数据或已有进行中的详情请求时不重复触发。
+     */
+    fun restorePlaybackRoute(
+        item: VodItem,
+        resumeFlag: String,
+        resumeIndex: Int,
+        autoplay: Boolean,
+        onError: (String) -> Unit,
+    ): Boolean {
+        if (restoreConsumed) return false
+        if (_state.value.info != null || _openingItem.value != null || detailJob?.isActive == true) return false
+        restoreConsumed = true
+        val savedFlag = savedStateHandle?.get<String>(KEY_RESTORE_PLAY_FLAG).orEmpty()
+        val savedIndex = savedStateHandle?.get<Int>(KEY_RESTORE_PLAY_INDEX) ?: -1
+        val flag = resumeFlag.ifBlank { savedFlag }
+        val index = if (resumeIndex >= 0) resumeIndex else savedIndex
+        open(
+            item = item,
+            sourceName = sourceNameOf(item.sourceKey),
+            onReady = {},
+            onError = onError,
+            resumeFlag = flag.ifBlank { null },
+            resumeIndex = index,
+            requestedAutoplay = autoplay,
+        )
+        return true
+    }
+
+    private fun rememberPlaybackAnchor(flag: String, episodeIndex: Int) {
+        val handle = savedStateHandle ?: return
+        if (flag.isNotBlank()) handle.set(KEY_RESTORE_PLAY_FLAG, flag)
+        if (episodeIndex >= 0) handle.set(KEY_RESTORE_PLAY_INDEX, episodeIndex)
+    }
+
     fun retry() {
         // 秒进流程下失败时 info 还是空，用最近一次请求参数重试
         val last = lastRequest
@@ -401,6 +440,7 @@ class DetailViewModel : ViewModel() {
                 pendingResumePosition = if (target != null && record != null) record.playPosition.coerceAtLeast(0L) else 0L
                 pendingResumeEpisode = if (pendingResumePosition > 0) startEpisode else -1
                 pendingResumeSource = resumeSource
+                rememberPlaybackAnchor(playSources.getOrNull(resumeSource)?.flag.orEmpty(), startEpisode)
                 _state.update {
                     it.copy(
                         detailLoading = false,
@@ -726,6 +766,7 @@ class DetailViewModel : ViewModel() {
     /** 解析当前集；优先复用已命中的 L1/L2 预加载结果（或合并在途请求），未命中再走实时解析。 */
     fun play(episodeIndex: Int, autoplay: Boolean = true) {
         val current = _state.value
+        rememberPlaybackAnchor(current.sources.getOrNull(current.sourceIndex)?.flag.orEmpty(), episodeIndex)
         val preferredName = if (current.sourceIndex == current.playingSourceIndex) {
             current.qualities.getOrNull(current.qualityIndex)?.name
         } else null
@@ -1288,6 +1329,8 @@ class DetailViewModel : ViewModel() {
 }
 
 private const val EPISODE_DISPLAY_MODE_KEY = "detailEpisodeDisplayMode"
+private const val KEY_RESTORE_PLAY_FLAG = "detail_restore_play_flag"
+private const val KEY_RESTORE_PLAY_INDEX = "detail_restore_play_index"
 
 internal fun JSONObject.danmakuUrl(): String =
     optString("danmaku").takeUnless { isNull("danmaku") || it.isBlank() }

@@ -3,6 +3,8 @@ package com.github.tvbox.osc.mobile.extension
 import com.github.tvbox.osc.mobile.BuildConfig
 import com.github.tvbox.osc.mobile.bootstrap.CapabilityBootstrap
 import com.github.tvbox.osc.mobile.security.ReleaseIntegrity
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * 加载已安装的扩展插件。正式包里扩展 id 来自启动时验证通过的插件文件，本体和界面插件
@@ -13,11 +15,48 @@ object MobileExtensions {
     private const val ENTRY_CLASS = ".PluginEntry"
 
     private val failureMap = LinkedHashMap<String, String>()
+    private val loadLock = Any()
+    private val warmupExecutor = Executors.newSingleThreadExecutor { runnable ->
+        Thread(runnable, "mobile-ext-preload").apply { isDaemon = true }
+    }
+    private val warmupQueued = AtomicBoolean(false)
 
     /** 加载失败的扩展：id → 原因 */
     val failures: Map<String, String> @Synchronized get() = LinkedHashMap(failureMap)
 
-    val registry: ExtensionRegistry by lazy { load() }
+    @Volatile
+    private var cachedRegistry: ExtensionRegistry? = null
+
+    /**
+     * 公开签名不变：首次同步访问通过同一把锁一次性初始化；
+     * 若后台预热已完成，主线程只读 @Volatile 引用，不再执行 Class.forName / register。
+     */
+    val registry: ExtensionRegistry
+        get() {
+            cachedRegistry?.let { return it }
+            return synchronized(loadLock) {
+                cachedRegistry ?: load().also { cachedRegistry = it }
+            }
+        }
+
+    /**
+     * 后台预加载扩展类字节码（initialize=false 不提前跑静态初始化）并构造 ExtensionRegistry。
+     * ExtensionRegistry.register 只写纯内存 ArrayList（见 ExtensionRegistry 各 add 方法），
+     * 且与界面组合读取之间由 loadLock + @Volatile 保证安全发布与 happens-before。
+     */
+    fun warmup() {
+        if (cachedRegistry != null) return
+        if (!warmupQueued.compareAndSet(false, true)) return
+        warmupExecutor.execute {
+            runCatching {
+                val loader = MobileExtensions::class.java.classLoader
+                for (id in installedIds()) {
+                    runCatching { Class.forName(ENTRY_PACKAGE + id + ENTRY_CLASS, false, loader) }
+                }
+                registry
+            }
+        }
+    }
 
     private fun installedIds(): List<String> =
         if (BuildConfig.DEBUG) BuildConfig.DEBUG_EXTENSIONS.split(',').map { it.trim() }.filter { it.isNotEmpty() }

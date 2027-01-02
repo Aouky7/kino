@@ -17,6 +17,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -114,6 +115,7 @@ class SearchViewModel : ViewModel() {
 
     private var suggestJob: kotlinx.coroutines.Job? = null
     private var trendingJob: kotlinx.coroutines.Job? = null
+    private var trendingJobCat: Int? = null
     private val resultOrder = HashMap<String, Int>()
     private val orderCounter = AtomicInteger(0)
     private val trendingCache = HashMap<Int, List<TrendingGroup>>()
@@ -634,7 +636,9 @@ class SearchViewModel : ViewModel() {
 
     fun loadTrending(forceRefresh: Boolean = false) {
         val cat = _state.value.trendingCat
+        if (!forceRefresh && trendingJob?.isActive == true && trendingJobCat == cat) return
         trendingJob?.cancel()
+        trendingJobCat = cat
         val hasData = _state.value.trending.groups.any { it.items.isNotEmpty() }
         trendingJob = viewModelScope.launch {
             _state.update { it.copy(trending = it.trending.copy(loading = !hasData, error = false), trendingSwitching = hasData) }
@@ -661,18 +665,21 @@ class SearchViewModel : ViewModel() {
         }
     }
 
-    private fun fetchTrending(cat: Int): List<TrendingGroup> = runCatching {
+    private suspend fun fetchTrending(cat: Int): List<TrendingGroup> = coroutineScope {
         val tasks = listOf(
-            "alpha" to { fetchKomectTrending(cat) },
-            "beta" to { fetchDoubanTrending(cat) },
-            "gamma" to { fetchQuarkTrending(cat) },
+            Triple("alpha", "榜单A") { fetchKomectTrending(cat) },
+            Triple("beta", "榜单B") { fetchDoubanTrending(cat) },
+            Triple("gamma", "榜单C") { fetchQuarkTrending(cat) },
         )
-        val labels = mapOf("alpha" to "榜单A", "beta" to "榜单B", "gamma" to "榜单C")
-        tasks.mapNotNull { (key, fetch) ->
-            val items = runCatching(fetch).getOrDefault(emptyList())
-            if (items.isEmpty()) null else TrendingGroup(key, labels[key] ?: key, items.take(60))
+        // 三个热榜源并发请求；awaitAll 保持输入顺序，结果写入顺序固定不受回包先后影响。
+        val deferred = tasks.map { (key, label, fetch) ->
+            async(Dispatchers.IO) {
+                val items = runCatching(fetch).getOrDefault(emptyList())
+                if (items.isEmpty()) null else TrendingGroup(key, label, items.take(60))
+            }
         }
-    }.getOrDefault(emptyList())
+        deferred.awaitAll().filterNotNull()
+    }
 
     private fun fetchKomectTrending(cat: Int): List<TrendingItem> {
         val contentType = when (cat) {
