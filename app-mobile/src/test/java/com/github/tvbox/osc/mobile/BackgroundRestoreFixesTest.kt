@@ -102,7 +102,7 @@ class BackgroundRestoreFixesTest {
         assertNull(PlaybackRestoreCodec.decodeVodItem("garbage"))
         assertNull(PlaybackRestoreCodec.decodeVodItem(encoded.dropLast(3)))
         assertNull(PlaybackRestoreCodec.decodeVodItem(encoded + "x"))
-        assertNull(PlaybackRestoreCodec.decodeVodItem(encoded.replaceFirst(':', "999:")))
+        assertNull(PlaybackRestoreCodec.decodeVodItem(encoded.replaceFirst(":", "999:")))
         assertNull(PlaybackRestoreCodec.decodeVodHolder("99:"))
     }
 
