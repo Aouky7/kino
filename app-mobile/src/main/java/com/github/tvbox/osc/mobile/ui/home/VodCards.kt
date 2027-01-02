@@ -6,6 +6,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -40,13 +41,11 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.layout.onVisibilityChanged
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
@@ -69,21 +68,17 @@ const val POSTER_RATIO = 0.75f
 private val LIST_IMAGE_WIDTH = 88.dp
 private val LIST_IMAGE_HEIGHT = 110.dp
 
-/** 首页列表按可见区域加载，不为每张卡片创建子组合或常驻转圈动画。 */
+/** 首页列表直接加载海报，尺寸档位取自布局约束，不为每张卡片创建常驻转圈动画。 */
 @Composable
 fun VodImage(
     item: VodItem,
     modifier: Modifier = Modifier,
     contentScale: ContentScale = ContentScale.Crop,
 ) {
-    var visible by remember { mutableStateOf(false) }
-    var size by remember { mutableStateOf(IntSize.Zero) }
-    Box(
-        modifier.onSizeChanged { size = it }.onVisibilityChanged(minFractionVisible = 0.01f) { visible = it },
-        contentAlignment = Alignment.Center,
-    ) {
-        if (!visible || size.width <= 0 || size.height <= 0) return@Box
-        val url = remember(item.pic, size) { PosterNetworkClient.posterUrl(item.pic, size.width, size.height) }
+    BoxWithConstraints(modifier = modifier, contentAlignment = Alignment.Center) {
+        val widthPx = if (constraints.maxWidth == Constraints.Infinity) 0 else constraints.maxWidth
+        val heightPx = if (constraints.maxHeight == Constraints.Infinity) 0 else constraints.maxHeight
+        val url = remember(item.pic, widthPx, heightPx) { PosterNetworkClient.posterUrl(item.pic, widthPx, heightPx) }
         val model = rememberPicModelFade(url, crossfadeMs = 0)
         var failed by remember(url) { mutableStateOf(false) }
         var retry by remember(url) { mutableStateOf(false) }

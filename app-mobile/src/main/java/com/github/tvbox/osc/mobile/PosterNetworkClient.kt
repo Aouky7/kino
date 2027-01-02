@@ -4,6 +4,7 @@ import coil3.network.NetworkClient
 import coil3.network.NetworkHeaders
 import coil3.network.NetworkRequest
 import coil3.network.NetworkResponse
+import com.github.tvbox.osc.mobile.tmdb.TmdbApi
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import java.net.SocketException
@@ -61,18 +62,34 @@ internal class PosterNetworkClient(
             "(${Regex.escape(OFFICIAL)}|${Regex.escape(MIRROR)}|${Regex.escape(PROXY)})/" +
                 "(original|w780|w500|w342)/([a-zA-Z0-9_-]+\\.(?:jpe?g|webp|png))",
         )
+        // 只给海报小卡缩尺寸用：接受任意 w<档> / original 尺寸段；域名在 posterUrl 里白名单校验
+        private val sizingImage = Regex(
+            "(https?://[^\\s?#@]+/t/p)/(original|w[0-9]{1,4})(/[a-zA-Z0-9_-]+\\.(?:jpe?g|webp|png))",
+            RegexOption.IGNORE_CASE,
+        )
 
-        /** 只在海报格调用。不放大已有小图，也不改横图、大图和来源不明的 URL。 */
+        private fun sizingBases(): Set<String> {
+            val bases = linkedSetOf(OFFICIAL, MIRROR, PROXY)
+            runCatching { TmdbApi.imageUrlBase.trimEnd('/') }.getOrNull()?.let { configured ->
+                if (configured.startsWith("http://") || configured.startsWith("https://")) bases.add(configured)
+            }
+            return bases
+        }
+
+        /** 只在海报格调用。不放大已有小图，也不改横图、带查询/请求头后缀或来源不明的 URL。 */
         fun posterUrl(raw: String, width: Int, height: Int): String {
             if (width !in 1..780 || height <= width) return raw
-            val (base, size, file) = publicImage.matchEntire(raw)?.destructured ?: return raw
+            val match = sizingImage.matchEntire(raw) ?: return raw
+            val base = match.groupValues[1]
+            if (base !in sizingBases()) return raw
+            val size = match.groupValues[2].lowercase()
             val target = when {
                 width <= 380 -> 342
                 width <= 500 -> 500
                 else -> 780
             }
             if (size != "original" && size.drop(1).toInt() <= target) return raw
-            return "$base/w$target/$file"
+            return "$base/w$target${match.groupValues[3]}"
         }
     }
 }

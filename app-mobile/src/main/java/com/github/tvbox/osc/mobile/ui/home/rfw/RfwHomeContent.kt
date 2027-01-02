@@ -399,7 +399,8 @@ private fun RfwHomeViewport(
     val themeUsesTmdb = remember(compiled) { RfwTmdbFlags.usedBy(compiled.theme.source) }
     val tmdbActive = tmdbFlags.enabled && options.allowTmdb && themeUsesTmdb && !options.booting
     // 本地已有的素材在第一次组合时就带上：冷启动第一帧就是 TMDB 横图，不会先出站源海报再换
-    // （素材文件在界面挂载时已经预读进内存，这里只是查表）
+    // （素材文件预读进内存后才可查，未预读完 cached 直接返回 null，preload 完成后 cacheRevision 触发补读）
+    val artCacheRevision = RfwTmdbArtStore.cacheRevision
     var tmdbArt by remember(compiled, state.sourceKey, tmdbActive) {
         val initial = if (tmdbActive && state.recommend.isNotEmpty()) {
             state.recommend.mapNotNull { vod -> RfwTmdbArtStore.cached(vod, state.sourceKey)?.let { vod.id to it } }.toMap()
@@ -435,7 +436,7 @@ private fun RfwHomeViewport(
         val request = ++paletteRequest
         scope.launch {
             if (cachedColors == null) {
-                val colors = RfwPalette.extract(context, url)
+                val colors = RfwPalette.extract(context, url, scope)
                 if (request == paletteRequest && colors != immersive.colors) {
                     immersive = immersive.copy(colors = colors)
                 }
@@ -445,7 +446,7 @@ private fun RfwHomeViewport(
                 if (size > 1) {
                     val n = ((safe + delta) % size + size) % size
                     recommend.getOrNull(n)?.let(::heroImage)?.takeIf { it.isNotBlank() && RfwPalette.cached(it) == null }?.let {
-                        launch { RfwPalette.extract(context, it) }
+                        launch { RfwPalette.extract(context, it, scope) }
                     }
                 }
             }
@@ -467,14 +468,37 @@ private fun RfwHomeViewport(
         val url = heroImage(vod)
         if (url.isNotBlank() && url != immersive.imageUrl) setImmersiveIndex(immersive.index, force = true)
     }
-    LaunchedEffect(compiled, state.recommend, state.sourceKey, tmdbActive) {
+    LaunchedEffect(compiled, state.recommend, state.sourceKey, tmdbActive, artCacheRevision) {
         if (!tmdbActive || state.recommend.isEmpty()) {
-            tmdbArt = emptyMap()
+            if (tmdbArt.isNotEmpty()) tmdbArt = emptyMap()
             return@LaunchedEffect
         }
         val sourceKey = state.sourceKey
-        tmdbArt = state.recommend.mapNotNull { vod -> RfwTmdbArtStore.cached(vod, sourceKey)?.let { vod.id to it } }.toMap()
-        RfwTmdbArtStore.load(sourceKey, state.recommend) { vod, art -> tmdbArt = tmdbArt + (vod.id to art) }
+        val cachedNow = state.recommend.mapNotNull { vod -> RfwTmdbArtStore.cached(vod, sourceKey)?.let { vod.id to it } }.toMap()
+        if (cachedNow != tmdbArt) tmdbArt = cachedNow
+        // 新查到的素材先攒一小批再统一写回 Map，避免 N 部素材触发 N 次全树 build/render；当前主视觉尽快落屏。
+        val pending = LinkedHashMap<String, RfwTmdbArt>()
+        var flushJob: kotlinx.coroutines.Job? = null
+        fun flushPending() {
+            if (pending.isEmpty()) return
+            val merged = tmdbArt + pending
+            pending.clear()
+            if (merged != tmdbArt) tmdbArt = merged
+        }
+        RfwTmdbArtStore.load(sourceKey, state.recommend) { vod, art ->
+            pending[vod.id] = art
+            val heroId = state.recommend.getOrNull(immersive.index)?.id
+            if (vod.id == heroId || pending.size >= 6) {
+                flushJob?.cancel()
+                flushPending()
+            } else if (flushJob == null || flushJob!!.isCompleted) {
+                flushJob = launch {
+                    kotlinx.coroutines.delay(180)
+                    flushPending()
+                }
+            }
+        }
+        flushPending()
     }
 
     val schemeColors = RfwSchemeColors(
@@ -552,14 +576,16 @@ private fun RfwHomeViewport(
     }
 
     androidx.compose.foundation.layout.Box(Modifier.fillMaxSize(), propagateMinConstraints = true) {
-        val displayArt = remember(tmdbArt, TmdbStore.logoLocks) {
-            tmdbArt.mapValues { (_, art) ->
+        val logoLocks = TmdbStore.logoLocks
+        val displayArt = remember(tmdbArt, logoLocks) {
+            if (logoLocks.isEmpty()) tmdbArt else tmdbArt.mapValues { (_, art) ->
                 val path = TmdbStore.lockedLogo(art.tmdbId, art.isMovie)
                 if (path == null) art else art.copy(logo = com.github.tvbox.osc.mobile.tmdb.TmdbApi.getImageUrl(path, "w500"))
             }
         }
-        val data = remember(state, refresh.holding, immersive, schemeColors, width, height, compiled, displayArt, tmdbFlags, showCategory, skin, options.booting) {
-            mapOf("home" to RfwHomeData.build(refresh.shown(state), compiled.theme.name, width, height, immersive, schemeColors, displayArt, tmdbFlags, showCategory, skin, options.booting))
+        val shownState = refresh.shown(state)
+        val data = remember(shownState, immersive, schemeColors, width, height, compiled, displayArt, tmdbFlags, showCategory, skin, options.booting) {
+            mapOf("home" to RfwHomeData.build(shownState, compiled.theme.name, width, height, immersive, schemeColors, displayArt, tmdbFlags, showCategory, skin, options.booting))
         }
         // 骨架的呼吸：一个共享的进度，占位色块和文字条在绘制阶段读它，不触发重组
         val skeletonPulse = if (options.booting) {

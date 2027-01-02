@@ -11,7 +11,8 @@ import coil3.request.ImageResult
  * Coil 默认按完整地址做内存/磁盘缓存的键，结果冷启动快照里的图刚从磁盘读出来，
  * 接口一返回地址一变又全部重新下载，看起来就是「明明加载过还是很慢、页面又闪一遍」。
  *
- * 这里只改缓存的键，请求照样用原地址（签名照样带上）。为了不误伤用查询参数区分图片的接口，
+ * 这里只改磁盘缓存的键（保留默认内存缓存键，避免不同尺寸/解码参数的图共用同一把内存键而串图），
+ * 请求照样用原地址（签名照样带上）。为了不误伤用查询参数区分图片的接口，
  * 只处理路径以图片扩展名结尾的地址，且只去掉公认的时间戳 / 签名 / 过期参数。
  */
 internal object StableImageKeys : Interceptor {
@@ -38,7 +39,7 @@ internal object StableImageKeys : Interceptor {
         } ?: return chain.proceed()
         val key = stableKey(url) ?: return chain.proceed()
         return chain.withRequest(
-            request.newBuilder().diskCacheKey(key).memoryCacheKey(key).build(),
+            request.newBuilder().diskCacheKey(key).build(),
         ).proceed()
     }
 

@@ -48,7 +48,6 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -76,6 +75,7 @@ import com.github.tvbox.osc.mobile.ui.component.StateHint
 import com.github.tvbox.osc.mobile.ui.theme.isModernUi
 import kotlin.math.abs
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.isActive
 
 /** 列表滚到离底还有这么多项时开始加载下一页 */
 private const val LOAD_MORE_AHEAD = 1
@@ -124,25 +124,38 @@ fun HomeScreen(
     val rfwLayout = windowLayout()
     val rfwDark = androidx.compose.material3.MaterialTheme.colorScheme.surface.luminance() < 0.5f
     var rfwMinute by remember { mutableStateOf(com.github.tvbox.osc.mobile.ui.home.rfw.RfwContext.nowMinute()) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            kotlinx.coroutines.delay(30_000)
-            rfwMinute = com.github.tvbox.osc.mobile.ui.home.rfw.RfwContext.nowMinute()
-        }
+    val rfwCategoryName = state.classes.firstOrNull { it.id == state.selectedTypeId }?.name
+    val rfwApiUrl = remember(rfwRevision, state.sourceKey) { com.github.tvbox.osc.mobile.ui.home.rfw.RfwThemeStore.currentApiUrl() }
+    val rfwEnv = remember(rfwApiUrl, state.sourceKey, rfwCategoryName, state.canGoBack, rfwLayout, rfwDark, rfwMinute) {
+        com.github.tvbox.osc.mobile.ui.home.rfw.RfwContext(
+            apiUrl = rfwApiUrl,
+            siteKey = state.sourceKey,
+            categoryName = rfwCategoryName,
+            inFolder = state.canGoBack,
+            landscape = rfwLayout.landscape,
+            tablet = minOf(rfwLayout.widthDp, rfwLayout.heightDp) >= 600,
+            dark = rfwDark,
+            minuteOfDay = rfwMinute,
+        )
     }
-    val rfwEnv = com.github.tvbox.osc.mobile.ui.home.rfw.RfwContext(
-        apiUrl = com.github.tvbox.osc.mobile.ui.home.rfw.RfwThemeStore.currentApiUrl(),
-        siteKey = state.sourceKey,
-        categoryName = state.classes.firstOrNull { it.id == state.selectedTypeId }?.name,
-        inFolder = state.canGoBack,
-        landscape = rfwLayout.landscape,
-        tablet = minOf(rfwLayout.widthDp, rfwLayout.heightDp) >= 600,
-        dark = rfwDark,
-        minuteOfDay = rfwMinute,
-    )
     val rfwResolved = if (state.shouldShowNativeCategory()) null else remember(rfwRevision, rfwEnv) {
         com.github.tvbox.osc.mobile.ui.home.rfw.RfwThemeStore.resolve(rfwContext, rfwEnv)?.let { (rule, theme) ->
             com.github.tvbox.osc.mobile.ui.home.rfw.RfwThemeStore.compile(theme)?.let { rule to it }
+        }
+    }
+    // 只有已命中 RFW 主题、或存在按时段启用的规则时才跑 30s 时钟；纯原生首页不白跑定时器改 state。
+    val rfwHasTimeRules = remember(rfwRevision) {
+        runCatching {
+            com.github.tvbox.osc.mobile.ui.home.rfw.RfwThemeStore.enabled() &&
+                com.github.tvbox.osc.mobile.ui.home.rfw.RfwThemeStore.rules().any { it.enabled && it.hasTime }
+        }.getOrDefault(false)
+    }
+    val rfwClockActive = rfwResolved != null || rfwHasTimeRules
+    LaunchedEffect(rfwClockActive) {
+        if (!rfwClockActive) return@LaunchedEffect
+        while (isActive) {
+            kotlinx.coroutines.delay(30_000)
+            rfwMinute = com.github.tvbox.osc.mobile.ui.home.rfw.RfwContext.nowMinute()
         }
     }
     if (state.phase == LoadPhase.Ready) {
@@ -159,10 +172,12 @@ fun HomeScreen(
         var rfwSites by remember { mutableStateOf(false) }
         var rfwCategories by remember { mutableStateOf(false) }
         var rfwFilterKey by remember { mutableStateOf<String?>(null) }
-        com.github.tvbox.osc.mobile.ui.home.rfw.RfwHomeContent(
-            compiled = rfwCompiled,
-            state = themeState,
-            callbacks = com.github.tvbox.osc.mobile.ui.home.rfw.RfwHomeCallbacks(
+        val rfwCallbacks = remember(
+            booting, onOpenApi, onSelectCategory, onSelectFilter, onToggleFilters, onCycleStyle,
+            onLoadMore, onRefresh, onOpenFolder, onOpenDetail, onItemLongPress, onFolderBack,
+            onSearch, onPush, onHistory, onFavorite, onEnsureSections, onSubPageChanged, onRefreshApi,
+        ) {
+            com.github.tvbox.osc.mobile.ui.home.rfw.RfwHomeCallbacks(
                 onOpenApi = onOpenApi,
                 onOpenSitePicker = { rfwSites = true },
                 // 骨架里的分类、条目、筛选都是占位，点了没有意义；换接口、换站源、搜索、历史这些照常能用
@@ -190,7 +205,12 @@ fun HomeScreen(
                 onEnsureSections = { if (!booting) onEnsureSections() },
                 onSubPage = onSubPageChanged,
                 onRefreshApi = onRefreshApi,
-            ),
+            )
+        }
+        com.github.tvbox.osc.mobile.ui.home.rfw.RfwHomeContent(
+            compiled = rfwCompiled,
+            state = themeState,
+            callbacks = rfwCallbacks,
             modifier = Modifier.fillMaxSize(),
             options = com.github.tvbox.osc.mobile.ui.home.rfw.RfwHostOptions(
                 lockedStyle = rfwResolved?.first?.lockedStyle,
@@ -494,31 +514,37 @@ internal fun HomeItemList(
     // 比例始终按源声明的走（手动切只换排版），条目自己带 style 时按条目
     val posterRatio = state.sourceStyle?.ratio?.takeIf { it > 0f } ?: POSTER_RATIO
     val oval = state.sourceStyle?.type.equals("oval", true)
-    key(state.selectedTypeId, effectiveStyle, posterRatio, oval) {
-        // 所有样式都走网格（列表样式在宽屏上并排多列），滚动位置统一读网格
-        val gridState = rememberLazyGridState()
-        com.github.tvbox.osc.mobile.ui.adaptive.NavigationScrollToTop(gridState)
-        LaunchedEffect(gridState) {
-            var last = -1
-            snapshotFlow {
-                gridState.firstVisibleItemIndex * 10000 + gridState.firstVisibleItemScrollOffset
-            }.collect { now ->
-                val delta = if (last < 0) 0 else now - last
-                last = now
-                onScroll(now == 0, delta)
-            }
+    // 所有样式都走网格（列表样式在宽屏上并排多列），滚动位置统一读网格；样式/比例变化不销毁网格
+    val gridState = rememberLazyGridState()
+    val categoryScrollKey = "${state.sourceKey}|${state.selectedTypeId}|${state.canGoBack}"
+    var appliedScrollKey by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(categoryScrollKey) }
+    LaunchedEffect(categoryScrollKey) {
+        if (appliedScrollKey != categoryScrollKey) {
+            appliedScrollKey = categoryScrollKey
+            gridState.scrollToItem(0)
         }
-        ContentByStyle(
-            state = state,
-            style = effectiveStyle,
-            posterRatio = posterRatio,
-            oval = oval,
-            onLoadMore = onLoadMore,
-            gridState = gridState,
-            onItemTap = onItemTap,
-            onItemLongPress = onItemLongPress,
-        )
     }
+    com.github.tvbox.osc.mobile.ui.adaptive.NavigationScrollToTop(gridState)
+    LaunchedEffect(gridState) {
+        var last = -1
+        snapshotFlow {
+            gridState.firstVisibleItemIndex * 10000 + gridState.firstVisibleItemScrollOffset
+        }.collect { now ->
+            val delta = if (last < 0) 0 else now - last
+            last = now
+            onScroll(now == 0, delta)
+        }
+    }
+    ContentByStyle(
+        state = state,
+        style = effectiveStyle,
+        posterRatio = posterRatio,
+        oval = oval,
+        onLoadMore = onLoadMore,
+        gridState = gridState,
+        onItemTap = onItemTap,
+        onItemLongPress = onItemLongPress,
+    )
 }
 
 @Composable
@@ -591,6 +617,7 @@ private fun PosterGrid(
     onItemLongPress: (VodItem) -> Unit,
 ) {
     val modern = isModernUi()
+    val itemKeys = rememberItemKeys(state.items, state.sourceKey)
     LoadMoreEffect(
         state = state,
         lastVisibleIndex = { gridState.lastVisibleIndex() },
@@ -612,7 +639,7 @@ private fun PosterGrid(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(if (modern) 16.dp else 12.dp),
     ) {
-        gridItemsIndexed(state.items, key = { _, it -> uniqueKeyOf(state.items, it) }) { index, item ->
+        gridItemsIndexed(state.items, key = { index, _ -> itemKeys[index] }, contentType = { _, _ -> "poster" }) { index, item ->
             val itemOval = item.style?.type.equals("oval", true) ||
                 (item.style == null && oval)
             RefreshEntrance(index, columns, gridState) {
@@ -642,6 +669,7 @@ private fun BannerGrid(
     onItemLongPress: (VodItem) -> Unit,
 ) {
     val modern = isModernUi()
+    val itemKeys = rememberItemKeys(state.items, state.sourceKey)
     LoadMoreEffect(
         state = state,
         lastVisibleIndex = { gridState.lastVisibleIndex() },
@@ -657,7 +685,7 @@ private fun BannerGrid(
         horizontalArrangement = Arrangement.spacedBy(if (modern) 12.dp else 8.dp),
         verticalArrangement = Arrangement.spacedBy(if (modern) 14.dp else 2.dp),
     ) {
-        gridItemsIndexed(state.items, key = { _, it -> uniqueKeyOf(state.items, it) }) { index, item ->
+        gridItemsIndexed(state.items, key = { index, _ -> itemKeys[index] }, contentType = { _, _ -> "banner" }) { index, item ->
             RefreshEntrance(index, columns, gridState) {
                 BannerCard(item, onClick = { onItemTap(item) }, onLongClick = { onItemLongPress(item) })
             }
@@ -684,6 +712,7 @@ private fun CardList(
         onLoadMore = onLoadMore,
     )
     val modern = isModernUi()
+    val itemKeys = rememberItemKeys(state.items, state.sourceKey)
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
         val inner = maxWidth - modernInset(modern) * 2
         val columns = if (maxWidth < 600.dp) 1 else com.github.tvbox.osc.mobile.ui.adaptive.adaptiveColumns(inner, minCardWidth, 12.dp, max = 4)
@@ -694,7 +723,7 @@ private fun CardList(
             contentPadding = PaddingValues(start = modernInset(modern), end = modernInset(modern), top = 8.dp, bottom = bottomNavClearance(ListBottomPadding, ignoreVisibility = true)),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            gridItemsIndexed(state.items, key = { _, it -> uniqueKeyOf(state.items, it) }) { index, item ->
+            gridItemsIndexed(state.items, key = { index, _ -> itemKeys[index] }, contentType = { _, _ -> "card" }) { index, item ->
                 RefreshEntrance(index, columns, gridState) { itemContent(item) }
             }
             if (state.loadingMore) {
@@ -750,18 +779,21 @@ private fun LoadMoreEffect(
 private fun LazyGridState.lastVisibleIndex(): Int =
     layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1
 
-private fun VodItem.keyOf(): String = id.ifEmpty { name + pic }
-
-/** 站源列表可能出现完全相同的条目（node 源聚合常见），key 重复会崩 LazyList —— 附首个索引去重 */
-private fun uniqueKeyOf(items: List<VodItem>, item: VodItem): String {
-    val base = item.keyOf()
-    var seen = 0
-    for (candidate in items) {
-        if (candidate === item) return if (seen == 0) base else "$base#$seen"
-        if (candidate.keyOf() == base) seen++
+/** 按 sourceKey + id（无 id 时回退 name|pic）一次 O(n) 预计算，lazy key 直接 O(1) 按下标取；重复项附确定性序号 */
+@Composable
+private fun rememberItemKeys(items: List<VodItem>, sourceKey: String): List<String> =
+    remember(items, sourceKey) {
+        val counts = HashMap<String, Int>()
+        ArrayList<String>(items.size).apply {
+            for (item in items) {
+                val source = item.sourceKey.ifBlank { sourceKey }
+                val base = if (item.id.isNotEmpty()) "$source|${item.id}" else "$source|${item.name}|${item.pic}"
+                val seen = counts[base] ?: 0
+                counts[base] = seen + 1
+                add(if (seen == 0) base else "$base#$seen")
+            }
+        }
     }
-    return base
-}
 
 private fun gridColumns(
     screenWidthDp: Int,

@@ -68,7 +68,6 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.onVisibilityChanged
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
@@ -77,7 +76,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImagePainter
 import coil3.compose.rememberAsyncImagePainter
@@ -297,11 +295,7 @@ internal fun T4ImageView(
     val url = rawUrl.trim()
     val grid = LocalRfwGridCell.current && !LocalRfwStatic.current && LocalRfwInspector.current == null &&
         !fitIsContain && blurSigma == 0f && (url.startsWith("https://") || url.startsWith("http://"))
-    var visible by remember { mutableStateOf(false) }
-    var size by remember { mutableStateOf(IntSize.Zero) }
-    val frame = if (grid) modifier.onSizeChanged { size = it }
-        .onVisibilityChanged(minFractionVisible = 0.01f) { visible = it } else modifier
-    FConstrained(RBoxConstraints.tightFor(Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY), frame) {
+    FConstrained(RBoxConstraints.tightFor(Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY), modifier) {
         if (url.startsWith("rfwdemo:")) {
             DemoPoster(url.removePrefix("rfwdemo:").toIntOrNull() ?: 0)
             return@FConstrained
@@ -329,106 +323,106 @@ internal fun T4ImageView(
             }
             return@FConstrained
         }
-        if (grid && (!visible || size.width <= 0 || size.height <= 0)) {
-            Box(if (bg != null) Modifier.background(bg) else Modifier)
-            return@FConstrained
-        }
-        val source = remember(url, grid, size) {
-            if (grid) PosterNetworkClient.posterUrl(url, size.width, size.height) else url
-        }
-        var attempt by remember(source) { mutableIntStateOf(0) }
-        // 高清源按真实显示像素解码；模糊氛围图仍保留显式的小尺寸取样。
-        // Coil 的默认模型比较不看 diskCachePolicy。为手动重试重新绑定尺寸解析器，避免只更新策略却不发请求。
-        val sizeResolver = key(attempt) { rememberConstraintsSizeResolver() }
-        val baseRequest = rememberPicModelFade(source, sampleSizePx, crossfadeMs = if (grid) 0 else 140)
-        val request = remember(baseRequest, sizeResolver, sampleSizePx, attempt) {
-            if (sampleSizePx == null) baseRequest?.newBuilder()?.size(sizeResolver)?.apply {
-                if (attempt > 0) diskCachePolicy(CachePolicy.WRITE_ONLY)
-            }?.build() else baseRequest
-        }
-        // Keep only the latest successful image, never the AsyncImagePainter whose state changes
-        // to Loading/Error when a replacement URL is requested.
-        var lastSuccessfulPainter by remember(useOldImageOnUrlChange) { mutableStateOf<Painter?>(null) }
-        val painter = rememberAsyncImagePainter(
-            model = request,
-            imageLoader = imageLoader ?: SingletonImageLoader.get(LocalContext.current),
-            transform = { next ->
-                val previous = lastSuccessfulPainter.takeIf { useOldImageOnUrlChange }
-                when {
-                    previous != null && next is AsyncImagePainter.State.Loading -> next.copy(painter = previous)
-                    previous != null && next is AsyncImagePainter.State.Error -> next.copy(painter = previous)
-                    else -> next
-                }
-            },
-            onState = { next ->
-                if (useOldImageOnUrlChange && next is AsyncImagePainter.State.Success) {
-                    lastSuccessfulPainter = next.painter
-                }
-            },
-            contentScale = fit,
-        )
-        val state by painter.state.collectAsState()
-        val align = BiasAlignment(alignment.x, alignment.y)
-        val blurMod = if (blurSigma > 0f && Build.VERSION.SDK_INT >= 31) {
-            Modifier.blur(blurRadiusDpForSigma(blurSigma, LocalDensity.current.density).dp)
-        } else Modifier
-        Box(Modifier.then(if (bg != null) Modifier.background(bg) else Modifier)) {
-            if (dropShadow) {
-                if (Build.VERSION.SDK_INT >= 31) {
-                    val shadowTint = remember { ColorFilter.tint(Color.Black.copy(alpha = 0.54f), BlendMode.SrcIn) }
-                    androidx.compose.foundation.Image(
-                        painter = painter,
-                        contentDescription = null,
-                        contentScale = fit,
-                        alignment = align,
-                        colorFilter = shadowTint,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .graphicsLayer { translationY = 2.dp.toPx() }
-                            .blur(4.5.dp, BlurredEdgeTreatment.Unbounded)
-                            .then(contentModifier),
-                    )
-                } else {
-                    val softTint = remember { ColorFilter.tint(Color.Black.copy(alpha = 0.24f), BlendMode.SrcIn) }
-                    androidx.compose.foundation.Image(
-                        painter = painter,
-                        contentDescription = null,
-                        contentScale = fit,
-                        alignment = align,
-                        colorFilter = softTint,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .graphicsLayer { translationY = 1.5.dp.toPx() }
-                            .then(contentModifier),
-                    )
-                    androidx.compose.foundation.Image(
-                        painter = painter,
-                        contentDescription = null,
-                        contentScale = fit,
-                        alignment = align,
-                        colorFilter = softTint,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .graphicsLayer { translationY = 3.dp.toPx() }
-                            .then(contentModifier),
-                    )
-                }
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
+            val widthPx = if (constraints.maxWidth == INF) 0 else constraints.maxWidth
+            val heightPx = if (constraints.maxHeight == INF) 0 else constraints.maxHeight
+            val source = remember(url, grid, widthPx, heightPx) {
+                if (grid) PosterNetworkClient.posterUrl(url, widthPx, heightPx) else url
             }
-            androidx.compose.foundation.Image(
-                painter = painter,
-                contentDescription = null,
+            var attempt by remember(source) { mutableIntStateOf(0) }
+            // 高清源按真实显示像素解码；模糊氛围图仍保留显式的小尺寸取样。
+            // Coil 的默认模型比较不看 diskCachePolicy。为手动重试重新绑定尺寸解析器，避免只更新策略却不发请求。
+            val sizeResolver = key(attempt) { rememberConstraintsSizeResolver() }
+            val baseRequest = rememberPicModelFade(source, sampleSizePx, crossfadeMs = if (grid) 0 else 140)
+            val request = remember(baseRequest, sizeResolver, sampleSizePx, attempt) {
+                if (sampleSizePx == null) baseRequest?.newBuilder()?.size(sizeResolver)?.apply {
+                    if (attempt > 0) diskCachePolicy(CachePolicy.WRITE_ONLY)
+                }?.build() else baseRequest
+            }
+            // Keep only the latest successful image, never the AsyncImagePainter whose state changes
+            // to Loading/Error when a replacement URL is requested.
+            var lastSuccessfulPainter by remember(useOldImageOnUrlChange) { mutableStateOf<Painter?>(null) }
+            val painter = rememberAsyncImagePainter(
+                model = request,
+                imageLoader = imageLoader ?: SingletonImageLoader.get(LocalContext.current),
+                transform = { next ->
+                    val previous = lastSuccessfulPainter.takeIf { useOldImageOnUrlChange }
+                    when {
+                        previous != null && next is AsyncImagePainter.State.Loading -> next.copy(painter = previous)
+                        previous != null && next is AsyncImagePainter.State.Error -> next.copy(painter = previous)
+                        else -> next
+                    }
+                },
+                onState = { next ->
+                    if (useOldImageOnUrlChange && next is AsyncImagePainter.State.Success) {
+                        lastSuccessfulPainter = next.painter
+                    }
+                },
                 contentScale = fit,
-                alignment = align,
-                modifier = Modifier.fillMaxSize().then(sizeResolver).then(contentModifier).then(blurMod),
             )
-            if (state is AsyncImagePainter.State.Error && bg != null && lastSuccessfulPainter == null) {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    if (grid && !LocalRfwIgnorePointer.current) {
-                        IconButton(onClick = { attempt++ }) {
-                            Icon(Icons.Rounded.Refresh, "重新加载海报", tint = host.onSurfaceVariant)
-                        }
+            val state by painter.state.collectAsState()
+            val align = BiasAlignment(alignment.x, alignment.y)
+            val blurMod = if (blurSigma > 0f && Build.VERSION.SDK_INT >= 31) {
+                Modifier.blur(blurRadiusDpForSigma(blurSigma, LocalDensity.current.density).dp)
+            } else Modifier
+            Box(Modifier.then(if (bg != null) Modifier.background(bg) else Modifier)) {
+                if (dropShadow) {
+                    if (Build.VERSION.SDK_INT >= 31) {
+                        val shadowTint = remember { ColorFilter.tint(Color.Black.copy(alpha = 0.54f), BlendMode.SrcIn) }
+                        androidx.compose.foundation.Image(
+                            painter = painter,
+                            contentDescription = null,
+                            contentScale = fit,
+                            alignment = align,
+                            colorFilter = shadowTint,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .graphicsLayer { translationY = 2.dp.toPx() }
+                                .blur(4.5.dp, BlurredEdgeTreatment.Unbounded)
+                                .then(contentModifier),
+                        )
                     } else {
-                        RfwIconGlyph(0xeeff, "MaterialIcons", 24f, host.onSurfaceVariant)
+                        val softTint = remember { ColorFilter.tint(Color.Black.copy(alpha = 0.24f), BlendMode.SrcIn) }
+                        androidx.compose.foundation.Image(
+                            painter = painter,
+                            contentDescription = null,
+                            contentScale = fit,
+                            alignment = align,
+                            colorFilter = softTint,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .graphicsLayer { translationY = 1.5.dp.toPx() }
+                                .then(contentModifier),
+                        )
+                        androidx.compose.foundation.Image(
+                            painter = painter,
+                            contentDescription = null,
+                            contentScale = fit,
+                            alignment = align,
+                            colorFilter = softTint,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .graphicsLayer { translationY = 3.dp.toPx() }
+                                .then(contentModifier),
+                        )
+                    }
+                }
+                androidx.compose.foundation.Image(
+                    painter = painter,
+                    contentDescription = null,
+                    contentScale = fit,
+                    alignment = align,
+                    modifier = Modifier.fillMaxSize().then(sizeResolver).then(contentModifier).then(blurMod),
+                )
+                if (state is AsyncImagePainter.State.Error && bg != null && lastSuccessfulPainter == null) {
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        if (grid && !LocalRfwIgnorePointer.current) {
+                            IconButton(onClick = { attempt++ }) {
+                                Icon(Icons.Rounded.Refresh, "重新加载海报", tint = host.onSurfaceVariant)
+                            }
+                        } else {
+                            RfwIconGlyph(0xeeff, "MaterialIcons", 24f, host.onSurfaceVariant)
+                        }
                     }
                 }
             }

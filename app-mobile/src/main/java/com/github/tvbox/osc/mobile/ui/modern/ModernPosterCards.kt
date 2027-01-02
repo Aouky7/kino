@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -45,6 +46,7 @@ fun ModernPosterCard(
 ) {
     val palette = modernPalette()
     val shape = if (oval) CircleShape else themedShape(ModernTokens.PosterRadius)
+    val noteText = remember(item.note) { stripTags(item.note) }
     Column(modifier.modernClick(pressed = 0.965f, onLongClick = onLongClick, onClick = onClick)) {
         Box(
             Modifier
@@ -80,7 +82,7 @@ fun ModernPosterCard(
                         .padding(start = 7.dp, end = 7.dp, top = 18.dp, bottom = 5.dp),
                 ) {
                     Text(
-                        stripTags(item.note),
+                        noteText,
                         color = Color.White,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Medium,
@@ -91,8 +93,9 @@ fun ModernPosterCard(
             }
         }
         Spacer(Modifier.height(7.dp))
+        val nameText = remember(item.name) { stripTags(item.name) }
         Text(
-            stripTags(item.name),
+            nameText,
             color = palette.label,
             fontSize = 13.5.sp,
             fontWeight = FontWeight.Medium,
@@ -101,7 +104,7 @@ fun ModernPosterCard(
             modifier = Modifier.padding(horizontal = 2.dp),
         )
         // 传了 caption 的列表（搜索「全部」页的站源名）每张都占这一行，哪怕某张为空，同一行卡片底边对齐
-        val sub = caption ?: if (oval) stripTags(item.note) else null
+        val sub = caption ?: if (oval) noteText else null
         if (sub != null) {
             Text(
                 sub,
@@ -124,12 +127,13 @@ fun ModernBannerCard(item: VodItem, modifier: Modifier = Modifier, onClick: () -
         Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(shape).border(0.6.dp, palette.separator, shape)) {
             VodImage(item, Modifier.fillMaxSize().background(palette.fill))
             if (item.note.isNotBlank()) {
-                PosterCornerLabel(stripTags(item.note), Modifier.align(Alignment.TopEnd))
+                PosterCornerLabel(remember(item.note) { stripTags(item.note) }, Modifier.align(Alignment.TopEnd))
             }
         }
         Row(Modifier.padding(start = 2.dp, end = 2.dp, top = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+            val nameText = remember(item.name) { stripTags(item.name) }
             Text(
-                stripTags(item.name),
+                nameText,
                 color = palette.label,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -203,5 +207,7 @@ fun PosterBadge(text: String, modifier: Modifier = Modifier) {
     )
 }
 
+private val HTML_TAG_REGEX = Regex("<[^>]*>")
+
 /** 片名/备注里常带 HTML 标签 */
-fun stripTags(text: String): String = text.replace(Regex("<[^>]*>"), "")
+fun stripTags(text: String): String = if (!text.contains('<')) text else text.replace(HTML_TAG_REGEX, "")

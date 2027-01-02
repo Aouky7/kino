@@ -1,5 +1,6 @@
 package com.github.tvbox.osc.mobile.ui.home.rfw
 
+import androidx.compose.runtime.mutableStateOf
 import com.github.tvbox.osc.mobile.data.VodItem
 import com.github.tvbox.osc.mobile.tmdb.TmdbApi
 import com.github.tvbox.osc.mobile.tmdb.TmdbImages
@@ -8,13 +9,16 @@ import com.github.tvbox.osc.mobile.tmdb.TmdbMatchResult
 import com.github.tvbox.osc.mobile.tmdb.TmdbMatcher
 import com.github.tvbox.osc.mobile.tmdb.TmdbStore
 import com.github.tvbox.osc.base.App
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
@@ -38,6 +42,7 @@ data class RfwTmdbArt(
 }
 
 private val TMDB_IMAGE_SIZE_SEGMENT = Regex("^(?:w|h)[0-9]+/")
+private val TMDB_ANY_SIZE_SEGMENT = Regex("^(?:original|w[0-9]+|h[0-9]+)/")
 
 /** 只升级当前 TMDB 图床的尺寸段，保留代理前缀、图片路径和查询参数；站源图片不改。 */
 internal fun rfwOriginalTmdbImage(url: String, imageBase: String): String {
@@ -54,6 +59,24 @@ internal fun RfwTmdbArt.withOriginalImages(imageBase: String): RfwTmdbArt {
     val originalPoster = rfwOriginalTmdbImage(poster, imageBase)
     return if (originalBackdrop == backdrop && originalPoster == poster) this
     else copy(backdrop = originalBackdrop, poster = originalPoster)
+}
+
+/** 把当前 TMDB 图床的尺寸段收敛到展示所需档位，保留代理前缀、路径和查询参数。 */
+internal fun rfwSizedTmdbImage(url: String, imageBase: String, size: String): String {
+    val base = imageBase.trimEnd('/')
+    if (base.isEmpty() || !url.startsWith("$base/")) return url
+    val path = url.substring(base.length + 1)
+    val segment = TMDB_ANY_SIZE_SEGMENT.find(path) ?: return url
+    val target = "$size/"
+    if (segment.value == target) return url
+    return "$base/$target" + path.substring(segment.range.last + 1)
+}
+
+private fun RfwTmdbArt.withSizedImages(imageBase: String): RfwTmdbArt {
+    val sizedBackdrop = rfwSizedTmdbImage(backdrop, imageBase, "w780")
+    val sizedPoster = rfwSizedTmdbImage(poster, imageBase, "w500")
+    return if (sizedBackdrop == backdrop && sizedPoster == poster) this
+    else copy(backdrop = sizedBackdrop, poster = sizedPoster)
 }
 
 /** 壳子的三个 TMDB 条件，主题按它决定要不要换成 TMDB 素材 */
@@ -100,21 +123,24 @@ object RfwTmdbArtStore {
     @Volatile private var loaded = false
     private val io = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var saveJob: Job? = null
+    private var preloadJob: Job? = null
+    private val _cacheRevision = mutableStateOf(0)
+    val cacheRevision: Int get() = _cacheRevision.value
 
     /** 进首页前在后台读好，第一次组合时不用在主线程读文件 */
     fun prewarm() {
-        if (!loaded) io.launch { ensureLoaded() }
+        if (!loaded) ensurePreloadJob()
     }
 
     fun cached(vod: VodItem, sourceKey: String?): RfwTmdbArt? {
-        ensureLoaded()
+        // 预读未完成时直接返回 null，绝不在组合/主线程同步读盘解析；加载完成后 cacheRevision 驱动重读。
+        if (!loaded) return null
         return synchronized(cache) { cache[entry(vod.sourceKey.ifBlank { sourceKey }, vod.id)]?.art }
-            ?.withOriginalImages(TmdbApi.imageUrlBase)
     }
 
     /** 按顺序两两补齐，每查到一部回调一次，主题不用等全部到齐 */
     suspend fun load(sourceKey: String?, vods: List<VodItem>, onOne: (VodItem, RfwTmdbArt) -> Unit) {
-        ensureLoaded()
+        if (!loaded) ensurePreloadJob().join()
         val freshMs = com.github.tvbox.osc.mobile.cache.CachePrefs.tmdbFreshDays * DAY
         val now = System.currentTimeMillis()
         val todo = vods.filter { vod ->
@@ -124,10 +150,18 @@ object RfwTmdbArtStore {
         }
         if (todo.isEmpty()) return
         todo.chunked(2).forEach { pair ->
+            currentCoroutineContext().ensureActive()
             coroutineScope {
                 pair.map { vod ->
                     async(Dispatchers.IO) {
-                        vod to runCatching { resolve(vod.sourceKey.ifBlank { sourceKey }, vod) }.getOrNull()
+                        val art = try {
+                            resolve(vod.sourceKey.ifBlank { sourceKey }, vod)?.withSizedImages(TmdbApi.imageUrlBase)
+                        } catch (c: CancellationException) {
+                            throw c
+                        } catch (_: Exception) {
+                            null
+                        }
+                        vod to art
                     }
                 }.forEach { deferred ->
                     val (vod, art) = deferred.await()
@@ -145,38 +179,51 @@ object RfwTmdbArtStore {
     }
 
     fun clear() {
+        preloadJob?.cancel()
+        preloadJob = null
         synchronized(cache) { cache.clear() }
         loaded = true
         saveJob?.cancel()
+        _cacheRevision.value = _cacheRevision.value + 1
         runCatching { com.github.tvbox.osc.mobile.cache.KpCacheDirs.tmdbArt(App.getInstance()).delete() }
     }
 
     fun count(): Int {
-        ensureLoaded()
+        if (!loaded) {
+            prewarm()
+            return 0
+        }
         return synchronized(cache) { cache.size }
     }
 
     private fun entry(sourceKey: String?, vodId: String) = "${sourceKey ?: "default"}:$vodId"
 
-    private fun ensureLoaded() {
-        if (loaded) return
+    private fun ensurePreloadJob(): Job = synchronized(cache) {
+        preloadJob ?: io.launch { loadCacheFile() }.also { preloadJob = it }
+    }
+
+    private suspend fun loadCacheFile() {
+        val parsed = runCatching { readFile() }.getOrNull()
         synchronized(cache) {
-            if (loaded) return
-            runCatching { readFile() }.onFailure { android.util.Log.w("RfwTmdbArt", "art cache unreadable", it) }
-            loaded = true
+            if (!loaded) {
+                if (parsed != null) cache.putAll(parsed)
+                loaded = true
+            }
         }
+        _cacheRevision.value = _cacheRevision.value + 1
     }
 
     /** 素材里存的是完整图片地址；用户换了图片代理，就把旧前缀换成现在的 */
-    private fun readFile() {
+    private fun readFile(): Map<String, Stored> {
+        val out = LinkedHashMap<String, Stored>()
         val file = com.github.tvbox.osc.mobile.cache.KpCacheDirs.tmdbArt(App.getInstance())
-        if (!file.isFile) return
+        if (!file.isFile) return out
         val root = JSONObject(file.readText())
         val oldBase = root.optString("base")
         val newBase = TmdbApi.imageUrlBase
         fun rebase(url: String) =
             if (oldBase.isNotEmpty() && oldBase != newBase && url.startsWith(oldBase)) newBase + url.substring(oldBase.length) else url
-        val items = root.optJSONArray("items") ?: return
+        val items = root.optJSONArray("items") ?: return out
         val oldMatches by lazy { TmdbStore.allSavedMatches() }
         for (i in 0 until items.length()) {
             val o = items.optJSONObject(i) ?: continue
@@ -193,9 +240,10 @@ object RfwTmdbArtStore {
                 year = o.optString("year"),
                 rating = o.optString("rating"),
                 runtime = o.optString("runtime"),
-            ).withOriginalImages(newBase)
-            cache[key] = Stored(o.optLong("at"), art)
+            ).withSizedImages(newBase)
+            out[key] = Stored(o.optLong("at"), art)
         }
+        return out
     }
 
     /** 一批素材查完再统一写一次 */
@@ -310,13 +358,13 @@ object RfwTmdbArtStore {
         val clean = images?.backdrops.orEmpty()
             .filter { it.iso639_1.isNullOrBlank() && !it.filePath.isNullOrEmpty() }
             .maxByOrNull { (it.voteAverage ?: 0.0) * 100 + (it.width ?: 0) / 1000.0 }
-        return TmdbApi.getImageUrl(clean?.filePath ?: fallback, "original")
+        return TmdbApi.getImageUrl(clean?.filePath ?: fallback, "w780")
     }
 
     private fun bestPoster(images: TmdbImages?, fallback: String?): String {
         val posters = images?.posters.orEmpty().filter { !it.filePath.isNullOrEmpty() }
         val pick = posters.firstOrNull { it.iso639_1?.trim()?.lowercase() == "zh" } ?: posters.firstOrNull()
-        return TmdbApi.getImageUrl(pick?.filePath ?: fallback, "original")
+        return TmdbApi.getImageUrl(pick?.filePath ?: fallback, "w500")
     }
 
     private fun bestLogo(images: TmdbImages?): String {

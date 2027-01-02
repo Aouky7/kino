@@ -7,11 +7,15 @@ import androidx.palette.graphics.Palette
 import coil3.SingletonImageLoader
 import coil3.request.SuccessResult
 import coil3.toBitmap
+import com.github.tvbox.osc.mobile.PosterNetworkClient
 import com.github.tvbox.osc.mobile.ui.image.picSampleRequest
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.async
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import kotlin.math.abs
 
@@ -38,12 +42,29 @@ object RfwPalette {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Deferred<List<Long>>>?): Boolean = size > 50
     }
 
-    @OptIn(kotlinx.coroutines.DelicateCoroutinesApi::class)
-    suspend fun extract(context: Context, url: String): List<Long> {
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    suspend fun extract(context: Context, url: String, scope: CoroutineScope): List<Long> {
         val deferred = synchronized(cache) {
-            cache.getOrPut(url) { GlobalScope.async(Dispatchers.Default) { compute(context.applicationContext, url) } }
+            val existing = cache[url]
+            if (existing != null && !existing.isCancelled &&
+                !(existing.isCompleted && runCatching { existing.getCompleted() }.isFailure)
+            ) {
+                existing
+            } else {
+                // 挂到调用页面的 scope：离开首页时未完成的取色/预取一并取消，不留孤儿任务。
+                scope.async(Dispatchers.Default) { compute(context.applicationContext, url) }.also { cache[url] = it }
+            }
         }
-        return runCatching { deferred.await() }.getOrDefault(FALLBACK)
+        return try {
+            deferred.await()
+        } catch (c: CancellationException) {
+            synchronized(cache) { if (cache[url] === deferred) cache.remove(url) }
+            currentCoroutineContext().ensureActive()
+            FALLBACK
+        } catch (_: Exception) {
+            synchronized(cache) { if (cache[url] === deferred) cache.remove(url) }
+            FALLBACK
+        }
     }
 
     /** 同步读取已经提取完成的内存缓存，翻页切色时单次原子更新、不再多跑一遍主题求值。 */
@@ -55,7 +76,9 @@ object RfwPalette {
     }
 
     private suspend fun compute(context: Context, url: String): List<Long> {
-        val request = picSampleRequest(context, url, 160) ?: return FALLBACK
+        // 取色只看 160px 采样位图：TMDB 大图先换成 w342 档再拉，避免为了取色下载 original 原图。
+        val sampleUrl = PosterNetworkClient.posterUrl(url, 342, 513)
+        val request = picSampleRequest(context, sampleUrl, 160) ?: return FALLBACK
         val result = SingletonImageLoader.get(context).execute(request) as? SuccessResult ?: return FALLBACK
         val bitmap: Bitmap = runCatching { result.image.toBitmap() }.getOrNull() ?: return FALLBACK
         return withContext(Dispatchers.Default) {
