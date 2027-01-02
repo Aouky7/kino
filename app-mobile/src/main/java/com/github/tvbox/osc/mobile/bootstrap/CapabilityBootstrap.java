@@ -11,6 +11,9 @@ import com.github.tvbox.osc.mobile.security.NativeIdentity;
 import com.github.tvbox.osc.mobile.security.ReleaseIntegrity;
 import com.github.tvbox.osc.mobile.plugins.PluginPackageInstaller;
 import com.github.tvbox.osc.mobile.plugins.manager.PluginCompatibility;
+import com.undcover.freedom.pyramid.PythonLoader;
+
+import xyz.doikki.videoplayer.exo.FfmpegSelfCheck;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -45,6 +48,8 @@ public final class CapabilityBootstrap {
     private static ReleaseIntegrity.VerifiedHost installed;
     private static int mountedAssetPacks;
     private static File libraries;
+    private static boolean pythonLibrariesPreloaded;
+    private static boolean ffmpegLibrariesPreloaded;
     private static final Set<String> installedCapabilities = new HashSet<>();
     private static final Set<String> extensionIds = new HashSet<>();
     private static final Map<String, String> pluginFailures = new LinkedHashMap<>();
@@ -73,6 +78,26 @@ public final class CapabilityBootstrap {
     public static String libraryPath(String name) {
         File file = libraries == null ? null : new File(libraries, System.mapLibraryName(name));
         return file != null && file.isFile() ? file.getAbsolutePath() : null;
+    }
+
+    public static synchronized void preloadPythonLibraries() {
+        if (pythonLibrariesPreloaded) return;
+        for (String name : new String[]{"crypto_python", "ssl_python", "sqlite3_python",
+                "crypto_chaquopy", "ssl_chaquopy", "sqlite3_chaquopy"}) {
+            String path = libraryPath(name);
+            if (path != null) System.load(path);
+        }
+        pythonLibrariesPreloaded = true;
+    }
+
+    public static synchronized void preloadFfmpegLibraries() {
+        if (ffmpegLibrariesPreloaded) return;
+        nativeLoadWarnings.clear();
+        OptionalFfmpegPreloader.load(CapabilityBootstrap::libraryPath, System::load, (name, error) -> {
+            nativeLoadWarnings.put(name, error.toString());
+            android.util.Log.w("CapabilityBootstrap", "Optional FFmpeg dependency preload failed: " + name, error);
+        });
+        ffmpegLibrariesPreloaded = true;
     }
 
     public static synchronized void install(Context context) throws Exception {
@@ -182,31 +207,18 @@ public final class CapabilityBootstrap {
             Map<String, byte[]> pluginManifests = new LinkedHashMap<>();
             Map<String, byte[]> pluginSignatures = new LinkedHashMap<>();
             Map<String, File> pluginFiles = new LinkedHashMap<>();
-            Iterator<String> supportedIds = system.getJSONObject("apis").keys();
+            Set<String> extensions = new HashSet<>();
+            JSONObject builtinIds = system.getJSONObject("apis");
+            final String taskAbi = abi;
+            List<PluginValidateTask> validateTasks = new ArrayList<>();
+            Iterator<String> supportedIds = builtinIds.keys();
             while (supportedIds.hasNext()) {
                 String id = supportedIds.next();
                 if (!id.matches("[a-z][a-z0-9-]{0,39}")) throw new SecurityException("Invalid capability ID");
                 File installedPlugin = new File(context.getNoBackupFilesDir(), "plugins/" + id + "-" + abi + ".koreplugin");
-                if (installedPlugin.isFile()) {
-                    try {
-                        PluginPackageInstaller.Validated external = PluginPackageInstaller.validate(context, installedPlugin);
-                        Arrays.fill(external.getPayloadKey(), (byte) 0);
-                        if (!id.equals(external.getManifest().getString("pluginId")) || !abi.equals(external.getManifest().getJSONArray("abis").getString(0))) {
-                            throw new SecurityException("Installed plugin identity mismatch");
-                        }
-                        candidates.put(id, external.getManifest());
-                        pluginManifests.put(id, external.getManifestBytes());
-                        pluginSignatures.put(id, external.getSignature());
-                        pluginFiles.put(id, installedPlugin);
-                    } catch (Exception invalidPlugin) {
-                        android.util.Log.e("CapabilityBootstrap", "Rejected installed plugin " + id, invalidPlugin);
-                        pluginFailures.put(id, invalidPlugin.getMessage() == null ? "插件无法验证，请更新此插件。" : invalidPlugin.getMessage());
-                    }
-                }
+                if (installedPlugin.isFile()) validateTasks.add(new PluginValidateTask(id, installedPlugin, false));
             }
             // Extension and open-player plugins outside the fixed API catalog are admitted by signed manifest kind/category.
-            Set<String> extensions = new HashSet<>();
-            JSONObject builtinIds = system.getJSONObject("apis");
             String suffix = "-" + abi + ".koreplugin";
             File[] installedFiles = new File(context.getNoBackupFilesDir(), "plugins").listFiles();
             if (installedFiles != null) {
@@ -216,25 +228,70 @@ public final class CapabilityBootstrap {
                     if (!file.isFile() || !name.endsWith(suffix)) continue;
                     String id = name.substring(0, name.length() - suffix.length());
                     if (builtinIds.has(id) || !id.matches("[a-z][a-z0-9]{0,39}")) continue;
-                    try {
-                        PluginPackageInstaller.Validated external = PluginPackageInstaller.validate(context, file);
-                        Arrays.fill(external.getPayloadKey(), (byte) 0);
-                        String kind = external.getManifest().optString("kind");
-                        boolean admitted = "extension".equals(kind) || "player".equals(external.getManifest().optString("category"));
-                        if (!admitted || !id.equals(external.getManifest().getString("pluginId")) ||
-                                !abi.equals(external.getManifest().getJSONArray("abis").getString(0))) {
-                            throw new SecurityException("Installed plugin identity mismatch");
-                        }
-                        candidates.put(id, external.getManifest());
-                        pluginManifests.put(id, external.getManifestBytes());
-                        pluginSignatures.put(id, external.getSignature());
-                        pluginFiles.put(id, file);
-                        extensions.add(id);
-                    } catch (Exception invalidPlugin) {
-                        android.util.Log.e("CapabilityBootstrap", "Rejected installed extension " + id, invalidPlugin);
-                        pluginFailures.put(id, invalidPlugin.getMessage() == null ? "插件无法验证，请更新此插件。" : invalidPlugin.getMessage());
-                    }
+                    validateTasks.add(new PluginValidateTask(id, file, true));
                 }
+            }
+            List<java.util.concurrent.Future<PluginValidateResult>> validateFutures = new ArrayList<>();
+            java.util.concurrent.ExecutorService validatePool = java.util.concurrent.Executors.newFixedThreadPool(
+                    Math.min(4, Math.max(1, validateTasks.size())));
+            try {
+                for (final PluginValidateTask task : validateTasks) {
+                    validateFutures.add(validatePool.submit(() -> {
+                        try {
+                            PluginPackageInstaller.Validated external = PluginPackageInstaller.validate(context, task.file);
+                            Arrays.fill(external.getPayloadKey(), (byte) 0);
+                            if (task.extension) {
+                                String kind = external.getManifest().optString("kind");
+                                boolean admitted = "extension".equals(kind) || "player".equals(external.getManifest().optString("category"));
+                                if (!admitted || !task.id.equals(external.getManifest().getString("pluginId")) ||
+                                        !taskAbi.equals(external.getManifest().getJSONArray("abis").getString(0))) {
+                                    throw new SecurityException("Installed plugin identity mismatch");
+                                }
+                            } else if (!task.id.equals(external.getManifest().getString("pluginId")) ||
+                                    !taskAbi.equals(external.getManifest().getJSONArray("abis").getString(0))) {
+                                throw new SecurityException("Installed plugin identity mismatch");
+                            }
+                            return new PluginValidateResult(external.getManifest(), external.getManifestBytes(),
+                                    external.getSignature(), null);
+                        } catch (Exception invalidPlugin) {
+                            return new PluginValidateResult(null, null, null, invalidPlugin);
+                        }
+                    }));
+                }
+                for (int index = 0; index < validateTasks.size(); index++) {
+                    PluginValidateTask task = validateTasks.get(index);
+                    PluginValidateResult result = null;
+                    Exception failure = null;
+                    try {
+                        result = validateFutures.get(index).get();
+                        if (result != null) failure = result.failure;
+                    } catch (java.util.concurrent.ExecutionException error) {
+                        Throwable cause = error.getCause();
+                        if (cause instanceof Error) throw (Error) cause;
+                        failure = cause instanceof Exception ? (Exception) cause : new IOException(String.valueOf(cause), cause);
+                    } catch (InterruptedException interrupted) {
+                        Thread.currentThread().interrupt();
+                        throw interrupted;
+                    }
+                    if (result == null || failure != null) {
+                        Exception invalidPlugin = failure != null ? failure : new IOException("插件验证失败");
+                        if (task.extension) {
+                            android.util.Log.e("CapabilityBootstrap", "Rejected installed extension " + task.id, invalidPlugin);
+                        } else {
+                            android.util.Log.e("CapabilityBootstrap", "Rejected installed plugin " + task.id, invalidPlugin);
+                        }
+                        pluginFailures.put(task.id, invalidPlugin.getMessage() == null
+                                ? "插件无法验证，请更新此插件。" : invalidPlugin.getMessage());
+                        continue;
+                    }
+                    candidates.put(task.id, result.manifest);
+                    pluginManifests.put(task.id, result.manifestBytes);
+                    pluginSignatures.put(task.id, result.signature);
+                    pluginFiles.put(task.id, task.file);
+                    if (task.extension) extensions.add(task.id);
+                }
+            } finally {
+                validatePool.shutdown();
             }
             long validated = android.os.SystemClock.elapsedRealtime();
             Set<String> incompatible = new HashSet<>();
@@ -363,18 +420,10 @@ public final class CapabilityBootstrap {
             }
         }
         libraries = nativeDir;
-        // Preload shared dependencies by absolute path. Their callers can remain lazy.
-        // The app's linker namespace already exists because the identity guard was loaded first.
-        for (String name : new String[]{"crypto_python", "ssl_python", "sqlite3_python",
-                "crypto_chaquopy", "ssl_chaquopy", "sqlite3_chaquopy"}) {
-            String path = libraryPath(name);
-            if (path != null) System.load(path);
-        }
-        nativeLoadWarnings.clear();
-        OptionalFfmpegPreloader.load(CapabilityBootstrap::libraryPath, System::load, (name, error) -> {
-            nativeLoadWarnings.put(name, error.toString());
-            android.util.Log.w("CapabilityBootstrap", "Optional FFmpeg dependency preload failed: " + name, error);
-        });
+        // Preload shared dependencies lazily on first Python/FFmpeg use. The app's linker namespace
+        // already exists because the identity guard was loaded first.
+        PythonLoader.beforePythonStart = CapabilityBootstrap::preloadPythonLibraries;
+        FfmpegSelfCheck.setLibraryPreloader(CapabilityBootstrap::preloadFfmpegLibraries);
         pendingAssetPacks = new ArrayList<>(assetPacks);
         android.util.Log.i("CapabilityBootstrap", "attached code+assets in "
                 + (android.os.SystemClock.elapsedRealtime() - attachStarted) + " ms");
@@ -643,6 +692,34 @@ public final class CapabilityBootstrap {
         long hashedBytes;
         long checkMillis;
         boolean cached;
+    }
+
+    /** Ordered snapshot entry for parallel plugin signature/key validation. */
+    private static final class PluginValidateTask {
+        final String id;
+        final File file;
+        final boolean extension;
+
+        PluginValidateTask(String id, File file, boolean extension) {
+            this.id = id;
+            this.file = file;
+            this.extension = extension;
+        }
+    }
+
+    /** Worker-local validation outcome merged onto the main thread in snapshot order. */
+    private static final class PluginValidateResult {
+        final JSONObject manifest;
+        final byte[] manifestBytes;
+        final byte[] signature;
+        final Exception failure;
+
+        PluginValidateResult(JSONObject manifest, byte[] manifestBytes, byte[] signature, Exception failure) {
+            this.manifest = manifest;
+            this.manifestBytes = manifestBytes;
+            this.signature = signature;
+            this.failure = failure;
+        }
     }
 
     /** One cached file: what it is, where it lives, and what it must still be. */
@@ -1047,4 +1124,3 @@ public final class CapabilityBootstrap {
         return ReleaseIntegrity.hex(data);
     }
 }
-

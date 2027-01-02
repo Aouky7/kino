@@ -38,6 +38,8 @@ import okhttp3.Request;
 import okhttp3.Response;
 
 public class PythonLoader {
+    public static volatile Runnable beforePythonStart;
+
     private final ConcurrentHashMap<String, Spider> spiders = new ConcurrentHashMap<>();
     private static PythonLoader sInstance;
     private Application app;
@@ -98,6 +100,8 @@ public class PythonLoader {
         setSdk(this.app);
         if (pyInstance == null) {
             try {
+                Runnable preloader = beforePythonStart;
+                if (preloader != null) preloader.run();
                 if (!Python.isStarted()) {
                     androidPlatform = new AndroidPlatform(app);
                     Python.start(androidPlatform);

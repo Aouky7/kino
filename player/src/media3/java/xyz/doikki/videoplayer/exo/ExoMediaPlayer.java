@@ -122,6 +122,7 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
 
     @Override
     public void initPlayer() {
+        FfmpegSelfCheck.prepareLibraries();
         if (mLoadControl == null) {
             mLoadControl = new DefaultLoadControl.Builder()
                     .setBufferDurationsMs(15_000, 30_000, 1_000, 3_000)

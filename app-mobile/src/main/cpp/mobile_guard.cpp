@@ -12,6 +12,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <atomic>
+#include <mutex>
 
 #include "guard_crypto.h"
 #include "guard_material.h"
@@ -57,22 +59,21 @@ unsigned char tableByte(const kp_guard::wb::Table &table, unsigned char value) {
 /** AES-128 decryption with the round keys absorbed into the tables. */
 // 表在文件里是密文：首次使用时解到匿名内存，随后改成只读，磁盘和静态分析都看不到明文表
 const kp_guard::wb::Table *wbTables() {
+    static std::once_flag once;
     static const kp_guard::wb::Table *decoded = nullptr;
-    static bool attempted = false;
-    if (decoded != nullptr) return decoded;
-    if (attempted) return nullptr;
-    attempted = true;
-    const size_t bytes = sizeof(kp_guard::wb::tablesBlob);
-    void *region = mmap(nullptr, bytes, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
-    if (region == MAP_FAILED) return nullptr;
-    const unsigned char *source = kp_guard::wb::tablesBlob;
-    unsigned char *target = static_cast<unsigned char *>(region);
-    for (size_t index = 0; index < bytes; ++index) {
-        target[index] = static_cast<unsigned char>(
-            source[index] ^ kp_guard::wb::sealed[index % 32] ^ ((index * 0x1D) & 0xFF));
-    }
-    mprotect(region, bytes, PROT_READ);
-    decoded = static_cast<const kp_guard::wb::Table *>(region);
+    std::call_once(once, []() {
+        const size_t bytes = sizeof(kp_guard::wb::tablesBlob);
+        void *region = mmap(nullptr, bytes, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+        if (region == MAP_FAILED) return;
+        const unsigned char *source = kp_guard::wb::tablesBlob;
+        unsigned char *target = static_cast<unsigned char *>(region);
+        for (size_t index = 0; index < bytes; ++index) {
+            target[index] = static_cast<unsigned char>(
+                source[index] ^ kp_guard::wb::sealed[index % 32] ^ ((index * 0x1D) & 0xFF));
+        }
+        mprotect(region, bytes, PROT_READ);
+        decoded = static_cast<const kp_guard::wb::Table *>(region);
+    });
     return decoded;
 }
 
@@ -156,7 +157,7 @@ bool hmacSha256(JNIEnv *env, const unsigned char *key, int keyLength, const unsi
 }
 
 // Reads the signing certificate through the framework, so a caller cannot supply its own digest.
-bool certificateDigest(JNIEnv *env, jobject context, unsigned char *out32) {
+bool computeCertificateDigest(JNIEnv *env, jobject context, unsigned char *out32) {
     jclass contextClass = env->FindClass("android/content/Context");
     if (!contextClass) return false;
     jmethodID getName = env->GetMethodID(contextClass, "getPackageName", "()Ljava/lang/String;");
@@ -195,17 +196,51 @@ bool certificateDigest(JNIEnv *env, jobject context, unsigned char *out32) {
     return sha256(env, certificate, size, out32);
 }
 
+bool certificateDigest(JNIEnv *env, jobject context, unsigned char *out32) {
+    static std::mutex mutex;
+    static bool ready = false;
+    static unsigned char cached[32];
+    std::lock_guard<std::mutex> lock(mutex);
+    if (ready) {
+        memcpy(out32, cached, 32);
+        return true;
+    }
+    unsigned char digest[32];
+    if (!computeCertificateDigest(env, context, digest)) {
+        memset(digest, 0, sizeof(digest));
+        return false;
+    }
+    memcpy(cached, digest, 32);
+    ready = true;
+    memcpy(out32, digest, 32);
+    memset(digest, 0, sizeof(digest));
+    return true;
+}
+
 bool issuerMatches(JNIEnv *env, jobject context) {
+    static std::mutex mutex;
+    static bool matchedOnce = false;
+    std::lock_guard<std::mutex> lock(mutex);
+    if (matchedOnce) return true;
     unsigned char expected[32];
     unsigned char actual[32];
     restore(kp_guard::pin, 8, expected);
     bool matched = certificateDigest(env, context, actual) && memcmp(expected, actual, 32) == 0;
     memset(expected, 0, sizeof(expected));
     memset(actual, 0, sizeof(actual));
+    if (matched) matchedOnce = true;
     return matched;
 }
 
 bool deriveMaster(JNIEnv *env, jobject context, unsigned char *master32) {
+    static std::mutex mutex;
+    static bool ready = false;
+    static unsigned char cached[32];
+    std::lock_guard<std::mutex> lock(mutex);
+    if (ready) {
+        memcpy(master32, cached, 32);
+        return true;
+    }
     unsigned char certificate[32];
     unsigned char material[128];
     if (!certificateDigest(env, context, certificate)) return false;
@@ -217,6 +252,10 @@ bool deriveMaster(JNIEnv *env, jobject context, unsigned char *master32) {
     bool ok = sha256(env, material, 128, master32);
     memset(material, 0, sizeof(material));
     memset(certificate, 0, sizeof(certificate));
+    if (ok) {
+        memcpy(cached, master32, 32);
+        ready = true;
+    }
     return ok;
 }
 
@@ -378,18 +417,22 @@ int preloadedLibrary() {
 
 /** Silent by design: a hostile environment simply stops producing keys. */
 bool analysisClean() {
-    static int state = -1;
-    if (state >= 0) return state == 1;
-    // 每项都求值再加权，短路分支被改掉也还有别的项把关
-    int hits = tracedByDebugger();
-    hits += injectedLibrary();
-    hits += injectedThread();
-    hits += agentPort();
-    hits += preloadedLibrary();
-    int material = KOREPLAY_GUARD_MATERIAL;
-    int hostile = ((hits != 0) | (material == 0)) & 1;
-    state = hostile == 0 ? 1 : 0;
-    return state == 1;
+    static std::atomic<int> state{-1};
+    static std::once_flag once;
+    int current = state.load(std::memory_order_acquire);
+    if (current >= 0) return current == 1;
+    std::call_once(once, []() {
+        // 每项都求值再加权，短路分支被改掉也还有别的项把关
+        int hits = tracedByDebugger();
+        hits += injectedLibrary();
+        hits += injectedThread();
+        hits += agentPort();
+        hits += preloadedLibrary();
+        int material = KOREPLAY_GUARD_MATERIAL;
+        int hostile = ((hits != 0) | (material == 0)) & 1;
+        state.store(hostile == 0 ? 1 : 0, std::memory_order_release);
+    });
+    return state.load(std::memory_order_acquire) == 1;
 }
 
 bool verifyPluginSignature(JNIEnv *env, jbyteArray core, jbyteArray signature) {

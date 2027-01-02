@@ -63,8 +63,8 @@ inline void multiply(const unsigned int *left, const unsigned int *right, int li
     }
 }
 
-// Binary long division: shift the product bit by bit and subtract the modulus when it fits.
-inline void reduce(const unsigned int *product, int limbs, const unsigned int *modulus, unsigned int *out) {
+// Binary long division fallback (also kept for tests and even-modulus inputs).
+inline void reduceBinaryFallback(const unsigned int *product, int limbs, const unsigned int *modulus, unsigned int *out) {
     unsigned int remainder[kMaxLimbs + 1];
     memset(remainder, 0, sizeof(remainder));
     for (int bit = limbs * 64 - 1; bit >= 0; --bit) {
@@ -82,10 +82,66 @@ inline void reduce(const unsigned int *product, int limbs, const unsigned int *m
     memcpy(out, remainder, sizeof(unsigned int) * limbs);
 }
 
-inline void multiplyModulo(const unsigned int *left, const unsigned int *right, const unsigned int *modulus,
-                           unsigned int *product, unsigned int *out) {
-    multiply(left, right, kMaxLimbs, product);
-    reduce(product, kMaxLimbs, modulus, out);
+inline void multiplyModuloBinary(const unsigned int *left, const unsigned int *right, const unsigned int *modulus,
+                                 int limbs, unsigned int *product, unsigned int *out) {
+    multiply(left, right, limbs, product);
+    reduceBinaryFallback(product, limbs, modulus, out);
+}
+
+// -modulus[0]^-1 mod 2^32 for Montgomery domain arithmetic on an odd modulus.
+inline unsigned int montgomeryNPrime(const unsigned int *modulus) {
+    unsigned int inverse = 1u;
+    for (int i = 0; i < 5; ++i) inverse *= 2u - modulus[0] * inverse;
+    return 0u - inverse;
+}
+
+inline unsigned int shiftLeftOne(unsigned int *value, int limbs) {
+    unsigned int carry = 0;
+    for (int i = 0; i < limbs; ++i) {
+        unsigned int next = value[i] >> 31;
+        value[i] = (value[i] << 1) | carry;
+        carry = next;
+    }
+    return carry;
+}
+
+// Computes 2^power mod modulus by repeated modular doubling (power <= 64*kMaxLimbs).
+inline void pow2Modulo(int power, const unsigned int *modulus, int limbs, unsigned int *out) {
+    memset(out, 0, sizeof(unsigned int) * limbs);
+    out[0] = 1u;
+    if (compare(out, modulus, limbs) >= 0) subtract(out, modulus, limbs);
+    for (int bit = 0; bit < power; ++bit) {
+        unsigned int carry = shiftLeftOne(out, limbs);
+        if (carry != 0 || compare(out, modulus, limbs) >= 0) subtract(out, modulus, limbs);
+    }
+}
+
+// REduces a 2*limbs-word product modulo an odd modulus (CIOS reduction step).
+inline void montgomeryReduce(const unsigned int *product, int limbs, const unsigned int *modulus, unsigned int nprime,
+                             unsigned int *out) {
+    unsigned int t[2 * kMaxLimbs + 2];
+    memset(t, 0, sizeof(t));
+    memcpy(t, product, sizeof(unsigned int) * limbs * 2);
+    for (int i = 0; i < limbs; ++i) {
+        unsigned int factor = t[i] * nprime;
+        unsigned long long carry = 0;
+        for (int j = 0; j < limbs; ++j) {
+            unsigned long long current = (unsigned long long) factor * modulus[j] + t[i + j] + carry;
+            t[i + j] = (unsigned int) current;
+            carry = current >> 32;
+        }
+        unsigned long long high = (unsigned long long) t[i + limbs] + carry;
+        t[i + limbs] = (unsigned int) high;
+        t[i + limbs + 1] += (unsigned int) (high >> 32);
+    }
+    memcpy(out, t + limbs, sizeof(unsigned int) * limbs);
+    if (t[2 * limbs] != 0 || compare(out, modulus, limbs) >= 0) subtract(out, modulus, limbs);
+}
+
+inline void montgomeryMultiply(const unsigned int *left, const unsigned int *right, const unsigned int *modulus,
+                               unsigned int nprime, int limbs, unsigned int *product, unsigned int *out) {
+    multiply(left, right, limbs, product);
+    montgomeryReduce(product, limbs, modulus, nprime, out);
 }
 
 }  // namespace rsa
@@ -93,7 +149,9 @@ inline void multiplyModulo(const unsigned int *left, const unsigned int *right, 
 // Verifies a PKCS#1 v1.5 SHA-256 signature. modulus/exponent describe the issuing key.
 inline bool verifyRsaSignature(const unsigned char *modulusBytes, int modulusLength, unsigned int exponent,
                                const unsigned char *signature, int signatureLength, const unsigned char *hash32) {
-    if (signatureLength != modulusLength || modulusLength > rsa::kMaxLimbs * 4 || modulusLength % 4 != 0) return false;
+    if (signatureLength != modulusLength || modulusLength <= 0 || modulusLength > rsa::kMaxLimbs * 4 ||
+            modulusLength % 4 != 0) return false;
+    const int nlimbs = (modulusLength + 3) / 4;
 
     unsigned int modulus[rsa::kMaxLimbs];
     unsigned int signatureValue[rsa::kMaxLimbs];
@@ -102,27 +160,53 @@ inline bool verifyRsaSignature(const unsigned char *modulusBytes, int modulusLen
     unsigned int base[rsa::kMaxLimbs];
     unsigned int product[rsa::kMaxLimbs * 2];
 
-    rsa::fromBigEndian(modulusBytes, modulusLength, modulus, rsa::kMaxLimbs);
-    rsa::fromBigEndian(signature, signatureLength, signatureValue, rsa::kMaxLimbs);
-    if (rsa::isZero(modulus, rsa::kMaxLimbs) || rsa::compare(signatureValue, modulus, rsa::kMaxLimbs) >= 0) return false;
+    rsa::fromBigEndian(modulusBytes, modulusLength, modulus, nlimbs);
+    rsa::fromBigEndian(signature, signatureLength, signatureValue, nlimbs);
+    if (rsa::isZero(modulus, nlimbs) || rsa::compare(signatureValue, modulus, nlimbs) >= 0) return false;
 
     // accumulator = 1, base = signature; square-and-multiply over the public exponent.
     memset(accumulator, 0, sizeof(accumulator));
     accumulator[0] = 1;
-    memcpy(base, signatureValue, sizeof(base));
+    memcpy(base, signatureValue, sizeof(unsigned int) * nlimbs);
     int highest = 31;
     while (highest > 0 && ((exponent >> highest) & 1u) == 0) --highest;
-    for (int bit = highest; bit >= 0; --bit) {
-        rsa::multiplyModulo(accumulator, accumulator, modulus, product, result);
-        memcpy(accumulator, result, sizeof(accumulator));
-        if (((exponent >> bit) & 1u) != 0) {
-            rsa::multiplyModulo(accumulator, base, modulus, product, result);
-            memcpy(accumulator, result, sizeof(accumulator));
+
+    if ((modulus[0] & 1u) != 0) {
+        unsigned int r1[rsa::kMaxLimbs];
+        unsigned int r2[rsa::kMaxLimbs];
+        unsigned int baseMont[rsa::kMaxLimbs];
+        unsigned int one[rsa::kMaxLimbs];
+        memset(one, 0, sizeof(one));
+        one[0] = 1u;
+        const unsigned int nprime = rsa::montgomeryNPrime(modulus);
+        // r1 = R mod m (Montgomery 1), r2 = R^2 mod m (domain conversion factor).
+        rsa::pow2Modulo(32 * nlimbs, modulus, nlimbs, r1);
+        rsa::pow2Modulo(64 * nlimbs, modulus, nlimbs, r2);
+        rsa::montgomeryMultiply(signatureValue, r2, modulus, nprime, nlimbs, product, baseMont);
+        memcpy(accumulator, r1, sizeof(unsigned int) * nlimbs);
+        for (int bit = highest; bit >= 0; --bit) {
+            rsa::montgomeryMultiply(accumulator, accumulator, modulus, nprime, nlimbs, product, result);
+            memcpy(accumulator, result, sizeof(unsigned int) * nlimbs);
+            if (((exponent >> bit) & 1u) != 0) {
+                rsa::montgomeryMultiply(accumulator, baseMont, modulus, nprime, nlimbs, product, result);
+                memcpy(accumulator, result, sizeof(unsigned int) * nlimbs);
+            }
+        }
+        // Leave the Montgomery domain back into ordinary integers.
+        rsa::montgomeryMultiply(accumulator, one, modulus, nprime, nlimbs, product, result);
+    } else {
+        for (int bit = highest; bit >= 0; --bit) {
+            rsa::multiplyModuloBinary(accumulator, accumulator, modulus, nlimbs, product, result);
+            memcpy(accumulator, result, sizeof(unsigned int) * nlimbs);
+            if (((exponent >> bit) & 1u) != 0) {
+                rsa::multiplyModuloBinary(accumulator, base, modulus, nlimbs, product, result);
+                memcpy(accumulator, result, sizeof(unsigned int) * nlimbs);
+            }
         }
     }
 
     unsigned char encoded[rsa::kMaxLimbs * 4];
-    rsa::toBigEndian(accumulator, rsa::kMaxLimbs, encoded, modulusLength);
+    rsa::toBigEndian(result, nlimbs, encoded, modulusLength);
 
     // EM = 0x00 0x01 0xFF... 0x00 || DigestInfo(SHA-256) || hash
     static const unsigned char digestInfo[] = {

@@ -32,6 +32,8 @@ import kotlinx.coroutines.launch
 import okio.Path.Companion.toPath
 
 class MobileApp : App() {
+    private var webViewPreload: java.util.concurrent.Future<*>? = null
+    private var webViewPreloadExecutor: java.util.concurrent.ExecutorService? = null
 
     @org.greenrobot.eventbus.Subscribe(threadMode = org.greenrobot.eventbus.ThreadMode.MAIN)
     fun onPushEvent(event: com.github.tvbox.osc.event.RefreshEvent) {
@@ -50,6 +52,13 @@ class MobileApp : App() {
         } catch (error: LinkageError) {
             ReleaseIntegrity.recordFailure("准备启动组件和插件", "启动组件加载失败", error)
         }
+        if (ReleaseIntegrity.failure == null) {
+            val executor = java.util.concurrent.Executors.newSingleThreadExecutor()
+            webViewPreloadExecutor = executor
+            webViewPreload = executor.submit(Runnable {
+                android.webkit.WebSettings.getDefaultUserAgent(this@MobileApp)
+            })
+        }
     }
 
     override fun onCreate() {
@@ -64,6 +73,23 @@ class MobileApp : App() {
         }
         // 先把 WebView provider 初始化好再挂插件资源：动态挂载 AssetManager 会让 WebView 找不到自己的资源包。
         // 顺序必须在 super.onCreate() 之前，node 运行时/本机服务初始化要读插件 assets。
+        val future = webViewPreload
+        if (future != null) {
+            try {
+                future.get(12, java.util.concurrent.TimeUnit.SECONDS)
+            } catch (interrupted: InterruptedException) {
+                Thread.currentThread().interrupt()
+            } catch (_: Exception) {
+                // 后台预初始化失败时，下面在主线程同步初始化一次。
+            } finally {
+                webViewPreloadExecutor?.shutdownNow()
+                webViewPreloadExecutor = null
+            }
+        } else {
+            webViewPreloadExecutor?.shutdownNow()
+            webViewPreloadExecutor = null
+        }
+        // 预加载已成功时这里只是读取缓存的 UA；失败/超时则同步回退初始化 provider。
         runCatching { android.webkit.WebSettings.getDefaultUserAgent(this) }
             .onSuccess { Log.i("WebViewBoot", "provider ready") }
             .onFailure { Log.e("WebViewBoot", "provider init failed", it) }
@@ -95,6 +121,9 @@ class MobileApp : App() {
                         .maxSizeBytes(mb.coerceIn(64, 4096) * 1024L * 1024L)
                         .build()
                 }
+                .memoryCache {
+                    coil3.memory.MemoryCache.Builder().maxSizeBytes(96L * 1024 * 1024).build()
+                }
                 .components {
                     add(Interceptor { chain -> chain.proceed().also(ImageLoadStats::record) })
                     // 带时间戳/签名的海报地址按去掉这些参数后的地址做缓存键，见 StableImageKeys
@@ -122,12 +151,16 @@ class MobileApp : App() {
                 }
                 .build()
         }
-        com.github.tvbox.osc.mobile.bootstrap.WebDavBackupJobService.reschedule(this)
+        appScope.launch {
+            runCatching { com.github.tvbox.osc.mobile.bootstrap.WebDavBackupJobService.reschedule(this@MobileApp) }
+        }
     }
 
     override fun onPreferencesReady() {
         // 清掉旧版「豆瓣剧评服务地址」配置：剧评已改为本机直连豆瓣
-        com.github.tvbox.osc.mobile.extension.purgeLegacyExtensionPreferences()
+        appScope.launch {
+            runCatching { com.github.tvbox.osc.mobile.extension.purgeLegacyExtensionPreferences() }
+        }
         // 点播/直播默认 SurfaceView 渲染，可在「设置 → 播放设置」改成 TextureView
         // （短剧自己指定 TextureView，不受影响）
         if (!Hawk.contains(HawkConfig.PLAY_RENDER)) Hawk.put(HawkConfig.PLAY_RENDER, 1)

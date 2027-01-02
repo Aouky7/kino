@@ -271,6 +271,7 @@ public final class MobilePlaybackDiagnostics implements AnalyticsListener {
         StringBuilder builder = new StringBuilder();
         boolean available;
         try {
+            FfmpegSelfCheck.prepareLibraries();
             available = FfmpegLibrary.isAvailable();
         } catch (Throwable throwable) {
             return "查询失败：" + throwable.getClass().getSimpleName();

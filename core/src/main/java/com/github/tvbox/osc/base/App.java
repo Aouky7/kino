@@ -46,7 +46,9 @@ public class App extends MultiDexApplication {
         //初始化数据库
         AppDataManager.init();
         // Runtimes initialize only when the user invokes their capability.
-        FileUtils.cleanPlayerCache();
+        Thread cleanCacheThread = new Thread(FileUtils::cleanPlayerCache, "clean-player-cache");
+        cleanCacheThread.setDaemon(true);
+        cleanCacheThread.start();
         onClientCreate();
     }
 

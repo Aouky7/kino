@@ -18,8 +18,21 @@ import java.util.Map;
 public final class FfmpegSelfCheck {
 
     private static final String TAG = "FfmpegSelfCheck";
+    private static Runnable libraryPreloader;
+    private static boolean librariesPrepared;
 
     private FfmpegSelfCheck() {
+    }
+
+    public static synchronized void setLibraryPreloader(Runnable preloader) {
+        libraryPreloader = preloader;
+    }
+
+    public static synchronized void prepareLibraries() {
+        if (librariesPrepared) return;
+        Runnable preloader = libraryPreloader;
+        if (preloader != null) preloader.run();
+        librariesPrepared = true;
     }
 
     /**
@@ -27,6 +40,7 @@ public final class FfmpegSelfCheck {
      * for an already-loaded library and all probe results are pure queries.
      */
     public static void run() {
+        prepareLibraries();
         StringBuilder report = new StringBuilder();
         try {
             System.loadLibrary("ffmpegJNI");

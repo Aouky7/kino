@@ -12,8 +12,10 @@ import java.security.MessageDigest
 import java.security.Signature
 import java.security.cert.CertificateFactory
 import java.security.cert.X509Certificate
+import java.util.concurrent.Callable
 import java.util.concurrent.ExecutionException
-import java.util.concurrent.FutureTask
+import java.util.concurrent.Executors
+import java.util.concurrent.Future
 import java.util.zip.ZipFile
 
 /** Authenticates the running issuer and the exact capability files sealed by the release build. */
@@ -74,15 +76,16 @@ object ReleaseIntegrity {
 
     internal fun verifyHostFiles(apk: ZipFile, descriptor: JSONObject) {
         val listed = HashSet<String>()
-        val groups = listOf(mutableListOf<HostFile>(), mutableListOf<HostFile>())
-        val sizes = LongArray(2)
+        val groups = List(4) { mutableListOf<HostFile>() }
+        val sizes = LongArray(4)
         val files = descriptor.getJSONArray("files")
         for (index in 0 until files.length()) {
             val file = files.getJSONObject(index)
             val path = file.getString("path")
             require(listed.add(path)) { "能力包清单重复" }
             if (file.getString("capability") != "host") continue
-            val group = if (sizes[0] <= sizes[1]) 0 else 1
+            var group = 0
+            for (candidate in 1 until groups.size) if (sizes[candidate] < sizes[group]) group = candidate
             val entry = HostFile(path, file.getLong("size"), file.getString("sha256"))
             groups[group].add(entry)
             sizes[group] += entry.size
@@ -93,32 +96,28 @@ object ReleaseIntegrity {
             require(actual.add(entry.name)) { "安装包条目重复" }
         }
         require(actual == listed) { "安装包文件已改变" }
-        if (groups[1].isEmpty()) return verifyEntries(apk, groups[0])
 
-        // The caller holds the bootstrap monitor. The worker owns its ZIP, digest and buffer,
+        // The caller holds the bootstrap monitor. Each worker owns its ZIP, digest and buffer,
         // and must not call the bootstrap or any class that depends on the sealed payload.
         val path = apk.name
-        val secondary = groups[1]
-        val other = FutureTask<Unit> { ZipFile(path).use { verifyEntries(it, secondary) } }
-        val worker = Thread(other, "host-verify")
-        worker.start()
+        val pool = Executors.newFixedThreadPool(4)
+        val futures = ArrayList<Future<Unit>>()
         try {
-            verifyEntries(apk, groups[0])
-            other.get()
+            for (group in groups) {
+                futures.add(pool.submit(Callable<Unit> {
+                    ZipFile(path).use { verifyEntries(it, group) }
+                }))
+            }
+            for (future in futures) future.get()
         } catch (error: ExecutionException) {
+            for (future in futures) future.cancel(true)
             throw error.cause ?: error
         } catch (error: InterruptedException) {
+            for (future in futures) future.cancel(true)
             Thread.currentThread().interrupt()
             throw error
         } finally {
-            if (!other.isDone) {
-                other.cancel(true)
-                var interrupted = false
-                while (worker.isAlive) {
-                    try { worker.join() } catch (_: InterruptedException) { interrupted = true }
-                }
-                if (interrupted) Thread.currentThread().interrupt()
-            }
+            pool.shutdown()
         }
     }
 
