@@ -283,12 +283,14 @@ object ThumbQueue {
     }
 }
 
-/** 主题缩略图缓存：内存 LRU（约 40 张）+ 磁盘（cacheDir/rfw_thumbs，WebP） */
+/** 主题缩略图缓存：按像素字节预算的内存 LRU（24MB / 最多 40 张）+ 磁盘（cacheDir/rfw_thumbs，WebP） */
 object ThumbCache {
     private const val VERSION = 3
-    private val map = object : LinkedHashMap<String, androidx.compose.ui.graphics.ImageBitmap>(48, 0.75f, true) {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, androidx.compose.ui.graphics.ImageBitmap>?) = size > 40
-    }
+    private const val MAX_MEMORY_BYTES = 24L * 1024L * 1024L
+    private const val MAX_MEMORY_ENTRIES = 40
+    private const val MAX_DECODE_SIDE = 1024
+    private val map = LinkedHashMap<String, androidx.compose.ui.graphics.ImageBitmap>(48, 0.75f, true)
+    private var memoryBytes = 0L
     @Volatile private var appStamp: Long = 0L
     private var stamp by mutableStateOf(0)
 
@@ -306,6 +308,29 @@ object ThumbCache {
 
     fun memory(key: String) = synchronized(map) { map[key] }
 
+    private fun bitmapBytes(bitmap: androidx.compose.ui.graphics.ImageBitmap): Long =
+        bitmap.width.toLong().coerceAtLeast(0L) * bitmap.height.toLong().coerceAtLeast(0L) * 4L
+
+    private fun putMemory(key: String, bitmap: androidx.compose.ui.graphics.ImageBitmap) = synchronized(map) {
+        map.remove(key)?.let { memoryBytes -= bitmapBytes(it) }
+        val bytes = bitmapBytes(bitmap)
+        if (bytes <= MAX_MEMORY_BYTES) {
+            map[key] = bitmap
+            memoryBytes += bytes
+            val it = map.entries.iterator()
+            while (it.hasNext() && (memoryBytes > MAX_MEMORY_BYTES || map.size > MAX_MEMORY_ENTRIES)) {
+                val eldest = it.next()
+                it.remove()
+                memoryBytes -= bitmapBytes(eldest.value)
+            }
+        }
+    }
+
+    fun clearMemory() = synchronized(map) {
+        map.clear()
+        memoryBytes = 0L
+    }
+
     private fun file(context: android.content.Context, key: String) =
         java.io.File(java.io.File(context.cacheDir, "rfw_thumbs").apply { mkdirs() }, "$key.webp")
 
@@ -313,12 +338,19 @@ object ThumbCache {
         kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
             val f = file(context, key)
             if (!f.isFile) return@withContext null
-            runCatching { android.graphics.BitmapFactory.decodeFile(f.absolutePath)?.asImageBitmap() }.getOrNull()
-                ?.also { synchronized(map) { map[key] = it } }
+            runCatching {
+                val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                android.graphics.BitmapFactory.decodeFile(f.absolutePath, bounds)
+                if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return@runCatching null
+                var sample = 1
+                while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= MAX_DECODE_SIDE) sample *= 2
+                val options = android.graphics.BitmapFactory.Options().apply { inSampleSize = sample }
+                android.graphics.BitmapFactory.decodeFile(f.absolutePath, options)?.asImageBitmap()
+            }.getOrNull()?.also { putMemory(key, it) }
         }
 
     fun put(context: android.content.Context, key: String, bitmap: androidx.compose.ui.graphics.ImageBitmap) {
-        synchronized(map) { map[key] = bitmap }
+        putMemory(key, bitmap)
         stamp++
         val app = context.applicationContext
         @OptIn(kotlinx.coroutines.DelicateCoroutinesApi::class)

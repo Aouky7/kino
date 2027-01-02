@@ -10,6 +10,8 @@ import android.view.Surface;
 import android.view.SurfaceHolder;
 
 import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 import tv.danmaku.ijk.media.player.IMediaPlayer;
 import tv.danmaku.ijk.media.player.IjkMediaPlayer;
@@ -159,24 +161,31 @@ public class IjkPlayer extends AbstractPlayer implements IMediaPlayer.OnErrorLis
         mMediaPlayer.seekTo(PlayerUtils.safeTimeMs(time));
     }
 
+    private static class ReleaseExecutorHolder {
+        static final ExecutorService EXECUTOR = Executors.newSingleThreadExecutor(r -> {
+            Thread t = new Thread(r, "ijk-release");
+            t.setDaemon(true);
+            return t;
+        });
+    }
+
     @Override
     public void release() {
-        mMediaPlayer.setOnErrorListener(null);
-        mMediaPlayer.setOnCompletionListener(null);
-        mMediaPlayer.setOnInfoListener(null);
-        mMediaPlayer.setOnBufferingUpdateListener(null);
-        mMediaPlayer.setOnPreparedListener(null);
-        mMediaPlayer.setOnVideoSizeChangedListener(null);
-        new Thread() {
-            @Override
-            public void run() {
-                try {
-                    mMediaPlayer.release();
-                } catch (Exception e) {
-                    e.printStackTrace();
-                }
+        final IjkMediaPlayer player = mMediaPlayer;
+        if (player == null) return;
+        player.setOnErrorListener(null);
+        player.setOnCompletionListener(null);
+        player.setOnInfoListener(null);
+        player.setOnBufferingUpdateListener(null);
+        player.setOnPreparedListener(null);
+        player.setOnVideoSizeChangedListener(null);
+        ReleaseExecutorHolder.EXECUTOR.execute(() -> {
+            try {
+                player.release();
+            } catch (Exception e) {
+                e.printStackTrace();
             }
-        }.start();
+        });
     }
 
     @Override

@@ -1,6 +1,6 @@
 package com.github.tvbox.osc.mobile.tmdb
 
-import java.util.concurrent.ConcurrentHashMap
+import java.util.Collections
 import kotlin.math.abs
 
 /**
@@ -22,7 +22,13 @@ data class DoubanFallbackSeed(
 
 object DoubanDetailFallbackStore {
 
-    private val map = ConcurrentHashMap<Int, DoubanFallbackSeed>()
+    private const val MAX_ENTRIES = 400
+    private val map: MutableMap<Int, DoubanFallbackSeed> = Collections.synchronizedMap(
+        object : LinkedHashMap<Int, DoubanFallbackSeed>(64, 0.75f, true) {
+            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Int, DoubanFallbackSeed>?): Boolean =
+                size > MAX_ENTRIES
+        },
+    )
 
     fun register(seed: DoubanFallbackSeed): Int {
         val numeric = seed.doubanId.toLongOrNull() ?: seed.doubanId.hashCode().toLong()

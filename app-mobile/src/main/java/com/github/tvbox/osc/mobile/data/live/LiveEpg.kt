@@ -29,7 +29,7 @@ object LiveEpg {
     private const val MIN_DAY_PROGRAMS = 3
 
     private val GMT8: TimeZone = TimeZone.getTimeZone("GMT+8:00")
-    private val cache = HashMap<String, List<LiveEpgProgram>>()
+    private val cache = LiveEpgMemoryCache()
 
     data class Resolved(val logo: String, val tagName: String)
 
@@ -56,12 +56,14 @@ object LiveEpg {
         return DEFAULT_EPG_ADDRESS
     }
 
-    // 缓存只由主线程读取、提交；已取消的阻塞请求不能写回旧节目单。
-    fun cached(channel: LiveChannel): List<LiveEpgProgram>? = cache[cacheKey(channel)]
+    // 内部有界 LRU + 同步；跨天视为 miss 触发重新拉取，已取消的阻塞请求不能写回旧节目单。
+    fun cached(channel: LiveChannel): List<LiveEpgProgram>? = cache.get(channel.name)
 
     internal fun rememberPrograms(channel: LiveChannel, programs: List<LiveEpgProgram>) {
-        cache[cacheKey(channel)] = programs
+        cache.put(channel.name, programs)
     }
+
+    fun clearMemory() = cache.clear()
 
     /** 阻塞调用，放 IO 线程。加载今天及过去 6 天，供节目单七天回看。 */
     fun fetch(channel: LiveChannel, tagName: String, configEpg: String): List<LiveEpgProgram> {
@@ -107,9 +109,6 @@ object LiveEpg {
 
     private fun isTemplate(address: String): Boolean =
         address.contains("{name}") || address.contains("{date}")
-
-    private fun cacheKey(channel: LiveChannel): String =
-        channel.name + "_" + SimpleDateFormat("MM-dd", Locale.getDefault()).format(Date())
 
     private fun request(url: String, tagName: String, date: Date): List<LiveEpgProgram>? = runCatching {
         val client = OkGoHelper.getDefaultClient() ?: com.github.catvod.net.OkHttp.client()
@@ -264,6 +263,54 @@ object LiveEpg {
         runCatching { URLEncoder.encode(value, "UTF-8").replace("+", "%20") }.getOrDefault(value)
 
     private val CCTV: Pattern = Pattern.compile("(?i)^(CCTV\\d+(?:\\+|K)?)(?:[\\u4e00-\\u9fa5].*|$)")
+}
+
+/** 节目单内存缓存策略：key 只存频道名，value 记录抓取当日（GMT+8 yyyy-MM-dd），跨天 miss。纯 JVM 可测。 */
+internal class LiveEpgMemoryCache(
+    private val maxChannels: Int = 40,
+    private val maxPrograms: Int = 30_000,
+    private val dayProvider: () -> String = {
+        SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
+            .apply { timeZone = TimeZone.getTimeZone("GMT+8:00") }
+            .format(Date())
+    },
+) {
+    private data class Entry(val day: String, val programs: List<LiveEpgProgram>)
+
+    private val map = LinkedHashMap<String, Entry>(32, 0.75f, true)
+    private var totalPrograms = 0
+
+    val size: Int get() = synchronized(map) { map.size }
+    val programCount: Int get() = synchronized(map) { totalPrograms }
+
+    fun get(channelName: String): List<LiveEpgProgram>? = synchronized(map) {
+        val entry = map[channelName] ?: return@synchronized null
+        if (entry.day != dayProvider()) {
+            map.remove(channelName)
+            totalPrograms -= entry.programs.size
+            null
+        } else {
+            entry.programs
+        }
+    }
+
+    fun put(channelName: String, programs: List<LiveEpgProgram>) = synchronized(map) {
+        map.remove(channelName)?.let { totalPrograms -= it.programs.size }
+        if (maxChannels <= 0 || maxPrograms <= 0 || programs.size > maxPrograms) return@synchronized
+        map[channelName] = Entry(dayProvider(), programs)
+        totalPrograms += programs.size
+        val it = map.entries.iterator()
+        while (it.hasNext() && (map.size > maxChannels || totalPrograms > maxPrograms)) {
+            val eldest = it.next()
+            it.remove()
+            totalPrograms -= eldest.value.programs.size
+        }
+    }
+
+    fun clear() = synchronized(map) {
+        map.clear()
+        totalPrograms = 0
+    }
 }
 
 /** 生成回看地址 */

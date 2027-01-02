@@ -30,18 +30,23 @@ internal object TmdbArtwork {
     suspend fun colorSample(url: String, image: Image): TmdbArtworkColors? {
         cachedColors(url)?.let { return it }
         return withContext(Dispatchers.Default) {
-            val bitmap = image.toBitmap()
-            val readable = if (bitmap.config == Bitmap.Config.HARDWARE) bitmap.copy(Bitmap.Config.ARGB_8888, false) ?: return@withContext null else bitmap
-            val scale = (96f / readable.width).coerceAtMost(1f)
-            val sample = if (scale < 1f) Bitmap.createScaledBitmap(readable, (readable.width * scale).roundToInt().coerceAtLeast(1),
-                (readable.height * scale).roundToInt().coerceAtLeast(1), true) else readable
-            try {
-                val pixels = IntArray(sample.width * sample.height)
-                sample.getPixels(pixels, 0, sample.width, 0, 0, sample.width, sample.height)
-                sampleArtworkColors(sample.width, sample.height, pixels).takeIf { it.seams.isNotEmpty() }?.also { colors.put(key(url), it) }
-            } finally {
-                if (sample !== readable) sample.recycle()
-                if (readable !== bitmap) readable.recycle()
+            runCatching {
+                val bitmap = image.toBitmap()
+                val readable = if (bitmap.config == Bitmap.Config.HARDWARE) bitmap.copy(Bitmap.Config.ARGB_8888, false) ?: return@runCatching null else bitmap
+                val scale = (96f / readable.width).coerceAtMost(1f)
+                val sample = if (scale < 1f) Bitmap.createScaledBitmap(readable, (readable.width * scale).roundToInt().coerceAtLeast(1),
+                    (readable.height * scale).roundToInt().coerceAtLeast(1), true) else readable
+                try {
+                    val pixels = IntArray(sample.width * sample.height)
+                    sample.getPixels(pixels, 0, sample.width, 0, 0, sample.width, sample.height)
+                    sampleArtworkColors(sample.width, sample.height, pixels).takeIf { it.seams.isNotEmpty() }?.also { colors.put(key(url), it) }
+                } finally {
+                    if (sample !== readable) sample.recycle()
+                    if (readable !== bitmap) readable.recycle()
+                }
+            }.getOrElse {
+                if (it is kotlinx.coroutines.CancellationException) throw it
+                null
             }
         }
     }

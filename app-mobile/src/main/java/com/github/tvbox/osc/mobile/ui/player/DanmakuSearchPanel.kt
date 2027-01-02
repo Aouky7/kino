@@ -1129,13 +1129,9 @@ private fun InterfaceSourceWebView(url: String, keyword: String) {
         }
     }
     val webView = webViewOutcome.getOrNull()
-    DisposableEffect(webView) {
-        onDispose {
-            webView?.let { view ->
-                view.stopLoading()
-                view.destroy()
-            }
-        }
+    val holder = remember(webView) { DanmakuWebViewHolder(webView) }
+    DisposableEffect(holder) {
+        onDispose { holder.destroyOnce() }
     }
     Box(Modifier.fillMaxSize()) {
         if (webView == null) {
@@ -1153,9 +1149,10 @@ private fun InterfaceSourceWebView(url: String, keyword: String) {
         AndroidView(
             factory = {
                 // 等 WebView 真正拿到高度再加载，否则页面按 0 高布局，React 根节点会被裁掉
-                webView.post { if (webView.url == null) webView.loadUrl(url) }
+                holder.postLoad(url)
                 webView
             },
+            onRelease = { holder.destroyOnce() },
             modifier = Modifier.fillMaxSize(),
         )
         if (loading.value) {
@@ -1181,6 +1178,30 @@ private fun InterfaceSourceWebView(url: String, keyword: String) {
                 }) { Text("重试") }
             }
         }
+    }
+}
+
+/** WebView 幂等拆除：onRelease 与 DisposableEffect 任一先触发都只执行一次完整拆链。 */
+private class DanmakuWebViewHolder(private val view: WebView?) {
+    private val destroyed = java.util.concurrent.atomic.AtomicBoolean(false)
+
+    fun postLoad(url: String) {
+        val v = view ?: return
+        v.post {
+            if (!destroyed.get() && v.url == null) runCatching { v.loadUrl(url) }
+        }
+    }
+
+    fun destroyOnce() {
+        val v = view ?: return
+        if (!destroyed.compareAndSet(false, true)) return
+        runCatching { (v.parent as? ViewGroup)?.removeView(v) }
+        runCatching { v.stopLoading() }
+        runCatching { v.setOnTouchListener(null) }
+        runCatching { v.webViewClient = WebViewClient() }
+        runCatching { v.webChromeClient = WebChromeClient() }
+        runCatching { v.removeAllViews() }
+        runCatching { v.destroy() }
     }
 }
 

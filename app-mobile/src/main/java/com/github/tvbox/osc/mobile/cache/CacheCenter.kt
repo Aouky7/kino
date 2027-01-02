@@ -6,10 +6,13 @@ import android.content.res.Configuration
 import android.os.StatFs
 import com.github.tvbox.osc.mobile.bootstrap.CapabilityBootstrap
 import com.github.tvbox.osc.mobile.data.HomeSnapshotStore
+import com.github.tvbox.osc.mobile.data.live.LiveEpg
+import com.github.tvbox.osc.mobile.data.shortdrama.ShortDramaRepository
 import com.github.tvbox.osc.mobile.tmdb.TmdbAutoScraper
 import com.github.tvbox.osc.mobile.tmdb.TmdbMatcher
 import com.github.tvbox.osc.mobile.tmdb.TmdbResponseCache
 import com.github.tvbox.osc.mobile.tmdb.TmdbStore
+import com.github.tvbox.osc.mobile.ui.home.diy.ThumbCache
 import com.github.tvbox.osc.mobile.ui.home.rfw.RfwTmdbArtStore
 import com.github.tvbox.osc.mobile.ui.player.NextEpisodePrecacheBridge
 import kotlinx.coroutines.Dispatchers
@@ -74,14 +77,14 @@ object CacheCenter {
             override fun onTrimMemory(level: Int) {
                 // 系统开始回收后台进程（BACKGROUND=40）：内存层随时能从磁盘重建，先让出来
                 if (level >= 40) {
-                    TmdbResponseCache.dropMemory()
+                    dropMemoryCaches()
                     NextEpisodePrecacheBridge.evictAllUnused(app)
                 }
             }
             override fun onConfigurationChanged(newConfig: Configuration) = Unit
             @Deprecated("Deprecated in Java")
             override fun onLowMemory() {
-                TmdbResponseCache.dropMemory()
+                dropMemoryCaches()
                 NextEpisodePrecacheBridge.evictAllUnused(app)
             }
         })
@@ -214,6 +217,7 @@ object CacheCenter {
             runCatching { com.github.tvbox.osc.api.ApiConfig.get().clearSpiderCache() }
             runCatching { com.github.tvbox.osc.viewmodel.SourceViewModel.clearRuntimeCache() }
         }
+        dropMemoryCaches()
         return CleanResult(freed, reload)
     }
 
@@ -258,7 +262,15 @@ object CacheCenter {
         deleteTree(File(context.noBackupFilesDir, ImdbTrailerMediaCache.DIRECTORY))
     }
 
+    private fun dropMemoryCaches() {
+        TmdbResponseCache.dropMemory()
+        LiveEpg.clearMemory()
+        ShortDramaRepository.dropMemory()
+        ThumbCache.clearMemory()
+    }
+
     private fun clearImages(context: Context): Long {
+        ThumbCache.clearMemory()
         val loader = runCatching { coil3.SingletonImageLoader.get(context) }.getOrNull()
         runCatching { loader?.memoryCache?.clear() }
         val disk = loader?.diskCache

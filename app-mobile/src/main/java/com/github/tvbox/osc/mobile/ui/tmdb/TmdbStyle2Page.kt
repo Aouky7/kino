@@ -104,7 +104,6 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.asFlow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
-import coil3.request.allowHardware
 import com.github.tvbox.osc.bean.VodInfo
 import com.github.tvbox.osc.cache.RoomDataManger
 import com.github.tvbox.osc.data.AppDataManager
@@ -447,13 +446,13 @@ internal fun TmdbStyle2Page(
                     itemsIndexed(slides, key = { _, item -> item.path }) { _, item ->
                         val imageUrl = TmdbApi.getImageUrl(item.path, if (item.poster) "w780" else "w1280")
                         val originalRequest = rememberPicModelFade(imageUrl, crossfadeMs = 220)
-                        val imageRequest = remember(originalRequest) { originalRequest?.newBuilder()?.allowHardware(false)?.build() }
                         Box(Modifier.width(width).fillParentMaxHeight()) {
-                            AsyncImage(model = imageRequest, contentDescription = null, contentScale = ContentScale.Crop,
+                            AsyncImage(model = originalRequest, contentDescription = null, contentScale = ContentScale.Crop,
                                 alignment = if (landscape || (item.poster && !metrics.widePortrait)) Alignment.Center else Alignment.TopCenter, modifier = Modifier.fillMaxSize(),
-                                onSuccess = { result ->
+                                onSuccess = { _ ->
                                     loadedHeroUrls = loadedHeroUrls + imageUrl
-                                    vm.artworkLoaded(imageUrl, result.result.image)
+                                    // 展示走硬件位图，取色走 144px 小尺寸软件采样，避免对大图做整图 ARGB 复制
+                                    vm.artworkTint(imageUrl, context)
                                 })
                         }
                     }

@@ -7,6 +7,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
+import java.util.Collections
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.abs
 
@@ -25,7 +26,13 @@ internal data class DoubanSubjectMatch(
  */
 internal object DoubanTmdbBridge {
 
-    private val memory = ConcurrentHashMap<String, Any>()
+    private const val MAX_MEMORY_ENTRIES = 500
+    private val memory: MutableMap<String, Any> = Collections.synchronizedMap(
+        object : LinkedHashMap<String, Any>(64, 0.75f, true) {
+            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Any>?): Boolean =
+                size > MAX_MEMORY_ENTRIES
+        },
+    )
     private val inflight = ConcurrentHashMap<String, CompletableDeferred<DoubanSubjectMatch?>>()
     private val NO_MATCH = Any()
 

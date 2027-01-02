@@ -2,6 +2,7 @@ package com.github.tvbox.osc.mobile.data.shortdrama
 
 import com.github.tvbox.osc.api.ApiConfig
 import com.github.tvbox.osc.bean.SourceBean
+import com.github.tvbox.osc.mobile.cache.CharBudgetLru
 import com.github.tvbox.osc.mobile.data.playHeaders
 import com.github.tvbox.osc.mobile.data.push.MobilePlayResolver
 import com.github.tvbox.osc.mobile.data.network.awaitTextResponse
@@ -276,8 +277,12 @@ object ShortDramaRepository {
     private data class CommentCache(val at: Long, val data: JSONObject)
     private val commentsCache = ConcurrentHashMap<String, CommentCache>()
     private val unsupportedUntil = ConcurrentHashMap<String, Long>()
+    private const val COMMENT_LOCK_STRIPES = 32
+    private const val SCOPE_FLAG_LIMIT = 512
     private val supportedComments = ConcurrentHashMap.newKeySet<String>()
-    private val commentLocks = ConcurrentHashMap<String, Mutex>()
+    private val commentLocks = Array(COMMENT_LOCK_STRIPES) { Mutex() }
+    private fun commentLock(key: String): Mutex =
+        commentLocks[(key.hashCode() and 0x7fffffff) % commentLocks.size]
     private const val COMMENT_TTL = 600_000L
     fun invalidateComments(sourceKey: String, id: String) {
         val prefix = "${scope()}|$sourceKey|$id|"
@@ -295,7 +300,7 @@ object ShortDramaRepository {
         val source = ApiConfig.get().getSource(sourceKey) ?: error("该短剧源已不存在")
         val sourceId = "${scope()}|$sourceKey"
         val key = "$sourceId|${ids.joinToString("|")}|$page"
-        return commentLocks.getOrPut(key) { Mutex() }.withLock {
+        return commentLock(key).withLock {
             commentsCache[key]?.takeIf { page == 1 && System.currentTimeMillis() - it.at < COMMENT_TTL }?.let { return@withLock it.data }
             var failure: Exception? = null
             val methods = if (ApiConfig.isNodeJsSource(source)) listOf("comment", "commentContent") else listOf("commentContent", "comment")
@@ -305,7 +310,7 @@ object ShortDramaRepository {
                     if (json.optJSONArray("list") == null || listOf("hasMore", "pageSize", "pageCount", "version").none(json::has)) {
                         error("该源未实现评论接口")
                     }
-                    supportedComments.add(sourceId)
+                    addBoundedScope(supportedComments, sourceId)
                     unsupportedUntil.remove(sourceId)
                     if (page == 1) {
                         if (commentsCache.size > 100) commentsCache.clear()
@@ -316,38 +321,77 @@ object ShortDramaRepository {
                 catch (error: Exception) { failure = error }
             }
             // A temporary paging/network error must not hide a previously working comment source.
-            if (sourceId !in supportedComments) unsupportedUntil[sourceId] = System.currentTimeMillis() + COMMENT_TTL
+            if (sourceId !in supportedComments) {
+                val now = System.currentTimeMillis()
+                pruneUnsupported(unsupportedUntil, now)
+                unsupportedUntil[sourceId] = now + COMMENT_TTL
+            }
             throw failure ?: IllegalStateException("该源未实现评论接口")
         }
     }
 
-    private data class DanmakuCache(val at: Long, val text: String)
-    private val danmakuCache = ConcurrentHashMap<String, DanmakuCache>()
+    private const val DANMAKU_TTL = 600_000L
+    private val danmakuCache = CharBudgetLru<String>(
+        maxTotalChars = 6_000_000L,
+        ttlMs = DANMAKU_TTL,
+        maxEntries = 256,
+        charCount = { it.length },
+    )
     private val unsupportedDanmakuUntil = ConcurrentHashMap<String, Long>()
     private val supportedDanmaku = ConcurrentHashMap.newKeySet<String>()
-    private const val DANMAKU_TTL = 600_000L
 
     /** 播放响应没带弹幕时按集再要一次：源可以回 XML，也可以回 {danmaku|danmu|url|xml}。 */
     suspend fun danmaku(sourceKey: String, ids: List<String>): String {
         val sourceId = "${scope()}|$sourceKey"
         if ((unsupportedDanmakuUntil[sourceId] ?: 0) > System.currentTimeMillis()) return ""
         val key = "$sourceId|${ids.joinToString("|")}"
-        danmakuCache[key]?.takeIf { System.currentTimeMillis() - it.at < DANMAKU_TTL }?.let { return it.text }
+        danmakuCache.get(key)?.let { return it }
         val args = mapOf("ids" to ids, "id" to ids.firstOrNull().orEmpty(), "url" to ids.getOrElse(1) { "" })
         for (method in listOf("danmaku", "danmu")) {
             try {
                 val text = danmakuText(callRaw(sourceKey, method, args))
                 if (text.isBlank()) continue
-                supportedDanmaku.add(sourceId)
+                addBoundedScope(supportedDanmaku, sourceId)
                 unsupportedDanmakuUntil.remove(sourceId)
-                if (danmakuCache.size > 64) danmakuCache.clear()
-                danmakuCache[key] = DanmakuCache(System.currentTimeMillis(), text)
+                danmakuCache.put(key, text)
                 return text
             } catch (cancel: CancellationException) { throw cancel }
             catch (_: Exception) { }
         }
-        if (sourceId !in supportedDanmaku) unsupportedDanmakuUntil[sourceId] = System.currentTimeMillis() + DANMAKU_TTL
+        if (sourceId !in supportedDanmaku) {
+            val now = System.currentTimeMillis()
+            pruneUnsupported(unsupportedDanmakuUntil, now)
+            unsupportedDanmakuUntil[sourceId] = now + DANMAKU_TTL
+        }
         return ""
+    }
+
+    fun dropMemory() {
+        danmakuCache.clear()
+        commentsCache.clear()
+        unsupportedUntil.clear()
+        supportedComments.clear()
+        unsupportedDanmakuUntil.clear()
+        supportedDanmaku.clear()
+        actorCache.clear()
+    }
+
+    private fun pruneUnsupported(map: ConcurrentHashMap<String, Long>, now: Long) {
+        for ((key, until) in map) {
+            if (until <= now) map.remove(key, until)
+        }
+        if (map.size > SCOPE_FLAG_LIMIT) {
+            val excess = map.size - SCOPE_FLAG_LIMIT / 2
+            map.entries.sortedBy { it.value }.take(excess).forEach { map.remove(it.key, it.value) }
+        }
+    }
+
+    private fun addBoundedScope(set: MutableSet<String>, scope: String) {
+        set.add(scope)
+        if (set.size > SCOPE_FLAG_LIMIT) {
+            val excess = set.size - SCOPE_FLAG_LIMIT / 2
+            set.asSequence().take(excess).toList().forEach { set.remove(it) }
+        }
     }
 
     internal fun danmakuText(raw: String): String {
