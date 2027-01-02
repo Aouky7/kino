@@ -292,12 +292,13 @@ fun PlayerHost(
     val enterPip: () -> Unit = { PipController.enter(context) }
 
     // 退到后台：没开后台播放就暂停（小窗里 Activity 不会 STOP，照常播）
+    // ON_RESUME 而非 ON_START 恢复：亮屏停在锁屏界面时不抢播，解锁后再恢复。
     val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
     DisposableEffect(lifecycle, session) {
         val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
             when (event) {
                 androidx.lifecycle.Lifecycle.Event.ON_STOP -> session.onBackground()
-                androidx.lifecycle.Lifecycle.Event.ON_START -> session.onForeground()
+                androidx.lifecycle.Lifecycle.Event.ON_RESUME -> session.onForeground()
                 else -> Unit
             }
         }
@@ -580,14 +581,12 @@ fun PlayerHost(
             if (!controls && !locked && !pip) {
                 OsdCorners(session = session, safeInsets = overlayInsets)
             }
-            if (showPlayerMiniProgress(session.bottomProgress, fullscreen, controls && !locked, pip, session.duration)) {
-                PlayerMiniProgress(
-                    progress = session.position.toFloat() / session.duration,
-                    buffered = session.buffered / 100f,
-                    fullscreen = fullscreen,
-                    modifier = Modifier.align(Alignment.BottomCenter),
-                )
-            }
+            PlayerMiniProgressSlot(
+                session = session,
+                fullscreen = fullscreen,
+                controlsVisible = controls && !locked,
+                pip = pip,
+            )
 
             // 控件收起后的 logo 水印，没有 logo 就整块不出现
             val watermarkCorner = TmdbStore.playerWatermarkCorner
@@ -2666,29 +2665,61 @@ private fun OsdCorners(session: PlayerSession, safeInsets: WindowInsets) {
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             if (session.osdProgress) {
-                Text(
-                    text = "${formatTime(session.position)}/${formatTime(session.duration)}",
-                    color = Color.White,
-                    fontSize = size,
-                    maxLines = 1,
-                    softWrap = false,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
+                OsdProgressText(session = session, fontSize = size, modifier = Modifier.weight(1f))
             } else {
                 Spacer(Modifier.weight(1f))
             }
             if (session.osdSpeed) {
-                Text(
-                    text = formatOsdSpeed(session.tcpSpeed),
-                    color = Color.White,
-                    fontSize = size,
-                    maxLines = 1,
-                    softWrap = false,
-                )
+                OsdSpeedText(session = session, fontSize = size)
             }
         }
     }
+}
+
+/** 隔离 session.position / tcpSpeed 的 400ms 心跳，外层 OsdCorners 与 PlayerHost 不随之重组。 */
+@Composable
+private fun androidx.compose.foundation.layout.BoxScope.PlayerMiniProgressSlot(
+    session: PlayerSession,
+    fullscreen: Boolean,
+    controlsVisible: Boolean,
+    pip: Boolean,
+) {
+    val duration = session.duration
+    if (!showPlayerMiniProgress(session.bottomProgress, fullscreen, controlsVisible, pip, duration)) return
+    PlayerMiniProgress(
+        progress = session.position.toFloat() / duration,
+        buffered = session.buffered / 100f,
+        fullscreen = fullscreen,
+        modifier = Modifier.align(Alignment.BottomCenter),
+    )
+}
+
+@Composable
+private fun OsdProgressText(
+    session: PlayerSession,
+    fontSize: androidx.compose.ui.unit.TextUnit,
+    modifier: Modifier = Modifier,
+) {
+    Text(
+        text = "${formatTime(session.position)}/${formatTime(session.duration)}",
+        color = Color.White,
+        fontSize = fontSize,
+        maxLines = 1,
+        softWrap = false,
+        overflow = TextOverflow.Ellipsis,
+        modifier = modifier,
+    )
+}
+
+@Composable
+private fun OsdSpeedText(session: PlayerSession, fontSize: androidx.compose.ui.unit.TextUnit) {
+    Text(
+        text = formatOsdSpeed(session.tcpSpeed),
+        color = Color.White,
+        fontSize = fontSize,
+        maxLines = 1,
+        softWrap = false,
+    )
 }
 
 /** 部分电影源将相同文件名同时作为片名和集名，只在屏显中去掉重复部分。 */

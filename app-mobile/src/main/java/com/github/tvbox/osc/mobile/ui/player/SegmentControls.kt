@@ -53,9 +53,25 @@ private val Segment.tint get() = when (kind) {
 internal fun rememberSegmentAction(
     session: PlayerSession, hasNext: Boolean, onNext: () -> Unit, visible: Boolean
 ): (@Composable () -> Unit)? {
+    // 不可见分支提前返回，不读取 session.position，避免 400ms 位置心跳拖着调用方重组。
+    if (!visible) return null
     val back = session.undoPosition
-    val part = if (back != null) session.undoSegment else session.visibleSegments.firstOrNull {
-        it != session.dismissedSegment && session.position in it.start until it.end &&
+    val position = session.position
+    val dismissed = session.dismissedSegment
+    val allSegments = session.segments
+    val introMode = session.skipIntro
+    val outroMode = session.skipOutro
+    val visibleSegments = remember(allSegments, introMode, outroMode) {
+        allSegments.filter {
+            when (it.kind) {
+                "intro" -> introMode == 0
+                "next", "credits", "bonus" -> outroMode == 0
+                else -> true
+            }
+        }
+    }
+    val part = if (back != null) session.undoSegment else visibleSegments.firstOrNull {
+        it != dismissed && position in it.start until it.end &&
             (it.kind != "next" || hasNext)
     }
     if (part == null) return null
@@ -76,7 +92,6 @@ internal fun rememberSegmentAction(
         }
         session.handleSegment(part, next, automatic = true)
     }
-    if (!visible) return null
     return {
         GlassCapsule(height = 30.dp) {
             Row(

@@ -50,7 +50,11 @@ import java.util.Comparator;
 import java.util.Date;
 import java.util.Enumeration;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.zip.ZipEntry;
@@ -112,6 +116,7 @@ public class RemoteServer extends NanoHTTPD {
     }
 
     private Response getProxy(Object[] rs){
+        InputStream stream = null;
         try {
             if (rs == null || rs.length < 3) {
                 LOG.e("echo-proxy error: empty proxy result");
@@ -120,27 +125,83 @@ public class RemoteServer extends NanoHTTPD {
             if (rs[0] instanceof NanoHTTPD.Response) return (NanoHTTPD.Response) rs[0];
             int code = (int) rs[0];
             String mime = (String) rs[1];
-            InputStream stream = rs[2] != null ? (InputStream) rs[2] : null;
-            Response response = NanoHTTPD.newChunkedResponse(
-                    Response.Status.lookup(code),
-                    mime,
-                    stream
-            );
-            // 添加头部信息
+            stream = rs[2] != null ? (InputStream) rs[2] : null;
+
+            Map<String, String> rawHeaders = null;
             if (rs.length >= 4 && rs[3] instanceof Map) {
                 @SuppressWarnings("unchecked")
                 Map<String, String> mapHeader = (Map<String, String>) rs[3];
-                if(!mapHeader.isEmpty()){
-                    for (String key : mapHeader.keySet()) {
-                        response.addHeader(key, mapHeader.get(key));
+                rawHeaders = mapHeader;
+            }
+            Set<String> skipHeaders = new HashSet<>(Arrays.asList(
+                    "content-length", "transfer-encoding", "connection", "keep-alive",
+                    "proxy-connection", "upgrade", "te", "trailer",
+                    "proxy-authenticate", "proxy-authorization"));
+            if (rawHeaders != null) {
+                for (Map.Entry<String, String> entry : rawHeaders.entrySet()) {
+                    String key = entry.getKey();
+                    if (key != null && "connection".equalsIgnoreCase(key) && entry.getValue() != null) {
+                        for (String token : entry.getValue().split(",")) {
+                            String tokenTrimmed = token.trim().toLowerCase(Locale.US);
+                            if (!tokenTrimmed.isEmpty()) skipHeaders.add(tokenTrimmed);
+                        }
                     }
                 }
             }
+            Map<String, String> safeHeaders = new LinkedHashMap<>();
+            if (rawHeaders != null && !rawHeaders.isEmpty()) {
+                for (Map.Entry<String, String> entry : rawHeaders.entrySet()) {
+                    String key = entry.getKey();
+                    String value = entry.getValue();
+                    if (key == null || value == null) continue;
+                    String lowerKey = key.toLowerCase(Locale.US);
+                    if (skipHeaders.contains(lowerKey)) continue;
+                    if (key.indexOf('\r') >= 0 || key.indexOf('\n') >= 0 || value.indexOf('\r') >= 0 || value.indexOf('\n') >= 0) {
+                        continue;
+                    }
+                    safeHeaders.put(key, value);
+                }
+            }
+
+            long contentLength = parseContentLength(rawHeaders);
+            Response.Status status = Response.Status.lookup(code);
+            if (status == null) status = Response.Status.INTERNAL_ERROR;
+
+            Response response;
+            if ((code == 200 || code == 206) && code != 204 && code != 304 && stream != null && contentLength >= 0L) {
+                response = NanoHTTPD.newFixedLengthResponse(status, mime, stream, contentLength);
+            } else {
+                response = NanoHTTPD.newChunkedResponse(status, mime, stream);
+            }
+            for (Map.Entry<String, String> entry : safeHeaders.entrySet()) {
+                response.addHeader(entry.getKey(), entry.getValue());
+            }
             return response;
         } catch (Throwable th) {
+            if (stream != null) {
+                try {
+                    stream.close();
+                } catch (Throwable ignored) {
+                }
+            }
             LOG.e("echo-proxy error: " + th.getMessage());
             return NanoHTTPD.newFixedLengthResponse(Response.Status.INTERNAL_ERROR, NanoHTTPD.MIME_PLAINTEXT, "500");
         }
+    }
+
+    private static long parseContentLength(Map<String, String> headers) {
+        if (headers == null) return -1L;
+        for (Map.Entry<String, String> entry : headers.entrySet()) {
+            if (entry.getKey() != null && "content-length".equalsIgnoreCase(entry.getKey()) && entry.getValue() != null) {
+                try {
+                    long value = Long.parseLong(entry.getValue().trim());
+                    return value >= 0L ? value : -1L;
+                } catch (Throwable ignored) {
+                    return -1L;
+                }
+            }
+        }
+        return -1L;
     }
 
     @Override

@@ -43,8 +43,12 @@ public class RoomDataManger {
         }
     };
 
+    private static final Gson VOD_INFO_GSON = new GsonBuilder()
+            .addSerializationExclusionStrategy(vodInfoStrategy).create();
+    private static final java.lang.reflect.Type VOD_INFO_TYPE = new TypeToken<VodInfo>() {}.getType();
+
     private static Gson getVodInfoGson() {
-        return new GsonBuilder().addSerializationExclusionStrategy(vodInfoStrategy).create();
+        return VOD_INFO_GSON;
     }
 
     public static String currentHistoryApi() {
@@ -84,8 +88,7 @@ public class RoomDataManger {
         VodRecord record = AppDataManager.get().getVodRecordDao().getVodRecord(apiUrl, sourceKey, vodId);
         try {
             if (record != null && record.dataJson != null && !TextUtils.isEmpty(record.dataJson)) {
-                VodInfo vodInfo = getVodInfoGson().fromJson(record.dataJson, new TypeToken<VodInfo>() {
-                }.getType());
+                VodInfo vodInfo = getVodInfoGson().fromJson(record.dataJson, VOD_INFO_TYPE);
                 if (vodInfo.name == null)
                     return null;
                 return vodInfo;
@@ -114,8 +117,7 @@ public class RoomDataManger {
                 VodInfo info = null;
                 try {
                     if (record.dataJson != null && !TextUtils.isEmpty(record.dataJson)) {
-                        info = getVodInfoGson().fromJson(record.dataJson, new TypeToken<VodInfo>() {
-                        }.getType());
+                        info = getVodInfoGson().fromJson(record.dataJson, VOD_INFO_TYPE);
                         info.sourceKey = record.sourceKey;
                         if (info.name == null)
                             info = null;
@@ -141,13 +143,20 @@ public class RoomDataManger {
     private static void removeSameNameVodRecords(VodRecordDao dao, String apiUrl, String sourceKey, VodInfo vodInfo) {
         String name = getVodRecordName(vodInfo);
         if (TextUtils.isEmpty(name)) return;
-        for (VodRecord record : dao.getAll(apiUrl, Integer.MAX_VALUE)) {
+        // 用 Gson 转义后的名称内容片段做 SQL instr 子串预筛（无 LIKE 通配符转义问题，兼容原名带首尾空格），
+        // 再对少量候选行做与原逻辑一致的 (sourceKey, vodId) 排除及 name.trim() 精确相等校验。
+        String gsonLiteral = VOD_INFO_GSON.toJson(name);
+        String nameBody = gsonLiteral.substring(1, gsonLiteral.length() - 1);
+        if (TextUtils.isEmpty(nameBody)) return;
+        List<VodRecord> candidates = dao.findSameNameRecords(apiUrl, nameBody);
+        if (candidates == null || candidates.isEmpty()) return;
+        for (VodRecord record : candidates) {
             if (TextUtils.equals(sourceKey, record.sourceKey) && TextUtils.equals(vodInfo.id, record.vodId)) {
                 continue;
             }
             try {
-                VodInfo history = getVodInfoGson().fromJson(record.dataJson, new TypeToken<VodInfo>() {
-                }.getType());
+                if (record.dataJson == null || record.dataJson.isEmpty()) continue;
+                VodInfo history = getVodInfoGson().fromJson(record.dataJson, VOD_INFO_TYPE);
                 if (TextUtils.equals(name, getVodRecordName(history))) {
                     dao.delete(record);
                 }

@@ -6,6 +6,7 @@ import android.os.StatFs
 import com.github.tvbox.osc.mobile.bootstrap.CapabilityBootstrap
 import com.github.tvbox.osc.mobile.data.NextEpisodePreloadPolicy
 import java.io.File
+import java.util.concurrent.atomic.AtomicBoolean
 import xyz.doikki.videoplayer.exo.NextEpisodeMediaCache
 
 /**
@@ -18,14 +19,64 @@ object NextEpisodePrecacheBridge {
     const val DIRECTORY = "kp_next_preload"
     const val HEADER_CACHE_KEY = "X-Koreplay-Preload-Key"
 
+    private const val POLICY_TTL_MS = 4_000L
+
+    @Volatile private var cachedPolicyResult: Boolean? = null
+    @Volatile private var cachedPolicyAtMs: Long = 0L
+    @Volatile private var cachedPolicyEngine: Int = -1
+    @Volatile private var cachedPolicyWifiOnly: Boolean = false
+    private val policyRefreshing = AtomicBoolean(false)
+
     fun isMedia3Available(): Boolean = CapabilityBootstrap.hasCapability("media3")
 
     fun isEngineEligible(engine: Int): Boolean = engine != 1 && isMedia3Available()
 
-    /** 检查当前网络策略（默认仅 Wi-Fi）与剩余可用存储空间是否允许启动 L2 预缓存。 */
+    /**
+     * 检查当前网络策略（默认仅 Wi-Fi）与剩余可用存储空间是否允许启动 L2 预缓存。
+     * 主线程只读内存缓存：TTL 内直接命中；过期时后台短线程刷新并暂回旧值，首次冷启动保守拒绝。
+     */
     fun canStartPrecacheNow(context: Context, engine: Int): Boolean {
         if (!isEngineEligible(engine)) return false
-        if (PlaybackPrefs.nextEpisodePrecacheWifiOnly) {
+        val wifiOnly = PlaybackPrefs.nextEpisodePrecacheWifiOnly
+        val now = System.currentTimeMillis()
+        val cached = cachedPolicyResult
+        val sameConfig = cachedPolicyEngine == engine && cachedPolicyWifiOnly == wifiOnly
+        if (cached != null && sameConfig && now - cachedPolicyAtMs in 0 until POLICY_TTL_MS) {
+            return cached
+        }
+        schedulePolicyRefresh(context.applicationContext ?: context, engine, wifiOnly)
+        return if (cached != null && sameConfig) cached else false
+    }
+
+    private fun schedulePolicyRefresh(context: Context, engine: Int, wifiOnly: Boolean) {
+        if (!policyRefreshing.compareAndSet(false, true)) return
+        val worker = Thread({
+            try {
+                val result = computeCanStartPrecacheNow(context, engine, wifiOnly)
+                cachedPolicyEngine = engine
+                cachedPolicyWifiOnly = wifiOnly
+                cachedPolicyAtMs = System.currentTimeMillis()
+                cachedPolicyResult = result
+            } catch (_: Throwable) {
+                cachedPolicyEngine = engine
+                cachedPolicyWifiOnly = wifiOnly
+                cachedPolicyAtMs = System.currentTimeMillis()
+                cachedPolicyResult = false
+            } finally {
+                policyRefreshing.set(false)
+            }
+        }, "precache-policy-io")
+        worker.isDaemon = true
+        try {
+            worker.start()
+        } catch (_: Throwable) {
+            policyRefreshing.set(false)
+        }
+    }
+
+    private fun computeCanStartPrecacheNow(context: Context, engine: Int, wifiOnly: Boolean): Boolean {
+        if (!isEngineEligible(engine)) return false
+        if (wifiOnly) {
             val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
             if (cm != null && cm.isActiveNetworkMetered) return false
         }

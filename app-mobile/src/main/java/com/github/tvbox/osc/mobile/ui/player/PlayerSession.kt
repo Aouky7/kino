@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.app.KeyguardManager
 import android.media.AudioManager
 import android.net.ConnectivityManager
 import android.os.Handler
@@ -85,6 +86,8 @@ enum class RepeatMode(val label: String) {
  * 内嵌和全屏只是宿主尺寸不同，播放器实例始终是同一个，切全屏不重播。
  */
 private const val PLAYBACK_ERROR_HINT = "播放出错，换条线路或换播放内核试试"
+private const val PLAYING_TICK_INTERVAL_MS = 400L
+private const val PAUSED_TICK_INTERVAL_MS = 2500L
 
 class PlayerSession(context: Context) : SeamlessQueueDriver {
 
@@ -139,12 +142,16 @@ class PlayerSession(context: Context) : SeamlessQueueDriver {
     private val ticker = object : Runnable {
         override fun run() {
             updateWatchTime()
+            // 暂停 hold 期间兜底再压一次，防止个别内核在缓冲完成后自行起播
+            if (backgroundPolicy.holdActive && videoView.isPlaying) applyPauseToPlayer()
             syncProgress()
-            // 会话还在（未结束/未出错）就持续轮询，不依赖 playing，防止状态卡死
+            // 会话还在（未结束/未出错）就持续轮询；播放中 400ms，暂停态降到 2.5s 降低无效功耗。
             val alive = playState != VideoView.STATE_IDLE &&
                 playState != VideoView.STATE_ERROR &&
                 playState != VideoView.STATE_PLAYBACK_COMPLETED
-            if (alive) main.postDelayed(this, 400)
+            if (alive && !released) {
+                main.postDelayed(this, if (playing) PLAYING_TICK_INTERVAL_MS else PAUSED_TICK_INTERVAL_MS)
+            }
         }
     }
 
@@ -347,6 +354,24 @@ class PlayerSession(context: Context) : SeamlessQueueDriver {
     var onHistoryCompleted: ((media: PlayRequest, position: Long, duration: Long) -> Unit)? = null
     internal var mediaRequest: PlayRequest? = null
     private var history: PlaybackHistory.Session? = null
+    @Volatile private var released = false
+    private var inPipMode = false
+    private val backgroundPolicy = BackgroundPausePolicy()
+    private var backgroundMute = false
+    private var unlockReceiverRegistered = false
+    private val progressExecutor = java.util.concurrent.Executors.newSingleThreadExecutor { runnable ->
+        Thread(runnable, "player-progress-store").apply { isDaemon = true }
+    }
+    private val progressSaveSeq = java.util.concurrent.atomic.AtomicLong(0L)
+    /** 仅在 progressExecutor 单线程上读写，用于同 key 递增 seq 丢弃迟到旧写。 */
+    private val lastProgressSeqByKey = HashMap<String, Long>()
+    @Volatile private var preloadedProgress: Pair<String, Long>? = null
+    private var preloadProgressJob: kotlinx.coroutines.Job? = null
+    private var preloadedResumeApplied = false
+    private var lastLyricSyncPosition = -1L
+    private var lastSegmentSyncPosition = -1L
+    private var segmentSyncCheckAt = 0L
+    private var ijkInnerPauseBridge: Pair<java.lang.reflect.Field, java.lang.reflect.Method>? = null
     /** 用户实际触发过播放（而非图文详情仅预置首帧 autoplay=false）。 */
     private var userStartedPlayback = false
     private var completionReported = false
@@ -375,27 +400,91 @@ class PlayerSession(context: Context) : SeamlessQueueDriver {
 
     private val progress = object : ProgressManager() {
         override fun saveProgress(url: String, progress: Long) {
-            // Live playback has no ProgressManager. The previous VOD can still
-            // save here while play() switches this.request to the next stream.
-            val media = mediaRequest ?: return
-            if (url != progressKey(media)) return
-            CacheManager.save(url, progress)
-            history?.save(progress, duration)
-            // EOF 会先清零续播缓存。跳过片尾后的释放也不应覆盖已发出的完成事件。
-            if (progress > 0 && duration > 0 && !completionReported && userStartedPlayback) {
-                onHistoryProgress?.invoke(media, progress, duration)
-            }
+            // 调用线程只取快照与序号，Room 序列化、history 与进度回调全部投递到单线程落盘器 FIFO 执行。
+            val dur = duration.coerceAtLeast(0L)
+            enqueueProgressSave(url, progress, dur)
         }
 
         override fun getSavedProgress(url: String): Long {
-            // 设置里关掉「记忆播放进度」：每次从头播，进度照常保存
+            // 设置里关掉「记忆播放进度」：每次从头播，进度照常保存；绝不在主线程同步读 Room。
             if (request?.isLive == true || !PlaybackPrefs.resumeProgress) return 0L
             if (resumePosition > 0) return resumePosition
-            val cache = CacheManager.getCache(url)
-            return when (cache) {
-                is Long -> cache
-                is String -> cache.toLongOrNull() ?: 0L
-                else -> 0L
+            val preloaded = preloadedProgress
+            return if (preloaded != null && preloaded.first == url) preloaded.second else 0L
+        }
+    }
+
+    private fun enqueueProgressSave(url: String, pos: Long, dur: Long) {
+        if (progressExecutor.isShutdown) return
+        val media = mediaRequest ?: return
+        if (url != progressKey(media)) return
+        val seq = progressSaveSeq.incrementAndGet()
+        // 捕获调用时的 history 实例：切集后旧任务只写旧集 history key，不会写进新集。
+        val historySession = history
+        // 在调用线程快照条件与回调引用；release() 随后置空回调也不影响已投递的最终补写。
+        val callback = if (pos > 0L && dur > 0L && !completionReported && userStartedPlayback) {
+            onHistoryProgress
+        } else null
+        try {
+            progressExecutor.execute {
+                val previousSeq = lastProgressSeqByKey[url] ?: 0L
+                if (seq <= previousSeq) return@execute
+                lastProgressSeqByKey[url] = seq
+                runCatching { CacheManager.save(url, pos) }
+                runCatching { historySession?.save(pos, dur) }
+                if (callback != null) runCatching { callback.invoke(media, pos, dur) }
+            }
+        } catch (_: java.util.concurrent.RejectedExecutionException) {
+            // release() 并发关闭后拒绝新任务；最终进度已在 shutdown 前投递。
+        }
+    }
+
+    /** 退后台、手动暂停、切集或 release 前立即补写精确位置（投递异步任务，不阻塞主线程）。 */
+    private fun savePositionNow() {
+        if (progressExecutor.isShutdown || request?.isLive != false) return
+        val media = mediaRequest ?: return
+        val pos = videoView.currentPosition.coerceAtLeast(0L)
+        if (pos <= 0L) return
+        enqueueProgressSave(progressKey(media), pos, duration.coerceAtLeast(0L))
+    }
+
+    /** 起播准备早期后台预读续播缓存；若 Room 返回晚于 prepare，则在安全窗口内补 seek，绝不阻塞主线程等待。 */
+    private fun scheduleSavedProgressPreload(media: PlayRequest) {
+        preloadProgressJob?.cancel()
+        preloadedProgress = null
+        preloadedResumeApplied = false
+        if (media.isLive || !PlaybackPrefs.resumeProgress) return
+        val key = progressKey(media)
+        preloadProgressJob = ioScope.launch {
+            val cached = try {
+                val cache = CacheManager.getCache(key)
+                when (cache) {
+                    is Long -> cache
+                    is String -> cache.toLongOrNull() ?: 0L
+                    else -> 0L
+                }.coerceAtLeast(0L)
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (_: Throwable) {
+                0L
+            }
+            main.post {
+                if (released || request !== media || mediaRequest?.let { progressKey(it) } != key) return@post
+                preloadedProgress = key to cached
+                if (cached <= 0L || preloadedResumeApplied || manualSeekPosition >= 0L) return@post
+                if (resumePosition > 0L || media.startPositionMs > 0L) return@post
+                when (videoView.currentPlayState) {
+                    VideoView.STATE_PREPARING -> {
+                        resumePosition = cached
+                        preloadedResumeApplied = true
+                    }
+                    VideoView.STATE_PREPARED, VideoView.STATE_PLAYING, VideoView.STATE_BUFFERING -> {
+                        if (videoView.currentPosition < 3_000L && videoView.isSeekable) {
+                            preloadedResumeApplied = true
+                            seekPlayerTo(cached)
+                        }
+                    }
+                }
             }
         }
     }
@@ -517,8 +606,16 @@ class PlayerSession(context: Context) : SeamlessQueueDriver {
                         }
                     }
                 }
+                // 手动暂停或后台暂停 hold 期间，任何起播/缓冲完成回调都立即压回暂停，阻止自动续播。
+                if (backgroundPolicy.holdActive && !released &&
+                    state != VideoView.STATE_IDLE && state != VideoView.STATE_ERROR &&
+                    state != VideoView.STATE_PLAYBACK_COMPLETED && state != VideoView.STATE_START_ABORT
+                ) {
+                    applyPauseToPlayer()
+                    playing = false
+                }
                 // 预置画面：doikki 的 pause 只有真在播时才吃，没吃住就等下一次
-                if (pauseOnPrepared && videoView.isPlaying) finishPrime()
+                if (pauseOnPrepared && videoView.isPlaying && !backgroundPolicy.holdActive) finishPrime()
                 // 每次状态变化都推进一次弹幕加载。check() 若发生在起播前
                 // （切集/搜索/自动匹配都是），pendingPrepare 要等到真正播放才开始，
                 // 这里不补刀的话弹幕永远出不来
@@ -528,7 +625,7 @@ class PlayerSession(context: Context) : SeamlessQueueDriver {
                 val alive = state != VideoView.STATE_IDLE &&
                     state != VideoView.STATE_ERROR &&
                     state != VideoView.STATE_PLAYBACK_COMPLETED
-                if (alive) main.post(ticker)
+                if (alive && !released) main.post(ticker)
             }
         })
         ContextCompat.registerReceiver(
@@ -597,12 +694,16 @@ class PlayerSession(context: Context) : SeamlessQueueDriver {
         canReparse = request.origin != null
         if (request.autoplay && previous?.title != request.title) playToken++
         pauseOnPrepared = !request.autoplay
+        backgroundPolicy.onNewRequest()
+        backgroundMute = false
+        videoView.setMute(muted)
         title = request.title
         mediaPoster = request.poster.trim()
         singer = request.singer.trim()
         lyricLines = parseLrc(request.lrc)
         currentLyric = ""
         nextLyric = lyricLines.firstOrNull()?.text.orEmpty()
+        lastLyricSyncPosition = -1L
         audioModeOverridden = false
         audioOnly = request.audioOnly || isAudioUrl(request.url)
         applyAudioOnlyView()
@@ -626,6 +727,7 @@ class PlayerSession(context: Context) : SeamlessQueueDriver {
         ) {
             resumePosition = videoView.currentPosition
         }
+        scheduleSavedProgressPreload(request)
         try {
             PlayerHelper.updateCfg(videoView)
         } catch (e: Exception) {
@@ -789,6 +891,7 @@ class PlayerSession(context: Context) : SeamlessQueueDriver {
 
     /** 小窗里弹幕挤成一团，按设置收起；字幕保留。显隐归弹幕开关管，这里只动透明度 */
     fun onPipModeChanged(inPip: Boolean) {
+        inPipMode = inPip
         val hide = inPip && PlaybackPrefs.pipHideDanmaku
         // 逐帧引擎收起绘制层，同时保留弹幕内容和时钟。
         val frame = danmakuView as? FrameDanmakuView
@@ -843,37 +946,161 @@ class PlayerSession(context: Context) : SeamlessQueueDriver {
 
     fun togglePlay() {
         pauseOnPrepared = false
-        userStartedPlayback = true
-        videoView.setMute(muted)
-        if (videoView.isPlaying) videoView.pause() else videoView.start()    }
+        if (videoView.isPlaying && !backgroundPolicy.manualHold) pause() else play()
+    }
 
     fun play() {
+        if (released) return
         pauseOnPrepared = false
         userStartedPlayback = true
+        backgroundPolicy.onUserPlay()
+        backgroundMute = false
         videoView.setMute(muted)
         if (!videoView.isPlaying) videoView.start()
+        ensureUnderlyingStartWhenNeeded()
+        refreshTickerNow()
     }
 
     fun pause() {
+        if (released) return
         pauseOnPrepared = false
-        if (videoView.isPlaying) videoView.pause()
+        // 包括 MediaSession 外部回调的 pause：设置 manualHold，缓冲/prepare 完成也会被压住。
+        backgroundPolicy.onUserPause()
+        applyPauseToPlayer()
+        savePositionNow()
+        refreshTickerNow()
     }
 
-    /** 切到后台（且没开后台播放、没进小窗）时暂停，回前台接着播 */
-    private var pausedByBackground = false
-
+    /** 切到后台（且没开后台播放、没进小窗）时暂停，回前台且非锁屏才接着播 */
     fun onBackground() {
-        // Background audio and picture-in-picture keep counting while actually playing.
+        if (released) return
         updateWatchTime(flush = true)
-        if (backgroundPlayback || !videoView.isPlaying) return
-        pausedByBackground = true
-        pause()
+        savePositionNow()
+        unregisterUnlockReceiver()
+        val state = videoView.currentPlayState
+        val activeTargetState = state == VideoView.STATE_PREPARING || state == VideoView.STATE_PREPARED ||
+            state == VideoView.STATE_PLAYING || state == VideoView.STATE_BUFFERING ||
+            state == VideoView.STATE_BUFFERED
+        val hasResumableTarget = !pauseOnPrepared && request != null &&
+            (videoView.isPlaying || activeTargetState || backgroundPolicy.pausedByBackground)
+        val shouldPause = backgroundPolicy.onBackground(
+            backgroundPlayback = backgroundPlayback,
+            inPip = inPipMode || PipController.inPip,
+            hasResumableTarget = hasResumableTarget,
+            keyguardLocked = isKeyguardLocked(),
+        )
+        if (!shouldPause) return
+        // 叠加后台临时静音：不改动用户 muted 偏好，恢复播放时再还原。
+        backgroundMute = true
+        videoView.setMute(true)
+        applyPauseToPlayer()
+        refreshTickerNow()
     }
 
     fun onForeground() {
-        if (!pausedByBackground) return
-        pausedByBackground = false
-        play()
+        if (released) return
+        val locked = isKeyguardLocked()
+        val resume = backgroundPolicy.onForeground(locked)
+        when {
+            resume -> {
+                unregisterUnlockReceiver()
+                backgroundMute = false
+                play()
+            }
+            backgroundPolicy.isWaitingForUnlock() -> registerUnlockReceiver()
+            else -> unregisterUnlockReceiver()
+        }
+    }
+
+    private val unlockReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            if (intent?.action != Intent.ACTION_USER_PRESENT || released) return
+            val locked = isKeyguardLocked()
+            val resume = backgroundPolicy.onUserPresent(locked)
+            when {
+                resume -> {
+                    unregisterUnlockReceiver()
+                    backgroundMute = false
+                    play()
+                }
+                !locked -> unregisterUnlockReceiver()
+            }
+        }
+    }
+
+    private fun isKeyguardLocked(): Boolean =
+        runCatching {
+            (appContext.getSystemService(Context.KEYGUARD_SERVICE) as? KeyguardManager)?.isKeyguardLocked == true
+        }.getOrDefault(false)
+
+    private fun registerUnlockReceiver() {
+        if (unlockReceiverRegistered || released) return
+        runCatching {
+            ContextCompat.registerReceiver(
+                appContext,
+                unlockReceiver,
+                IntentFilter(Intent.ACTION_USER_PRESENT),
+                ContextCompat.RECEIVER_NOT_EXPORTED,
+            )
+            unlockReceiverRegistered = true
+        }
+    }
+
+    private fun unregisterUnlockReceiver() {
+        if (!unlockReceiverRegistered) return
+        unlockReceiverRegistered = false
+        runCatching { appContext.unregisterReceiver(unlockReceiver) }
+    }
+
+    /** 绕过 VideoView.pause 内 isInPlaybackState && isPlaying 空转门，直接对底层内核暂停。 */
+    private fun applyPauseToPlayer() {
+        videoView.pause()
+        val player = videoView.mediaPlayer ?: return
+        runCatching {
+            when {
+                // IjkPlayer.pause() 会把 IllegalStateException 转成 onError()，preparing 态改走底层实例 pause 并自捕异常。
+                ijkAvailable && player is IjkMediaPlayer -> pauseIjkUnderlying(player)
+                // ExoMediaPlayer.pause(): mInternalPlayer.setPlayWhenReady(false)（任意状态生效）；
+                // MpvPlayer.pause(): playWhenReady=false 并向 native 发 set pause yes。
+                else -> player.pause()
+            }
+        }
+    }
+
+    private fun pauseIjkUnderlying(player: IjkMediaPlayer) {
+        val bridge = ijkInnerPauseBridge ?: run {
+            val resolved = runCatching {
+                val cls = Class.forName(
+                    "xyz.doikki.videoplayer.ijk.IjkPlayer", false, player.javaClass.classLoader,
+                )
+                val field = cls.getDeclaredField("mMediaPlayer").apply { isAccessible = true }
+                field to field.type.getMethod("pause")
+            }.getOrNull()
+            ijkInnerPauseBridge = resolved
+            resolved
+        }
+        if (bridge != null) {
+            runCatching {
+                val (field, method) = bridge
+                method.invoke(field.get(player))
+            }
+        } else if (videoView.isPlaying) {
+            player.pause()
+        }
+    }
+
+    /** PREPARING 态下 VideoView.start() 会空转；若 hold 曾把 Exo/MPV 的 playWhenReady 置 false，这里显式恢复。 */
+    private fun ensureUnderlyingStartWhenNeeded() {
+        if (videoView.currentPlayState != VideoView.STATE_PREPARING) return
+        val player = videoView.mediaPlayer ?: return
+        if (ijkAvailable && player is IjkMediaPlayer) return
+        runCatching { player.start() }
+    }
+
+    private fun refreshTickerNow() {
+        if (released) return
+        main.removeCallbacks(ticker)
+        main.post(ticker)
     }
 
     fun toggleBackgroundPlayback() {
@@ -914,6 +1141,7 @@ class PlayerSession(context: Context) : SeamlessQueueDriver {
         undoPosition = null
         dismissedSegment = null
         undoSegment = null
+        lastSegmentSyncPosition = -1L
     }
 
     private fun syncSegments() {
@@ -999,6 +1227,7 @@ class PlayerSession(context: Context) : SeamlessQueueDriver {
         suppressed.addAll(segments.filter { it !in suppressed && target in it.start until it.end })
         seekPlayerTo(target)
         position = target
+        refreshTickerNow()
     }
 
     fun skip(ms: Long) = seekTo(videoView.currentPosition + ms)
@@ -1039,7 +1268,7 @@ class PlayerSession(context: Context) : SeamlessQueueDriver {
 
     fun toggleMute() {
         muted = !muted
-        videoView.setMute(muted)
+        videoView.setMute(muted || backgroundMute)
     }
 
     fun tracks(kind: TrackKind): List<TrackInfoBean> {
@@ -1650,6 +1879,7 @@ class PlayerSession(context: Context) : SeamlessQueueDriver {
         lyricLines = parseLrc(adopted.lrc)
         currentLyric = ""
         nextLyric = lyricLines.firstOrNull()?.text.orEmpty()
+        lastLyricSyncPosition = -1L
         lastPreloadHitSummary = adopted.preloadHitSummary
         liveRecoveryAttempted = false
         preloadRecoveryAttempted = false
@@ -1731,6 +1961,9 @@ class PlayerSession(context: Context) : SeamlessQueueDriver {
     }
 
     fun release() {
+        if (released) return
+        released = true
+        unregisterUnlockReceiver()
         onRefreshLive = null
         onPreloadTick = null
         onSeamlessAdopted = null
@@ -1756,6 +1989,8 @@ class PlayerSession(context: Context) : SeamlessQueueDriver {
         danmuController = null
         runCatching { subtitleView.destroy() }
         releasePlayer()
+        // 切集走 releasePlayer()/stopForSwitch() 不关闭该 Executor；只在整个会话销毁时关闭并跑完已投递队列。
+        progressExecutor.shutdown()
         onHistoryProgress = null
         onHistoryCompleted = null
         userStartedPlayback = false
@@ -2146,7 +2381,7 @@ class PlayerSession(context: Context) : SeamlessQueueDriver {
         main.removeCallbacks(sleepTask)
         if (minutes > 0) {
             sleepTask = Runnable {
-                videoView.pause()
+                pause()
                 message = "定时关闭：已暂停"
                 sleepMinutes = 0
             }
@@ -2315,22 +2550,36 @@ class PlayerSession(context: Context) : SeamlessQueueDriver {
     }
 
     private fun releasePlayer() {
+        // 切集/换引擎/释放统一先按实时位置补写一次异步进度；不关闭 session 级 progressExecutor。
+        savePositionNow()
         updateWatchTime(playing = false, flush = true)
         if (playing) position = videoView.currentPosition
         videoView.release()
     }
 
     private fun syncProgress() {
+        val playingNow = videoView.isPlaying
+        val nowElapsed = SystemClock.elapsedRealtime()
         val exo = videoView.mediaPlayer.installedExo()
-        discChapters = exo?.discChapters.orEmpty()
-        discEditions = exo?.discEditions.orEmpty()
-        syncVideoSize()
-        tcpSpeed = videoView.tcpSpeed.coerceAtLeast(0L)
+        if (playingNow) {
+            discChapters = exo?.discChapters.orEmpty()
+            discEditions = exo?.discEditions.orEmpty()
+        }
+        if (playingNow || videoAspect == 0f) syncVideoSize()
+        // 暂停态读一次把网速清零后不再反复触发 getNetSpeed 系统读取；TCP 采样留给播放中的 400ms。
+        if (playingNow || tcpSpeed != 0L) tcpSpeed = videoView.tcpSpeed.coerceAtLeast(0L)
         duration = videoView.duration.coerceAtLeast(0L)
         position = videoView.currentPosition.coerceAtLeast(0L)
-        if (playing) history?.checkpoint(position, duration)
-        updateCurrentLyric(position)
-        syncSegments()
+        if (playingNow) history?.checkpoint(position, duration)
+        if (position != lastLyricSyncPosition) {
+            lastLyricSyncPosition = position
+            updateCurrentLyric(position)
+        }
+        if (playingNow || abs(position - lastSegmentSyncPosition) >= 1000L || nowElapsed >= segmentSyncCheckAt) {
+            lastSegmentSyncPosition = position
+            segmentSyncCheckAt = nowElapsed + PAUSED_TICK_INTERVAL_MS
+            syncSegments()
+        }
         // 片头：起播后跳过去；已经播过片头位置就不再回跳（中途才设置片头时不拉回）
         if (request?.isLive != true && !introApplied && skipIntro > 0 && duration > 0) {
             if (position >= skipIntro * 1000L + 500) {
@@ -2369,9 +2618,8 @@ class PlayerSession(context: Context) : SeamlessQueueDriver {
             if (trySeekToSeamlessNext(skipIntro * 1000L)) return
         }
         buffered = videoView.bufferedPercentage
-        playing = videoView.isPlaying
-        val nowElapsed = SystemClock.elapsedRealtime()
-        if (playing && !pauseOnPrepared && duration > 0) {
+        playing = playingNow
+        if (playingNow && !pauseOnPrepared && duration > 0) {
             if (lastWatchTickElapsedMs > 0L) {
                 val delta = (nowElapsed - lastWatchTickElapsedMs).coerceIn(0L, 2_000L)
                 episodeWatchedMs += delta

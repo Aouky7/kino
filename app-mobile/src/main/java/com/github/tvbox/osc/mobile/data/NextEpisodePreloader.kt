@@ -9,9 +9,16 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.LinkedBlockingQueue
+import java.util.concurrent.ThreadPoolExecutor
+import java.util.concurrent.TimeUnit
 
 /** 播放器定期上报给预加载协调器的轻量快照。 */
 data class PreloadProgressSnapshot(
@@ -154,6 +161,7 @@ internal class NextEpisodePreloader(
         const val TAG = "NextEpPreload"
         const val AUDIO_ONLY_PRECACHE_MAX_BYTES = 2L * 1024 * 1024
         const val MIN_SEAMLESS_READY_BYTES = 1024 * 1024L
+        const val FULL_TICK_INTERVAL_MS = 1_000L
 
         fun logInfo(msg: String) {
             runCatching { Log.i(TAG, msg) }
@@ -181,20 +189,40 @@ internal class NextEpisodePreloader(
         val payload: ResolvedEpisodePayload,
         val resolvedAtMs: Long,
         val expiresAtMs: Long,
-        var precacheState: PrecacheState = PrecacheState.Idle,
-        var cachedBytes: Long = 0L,
+        @Volatile var precacheState: PrecacheState = PrecacheState.Idle,
+        @Volatile var cachedBytes: Long = 0L,
         var seamlessToken: String? = null,
         var seamlessQueued: Boolean = false,
     )
 
+    private val diskExecutor: ExecutorService by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
+        val exec = ThreadPoolExecutor(
+            1, 1, 30L, TimeUnit.SECONDS, LinkedBlockingQueue(),
+            { r -> Thread(r, "precache-io").apply { isDaemon = true } },
+        )
+        exec.allowCoreThreadTimeOut(true)
+        exec
+    }
+    private val cachedBytesSnapshot = ConcurrentHashMap<String, Long>()
+    private val refreshingCacheKeys = java.util.Collections.newSetFromMap(ConcurrentHashMap<String, Boolean>())
+    private val evictStateLock = Any()
+    private val keyUseVersions = HashMap<String, Long>()
+    private val queuedEvictKeys = HashSet<String>()
+
+    @Volatile private var forceNextFullTick: Boolean = true
+    private var lastFullTickAtMs: Long = -10_000L
+    private var cachedEpisodesSource: List<Episode>? = null
+    private var cachedEpisodesReversed: Boolean = false
+    private var cachedVisibleEpisodes: List<Pair<Int, Episode>> = emptyList()
+
     private var inFlightTarget: TargetKey? = null
     private var inFlightJob: Deferred<ResolvedEpisodePayload?>? = null
-    private var ready: Slot? = null
+    @Volatile private var ready: Slot? = null
     private var failedTarget: TargetKey? = null
     private val refreshAttempts = HashMap<TargetKey, Int>()
 
     /** 当前正在播放的集对应的预缓存键：切到下一集后负责滚动释放上一集磁盘分片 */
-    private var activePlayingCacheKey: String? = null
+    @Volatile private var activePlayingCacheKey: String? = null
     /** 会话级风控退避：同一 sourceKey|flag 连续失败 >= 2 次则本会话暂停预载 */
     private val consecutiveFailuresByRoute = HashMap<String, Int>()
     private var seamlessDriver: SeamlessQueueDriver? = null
@@ -294,10 +322,8 @@ internal class NextEpisodePreloader(
             return
         }
 
-        // 计算当前播放线路的可见集序（尊重 reversed）
-        val visibleEpisodes = epCtx.episodes
-            .mapIndexed { index, ep -> index to ep }
-            .let { if (epCtx.reversed) it.reversed() else it }
+        // 计算当前播放线路的可见集序（尊重 reversed）；列表未变时复用缓存
+        val visibleEpisodes = visibleEpisodesFor(epCtx)
         val nextEpisodeIndex = NextEpisodePreloadPolicy.nextEpisodeIndex(
             visibleEpisodes,
             epCtx.playingEpisodeIndex,
@@ -332,6 +358,14 @@ internal class NextEpisodePreloader(
         }
 
         val now = nowMs()
+        // 状态机本体至少间隔 1s；URL 过期检查保持每 tick 精确执行
+        val readyBeforeTick = ready
+        if (readyBeforeTick == null || now < readyBeforeTick.expiresAtMs) {
+            if (!forceNextFullTick && now - lastFullTickAtMs < FULL_TICK_INTERVAL_MS) return
+        }
+        lastFullTickAtMs = now
+        forceNextFullTick = false
+
         // 检查已就绪的槽位是否已过期（例如用户中途暂停了半小时）
         ready?.let { slot ->
             if (now >= slot.expiresAtMs) {
@@ -339,12 +373,14 @@ internal class NextEpisodePreloader(
                 if (slot.seamlessQueued) {
                     seamlessDriver?.clearSeamlessNext()
                 }
-                env.stopPrecache(context)
-                // HLS/DASH 子切片与清单签名强绑定，过期必须作废；Progressive 按稳定业务 Key 保留已缓存前缀
-                if (slot.payload.adaptive) {
-                    env.evict(context, slot.payload.cacheKey)
-                }
+                val expiredCacheKey = slot.payload.cacheKey
+                val expiredAdaptive = slot.payload.adaptive
                 ready = null
+                stopPrecacheAsync(context)
+                // HLS/DASH 子切片与清单签名强绑定，过期必须作废；Progressive 按稳定业务 Key 保留已缓存前缀
+                if (expiredAdaptive) {
+                    scheduleEvict(context, expiredCacheKey)
+                }
                 val attempts = (refreshAttempts[target] ?: 0) + 1
                 refreshAttempts[target] = attempts
                 if (attempts > NextEpisodePreloadPolicy.MAX_EXPIRY_REFRESH_PER_EPISODE) {
@@ -414,13 +450,14 @@ internal class NextEpisodePreloader(
         val hitSeamlessDeadline = decision.shouldQueueSeamless &&
             decision.wallRemainingMs <= NextEpisodePreloadPolicy.SEAMLESS_FORCE_QUEUE_DEADLINE_MS
 
+        val canStartPrecache = env.canStartPrecacheNow(context, snapshot.engine)
         // ---- 阶段二：L2 媒体预缓存 ----
         if (decision.shouldStartPrecache &&
             !hitSeamlessDeadline &&
             !slot.seamlessQueued &&
             slot.precacheState == PrecacheState.Idle &&
             slot.payload.precacheEligible &&
-            env.canStartPrecacheNow(context, snapshot.engine)
+            canStartPrecache
         ) {
             val budget = env.precacheBudget()
             val maxBytes = if (slot.payload.request.audioOnly) {
@@ -433,44 +470,67 @@ internal class NextEpisodePreloader(
             } else {
                 0L
             }
-            // Progressive 签名续期后如果磁盘上已经有足够的分片，直接视为 Completed
-            val existingCached = env.cachedBytesFor(context, slot.payload.cacheKey)
-            if (!slot.payload.adaptive && existingCached >= maxBytes / 2) {
-                slot.cachedBytes = existingCached
-                slot.precacheState = PrecacheState.Completed
-            } else {
-                slot.precacheState = PrecacheState.Running
-                liveStatus = "L2 预缓存启动中…"
+            val targetSlot = slot
+            val payloadSnapshot = slot.payload
+            markKeyReused(payloadSnapshot.cacheKey)
+            targetSlot.precacheState = PrecacheState.Running
+            liveStatus = "L2 预缓存启动中…"
+            executeDisk {
+                if (ready !== targetSlot || targetSlot.precacheState != PrecacheState.Running) return@executeDisk
+                val existingCached = runCatching { env.cachedBytesFor(context, payloadSnapshot.cacheKey) }.getOrDefault(0L)
+                cachedBytesSnapshot[payloadSnapshot.cacheKey] =
+                    maxOf(cachedBytesSnapshot[payloadSnapshot.cacheKey] ?: 0L, existingCached)
+                if (existingCached > targetSlot.cachedBytes) targetSlot.cachedBytes = existingCached
+                // Progressive 签名续期后如果磁盘上已经有足够的分片，直接视为 Completed
+                if (!payloadSnapshot.adaptive && existingCached >= maxBytes / 2) {
+                    targetSlot.precacheState = PrecacheState.Completed
+                    if (ready === targetSlot && !targetSlot.seamlessQueued) {
+                        liveStatus = String.format(Locale.US, "L2 预缓命中 %.1f MB", targetSlot.cachedBytes / (1024.0 * 1024.0))
+                    }
+                    forceNextFullTick = true
+                    return@executeDisk
+                }
+                if (ready !== targetSlot || targetSlot.precacheState != PrecacheState.Running) return@executeDisk
                 env.startPrecache(
                     context = context,
-                    episodeKey = slot.payload.cacheKey,
-                    url = slot.payload.request.url,
-                    headers = slot.payload.request.headers,
+                    episodeKey = payloadSnapshot.cacheKey,
+                    url = payloadSnapshot.request.url,
+                    headers = payloadSnapshot.request.headers,
                     startPositionMs = startPosMs,
                     durationMs = budget.durationMs,
                     maxBytes = maxBytes,
                     onProgress = { key, bytes ->
-                        if (ready?.payload?.cacheKey == key) {
-                            ready?.cachedBytes = bytes
-                            if (ready?.seamlessQueued != true) {
-                                liveStatus = String.format(Locale.US, "L2 预缓中 %.1f MB", bytes / (1024.0 * 1024.0))
+                        cachedBytesSnapshot[key] = maxOf(cachedBytesSnapshot[key] ?: 0L, bytes)
+                        ready?.let { current ->
+                            if (current.payload.cacheKey == key) {
+                                current.cachedBytes = maxOf(current.cachedBytes, bytes)
+                                if (!current.seamlessQueued) {
+                                    liveStatus = String.format(Locale.US, "L2 预缓中 %.1f MB", current.cachedBytes / (1024.0 * 1024.0))
+                                }
                             }
                         }
                     },
                     onCompleted = { key, bytes ->
-                        if (ready?.payload?.cacheKey == key) {
-                            ready?.cachedBytes = bytes
-                            ready?.precacheState = PrecacheState.Completed
-                            if (ready?.seamlessQueued != true) {
-                                liveStatus = String.format(Locale.US, "L2 预缓完成 %.1f MB", bytes / (1024.0 * 1024.0))
+                        cachedBytesSnapshot[key] = maxOf(cachedBytesSnapshot[key] ?: 0L, bytes)
+                        ready?.let { current ->
+                            if (current.payload.cacheKey == key) {
+                                current.cachedBytes = maxOf(current.cachedBytes, bytes)
+                                current.precacheState = PrecacheState.Completed
+                                if (!current.seamlessQueued) {
+                                    liveStatus = String.format(Locale.US, "L2 预缓完成 %.1f MB", current.cachedBytes / (1024.0 * 1024.0))
+                                }
                             }
                         }
+                        forceNextFullTick = true
                     },
                     onFailed = { key, reason ->
                         logWarn("L2 precache failed key=$key reason=$reason")
-                        if (ready?.payload?.cacheKey == key) {
-                            ready?.precacheState = PrecacheState.Failed
+                        ready?.let { current ->
+                            if (current.payload.cacheKey == key) {
+                                current.precacheState = PrecacheState.Failed
+                            }
                         }
+                        forceNextFullTick = true
                     },
                 )
             }
@@ -483,7 +543,7 @@ internal class NextEpisodePreloader(
             slot.cachedBytes >= MIN_SEAMLESS_READY_BYTES
         val l2Unavailable = slot.precacheState == PrecacheState.Failed ||
             !slot.payload.precacheEligible ||
-            !env.canStartPrecacheNow(context, snapshot.engine)
+            !canStartPrecache
         val readyToQueueSeamless = l2DoneOrUsable || l2Unavailable || hitSeamlessDeadline
         val compatibleMediaKind = slot.payload.request.audioOnly == snapshot.audioOnly &&
             !slot.payload.request.isLive &&
@@ -496,13 +556,14 @@ internal class NextEpisodePreloader(
             val driver = seamlessDriver ?: return
             // 入队前停掉在途 L2 写入（已写入分片完整保留），彻底避免 SimpleCache 写锁冲突
             if (slot.precacheState == PrecacheState.Running) {
-                env.stopPrecache(context)
+                stopPrecacheAsync(context)
                 slot.precacheState = if (slot.cachedBytes > 0L) PrecacheState.Completed else PrecacheState.Idle
             }
+            requestCachedBytesRefresh(context, slot.payload.cacheKey)
             val token = "seamless:${slot.target.episodeIndex}:${slot.resolvedAtMs}"
             val cachedBytes = maxOf(
                 slot.cachedBytes,
-                env.cachedBytesFor(context, slot.payload.cacheKey),
+                cachedBytesSnapshot[slot.payload.cacheKey] ?: 0L,
             )
             val queuedReq = slot.payload.request.copy(
                 fromPreload = true,
@@ -514,6 +575,7 @@ internal class NextEpisodePreloader(
                 slot.seamlessToken = token
                 slot.seamlessQueued = true
                 slot.cachedBytes = cachedBytes
+                markKeyReused(slot.payload.cacheKey)
                 updateStatus(
                     if (cachedBytes > 0L) {
                         String.format(Locale.US, "L3 无缝已就绪（预缓 %.1f MB）", cachedBytes / (1024.0 * 1024.0))
@@ -581,6 +643,8 @@ internal class NextEpisodePreloader(
                 resolvedAtMs = now,
                 expiresAtMs = payload.expiresAtMs,
             )
+            markKeyReused(payload.cacheKey)
+            forceNextFullTick = true
             logInfo("L1 preload ready ep=${target.episodeIndex} ttl=${(payload.expiresAtMs - now) / 1000}s")
         }
     }
@@ -595,13 +659,16 @@ internal class NextEpisodePreloader(
         ready?.let { slot ->
             if (slot.target == target) {
                 ready = null
+                forceNextFullTick = true
                 if (slot.seamlessQueued) seamlessDriver?.clearSeamlessNext()
-                env.stopPrecache(context)
+                withContext(Dispatchers.IO) { env.stopPrecache(context) }
                 if (now < slot.expiresAtMs) {
-                    val cachedBytes = maxOf(
-                        slot.cachedBytes,
-                        env.cachedBytesFor(context, slot.payload.cacheKey),
-                    )
+                    val diskBytes = withContext(Dispatchers.IO) {
+                        runCatching { env.cachedBytesFor(context, slot.payload.cacheKey) }.getOrDefault(0L)
+                    }
+                    cachedBytesSnapshot[slot.payload.cacheKey] = diskBytes
+                    val cachedBytes = maxOf(slot.cachedBytes, diskBytes)
+                    markKeyReused(slot.payload.cacheKey)
                     val hitReq = slot.payload.request.copy(
                         fromPreload = true,
                         preloadEpisodeIndex = slot.target.episodeIndex,
@@ -611,7 +678,7 @@ internal class NextEpisodePreloader(
                     logInfo("consume preload HIT ep=${target.episodeIndex} summary=${hitReq.preloadHitSummary}")
                     return slot.payload.copy(request = hitReq)
                 } else {
-                    if (slot.payload.adaptive) env.evict(context, slot.payload.cacheKey)
+                    if (slot.payload.adaptive) scheduleEvict(context, slot.payload.cacheKey)
                     return null
                 }
             }
@@ -620,10 +687,20 @@ internal class NextEpisodePreloader(
         val pendingJob = inFlightJob
         if (pendingJob != null && inFlightTarget == target) {
             logInfo("coalescing in-flight preload ep=${target.episodeIndex}")
-            val payload = runCatching { pendingJob.await() }.getOrNull()
+            val payload = try {
+                pendingJob.await()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                null
+            }
             // invokeOnCompletion 可能刚写入 ready，顺手清掉防止重复消费
-            if (ready?.target == target) ready = null
+            if (ready?.target == target) {
+                ready = null
+                forceNextFullTick = true
+            }
             if (payload != null && nowMs() < payload.expiresAtMs) {
+                markKeyReused(payload.cacheKey)
                 val hitReq = payload.request.copy(
                     fromPreload = true,
                     preloadEpisodeIndex = target.episodeIndex,
@@ -640,13 +717,15 @@ internal class NextEpisodePreloader(
     fun consumeSeamlessTransition(context: Context?, token: String): ResolvedEpisodePayload? {
         val slot = ready?.takeIf { it.seamlessToken == token } ?: return null
         ready = null
-        env.stopPrecache(context)
+        forceNextFullTick = true
+        stopPrecacheAsync(context)
         val cachedBytes = maxOf(
             slot.cachedBytes,
-            env.cachedBytesFor(context, slot.payload.cacheKey),
+            cachedBytesSnapshot[slot.payload.cacheKey] ?: 0L,
         )
         val newCacheKey = slot.payload.cacheKey.takeIf { cachedBytes > 0L }
         rotateActivePlayingCache(context, newCacheKey)
+        markKeyReused(slot.payload.cacheKey)
         val routeKey = "${slot.target.sourceKey}|${slot.target.flag}"
         consecutiveFailuresByRoute.remove(routeKey)
         val adoptedReq = slot.payload.request.copy(
@@ -662,13 +741,15 @@ internal class NextEpisodePreloader(
     /** 普通切集起播后滚动释放上一集的磁盘预缓存（用完即焚）。 */
     fun onEpisodeActivated(context: Context?, newCacheKey: String?) {
         rotateActivePlayingCache(context, newCacheKey)
+        forceNextFullTick = true
     }
 
     private fun rotateActivePlayingCache(context: Context?, newCacheKey: String?) {
         val previous = activePlayingCacheKey
         activePlayingCacheKey = newCacheKey
+        markKeyReused(newCacheKey)
         if (previous != null && previous != newCacheKey) {
-            env.evict(context, previous)
+            scheduleEvict(context, previous)
         }
     }
 
@@ -682,7 +763,7 @@ internal class NextEpisodePreloader(
         val routeKey = "$sourceKey|$flag"
         val count = (consecutiveFailuresByRoute[routeKey] ?: 0) + 1
         consecutiveFailuresByRoute[routeKey] = count
-        env.evict(context, cacheKey)
+        scheduleEvict(context, cacheKey, force = true)
         cancelPending(context, evictReady = true)
         logWarn("preload playback failed route=$routeKey count=$count")
     }
@@ -700,10 +781,11 @@ internal class NextEpisodePreloader(
         if (old?.seamlessQueued == true) {
             seamlessDriver?.clearSeamlessNext()
         }
-        env.stopPrecache(context)
+        stopPrecacheAsync(context)
         if (evictReady && old != null) {
-            env.evict(context, old.payload.cacheKey)
+            scheduleEvict(context, old.payload.cacheKey)
         }
+        forceNextFullTick = true
     }
 
     /** 换剧或退出详情页时全量清理内存与所有无引用磁盘缓存。 */
@@ -714,9 +796,89 @@ internal class NextEpisodePreloader(
         consecutiveFailuresByRoute.clear()
         val prevActive = activePlayingCacheKey
         activePlayingCacheKey = null
-        if (prevActive != null) env.evict(context, prevActive)
+        if (prevActive != null) scheduleEvict(context, prevActive)
         liveStatus = "未触发"
-        env.evictAllUnused(context)
+        executeDisk { runCatching { env.evictAllUnused(context) } }
+        forceNextFullTick = true
+    }
+
+    /** 释放预载器独占的磁盘执行器（线程本身也会在空闲后自动超时退出）。 */
+    fun release() {
+        runCatching { diskExecutor.shutdown() }
+    }
+
+    private fun executeDisk(block: () -> Unit) {
+        runCatching { diskExecutor.execute(block) }
+    }
+
+    private fun stopPrecacheAsync(context: Context?) {
+        executeDisk { runCatching { env.stopPrecache(context) } }
+    }
+
+    private fun visibleEpisodesFor(epCtx: PreloadEpisodeContext): List<Pair<Int, Episode>> {
+        val source = epCtx.episodes
+        if (cachedEpisodesSource != source || cachedEpisodesReversed != epCtx.reversed) {
+            cachedEpisodesSource = source
+            cachedEpisodesReversed = epCtx.reversed
+            cachedVisibleEpisodes = source.mapIndexed { index, ep -> index to ep }
+                .let { if (epCtx.reversed) it.reversed() else it }
+        }
+        return cachedVisibleEpisodes
+    }
+
+    private fun markKeyReused(cacheKey: String?) {
+        if (cacheKey.isNullOrBlank()) return
+        synchronized(evictStateLock) {
+            keyUseVersions[cacheKey] = (keyUseVersions[cacheKey] ?: 0L) + 1L
+        }
+    }
+
+    /**
+     * 投递到 IO 线程异步删除。入队前主线程已清掉对应 ready/active 槽位；执行前再次比对：
+     * 若该 key 在此期间被新槽位复用（代次递增）或重新成为当前播放/就绪集，则跳过过期删除，避免误删新集。
+     */
+    private fun scheduleEvict(context: Context?, cacheKey: String?, force: Boolean = false) {
+        if (cacheKey.isNullOrBlank()) return
+        val scheduledVersion: Long
+        synchronized(evictStateLock) {
+            if (!queuedEvictKeys.add(cacheKey)) return
+            scheduledVersion = keyUseVersions[cacheKey] ?: 0L
+        }
+        executeDisk {
+            try {
+                if (!force) {
+                    val versionUnchanged = synchronized(evictStateLock) {
+                        (keyUseVersions[cacheKey] ?: 0L) == scheduledVersion
+                    }
+                    if (!versionUnchanged || activePlayingCacheKey == cacheKey || ready?.payload?.cacheKey == cacheKey) {
+                        return@executeDisk
+                    }
+                }
+                runCatching { env.evict(context, cacheKey) }
+                cachedBytesSnapshot.remove(cacheKey)
+            } finally {
+                synchronized(evictStateLock) { queuedEvictKeys.remove(cacheKey) }
+            }
+        }
+    }
+
+    private fun requestCachedBytesRefresh(context: Context?, cacheKey: String) {
+        if (!refreshingCacheKeys.add(cacheKey)) return
+        executeDisk {
+            try {
+                val bytes = env.cachedBytesFor(context, cacheKey)
+                cachedBytesSnapshot[cacheKey] = maxOf(cachedBytesSnapshot[cacheKey] ?: 0L, bytes)
+                ready?.let { slot ->
+                    if (slot.payload.cacheKey == cacheKey && bytes > slot.cachedBytes) {
+                        slot.cachedBytes = bytes
+                    }
+                }
+            } catch (_: Exception) {
+                // 查询失败保留原内存快照，下次 L3 入队前再试
+            } finally {
+                refreshingCacheKeys.remove(cacheKey)
+            }
+        }
     }
 
     private fun buildHitSummary(seamless: Boolean, cachedBytes: Long): String {

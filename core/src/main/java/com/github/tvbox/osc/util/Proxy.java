@@ -11,6 +11,7 @@ import java.net.URLDecoder;
 import java.net.URLEncoder;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -20,6 +21,29 @@ import okhttp3.Response;
 
 public class Proxy {
     private static final Pattern URI_ATTR = Pattern.compile("URI=\"([^\"]+)\"");
+    private static volatile OkHttpClient streamProxyClient;
+
+    /**
+     * 直播代理专用 OkHttpClient：沿用全局代理/SSL/DNS 配置与连接池，
+     * 但显式设置 connect=10s、read=20s（分片/流空闲读超时），callTimeout=0 不误杀持续有数据的直播长流。
+     */
+    private static OkHttpClient streamProxyClient() {
+        OkHttpClient local = streamProxyClient;
+        if (local != null) return local;
+        synchronized (Proxy.class) {
+            if (streamProxyClient == null) {
+                OkHttpClient base = OkGoHelper.ItvClient != null ? OkGoHelper.ItvClient : OkGoHelper.getDefaultClient();
+                OkHttpClient.Builder builder = base != null ? base.newBuilder() : new OkHttpClient.Builder();
+                streamProxyClient = builder
+                        .connectTimeout(10, TimeUnit.SECONDS)
+                        .readTimeout(20, TimeUnit.SECONDS)
+                        .writeTimeout(20, TimeUnit.SECONDS)
+                        .callTimeout(0, TimeUnit.MILLISECONDS)
+                        .build();
+            }
+            return streamProxyClient;
+        }
+    }
 
     public static Object[] proxy(Map<String, String> params) {
         try {
@@ -51,7 +75,7 @@ public class Proxy {
             String type = params.get("type");
             url = URLDecoder.decode(url,"UTF-8");
 
-            OkHttpClient client = OkGoHelper.ItvClient;
+            OkHttpClient client = streamProxyClient();
             assert type != null;
             if (type.equals("m3u8")) {
                 Request request = buildRequest(url, params);
@@ -98,7 +122,7 @@ public class Proxy {
             String url = params.get("url");
             url = URLDecoder.decode(url,"UTF-8");
 
-            OkHttpClient client = OkGoHelper.ItvClient;
+            OkHttpClient client = streamProxyClient();
             String redirectUrl = getRedirectedUrl(url);
 //                LOG.i("echo-url"+redirectUrl);
 
@@ -154,7 +178,8 @@ public class Proxy {
 
     private static Response executeRequest(OkHttpClient client, Request request) throws IOException {
         try {
-            return client.newCall(request).execute();
+            OkHttpClient target = client != null ? client : streamProxyClient();
+            return target.newCall(request).execute();
         } catch (IOException e) {
             System.err.println("网络请求异常：" + e.getMessage());
             throw e; // 重新抛出异常，让外层处理
@@ -326,8 +351,8 @@ public class Proxy {
                 .url(url)
                 .build();
 
-        OkHttpClient client = OkGoHelper.ItvClient;
-        try (Response response = client.newCall(request).execute()) {
+        OkHttpClient client = streamProxyClient();
+        try (Response response = executeRequest(client, request)) {
             if (response.isSuccessful()) {
                 return response.body().string(); // 获取 m3u8 文件内容
             } else {

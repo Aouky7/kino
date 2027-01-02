@@ -28,6 +28,10 @@ public interface VodRecordDao {
     @Query("select * from vodRecord where apiUrl=:apiUrl and `sourceKey`=:sourceKey and `vodId`=:vodId")
     VodRecord getVodRecord(String apiUrl, String sourceKey, String vodId);
 
+    /** HISTORY_MERGE 候选过滤：按 apiUrl 缩小范围并在 SQL 侧用 instr 过滤含目标名称片段的行，避免全表拉取反序列化 */
+    @Query("SELECT * FROM vodRecord WHERE apiUrl = :apiUrl AND instr(dataJson, :nameBody) > 0")
+    List<VodRecord> findSameNameRecords(String apiUrl, String nameBody);
+
     @Query("DELETE FROM vodRecord WHERE apiUrl=:apiUrl AND sourceKey=:sourceKey AND vodId=:vodId")
     void delete(String apiUrl, String sourceKey, String vodId);
 

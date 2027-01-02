@@ -23,10 +23,7 @@ class WsDanmakuService(
     private val context: Context,
     private val onDanmaku: (content: String, mode: Int, color: Int, fontSize: Float) -> Unit,
     private val isActive: () -> Boolean = { true },
-    private val socketFactory: WebSocket.Factory = OkHttpClient.Builder()
-        .connectTimeout(10, TimeUnit.SECONDS)
-        .readTimeout(0, TimeUnit.MILLISECONDS)
-        .build(),
+    private val socketFactory: WebSocket.Factory = sharedClient,
 ) {
     /** 一条解码后的实时弹幕，包含四个字段 */
     private data class LiveItem(val content: String, val mode: Int, val color: Int, val fontSize: Float)
@@ -37,9 +34,41 @@ class WsDanmakuService(
     private var currentUrl: String? = null
     @Volatile private var generation = 0L
 
+    private val batchLock = Any()
+    private val pendingBatch = java.util.ArrayDeque<LiveItem>()
+    private var flushScheduled = false
+
+    private val flushRunnable = Runnable {
+        val batch: List<LiveItem>
+        val scheduledGeneration: Long
+        synchronized(batchLock) {
+            flushScheduled = false
+            if (pendingBatch.isEmpty()) return@Runnable
+            batch = pendingBatch.toList()
+            pendingBatch.clear()
+            scheduledGeneration = generation
+        }
+        for (item in batch) {
+            if (generation != scheduledGeneration || !isActive()) break
+            onDanmaku(item.content, item.mode, item.color, item.fontSize)
+        }
+    }
+
     val isConnected: Boolean get() = webSocket != null
 
     companion object {
+        private const val BATCH_WINDOW_MS = 90L
+        private const val MAX_PENDING_ITEMS = 200
+
+        /** 所有 WS 弹幕连接共享一个带 30s ping 保活的 OkHttpClient，避免每条连接各建连接池与线程 */
+        private val sharedClient: OkHttpClient by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
+            OkHttpClient.Builder()
+                .connectTimeout(10, TimeUnit.SECONDS)
+                .readTimeout(0, TimeUnit.MILLISECONDS)
+                .pingInterval(30, TimeUnit.SECONDS)
+                .build()
+        }
+
         /** 剥掉 danmaku: 前缀 */
         fun normalizeWsDanmakuUrl(url: String?): String? {
             if (url == null) return null
@@ -90,11 +119,16 @@ class WsDanmakuService(
             override fun onMessage(webSocket: WebSocket, text: String) {
                 if (generation != connectionGeneration || !isActive()) return
                 val items = collectDanmakuItems(text)
-                // Batch delivery and validate again after switching sources.
-                mainHandler.post {
+                if (items.isEmpty()) return
+                synchronized(batchLock) {
+                    if (generation != connectionGeneration || !isActive()) return
                     for (item in items) {
-                        if (generation != connectionGeneration || !isActive()) break
-                        onDanmaku(item.content, item.mode, item.color, item.fontSize)
+                        if (pendingBatch.size >= MAX_PENDING_ITEMS) pendingBatch.removeFirst()
+                        pendingBatch.addLast(item)
+                    }
+                    if (!flushScheduled) {
+                        flushScheduled = true
+                        mainHandler.postDelayed(flushRunnable, BATCH_WINDOW_MS)
                     }
                 }
             }
@@ -122,6 +156,11 @@ class WsDanmakuService(
         runCatching { webSocket?.close(1000, null) }
         webSocket = null
         currentUrl = null
+        synchronized(batchLock) {
+            pendingBatch.clear()
+            flushScheduled = false
+        }
+        mainHandler.removeCallbacks(flushRunnable)
     }
 
     private fun toast(text: String, connectionGeneration: Long = generation) {

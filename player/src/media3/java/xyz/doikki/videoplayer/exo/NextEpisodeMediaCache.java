@@ -253,7 +253,7 @@ public final class NextEpisodeMediaCache {
         if (task.fallbackFuture != null) {
             task.fallbackFuture.cancel(true);
         }
-        recordNewKeysLocked(task);
+        recordNewKeysLocked(task, true);
         if (task.releasedRetention.compareAndSet(false, true)) {
             release(task.episodeKey);
         }
@@ -265,7 +265,7 @@ public final class NextEpisodeMediaCache {
         boolean hitBudget = false;
         synchronized (this) {
             if (activeTask != task) return;
-            recordNewKeysLocked(task);
+            recordNewKeysLocked(task, false);
             task.lastReportedBytes.set(Math.max(task.lastReportedBytes.get(), bytesDownloaded));
             totalCached = Math.max(bytesDownloaded, cachedBytesForLocked(task.episodeKey));
             if (totalCached >= task.maxBytes && task.budgetReached.compareAndSet(false, true)) {
@@ -394,6 +394,13 @@ public final class NextEpisodeMediaCache {
     }
 
     private void recordNewKeysLocked(ActiveTask task) {
+        recordNewKeysLocked(task, true);
+    }
+
+    private void recordNewKeysLocked(ActiveTask task, boolean force) {
+        long nowMs = android.os.SystemClock.elapsedRealtime();
+        if (!force && nowMs - task.lastKeyScanMs < 500L) return;
+        task.lastKeyScanMs = nowMs;
         SimpleCache existing = existing();
         if (existing == null) return;
         for (String key : existing.getKeys()) {
@@ -694,6 +701,7 @@ public final class NextEpisodeMediaCache {
         final AtomicBoolean fallbackStarted = new AtomicBoolean(false);
         final AtomicBoolean releasedRetention = new AtomicBoolean(false);
         final AtomicLong lastReportedBytes = new AtomicLong(0L);
+        long lastKeyScanMs;
         @Nullable PreCacheHelper preCacheHelper;
         @Nullable CacheWriter fallbackWriter;
         @Nullable Future<?> fallbackFuture;

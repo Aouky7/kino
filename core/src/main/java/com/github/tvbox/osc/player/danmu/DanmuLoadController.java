@@ -64,6 +64,9 @@ public class DanmuLoadController implements DanmuController {
     private final Runnable playbackSample = this::samplePlayback;
     private boolean samplingPlayback;
     private int sampledClockGeneration;
+    private long pausedLiveWindowStartMs;
+    private long lastPausedLiveAcceptedAtMs;
+    private int pausedLiveInWindow;
 
     public DanmuLoadController(MyVideoView videoView, DanmuStateListener controller, DanmakuView danmuView) {
         this.videoView = videoView;
@@ -302,6 +305,9 @@ public class DanmuLoadController implements DanmuController {
         if (danmuView == null || danmakuContext == null || !liveMode) return;
         String text = content == null ? "" : content.trim();
         if (text.isEmpty() || !DanmuHelper.isOpen()) return;
+        // 暂停期间播放器时间戳冻结，实时推送若不限流会在同一时间点无限堆积；
+        // 只限制实时 WS 推送（本方法），不影响 prepare/appendRemaining 的历史弹幕加载。
+        if (isPlaybackPausedForLiveDanmaku() && !allowPausedLiveDanmaku()) return;
         try {
             int type;
             switch (mode) {
@@ -336,6 +342,23 @@ public class DanmuLoadController implements DanmuController {
         } catch (Throwable th) {
             LOG.e("echo-danmu ws add error: " + th.getMessage());
         }
+    }
+
+    private boolean isPlaybackPausedForLiveDanmaku() {
+        if (videoView != null && !videoView.isPlaying()) return true;
+        return !playbackClock.isRunning();
+    }
+
+    private synchronized boolean allowPausedLiveDanmaku() {
+        long now = android.os.SystemClock.elapsedRealtime();
+        if (now - pausedLiveWindowStartMs >= 10_000L) {
+            pausedLiveWindowStartMs = now;
+            pausedLiveInWindow = 0;
+        }
+        if (now - lastPausedLiveAcceptedAtMs < 250L || pausedLiveInWindow >= 20) return false;
+        lastPausedLiveAcceptedAtMs = now;
+        pausedLiveInWindow++;
+        return true;
     }
 
     public void startIfReady() {
