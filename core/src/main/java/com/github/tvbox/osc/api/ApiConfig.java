@@ -243,11 +243,10 @@ public class ApiConfig {
             @Override
             public void success(String json) {
                 if (!apiUrl.equals(Hawk.get(HawkConfig.API_URL, ""))) {
-                    callback.error("接口已切换");
+                    postConfigLoadError(callback, "接口已切换");
                     return;
                 }
                 try {
-//                            LOG.longI("echo-ConfigJson", json);
                     if (switchApiCollectionIfNeeded(apiUrl, json)) {
                         FileUtils.saveCache(cache,json);
                         loadConfig(false, callback, activity);
@@ -256,17 +255,17 @@ public class ApiConfig {
                     clearApiLinesIfUnmatched(apiUrl);
                     parseJson(apiUrl, json);
                     FileUtils.saveCache(cache,json);
-                    callback.success();
+                    postConfigLoadSuccess(callback);
                 } catch (Throwable th) {
                     th.printStackTrace();
-                    callback.error("配置解析失败");
+                    postConfigLoadError(callback, "配置解析失败");
                 }
             }
 
             @Override
             public void error(String error) {
                 if (!apiUrl.equals(Hawk.get(HawkConfig.API_URL, ""))) {
-                    callback.error("接口已切换");
+                    postConfigLoadError(callback, "接口已切换");
                     return;
                 }
                 if (allowCachedConfig && cache.exists()) {
@@ -278,15 +277,15 @@ public class ApiConfig {
                         }
                         clearApiLinesIfUnmatched(apiUrl);
                         parseJson(apiUrl, json);
-                        callback.success();
+                        postConfigLoadSuccess(callback);
                         return;
                     } catch (Throwable th) {
                         th.printStackTrace();
                     }
                 }
-                callback.error("拉取配置失败\n" + error);
+                postConfigLoadError(callback, "拉取配置失败\n" + error);
             }
-        });
+        }, true);
     }
 
     public void loadLiveConfig(boolean useCache, LoadConfigCallback callback) {
@@ -400,6 +399,10 @@ public class ApiConfig {
     }
 
     private void fetchConfigAsync(final String apiUrl, final String requestUrl, final String configKey, final ConfigFetchCallback callback) {
+        fetchConfigAsync(apiUrl, requestUrl, configKey, callback, false);
+    }
+
+    private void fetchConfigAsync(final String apiUrl, final String requestUrl, final String configKey, final ConfigFetchCallback callback, final boolean callbackOnWorker) {
         configLoadExecutor.execute(new Runnable() {
             @Override
             public void run() {
@@ -435,6 +438,14 @@ public class ApiConfig {
                 }
                 final String finalResult = result;
                 final String finalError = error;
+                if (callbackOnWorker) {
+                    if (TextUtils.isEmpty(finalError)) {
+                        callback.success(finalResult);
+                    } else {
+                        callback.error(finalError);
+                    }
+                    return;
+                }
                 mainHandler.post(new Runnable() {
                     @Override
                     public void run() {
@@ -445,6 +456,24 @@ public class ApiConfig {
                         }
                     }
                 });
+            }
+        });
+    }
+
+    private void postConfigLoadSuccess(final LoadConfigCallback callback) {
+        mainHandler.post(new Runnable() {
+            @Override
+            public void run() {
+                callback.success();
+            }
+        });
+    }
+
+    private void postConfigLoadError(final LoadConfigCallback callback, final String message) {
+        mainHandler.post(new Runnable() {
+            @Override
+            public void run() {
+                callback.error(message);
             }
         });
     }

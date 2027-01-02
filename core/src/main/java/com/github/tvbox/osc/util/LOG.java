@@ -33,6 +33,11 @@ public class LOG {
      * 输出可通过 logcat 统一检索的调试链路。长内容会自动分段，适合接口原文。
      */
     public static void trace(String flow, String sourceKey, String sourceName, String phase, String detail) {
+        try {
+            if (!DiagnosticLogger.isVerboseEnabled()) return;
+        } catch (Throwable ignored) {
+            return;
+        }
         StringBuilder prefix = new StringBuilder("Koreplay-debug/");
         if (flow != null) prefix.append(flow);
         prefix.append(" [");
